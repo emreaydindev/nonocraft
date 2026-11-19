@@ -17,6 +17,11 @@ import com.neilb.nonocraft.data.repository.FeedRepositoryImpl
 import com.neilb.nonocraft.data.repository.PuzzleRepositoryImpl
 import com.neilb.nonocraft.data.repository.RankingRepositoryImpl
 import com.neilb.nonocraft.data.repository.UserRepositoryImpl
+import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.data.remote.service.EconomyApiService
+import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
+import com.neilb.nonocraft.domain.model.GameMode
+import kotlinx.coroutines.delay
 import com.russhwolf.settings.MapSettings
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.runBlocking
@@ -43,6 +48,7 @@ class StagingApiIntegrationTest {
     private val feed = FeedRepositoryImpl(FeedApiService(client))
     private val daily = DailyRepositoryImpl(DailyApiService(client))
     private val ranking = RankingRepositoryImpl(RankingApiService(client))
+    private val economy = EconomyRepositoryImpl(EconomyApiService(client), TimeProvider.System)
 
     private fun <T> Resource<T>.describe(): String =
         if (this is Resource.Success) "Success" else "Error(${error})"
@@ -89,6 +95,38 @@ class StagingApiIntegrationTest {
         results["daily/calendar"] = daily.getCalendar()
         results["ranking"] = ranking.getRanking(5, 0)
         results["ranking/my-rank"] = ranking.getMyRank()
+        // Economy (DECISIONS.md §1, §2): wallet, sessions, hints, revive, fail, completion.
+        val wallet = economy.refreshWallet()
+        results["economy/wallet"] = wallet
+        assertEquals(5, wallet.data?.crystalCap, wallet.describe())
+        val classic = economy.startSession("level-001", GameMode.CLASSIC)
+        results["play classic"] = classic
+        assertEquals(3, classic.data?.heartsTotal, classic.describe())
+        val sessionId = classic.data!!.id
+        val hint = economy.hint(sessionId, List(5) { List(5) { 0 } })
+        results["hint"] = hint
+        val reviveWithoutAd = economy.revive(sessionId, adWatched = false)
+        assertEquals(ErrorCode.AD_REQUIRED, (reviveWithoutAd as? Resource.Error)?.error?.code, reviveWithoutAd.describe())
+        val crystalsBefore = economy.wallet.value!!.crystals
+        val failResult = economy.fail(sessionId, 20, 3)
+        results["fail"] = failResult
+        assertEquals(1, failResult.data?.crystalsLost, failResult.describe())
+        assertEquals(crystalsBefore - 1, economy.wallet.value?.crystals)
+        assertTrue(economy.wallet.value?.nextCrystalAtMillis != null, "refill timer running")
+        val hardcore = economy.startSession("level-001", GameMode.HARDCORE)
+        results["play hardcore"] = hardcore
+        assertEquals(0, hardcore.data?.heartsTotal)
+        val noHint = economy.hint(hardcore.data!!.id, emptyList())
+        assertEquals(ErrorCode.HINTS_NOT_ALLOWED, (noHint as? Resource.Error)?.error?.code, noHint.describe())
+        val tooFast = economy.complete(hardcore.data!!.id, 0, 0)
+        assertEquals(ErrorCode.INVALID_RESULT, (tooFast as? Resource.Error)?.error?.code, tooFast.describe())
+        delay(4_000)
+        val won = economy.complete(hardcore.data!!.id, 4, 0)
+        results["complete session"] = won
+        assertEquals(3, won.data?.rating, won.describe())
+        val again = economy.startSession("level-001", GameMode.CLASSIC)
+        results["abandon"] = economy.abandon(again.data!!.id)
+
         results["deleteAccount"] = users.deleteAccount()
 
         results.forEach { (call, result) -> println("${call.padEnd(18)} ${result.describe()}") }

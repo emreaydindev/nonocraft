@@ -3,14 +3,17 @@ package com.neilb.nonocraft.data.session
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.domain.model.User
+import com.neilb.nonocraft.domain.repository.EconomyRepository
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 class SessionManager(
     private val tokenManager: TokenManager,
     private val getCurrentUser: GetMyProfile,
+    private val economyRepository: EconomyRepository,
 ) {
     private val _userProfile = MutableStateFlow<User?>(null)
     val userProfile: StateFlow<User?> = _userProfile.asStateFlow()
@@ -23,7 +26,6 @@ class SessionManager(
         return when (val result = getCurrentUser()) {
             is Resource.Success -> {
                 _userProfile.value = result.data
-                println(result.data)
                 true
             }
             is Resource.Error -> {
@@ -39,6 +41,12 @@ class SessionManager(
         tokenManager.clear()
         tokenManager.clearGuestMode()
         _userProfile.value = null
+        economyRepository.clear()
+    }
+
+    /** The server's new ranking-star total after a solve, without another profile request. */
+    fun updateStars(totalStars: Int) {
+        _userProfile.update { it?.copy(stars = totalStars) }
     }
 
     suspend fun refreshProfile() {

@@ -1,8 +1,11 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.common.AppScope
+import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.repository.AuthRepositoryImpl
 import com.neilb.nonocraft.data.repository.DailyRepositoryImpl
+import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
 import com.neilb.nonocraft.data.repository.FeedRepositoryImpl
 import com.neilb.nonocraft.data.repository.PlaylistRepositoryImpl
 import com.neilb.nonocraft.data.repository.PremiumRepositoryImpl
@@ -13,6 +16,7 @@ import com.neilb.nonocraft.data.repository.UserRepositoryImpl
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.repository.AuthRepository
 import com.neilb.nonocraft.domain.repository.DailyRepository
+import com.neilb.nonocraft.domain.repository.EconomyRepository
 import com.neilb.nonocraft.domain.repository.FeedRepository
 import com.neilb.nonocraft.domain.repository.PlaylistRepository
 import com.neilb.nonocraft.domain.repository.PremiumRepository
@@ -25,6 +29,8 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 val repositoryModule = module {
+    single<TimeProvider> { TimeProvider.System }
+    single { AppScope() }
     singleOf(::TokenManager)
     singleOf(::SessionManager)
 
@@ -37,4 +43,5 @@ val repositoryModule = module {
     singleOf(::DailyRepositoryImpl) { bind<DailyRepository>() }
     singleOf(::RankingRepositoryImpl) { bind<RankingRepository>() }
     singleOf(::PremiumRepositoryImpl) { bind<PremiumRepository>() }
+    singleOf(::EconomyRepositoryImpl) { bind<EconomyRepository>() }
 }

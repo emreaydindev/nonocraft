@@ -3,6 +3,13 @@ package com.neilb.nonocraft.presentation.screens.dashboard.playground
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.domain.model.Wallet
+import com.neilb.nonocraft.domain.use_case.economy.GetWallet
+import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.model.User
@@ -14,14 +21,21 @@ import kotlinx.coroutines.launch
 
 class PlaygroundViewModel(
     private val tokenManager: TokenManager,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val getWallet: GetWallet,
+    private val observeWallet: ObserveWallet,
+    private val time: TimeProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaygroundUiState())
     val uiState: StateFlow<PlaygroundUiState> = _uiState.asStateFlow()
 
+    private var tickerJob: Job? = null
+
     init {
         observeUser()
+        observeWalletAndTick()
+        loadWallet()
     }
 
     fun onEvent(event: PlaygroundUiEvent) {
@@ -46,10 +60,57 @@ class PlaygroundViewModel(
 
     private fun refresh() {
         if (tokenManager.isGuest) return
+        loadWallet()
         viewModelScope.launch {
             if (!sessionManager.refreshSession()) {
                 _uiState.update { it.copy(userSection = SectionState.Error(ErrorCode.UNKNOWN)) }
             }
+        }
+    }
+
+    private fun loadWallet() {
+        if (tokenManager.isGuest || !tokenManager.isLoggedIn) return
+        viewModelScope.launch { getWallet() }
+    }
+
+    /** Mirrors the shared wallet into the state and ticks the crystal refill countdown every second. */
+    private fun observeWalletAndTick() {
+        viewModelScope.launch {
+            observeWallet().collect { wallet ->
+                tickerJob?.cancel()
+                if (wallet == null) {
+                    _uiState.update { it.copy(hasWallet = false, crystalRefillSecondsLeft = null) }
+                    return@collect
+                }
+                tickerJob = launch { tick(wallet) }
+            }
+        }
+    }
+
+    private suspend fun tick(wallet: Wallet) {
+        var refreshed = false
+        while (true) {
+            val now = time.nowMillis()
+            val local = wallet.settled(now)
+            _uiState.update {
+                it.copy(
+                    hasWallet = true,
+                    crystals = local.crystals,
+                    crystalCap = local.crystalCap,
+                    unlimitedCrystals = local.unlimitedCrystals,
+                    crystalRefillSecondsLeft = local.secondsUntilNextCrystal(now),
+                    hints = local.hints,
+                    unlimitedHints = local.unlimitedHints,
+                    isPro = local.isPro,
+                )
+            }
+            // A crystal arrived locally: confirm with the server once (it stays authoritative).
+            if (local.crystals > wallet.crystals && !refreshed) {
+                refreshed = true
+                getWallet()
+            }
+            if (local.secondsUntilNextCrystal(now) == null) return
+            delay(1.seconds)
         }
     }
 

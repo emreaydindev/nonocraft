@@ -6,10 +6,16 @@ import com.neilb.nonocraft.domain.use_case.auth.Login
 import com.neilb.nonocraft.domain.use_case.auth.Register
 import com.neilb.nonocraft.domain.use_case.auth.ResetPassword
 import com.neilb.nonocraft.domain.use_case.auth.VerifyEmail
-import com.neilb.nonocraft.domain.use_case.puzzle.CompletePuzzle
+import com.neilb.nonocraft.domain.use_case.economy.AbandonPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.CompletePlaySession
+import com.neilb.nonocraft.domain.use_case.economy.FailPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.GetWallet
+import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
+import com.neilb.nonocraft.domain.use_case.economy.RevivePlaySession
+import com.neilb.nonocraft.domain.use_case.economy.StartPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.UseSessionHint
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzle
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzles
-import com.neilb.nonocraft.domain.use_case.puzzle.PlayPuzzle
 import com.neilb.nonocraft.domain.use_case.user.ChangePassword
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
@@ -27,8 +33,15 @@ val useCaseModule = module {
 
     factoryOf(::GetPuzzle)
     factoryOf(::GetPuzzles)
-    factoryOf(::PlayPuzzle)
-    factoryOf(::CompletePuzzle)
+
+    factoryOf(::GetWallet)
+    factoryOf(::ObserveWallet)
+    factoryOf(::StartPlaySession)
+    factoryOf(::CompletePlaySession)
+    factoryOf(::FailPlaySession)
+    factoryOf(::AbandonPlaySession)
+    factoryOf(::RevivePlaySession)
+    factoryOf(::UseSessionHint)
 
     factoryOf(::GetMyProfile)
     factoryOf(::UpdateProfile)

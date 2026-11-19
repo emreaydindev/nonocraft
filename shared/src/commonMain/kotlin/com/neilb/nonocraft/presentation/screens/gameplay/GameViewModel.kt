@@ -3,13 +3,29 @@ package com.neilb.nonocraft.presentation.screens.gameplay
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.common.AppScope
+import com.neilb.nonocraft.common.Constants.Economy
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.data.local.TokenManager
+import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.engine.Generator
+import com.neilb.nonocraft.domain.engine.HintFinder
 import com.neilb.nonocraft.domain.model.Clue
+import com.neilb.nonocraft.domain.model.EconomyRules
+import com.neilb.nonocraft.domain.model.GameMode
+import com.neilb.nonocraft.domain.model.PlaySession
 import com.neilb.nonocraft.domain.model.Puzzle
-import com.neilb.nonocraft.domain.use_case.puzzle.CompletePuzzle
+import com.neilb.nonocraft.domain.use_case.economy.AbandonPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.CompletePlaySession
+import com.neilb.nonocraft.domain.use_case.economy.FailPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.GetWallet
+import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
+import com.neilb.nonocraft.domain.use_case.economy.RevivePlaySession
+import com.neilb.nonocraft.domain.use_case.economy.StartPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.UseSessionHint
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzle
-import com.neilb.nonocraft.domain.use_case.puzzle.PlayPuzzle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 sealed class GameEvent {
     data object PlayCorrectSound : GameEvent()
@@ -26,49 +43,277 @@ sealed class GameEvent {
     data object PlayVictoryAnimation : GameEvent()
     data object TriggerErrorHaptic : GameEvent()
     data object TriggerTickHaptic : GameEvent()
+
+    /** A heart came back; announce it. */
+    data object Revived : GameEvent()
+
+    /** A hint filled ([value] > 0) or crossed ([value] == 0) this cell; announce it. */
+    data class HintRevealed(val row: Int, val col: Int, val value: Int) : GameEvent()
+
+    /** The win's 1–3 star rating is known (local first, then the server's); announce it once. */
+    data class Rated(val rating: Int) : GameEvent()
 }
 
+/** Where the game is. The native screens show the matching sheet or dialog. */
+enum class GamePhase {
+    LOADING,
+
+    /** The puzzle couldn't load or the session couldn't start; see [GameUiState.error]. */
+    ERROR,
+
+    /** A free player at 0 crystals tried to start an online puzzle (0-crystal sheet). */
+    NO_CRYSTALS,
+    PLAYING,
+
+    /** Hearts reached 0 and a revive is still possible (revive sheet; timer paused). */
+    OUT_OF_HEARTS,
+    FAILED,
+    WON,
+}
+
+/** The win's rating. [isConfirmed] once the server answered (it decides the ranking stars). */
+data class GameResult(
+    val rating: Int,
+    val starsEarned: Int = 0,
+    val isNewBest: Boolean = false,
+    val totalStars: Int? = null,
+    val isConfirmed: Boolean = false,
+)
+
 data class GameUiState(
-    val isLoading: Boolean = true,
+    val phase: GamePhase = GamePhase.LOADING,
     val error: ErrorCode? = null,
     val puzzle: Puzzle? = null,
     val rowClues: List<List<Clue>> = emptyList(),
     val colClues: List<List<Clue>> = emptyList(),
     val userGrid: List<List<Int>> = emptyList(),
-    val currentLives: Int = 3,
-    val hintsRemaining: Int = 3,
+    val mode: GameMode = GameMode.CLASSIC,
+    /** Random generator or guest: no server, no crystals, no ranking stars, free hints, no revive. */
+    val isOffline: Boolean = false,
+    val isPro: Boolean = false,
+    /** Hearts for this puzzle including a revive (3 / 5 Pro / 0 Hardcore). */
+    val heartsTotal: Int = Economy.HEARTS_FREE,
+    val mistakes: Int = 0,
+    val hintsAllowed: Boolean = true,
+    val hintsLeft: Int = 0,
+    val unlimitedHints: Boolean = false,
+    val hintsUsed: Int = 0,
+    val isHintBusy: Boolean = false,
+    val canRevive: Boolean = false,
+    /** Free players revive with a rewarded ad (not wired up yet); Pro revives free. */
+    val reviveNeedsAd: Boolean = true,
+    val isReviveBusy: Boolean = false,
+    /** Crystals lost by the last fail (0 or 1). */
+    val crystalsLost: Int = 0,
+    /** For the 0-crystal sheet: seconds until the next crystal (ticks locally). */
+    val crystalRefillSecondsLeft: Long? = null,
+    val result: GameResult? = null,
+    /** A failed action to show (e.g. NO_HINTS opens the out-of-hints sheet); cleared by [GameViewModel.dismissActionError]. */
+    val actionError: ErrorCode? = null,
     val timeElapsed: Long = 0L,
     val selectedColorIndex: Int = 1,
     val isCrossMode: Boolean = false,
     val cursorRow: Int = 0,
     val cursorCol: Int = 0,
-    val isGameOver: Boolean = false,
-    val isVictory: Boolean = false,
-    val isCursorVisible: Boolean = false
-)
+    val isCursorVisible: Boolean = false,
+) {
+    val isLoading: Boolean get() = phase == GamePhase.LOADING
+    val isGameOver: Boolean get() = phase == GamePhase.FAILED
+    val isVictory: Boolean get() = phase == GamePhase.WON
+    val showsHearts: Boolean get() = mode != GameMode.HARDCORE
+    val currentLives: Int get() = (heartsTotal - mistakes).coerceAtLeast(0)
+    val hintsRemaining: Int get() = hintsLeft
+    /** Colored mode is only offered for puzzles with ≥ 2 colours (D§2). */
+    val colourCount: Int get() = puzzle?.let { EconomyRules.colourCount(it.grid) } ?: 0
+}
 
 class GameViewModel(
     savedStateHandle: SavedStateHandle,
     private val getPuzzle: GetPuzzle,
-    private val playPuzzle: PlayPuzzle,
-    private val completePuzzle: CompletePuzzle
+    private val startPlaySession: StartPlaySession,
+    private val completePlaySession: CompletePlaySession,
+    private val failPlaySession: FailPlaySession,
+    private val abandonPlaySession: AbandonPlaySession,
+    private val revivePlaySession: RevivePlaySession,
+    private val useSessionHint: UseSessionHint,
+    private val getWallet: GetWallet,
+    private val observeWallet: ObserveWallet,
+    private val tokenManager: TokenManager,
+    private val sessionManager: SessionManager,
+    private val time: TimeProvider,
+    private val appScope: AppScope,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GameUiState())
     val state = _state.asStateFlow()
 
-    private val _event = MutableSharedFlow<GameEvent>()
+    private val _event = MutableSharedFlow<GameEvent>(extraBufferCapacity = 16)
     val event = _event.asSharedFlow()
 
+    private var session: PlaySession? = null
     private var timerJob: Job? = null
     private var cursorHideJob: Job? = null
+    private var countdownJob: Job? = null
     private var isPlaceHeld = false
     private var isPlaceBlocked = false
+    /** Cells marked by a mistake (or revealed empty by a hint): tapping them again never costs another heart. */
+    private val settledEmpty = mutableSetOf<Pair<Int, Int>>()
+
+    private val gameId: String? = savedStateHandle["gameId"]
+    private val requestedMode: GameMode = GameMode.fromApi(savedStateHandle.get<String>("mode"))
 
     init {
-        val gameId: String? = savedStateHandle["gameId"]
         if (gameId != null) loadGame(gameId)
-        else _state.update { it.copy(isLoading = false, error = ErrorCode.PUZZLE_NOT_FOUND) }
+        else _state.update { it.copy(phase = GamePhase.ERROR, error = ErrorCode.PUZZLE_NOT_FOUND) }
+    }
+
+    // region loading and sessions
+
+    /** Retries after an error or once a crystal is back (0-crystal sheet). */
+    fun retry() {
+        gameId?.let(::loadGame)
+    }
+
+    private fun loadGame(id: String) {
+        countdownJob?.cancel()
+        _state.update { it.copy(phase = GamePhase.LOADING, error = null) }
+        RANDOM_ID.matchEntire(id)?.let { match ->
+            val size = match.groupValues[1].toInt().coerceIn(Economy.BOARD_MIN, Economy.BOARD_MAX_PRO)
+            startOffline(randomPuzzle(id, size))
+            return
+        }
+        viewModelScope.launch {
+            when (val result = getPuzzle(id)) {
+                is Resource.Success -> {
+                    val puzzle = result.data!!
+                    if (!tokenManager.isLoggedIn || tokenManager.isGuest) startOffline(puzzle) else startOnline(puzzle)
+                }
+                is Resource.Error -> _state.update { it.copy(phase = GamePhase.ERROR, error = result.error.code) }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private suspend fun startOnline(puzzle: Puzzle) {
+        val mode = modeFor(puzzle)
+        when (val result = startPlaySession(puzzle.id, mode)) {
+            is Resource.Success -> {
+                val s = result.data!!
+                session = s
+                val wallet = observeWallet().value
+                begin(
+                    puzzle, GameUiState(
+                        mode = s.mode,
+                        isOffline = false,
+                        isPro = s.isPro,
+                        heartsTotal = s.heartsTotal,
+                        hintsAllowed = s.hintsAllowed,
+                        hintsLeft = wallet?.hints ?: 0,
+                        unlimitedHints = wallet?.unlimitedHints ?: s.isPro,
+                        canRevive = s.canRevive,
+                        reviveNeedsAd = s.reviveNeedsAd,
+                    )
+                )
+            }
+            is Resource.Error -> {
+                if (result.error.code == ErrorCode.NO_CRYSTALS) {
+                    _state.update { it.copy(phase = GamePhase.NO_CRYSTALS, mode = mode) }
+                    startCrystalCountdown()
+                } else {
+                    _state.update { it.copy(phase = GamePhase.ERROR, error = result.error.code) }
+                }
+            }
+            is Resource.Loading -> Unit
+        }
+    }
+
+    private fun startOffline(puzzle: Puzzle) {
+        val mode = modeFor(puzzle)
+        val isPro = observeWallet().value?.isPro ?: false
+        begin(
+            puzzle, GameUiState(
+                mode = mode,
+                isOffline = true,
+                isPro = isPro,
+                heartsTotal = EconomyRules.heartsFor(mode, isPro),
+                hintsAllowed = mode != GameMode.HARDCORE,
+                unlimitedHints = true,
+                canRevive = false,
+            )
+        )
+    }
+
+    /** Colored needs ≥ 2 colours; otherwise the puzzle plays as Classic. */
+    private fun modeFor(puzzle: Puzzle): GameMode =
+        if (requestedMode == GameMode.COLORED && EconomyRules.colourCount(puzzle.grid) < 2) GameMode.CLASSIC else requestedMode
+
+    private fun begin(puzzle: Puzzle, base: GameUiState) {
+        settledEmpty.clear()
+        _state.value = base.copy(
+            phase = GamePhase.PLAYING,
+            puzzle = puzzle,
+            userGrid = List(puzzle.size) { List(puzzle.size) { 0 } },
+            rowClues = puzzle.grid.map { cluesForDisplay(it) },
+            colClues = (0 until puzzle.size).map { col -> cluesForDisplay(puzzle.grid.map { it[col] }) },
+            cursorRow = puzzle.size / 2,
+            cursorCol = puzzle.size / 2,
+        )
+        startTimer()
+    }
+
+    /** Ticks the 0-crystal sheet's timer; when a crystal is back the sheet can start the game. */
+    private fun startCrystalCountdown() {
+        countdownJob?.cancel()
+        countdownJob = viewModelScope.launch {
+            if (observeWallet().value == null) getWallet()
+            while (_state.value.phase == GamePhase.NO_CRYSTALS) {
+                val now = time.nowMillis()
+                val wallet = observeWallet().value?.settled(now)
+                _state.update { it.copy(crystalRefillSecondsLeft = wallet?.secondsUntilNextCrystal(now)) }
+                if (wallet != null && wallet.canStartOnlinePuzzle) {
+                    retry()
+                    return@launch
+                }
+                delay(1.seconds)
+            }
+        }
+    }
+
+    private fun randomPuzzle(id: String, size: Int): Puzzle = Puzzle(
+        id = id,
+        title = "",
+        description = null,
+        userId = "",
+        username = null,
+        size = size,
+        paletteHex = listOf("#FFFFFF", "#000000"),
+        grid = Generator.generate(size, time.nowMillis()),
+        type = "random",
+        difficulty = null,
+        isPublic = false,
+        likeCount = 0,
+        commentCount = 0,
+        playCount = 0,
+        isLiked = false,
+        isCompleted = false,
+        createdAt = null,
+        dailyDate = null,
+    )
+
+    private fun cluesForDisplay(line: List<Int>): List<Clue> = HintFinder.cluesOf(line).ifEmpty { listOf(Clue(0, 0)) }
+
+    // endregion
+
+    // region timer and input
+
+    private fun startTimer() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (_state.value.phase == GamePhase.PLAYING) {
+                delay(1000L.milliseconds)
+                _state.update { if (it.phase == GamePhase.PLAYING) it.copy(timeElapsed = it.timeElapsed + 1) else it }
+            }
+        }
     }
 
     fun setAnalogFocus(isFocused: Boolean) {
@@ -91,96 +336,6 @@ class GameViewModel(
         }
     }
 
-    private fun loadGame(id: String) {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            when (val result = getPuzzle(id)) {
-                is Resource.Success -> {
-                    val puzzle = result.data!!
-                    val emptyGrid = List(puzzle.size) { List(puzzle.size) { 0 } }
-                    val rClues = puzzle.grid.map { generateClues(it) }
-                    val cClues = (0 until puzzle.size).map { col ->
-                        generateClues(puzzle.grid.map { it[col] })
-                    }
-                    _state.update {
-                        it.copy(
-                            isLoading = false,
-                            puzzle = puzzle,
-                            userGrid = emptyGrid,
-                            rowClues = rClues,
-                            colClues = cClues,
-                            currentLives = 3,
-                            hintsRemaining = 3,
-                            timeElapsed = 0L,
-                            cursorRow = puzzle.size / 2,
-                            cursorCol = puzzle.size / 2
-                        )
-                    }
-                    startTimer()
-                    playPuzzle(id) // Register play session
-                }
-                is Resource.Error -> {
-                    _state.update { it.copy(isLoading = false, error = result.error.code) }
-                }
-                is Resource.Loading -> { /* handled above */ }
-            }
-        }
-    }
-
-    private fun generateClues(line: List<Int>): List<Clue> {
-        val clues = mutableListOf<Clue>()
-        var count = 0
-        var currentColor = 0
-        for (cell in line) {
-            if (cell > 0) {
-                if (currentColor == cell) count++
-                else {
-                    if (count > 0) clues.add(Clue(count, currentColor))
-                    currentColor = cell; count = 1
-                }
-            } else {
-                if (count > 0) clues.add(Clue(count, currentColor))
-                count = 0; currentColor = 0
-            }
-        }
-        if (count > 0) clues.add(Clue(count, currentColor))
-        return if (clues.isEmpty()) listOf(Clue(0, 0)) else clues
-    }
-
-    private fun startTimer() {
-        timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            while (!state.value.isGameOver && !state.value.isVictory) {
-                delay(1000L.milliseconds)
-                _state.update { cs ->
-                    val nt = cs.timeElapsed + 1
-                    val tl: Long? = null // puzzles don't have time limit from API
-                    if (tl != null && nt >= tl) {
-                        timerJob?.cancel(); cs.copy(timeElapsed = nt, isGameOver = true)
-                    } else cs.copy(timeElapsed = nt)
-                }
-            }
-        }
-    }
-
-    fun useHint() {
-        val cs = _state.value
-        if (cs.hintsRemaining <= 0 || cs.isGameOver || cs.isVictory || cs.puzzle == null) return
-        val puzzleGrid = cs.puzzle.grid
-        val currentGrid = cs.userGrid.map { it.toMutableList() }
-        val missing = mutableListOf<Pair<Int, Int>>()
-        for (r in puzzleGrid.indices) for (c in puzzleGrid[r].indices) {
-            if (puzzleGrid[r][c] > 0 && currentGrid[r][c] != puzzleGrid[r][c]) missing.add(Pair(r, c))
-        }
-        if (missing.isNotEmpty()) {
-            val target = missing.random()
-            currentGrid[target.first][target.second] = puzzleGrid[target.first][target.second]
-            _state.update { it.copy(userGrid = currentGrid, hintsRemaining = it.hintsRemaining - 1) }
-            viewModelScope.launch { _event.emit(GameEvent.PlayCorrectSound) }
-            checkVictory(currentGrid, puzzleGrid)
-        }
-    }
-
     fun toggleCrossMode(isCross: Boolean) { _state.update { it.copy(isCrossMode = isCross) } }
     fun selectColor(colorIndex: Int) { _state.update { it.copy(selectedColorIndex = colorIndex, isCrossMode = false) } }
     fun onActionPressed() { handleCellInteraction(_state.value.cursorRow, _state.value.cursorCol) }
@@ -190,63 +345,207 @@ class GameViewModel(
         handleCellInteraction(row, col)
     }
 
-    private fun checkVictory(userGrid: List<List<Int>>, puzzleGrid: List<List<Int>>) {
-        for (i in puzzleGrid.indices) for (j in puzzleGrid[i].indices) {
-            if (puzzleGrid[i][j] > 0 && userGrid[i][j] != puzzleGrid[i][j]) return
-        }
-        timerJob?.cancel()
-        _state.update { it.copy(isVictory = true) }
-        viewModelScope.launch { 
-            _event.emit(GameEvent.PlayVictoryAnimation)
-            _state.value.puzzle?.id?.let { completePuzzle(it) } // Register completion
-        }
-    }
-
     fun moveCursor(dRow: Int, dCol: Int) {
         val cs = _state.value; val size = cs.puzzle?.size ?: return
         val nr = (cs.cursorRow + dRow).coerceIn(0, size - 1)
         val nc = (cs.cursorCol + dCol).coerceIn(0, size - 1)
         if (nr != cs.cursorRow || nc != cs.cursorCol) {
             _state.update { it.copy(cursorRow = nr, cursorCol = nc) }
-            viewModelScope.launch { _event.emit(GameEvent.TriggerTickHaptic) }
+            emit(GameEvent.TriggerTickHaptic)
             if (isPlaceHeld && !isPlaceBlocked) onActionPressed()
         }
     }
 
     private fun handleCellInteraction(row: Int, col: Int) {
         val cs = _state.value
-        if (cs.isGameOver || cs.isVictory || cs.puzzle == null) return
-        val puzzleGrid = cs.puzzle.grid
+        val puzzle = cs.puzzle ?: return
+        if (cs.phase != GamePhase.PLAYING) return
         val currentGrid = cs.userGrid.map { it.toMutableList() }
-        val targetValue = puzzleGrid[row][col]
+        val targetValue = puzzle.grid[row][col]
         val currentValue = currentGrid[row][col]
         if (currentValue != 0 && currentValue != -1) return
+        if (row to col in settledEmpty) return
         if (cs.isCrossMode) {
             currentGrid[row][col] = if (currentValue == 0) -1 else 0
             _state.update { it.copy(userGrid = currentGrid) }
-            viewModelScope.launch { _event.emit(GameEvent.TriggerTickHaptic) }
-        } else {
-            val selectedColor = cs.selectedColorIndex
-            if (targetValue == selectedColor) {
-                currentGrid[row][col] = selectedColor
-                _state.update { it.copy(userGrid = currentGrid) }
-                viewModelScope.launch { _event.emit(GameEvent.PlayCorrectSound) }
-                checkVictory(currentGrid, puzzleGrid)
-            } else {
-                isPlaceBlocked = true
-                val newLives = cs.currentLives - 1
-                currentGrid[row][col] = -1
-                viewModelScope.launch {
-                    _event.emit(GameEvent.TriggerErrorHaptic)
-                    _event.emit(GameEvent.PlayErrorSound)
+            emit(GameEvent.TriggerTickHaptic)
+            return
+        }
+        val selectedColor = cs.selectedColorIndex
+        if (targetValue == selectedColor) {
+            currentGrid[row][col] = selectedColor
+            _state.update { it.copy(userGrid = currentGrid) }
+            emit(GameEvent.PlayCorrectSound)
+            checkVictory(currentGrid, puzzle.grid)
+            return
+        }
+        // A mistake costs a heart; the cell is marked so it can't cost another.
+        isPlaceBlocked = true
+        currentGrid[row][col] = -1
+        settledEmpty += row to col
+        val mistakes = cs.mistakes + 1
+        _state.update { it.copy(userGrid = currentGrid, mistakes = mistakes) }
+        emit(GameEvent.TriggerErrorHaptic)
+        emit(GameEvent.PlayErrorSound)
+        if (EconomyRules.isOutOfHearts(cs.mode, cs.heartsTotal, mistakes)) {
+            timerJob?.cancel()
+            if (cs.canRevive && !cs.isOffline) _state.update { it.copy(phase = GamePhase.OUT_OF_HEARTS) }
+            else fail()
+        }
+    }
+
+    // endregion
+
+    // region revive, fail, hints, win
+
+    /** Revive sheet: +1 heart. Pro revives free; free players need a rewarded ad (not live yet). */
+    fun revive(adWatched: Boolean = false) {
+        val cs = _state.value
+        val s = session ?: return
+        if (cs.phase != GamePhase.OUT_OF_HEARTS || cs.isReviveBusy) return
+        _state.update { it.copy(isReviveBusy = true) }
+        viewModelScope.launch {
+            when (val result = revivePlaySession(s.id, adWatched)) {
+                is Resource.Success -> {
+                    val revived = result.data!!
+                    session = revived
+                    _state.update {
+                        it.copy(
+                            phase = GamePhase.PLAYING,
+                            heartsTotal = revived.heartsTotal,
+                            canRevive = revived.canRevive,
+                            isReviveBusy = false,
+                        )
+                    }
+                    emit(GameEvent.Revived)
+                    startTimer()
                 }
-                if (newLives <= 0) {
-                    timerJob?.cancel()
-                    _state.update { it.copy(userGrid = currentGrid, currentLives = 0, isGameOver = true) }
-                } else {
-                    _state.update { it.copy(userGrid = currentGrid, currentLives = newLives) }
-                }
+                is Resource.Error -> _state.update { it.copy(isReviveBusy = false, actionError = result.error.code) }
+                is Resource.Loading -> Unit
             }
         }
+    }
+
+    /** Revive sheet dismissed: the puzzle is lost. */
+    fun declineRevive() {
+        if (_state.value.phase == GamePhase.OUT_OF_HEARTS) fail()
+    }
+
+    private fun fail() {
+        timerJob?.cancel()
+        _state.update { it.copy(phase = GamePhase.FAILED, isReviveBusy = false) }
+        val s = session ?: return
+        session = null
+        val cs = _state.value
+        viewModelScope.launch {
+            val result = failPlaySession(s.id, cs.timeElapsed, cs.mistakes)
+            if (result is Resource.Success) _state.update { it.copy(crystalsLost = result.data!!.crystalsLost) }
+        }
+    }
+
+    fun useHint() {
+        val cs = _state.value
+        val puzzle = cs.puzzle ?: return
+        if (cs.phase != GamePhase.PLAYING || cs.isHintBusy) return
+        if (!cs.hintsAllowed) {
+            _state.update { it.copy(actionError = ErrorCode.HINTS_NOT_ALLOWED) }
+            return
+        }
+        if (cs.isOffline) {
+            val hint = HintFinder.next(puzzle.grid, cs.userGrid) ?: return
+            applyHint(hint.row, hint.col, hint.value)
+            return
+        }
+        if (!cs.unlimitedHints && cs.hintsLeft <= 0) {
+            _state.update { it.copy(actionError = ErrorCode.NO_HINTS) }
+            return
+        }
+        val s = session ?: return
+        _state.update { it.copy(isHintBusy = true) }
+        viewModelScope.launch {
+            when (val result = useSessionHint(s.id, cs.userGrid)) {
+                is Resource.Success -> {
+                    val h = result.data!!
+                    _state.update { it.copy(isHintBusy = false, hintsLeft = h.hintsLeft, unlimitedHints = h.unlimited) }
+                    if (_state.value.phase == GamePhase.PLAYING) applyHint(h.row, h.col, h.value)
+                }
+                is Resource.Error -> {
+                    val code = result.error.code
+                    _state.update {
+                        it.copy(isHintBusy = false, actionError = code, hintsLeft = if (code == ErrorCode.NO_HINTS) 0 else it.hintsLeft)
+                    }
+                }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private fun applyHint(row: Int, col: Int, value: Int) {
+        val puzzle = _state.value.puzzle ?: return
+        val grid = _state.value.userGrid.map { it.toMutableList() }
+        grid[row][col] = if (value > 0) value else -1
+        if (value <= 0) settledEmpty += row to col
+        _state.update { it.copy(userGrid = grid, hintsUsed = it.hintsUsed + 1) }
+        emit(GameEvent.HintRevealed(row, col, value))
+        emit(GameEvent.PlayCorrectSound)
+        checkVictory(grid, puzzle.grid)
+    }
+
+    fun dismissActionError() {
+        _state.update { it.copy(actionError = null) }
+    }
+
+    private fun checkVictory(userGrid: List<List<Int>>, puzzleGrid: List<List<Int>>) {
+        for (i in puzzleGrid.indices) for (j in puzzleGrid[i].indices) {
+            if (puzzleGrid[i][j] > 0 && userGrid[i][j] != puzzleGrid[i][j]) return
+        }
+        timerJob?.cancel()
+        val cs = _state.value
+        val localRating = EconomyRules.rating(cs.mode, cs.mistakes, cs.hintsUsed)
+        _state.update { it.copy(phase = GamePhase.WON, result = GameResult(rating = localRating, isConfirmed = cs.isOffline)) }
+        emit(GameEvent.PlayVictoryAnimation)
+        val s = session
+        if (s == null) {
+            emit(GameEvent.Rated(localRating))
+            return
+        }
+        session = null
+        viewModelScope.launch {
+            when (val result = completePlaySession(s.id, cs.timeElapsed, cs.mistakes)) {
+                is Resource.Success -> {
+                    val r = result.data!!
+                    _state.update {
+                        it.copy(result = GameResult(r.rating, r.starsEarned, r.isNewBest, r.totalStars, isConfirmed = true))
+                    }
+                    sessionManager.updateStars(r.totalStars)
+                    emit(GameEvent.Rated(r.rating))
+                }
+                // The solve stands on screen; the server just didn't count it (offline, rejected time).
+                is Resource.Error -> emit(GameEvent.Rated(localRating))
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    // endregion
+
+    /** Leaving mid-game: quitting costs nothing, but leaving the revive sheet counts as a fail. */
+    override fun onCleared() {
+        val s = session ?: return
+        session = null
+        val cs = _state.value
+        appScope.scope.launch {
+            if (cs.phase == GamePhase.OUT_OF_HEARTS) failPlaySession(s.id, cs.timeElapsed, cs.mistakes)
+            else abandonPlaySession(s.id)
+        }
+    }
+
+    private fun emit(event: GameEvent) {
+        _event.tryEmit(event)
+    }
+
+    private companion object {
+        /** Offline random generator ids: `random-<size>`. */
+        val RANDOM_ID = Regex("random-(\\d+)")
     }
 }

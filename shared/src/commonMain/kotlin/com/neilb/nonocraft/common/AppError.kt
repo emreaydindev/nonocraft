@@ -28,7 +28,19 @@ enum class ErrorCode {
     INSUFFICIENT_CRYSTALS,
     DAILY_LIMIT_REACHED,
     PUZZLE_NOT_FOUND,
-    GOOGLE_SIGN_IN_FAILED;
+    GOOGLE_SIGN_IN_FAILED,
+
+    // Economy and play sessions (DECISIONS.md §1, §2); same names as the backend.
+    NO_CRYSTALS,
+    NO_HINTS,
+    HINTS_NOT_ALLOWED,
+    NO_HINT_AVAILABLE,
+    REVIVE_NOT_ALLOWED,
+    AD_REQUIRED,
+    MODE_NOT_AVAILABLE,
+    SESSION_NOT_FOUND,
+    SESSION_CLOSED,
+    INVALID_RESULT;
 
     companion object {
         /**

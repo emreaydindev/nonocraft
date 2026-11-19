@@ -144,6 +144,7 @@ fun GameScreen(
                     // TODO: Başarı sesi çalınacak ve ekrana Lottie animasyonu fırlatılacak
                     // (Örneğin üstüne bir Overlay açılıp yıldızlar patlayabilir)
                 }
+                else -> Unit // Economy events are handled with the economy UI.
             }
         }
     }

@@ -66,18 +66,19 @@ class ViewModelOwner {
     fun profileViewModel(): ProfileViewModel = provider[ProfileViewModel::class]
 
     // These read their argument from a SavedStateHandle, like the Android navigation routes.
-    fun gameViewModel(gameId: String): GameViewModel =
-        providerWithArgument("gameId", gameId)[GameViewModel::class]
+    /** [mode]: `classic`, `hardcore` or `colored` (GameMode.apiName). */
+    fun gameViewModel(gameId: String, mode: String = "classic"): GameViewModel =
+        providerWithArguments(mapOf("gameId" to gameId, "mode" to mode))[GameViewModel::class]
 
     fun libraryDetailViewModel(categoryId: String): LibraryDetailViewModel =
-        providerWithArgument("categoryId", categoryId)[LibraryDetailViewModel::class]
+        providerWithArguments(mapOf("categoryId" to categoryId))[LibraryDetailViewModel::class]
 
-    private fun providerWithArgument(key: String, value: String) = ViewModelProvider.create(
+    private fun providerWithArguments(arguments: Map<String, String>) = ViewModelProvider.create(
         store = store,
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
                 KoinPlatform.getKoin().get(modelClass) {
-                    parametersOf(SavedStateHandle(mapOf(key to value)))
+                    parametersOf(SavedStateHandle(arguments))
                 }
         },
     )
