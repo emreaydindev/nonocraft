@@ -422,4 +422,64 @@
         <item quantity="one">%1$d second</item>
         <item quantity="other">%1$d seconds</item>
     </plurals>
+    <!-- Economy (DECISIONS.md §1, §2, §7) -->
+    <string name="mode_title">Choose a mode</string>
+    <string name="mode_classic">Classic</string>
+    <string name="mode_classic_desc">Hearts and hints</string>
+    <string name="mode_hardcore">Hardcore</string>
+    <string name="mode_hardcore_desc">No hearts, no hints. One mistake ends it. Double stars.</string>
+    <string name="mode_colored">Colored</string>
+    <string name="mode_colored_desc">Solve with every colour of the palette</string>
+    <string name="mode_play">Play</string>
+    <string name="game_retry">Retry</string>
+    <string name="game_hint_unlimited_a11y">Hint, unlimited</string>
+    <string name="game_hints_off_a11y">Hint, off in Hardcore</string>
+    <string name="game_hardcore_badge">HARDCORE</string>
+    <string name="game_offline_badge">OFFLINE</string>
+    <string name="revive_title">Out of hearts</string>
+    <string name="revive_body">Revive once with one more heart and keep your board.</string>
+    <string name="revive_watch_ad">Watch an ad to revive</string>
+    <string name="revive_ad_soon">Rewarded ads are coming soon.</string>
+    <string name="revive_pro_free">Revive free</string>
+    <string name="revive_give_up">Give up</string>
+    <string name="revive_give_up_cost">Giving up costs 1 crystal.</string>
+    <string name="crystals_empty_title">Out of crystals</string>
+    <string name="crystals_empty_body">Online puzzles cost a crystal when you lose. One comes back every 30 minutes.</string>
+    <string name="crystals_next_in">Next crystal in %1$s</string>
+    <string name="crystals_watch_ad">Watch an ad for 1 crystal</string>
+    <string name="crystals_go_pro">Go Pro for unlimited crystals</string>
+    <string name="crystals_play_random">Play a random puzzle offline</string>
+    <string name="crystals_unlimited_a11y">Unlimited crystals</string>
+    <string name="hints_empty_title">Out of hints</string>
+    <string name="hints_empty_body">You get 1 free hint a day, up to 5.</string>
+    <string name="hints_watch_ad">Watch an ad for 1 hint</string>
+    <string name="hints_packs">Hint packs</string>
+    <string name="hints_go_pro">Go Pro for unlimited hints</string>
+    <string name="hints_not_allowed">Hints are off in Hardcore.</string>
+    <string name="hint_announce_fill">Hint: row %1$d, column %2$d filled</string>
+    <string name="hint_announce_cross">Hint: row %1$d, column %2$d crossed</string>
+    <string name="win_new_best">New best!</string>
+    <string name="win_offline">Offline game: no ranking stars.</string>
+    <string name="game_over_crystal_lost">You lost 1 crystal.</string>
+    <string name="game_over_hardcore">A mistake ends a Hardcore game.</string>
+    <plurals name="game_hearts_a11y">
+        <item quantity="one">%1$d of %2$d hearts left</item>
+        <item quantity="other">%1$d of %2$d hearts left</item>
+    </plurals>
+    <plurals name="game_hints_left_a11y">
+        <item quantity="one">Hint, %1$d left</item>
+        <item quantity="other">Hint, %1$d left</item>
+    </plurals>
+    <plurals name="revive_announce">
+        <item quantity="one">Revived, %1$d heart left</item>
+        <item quantity="other">Revived, %1$d hearts left</item>
+    </plurals>
+    <plurals name="rating_a11y">
+        <item quantity="one">%1$d of 3 stars</item>
+        <item quantity="other">%1$d of 3 stars</item>
+    </plurals>
+    <plurals name="win_ranking_stars">
+        <item quantity="one">+%1$d ranking star</item>
+        <item quantity="other">+%1$d ranking stars</item>
+    </plurals>
 </resources>

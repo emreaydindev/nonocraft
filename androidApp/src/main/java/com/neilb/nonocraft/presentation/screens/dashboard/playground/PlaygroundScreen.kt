@@ -75,6 +75,10 @@ import androidx.compose.ui.zIndex
 import org.koin.androidx.compose.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
+import androidx.compose.ui.platform.LocalContext
+import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+import com.neilb.nonocraft.presentation.screens.gameplay.components.countdownSpeech
+import com.neilb.nonocraft.presentation.screens.gameplay.components.formatCountdown
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
 import com.neilb.nonocraft.presentation.screens.dashboard.playground.components.RandomPuzzleDialog
@@ -136,8 +140,11 @@ fun PlaygroundContent(
 
             WalletStrip(
                 stars = state.stars,
+                hasWallet = state.hasWallet,
                 crystals = state.crystals,
-                crystalRefillMinutes = state.crystalRefillMinutes,
+                crystalCap = state.crystalCap,
+                unlimitedCrystals = state.unlimitedCrystals,
+                refillSecondsLeft = state.crystalRefillSecondsLeft,
             )
 
             DailyChallengeCard(
@@ -149,11 +156,11 @@ fun PlaygroundContent(
 
         var showRandomDialog by remember { mutableStateOf(false) }
         if (showRandomDialog) {
+            val gameLauncher = LocalGameLauncher.current
             RandomPuzzleDialog(
+                isPro = state.isPro,
                 onDismiss = { showRandomDialog = false },
-                onGenerate = { isColored, size, lives ->
-                    onNavigateToGame("random-10")
-                }
+                onGenerate = { mode, size -> gameLauncher.start("random-$size", mode) }
             )
         }
 
@@ -372,19 +379,21 @@ private fun PlaygroundHeader(
     }
 }
 
-/** Crystal cap for free players (DECISIONS §7); the server stays authoritative. */
-private const val CRYSTAL_CAP = 5
-
-/** Ranking stars and the crystal fail pool on one slim row. */
+/** Ranking stars and the crystal fail pool (D§7) on one slim row; the timer ticks in the view model. */
 @Composable
 private fun WalletStrip(
     stars: Int,
+    /** Guests and signed-out players have no wallet (they only play offline): no crystal counter. */
+    hasWallet: Boolean,
     crystals: Int,
-    crystalRefillMinutes: Int,
+    crystalCap: Int,
+    unlimitedCrystals: Boolean,
+    refillSecondsLeft: Long?,
 ) {
+    val resources = LocalContext.current.resources
     val starsDescription = pluralStringResource(R.plurals.playground_stars_a11y, stars, stars)
-    val crystalsDescription = pluralStringResource(R.plurals.playground_crystals_a11y, CRYSTAL_CAP, crystals, CRYSTAL_CAP)
-    val refillDescription = pluralStringResource(R.plurals.playground_refill_a11y, crystalRefillMinutes, crystalRefillMinutes)
+    val crystalsDescription = if (unlimitedCrystals) stringResource(R.string.crystals_unlimited_a11y)
+        else pluralStringResource(R.plurals.playground_crystals_a11y, crystalCap, crystals, crystalCap)
     DashboardCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 18,
@@ -397,86 +406,60 @@ private fun WalletStrip(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
-                modifier = Modifier.clearAndSetSemantics {
-                    contentDescription = starsDescription
-                },
+                modifier = Modifier.clearAndSetSemantics { contentDescription = starsDescription },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Star,
-                    contentDescription = null,
-                    tint = GameGold,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "$stars",
-                    color = TextPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = AppFont,
-                )
+                Icon(imageVector = Icons.Rounded.Star, contentDescription = null, tint = GameGold, modifier = Modifier.size(18.dp))
+                Text(text = "$stars", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
             }
 
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(22.dp)
-                    .background(BorderDark),
-            )
+            if (hasWallet) {
+            Box(modifier = Modifier.width(1.dp).height(22.dp).background(BorderDark))
 
             Row(
-                modifier = Modifier.clearAndSetSemantics {
-                    contentDescription = crystalsDescription
-                },
+                modifier = Modifier.clearAndSetSemantics { contentDescription = crystalsDescription },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Diamond,
-                    contentDescription = null,
-                    tint = NeonCyan,
-                    modifier = Modifier.size(18.dp),
-                )
+                Icon(imageVector = Icons.Rounded.Diamond, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(18.dp))
                 Text(
-                    text = "$crystals/$CRYSTAL_CAP",
+                    text = if (unlimitedCrystals) "∞" else "$crystals/$crystalCap",
                     color = TextPrimary,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    repeat(CRYSTAL_CAP) { index ->
-                        Box(
-                            modifier = Modifier
-                                .width(10.dp)
-                                .height(5.dp)
-                                .clip(CircleShape)
-                                .background(if (index < crystals) NeonCyan else SurfaceVariantDark),
-                        )
+                if (!unlimitedCrystals) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        repeat(crystalCap) { index ->
+                            Box(
+                                modifier = Modifier
+                                    .width(10.dp)
+                                    .height(5.dp)
+                                    .clip(CircleShape)
+                                    .background(if (index < crystals) NeonCyan else SurfaceVariantDark),
+                            )
+                        }
                     }
                 }
             }
 
+            }
+
             Spacer(Modifier.weight(1f))
 
-            if (crystals < CRYSTAL_CAP) {
+            if (hasWallet && !unlimitedCrystals && refillSecondsLeft != null && crystals < crystalCap) {
                 val timerColor = if (crystals == 0) DangerRed else TextSecondary
+                val refillDescription = stringResource(R.string.crystals_next_in, countdownSpeech(resources, refillSecondsLeft))
                 Row(
-                    modifier = Modifier.clearAndSetSemantics {
-                        contentDescription = refillDescription
-                    },
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = refillDescription },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Timer,
-                        contentDescription = null,
-                        tint = timerColor,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    Icon(imageVector = Icons.Rounded.Timer, contentDescription = null, tint = timerColor, modifier = Modifier.size(16.dp))
                     Text(
-                        text = stringResource(R.string.playground_refill_short, crystalRefillMinutes),
+                        text = formatCountdown(refillSecondsLeft),
                         color = timerColor,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,

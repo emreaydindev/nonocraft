@@ -80,6 +80,14 @@ import com.neilb.nonocraft.presentation.screens.gameplay.components.GameActionBu
 import com.neilb.nonocraft.presentation.screens.gameplay.components.GameBoardLayout
 import com.neilb.nonocraft.presentation.screens.gameplay.components.GameGridArea
 import com.neilb.nonocraft.presentation.screens.gameplay.components.ToolPaletteBar
+import com.neilb.nonocraft.presentation.screens.gameplay.components.HeartsRow
+import com.neilb.nonocraft.presentation.screens.gameplay.components.NoCrystalsSheet
+import com.neilb.nonocraft.presentation.screens.gameplay.components.OutOfHintsSheet
+import com.neilb.nonocraft.presentation.screens.gameplay.components.ReviveSheet
+import com.neilb.nonocraft.presentation.screens.gameplay.components.StarRating
+import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.presentation.theme.GameGold
+import com.neilb.nonocraft.domain.model.GameMode
 import com.neilb.nonocraft.presentation.screens.gameplay.components.toColor
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
@@ -117,12 +125,15 @@ import com.neilb.nonocraft.presentation.adaptive.rememberTableTopPosture
 @Composable
 fun GameScreen(
     viewModel: GameViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToPremium: () -> Unit = {},
+    onPlayRandom: () -> Unit = {},
 ) {
     val resources = LocalContext.current.resources
     val state by viewModel.state.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
 
+    var announcement by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         viewModel.event.collect { event ->
             when (event) {
@@ -144,7 +155,19 @@ fun GameScreen(
                     // TODO: Başarı sesi çalınacak ve ekrana Lottie animasyonu fırlatılacak
                     // (Örneğin üstüne bir Overlay açılıp yıldızlar patlayabilir)
                 }
-                else -> Unit // Economy events are handled with the economy UI.
+                is GameEvent.Revived -> {
+                    val lives = viewModel.state.value.currentLives
+                    announcement = resources.getQuantityString(R.plurals.revive_announce, lives, lives)
+                }
+                is GameEvent.HintRevealed -> {
+                    announcement = resources.getString(
+                        if (event.value > 0) R.string.hint_announce_fill else R.string.hint_announce_cross,
+                        event.row + 1, event.col + 1,
+                    )
+                }
+                is GameEvent.Rated -> {
+                    announcement = resources.getQuantityString(R.plurals.rating_a11y, event.rating, event.rating)
+                }
             }
         }
     }
@@ -152,11 +175,10 @@ fun GameScreen(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    // TalkBack hears a lost heart as it happens; the win and game-over dialogs announce themselves.
-    var announcement by remember { mutableStateOf("") }
+    // TalkBack hears a lost heart, a revive, a hint and the rating as they happen.
     var previousLives by remember { mutableIntStateOf(-1) }
     LaunchedEffect(state.currentLives) {
-        if (previousLives > state.currentLives && state.currentLives > 0) {
+        if (previousLives > state.currentLives && state.currentLives > 0 && state.mode != GameMode.HARDCORE) {
             announcement = resources.getQuantityString(R.plurals.game_wrong_move, state.currentLives, state.currentLives)
         }
         previousLives = state.currentLives
@@ -202,12 +224,39 @@ fun GameScreen(
                 modifier = Modifier.align(Alignment.Center),
                 color = NeonCyan
             )
-        } else if (state.error != null) {
-            Text(
-                text = state.error!!.message(ErrorContext.GAME),
-                color = DangerRed,
-                fontFamily = AppFont,
-                modifier = Modifier.align(Alignment.Center)
+        } else if (state.phase == GamePhase.ERROR) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = (state.error ?: ErrorCode.UNKNOWN).message(ErrorContext.GAME),
+                    color = DangerRed,
+                    fontFamily = AppFont,
+                    textAlign = TextAlign.Center
+                )
+                Button(
+                    onClick = { viewModel.retry() },
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text(stringResource(R.string.game_retry), fontFamily = AppFont, fontWeight = FontWeight.Bold) }
+                IconButton(onClick = onNavigateBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = TextPrimary)
+                }
+            }
+        } else if (state.phase == GamePhase.NO_CRYSTALS) {
+            IconButton(onClick = onNavigateBack, modifier = Modifier.safeContentPadding().padding(8.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = TextPrimary)
+            }
+            NoCrystalsSheet(
+                secondsLeft = state.crystalRefillSecondsLeft,
+                onGoPro = onNavigateToPremium,
+                onPlayRandom = onPlayRandom,
+                onDismiss = onNavigateBack
             )
         } else {
             Column(
@@ -222,9 +271,11 @@ fun GameScreen(
                     onBackClick = onNavigateBack
                 )
 
-                LivesBar(
-                    currentLives = state.currentLives,
-                    maxLives = state.puzzle?.maxLives ?: 3
+                HeartsRow(
+                    current = state.currentLives,
+                    total = state.heartsTotal,
+                    isHardcore = state.mode == GameMode.HARDCORE,
+                    isOffline = state.isOffline
                 )
 
                 GameContent(
@@ -237,24 +288,86 @@ fun GameScreen(
             }
         }
 
-        if (state.isVictory) {
+        if (state.phase == GamePhase.OUT_OF_HEARTS) {
+            ReviveSheet(
+                needsAd = state.reviveNeedsAd,
+                isBusy = state.isReviveBusy,
+                showsCrystalCost = !state.isPro && !state.isOffline,
+                onRevive = { viewModel.revive() },
+                onGiveUp = { viewModel.declineRevive() }
+            )
+        }
+
+        if (state.actionError == ErrorCode.NO_HINTS) {
+            OutOfHintsSheet(
+                onGoPro = {
+                    viewModel.dismissActionError()
+                    onNavigateToPremium()
+                },
+                onDismiss = { viewModel.dismissActionError() }
+            )
+        } else if (state.actionError != null && state.phase == GamePhase.PLAYING) {
+            val code = state.actionError!!
+            val text = if (code == ErrorCode.HINTS_NOT_ALLOWED) stringResource(R.string.hints_not_allowed) else code.message(ErrorContext.GAME)
+            LaunchedEffect(code) {
+                announcement = text
+                delay(3000)
+                viewModel.dismissActionError()
+            }
+            Text(
+                text = text,
+                color = TextPrimary,
+                fontFamily = AppFont,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .safeContentPadding()
+                    .padding(top = 72.dp, start = 24.dp, end = 24.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SurfaceDark)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .clearAndSetSemantics { }
+            )
+        }
+
+        val result = state.result
+        if (state.isVictory && result != null) {
             GameEndOverlay(
                 title = stringResource(R.string.game_congrats),
                 subtitle = stringResource(R.string.game_congrats_subtitle),
                 buttonText = stringResource(R.string.common_continue),
                 isVictory = true,
                 onAction = onNavigateBack
-            )
+            ) {
+                StarRating(rating = result.rating)
+                Spacer(Modifier.height(16.dp))
+                val note = when {
+                    state.isOffline -> stringResource(R.string.win_offline)
+                    result.isConfirmed && result.starsEarned > 0 ->
+                        pluralStringResource(R.plurals.win_ranking_stars, result.starsEarned, result.starsEarned) +
+                            if (result.isNewBest) "  ·  " + stringResource(R.string.win_new_best) else ""
+                    else -> null
+                }
+                if (note != null) {
+                    Text(note, color = GameGold, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
+                }
+            }
         }
 
         if (state.isGameOver) {
             GameEndOverlay(
                 title = stringResource(R.string.game_over),
-                subtitle = stringResource(R.string.game_over_subtitle),
+                subtitle = stringResource(if (state.mode == GameMode.HARDCORE) R.string.game_over_hardcore else R.string.game_over_subtitle),
                 buttonText = stringResource(R.string.game_try_again),
                 isVictory = false,
-                onAction = onNavigateBack // Or implement retry
-            )
+                onAction = { viewModel.retry() },
+                secondaryText = stringResource(R.string.common_back),
+                onSecondary = onNavigateBack
+            ) {
+                if (state.crystalsLost > 0) {
+                    Text(stringResource(R.string.game_over_crystal_lost), color = NeonCyan, fontFamily = AppFont, fontSize = 15.sp, textAlign = TextAlign.Center)
+                }
+            }
         }
     }
 }
@@ -334,7 +447,17 @@ private fun GameControlsPanel(
             GameActionButtons(
                 onPlacePressed = { isPressed -> viewModel.setPlacePressed(isPressed) },
                 onHintAction = { viewModel.useHint() },
-                hintsRemaining = state.hintsRemaining,
+                hintCount = when {
+                    !state.hintsAllowed -> null
+                    state.unlimitedHints -> "∞"
+                    else -> state.hintsRemaining.toString()
+                },
+                hintLabel = when {
+                    !state.hintsAllowed -> stringResource(R.string.game_hints_off_a11y)
+                    state.unlimitedHints -> stringResource(R.string.game_hint_unlimited_a11y)
+                    else -> pluralStringResource(R.plurals.game_hints_left_a11y, state.hintsRemaining, state.hintsRemaining)
+                },
+                isHintEnabled = state.hintsAllowed && !state.isHintBusy,
                 selectedColor = activeColor,
                 isCrossMode = state.isCrossMode
             )
@@ -415,7 +538,10 @@ fun GameEndOverlay(
     subtitle: String,
     buttonText: String,
     isVictory: Boolean,
-    onAction: () -> Unit
+    onAction: () -> Unit,
+    secondaryText: String? = null,
+    onSecondary: () -> Unit = {},
+    extra: @Composable () -> Unit = {}
 ) {
     Dialog(
         onDismissRequest = { },
@@ -453,7 +579,9 @@ fun GameEndOverlay(
                         fontFamily = AppFont,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(Modifier.height(48.dp))
+                    Spacer(Modifier.height(24.dp))
+                    extra()
+                    Spacer(Modifier.height(32.dp))
                     Button(
                         onClick = onAction,
                         colors = ButtonDefaults.buttonColors(
@@ -471,6 +599,15 @@ fun GameEndOverlay(
                             fontWeight = FontWeight.Bold,
                             fontFamily = AppFont
                         )
+                    }
+                    if (secondaryText != null) {
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.TextButton(
+                            onClick = onSecondary,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text(secondaryText, color = TextSecondary, fontFamily = AppFont, fontSize = 16.sp)
+                        }
                     }
                 }
             }
@@ -548,33 +685,6 @@ private fun GameTopBar(
     }
 }
 
-@Composable
-private fun LivesBar(
-    currentLives: Int,
-    maxLives: Int
-) {
-    val livesDescription = pluralStringResource(R.plurals.game_lives_left, currentLives, currentLives)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .clearAndSetSemantics { contentDescription = livesDescription },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(maxLives) { index ->
-            val hasLife = index < currentLives
-            Icon(
-                imageVector = if (hasLife) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = null, // the row is read as a whole
-                tint = if (hasLife) DangerRed else DangerRed.copy(alpha = 0.3f),
-                modifier = Modifier
-                    .padding(horizontal = 2.dp)
-                    .size(24.dp)
-            )
-        }
-    }
-}
 /**
  * Single-cell moves for TalkBack and the keyboard, made from the view model's own moves (pick a tool, touch
  * the cell); the player's tool is put back afterwards. Crossing a crossed cell clears it.

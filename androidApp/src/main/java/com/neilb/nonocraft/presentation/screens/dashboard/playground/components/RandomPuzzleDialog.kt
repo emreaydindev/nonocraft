@@ -3,6 +3,7 @@ package com.neilb.nonocraft.presentation.screens.dashboard.playground.components
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.pluralStringResource
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.domain.model.GameMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.selection.selectableGroup
@@ -63,15 +64,14 @@ import com.neilb.nonocraft.presentation.theme.TextSecondary
 
 @Composable
 fun RandomPuzzleDialog(
+    isPro: Boolean,
     onDismiss: () -> Unit,
-    onGenerate: (isColored: Boolean, size: String, lives: Int) -> Unit
+    onGenerate: (mode: GameMode, size: Int) -> Unit
 ) {
     val closeLabel = stringResource(R.string.common_close)
-    var isColored by remember { mutableStateOf(false) }
-    var selectedSize by remember { mutableStateOf("10×10") }
-    var selectedLives by remember { mutableIntStateOf(3) }
-
-    val livesOptions = listOf(1, 2, 3, 4, 5)
+    // The generator makes single-colour boards, so Colored isn't offered here (D§2).
+    var mode by remember { mutableStateOf(GameMode.CLASSIC) }
+    var selectedSize by remember { mutableIntStateOf(10) }
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -126,22 +126,28 @@ fun RandomPuzzleDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SelectableOptionCard(
-                            text = stringResource(R.string.random_classic),
-                            isSelected = !isColored,
-                            onClick = { isColored = false },
+                            text = stringResource(R.string.mode_classic),
+                            isSelected = mode == GameMode.CLASSIC,
+                            onClick = { mode = GameMode.CLASSIC },
                             modifier = Modifier.weight(1f)
                         )
                         SelectableOptionCard(
-                            text = stringResource(R.string.random_colored),
-                            isSelected = isColored,
-                            onClick = { isColored = true },
+                            text = stringResource(R.string.mode_hardcore),
+                            isSelected = mode == GameMode.HARDCORE,
+                            onClick = { mode = GameMode.HARDCORE },
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    Text(
+                        text = stringResource(if (mode == GameMode.HARDCORE) R.string.mode_hardcore_desc else R.string.mode_classic_desc),
+                        color = if (mode == GameMode.HARDCORE) DangerRed else TextSecondary,
+                        fontSize = 13.sp,
+                        fontFamily = AppFont
+                    )
                 }
 
-                val sizes = listOf("5×5", "6×6", "8×8", "9×9",
-                                    "10×10", "12×12", "15×15", "20×20")
+                // Free up to 15×15, Pro up to 30×30 (D§4).
+                val sizes = listOf(5, 6, 8, 10, 12, 15) + if (isPro) listOf(20, 25, 30) else emptyList()
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     DialogSectionHeader(icon = Icons.Rounded.GridOn, title = stringResource(R.string.random_grid_size))
@@ -155,8 +161,8 @@ fun RandomPuzzleDialog(
                             ) {
                                 rowSizes.forEach { size ->
                                     SelectableChip(
-                                        text = size,
-                                        label = size.replace("×", " x "),
+                                        text = "$size×$size",
+                                        label = "$size x $size",
                                         isSelected = selectedSize == size,
                                         onClick = { selectedSize = size },
                                         modifier = Modifier.weight(1f)
@@ -167,47 +173,13 @@ fun RandomPuzzleDialog(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        DialogSectionHeader(icon = Icons.Rounded.Favorite, title = stringResource(R.string.random_lives))
-                        if (selectedLives == 1) {
-                            Text(
-                                text = stringResource(R.string.random_hardcore),
-                                color = DangerRed,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = AppFont
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().selectableGroup(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        livesOptions.forEach { life ->
-                            SelectableChip(
-                                text = life.toString(),
-                                label = if (life == 1) stringResource(R.string.random_one_life_hardcore) else pluralStringResource(R.plurals.random_lives_count, life, life),
-                                isSelected = selectedLives == life,
-                                onClick = { selectedLives = life },
-                                activeColor = if (life == 1) DangerRed else PurpleAccent,
-                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
-                            )
-                        }
-                    }
-                }
-
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(PurpleAccent)
                         .rippleClickable {
-                            onGenerate(isColored, selectedSize, selectedLives)
+                            onGenerate(mode, selectedSize)
                             onDismiss()
                         }
                         .padding(vertical = 16.dp),

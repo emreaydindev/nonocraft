@@ -421,4 +421,64 @@
         <item quantity="one">%1$d saniye</item>
         <item quantity="other">%1$d saniye</item>
     </plurals>
+    <!-- Economy (DECISIONS.md §1, §2, §7) -->
+    <string name="mode_title">Mod seç</string>
+    <string name="mode_classic">Klasik</string>
+    <string name="mode_classic_desc">Can ve ipucu</string>
+    <string name="mode_hardcore">Hardcore</string>
+    <string name="mode_hardcore_desc">Can yok, ipucu yok. Tek hata oyunu bitirir. İki kat yıldız.</string>
+    <string name="mode_colored">Renkli</string>
+    <string name="mode_colored_desc">Paletin tüm renkleriyle çöz</string>
+    <string name="mode_play">Oyna</string>
+    <string name="game_retry">Tekrar dene</string>
+    <string name="game_hint_unlimited_a11y">İpucu, sınırsız</string>
+    <string name="game_hints_off_a11y">İpucu, Hardcore\'da kapalı</string>
+    <string name="game_hardcore_badge">HARDCORE</string>
+    <string name="game_offline_badge">ÇEVRİM DIŞI</string>
+    <string name="revive_title">Canın bitti</string>
+    <string name="revive_body">Bir can daha alıp bir kez canlan, tahtan olduğu gibi kalsın.</string>
+    <string name="revive_watch_ad">Reklam izle ve canlan</string>
+    <string name="revive_ad_soon">Ödüllü reklamlar yakında geliyor.</string>
+    <string name="revive_pro_free">Ücretsiz canlan</string>
+    <string name="revive_give_up">Pes et</string>
+    <string name="revive_give_up_cost">Pes etmek 1 kristale mal olur.</string>
+    <string name="crystals_empty_title">Kristalin bitti</string>
+    <string name="crystals_empty_body">Çevrim içi bulmacada kaybedersen 1 kristal gider. Her 30 dakikada bir kristal geri gelir.</string>
+    <string name="crystals_next_in">Sonraki kristal: %1$s</string>
+    <string name="crystals_watch_ad">Reklam izle, 1 kristal kazan</string>
+    <string name="crystals_go_pro">Sınırsız kristal için Pro\'ya geç</string>
+    <string name="crystals_play_random">Çevrim dışı rastgele bulmaca oyna</string>
+    <string name="crystals_unlimited_a11y">Sınırsız kristal</string>
+    <string name="hints_empty_title">İpucun bitti</string>
+    <string name="hints_empty_body">Her gün 1 ücretsiz ipucu alırsın, en fazla 5.</string>
+    <string name="hints_watch_ad">Reklam izle, 1 ipucu kazan</string>
+    <string name="hints_packs">İpucu paketleri</string>
+    <string name="hints_go_pro">Sınırsız ipucu için Pro\'ya geç</string>
+    <string name="hints_not_allowed">Hardcore\'da ipucu kapalı.</string>
+    <string name="hint_announce_fill">İpucu: %1$d. satır, %2$d. sütun dolduruldu</string>
+    <string name="hint_announce_cross">İpucu: %1$d. satır, %2$d. sütun işaretlendi</string>
+    <string name="win_new_best">Yeni rekor!</string>
+    <string name="win_offline">Çevrim dışı oyun: sıralama yıldızı yok.</string>
+    <string name="game_over_crystal_lost">1 kristal kaybettin.</string>
+    <string name="game_over_hardcore">Hardcore\'da tek hata oyunu bitirir.</string>
+    <plurals name="game_hearts_a11y">
+        <item quantity="one">%2$d candan %1$d kaldı</item>
+        <item quantity="other">%2$d candan %1$d kaldı</item>
+    </plurals>
+    <plurals name="game_hints_left_a11y">
+        <item quantity="one">İpucu, %1$d kaldı</item>
+        <item quantity="other">İpucu, %1$d kaldı</item>
+    </plurals>
+    <plurals name="revive_announce">
+        <item quantity="one">Canlandın, %1$d can kaldı</item>
+        <item quantity="other">Canlandın, %1$d can kaldı</item>
+    </plurals>
+    <plurals name="rating_a11y">
+        <item quantity="one">3 üzerinden %1$d yıldız</item>
+        <item quantity="other">3 üzerinden %1$d yıldız</item>
+    </plurals>
+    <plurals name="win_ranking_stars">
+        <item quantity="one">+%1$d sıralama yıldızı</item>
+        <item quantity="other">+%1$d sıralama yıldızı</item>
+    </plurals>
 </resources>

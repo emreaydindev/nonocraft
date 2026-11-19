@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+
 import androidx.compose.ui.semantics.heading
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -66,6 +68,7 @@ fun LibraryDetailScreen(
     onNavigateToGame: (String) -> Unit,
     onNavigateToProfile: (String) -> Unit
 ) {
+    val gameLauncher = LocalGameLauncher.current
     val uiState by viewModel.uiState.collectAsState()
     val isEmbedded = onNavigateBack == null
 
@@ -133,7 +136,7 @@ fun LibraryDetailScreen(
                             showFollowButton = false,
                             onAction = { action ->
                                 when (action) {
-                                    is PostAction.PlayClick -> onNavigateToGame(action.postId)
+                                    is PostAction.PlayClick -> gameLauncher.choose(action.postId, uiState.posts.find { it.id == action.postId }?.pattern)
                                     is PostAction.ProfileClick -> onNavigateToProfile(action.author)
                                     else -> viewModel.handlePostAction(action)
                                 }
@@ -186,7 +189,7 @@ fun LibraryDetailScreen(
                         post = activePost,
                         onPlay = {
                             viewModel.closeMenu()
-                            onNavigateToGame(activePost.id)
+                            gameLauncher.choose(activePost.id, activePost.pattern)
                         },
                         onSave = { viewModel.closeMenu() },
                         onAddToPlaylist = { viewModel.openPlaylistDialog() },

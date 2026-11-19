@@ -1,5 +1,13 @@
 package com.neilb.nonocraft.presentation.navigation
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.neilb.nonocraft.presentation.screens.gameplay.components.GameModeSheet
+
 import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -36,7 +44,26 @@ import com.neilb.nonocraft.presentation.screens.settings.subscreens.theme.ThemeS
 fun NavigationView() {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
+    var modeChoice by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    val gameLauncher = remember {
+        GameLauncher(
+            onChoose = { gameId, colourCount -> modeChoice = gameId to colourCount },
+            onStart = { gameId, mode -> rootNavController.navigate(Route.Game(gameId, mode.apiName)) }
+        )
+    }
 
+    modeChoice?.let { (gameId, colourCount) ->
+        GameModeSheet(
+            colourCount = colourCount,
+            onPlay = { mode ->
+                modeChoice = null
+                rootNavController.navigate(Route.Game(gameId, mode.apiName))
+            },
+            onDismiss = { modeChoice = null }
+        )
+    }
+
+    CompositionLocalProvider(LocalGameLauncher provides gameLauncher) {
     NavHost(rootNavController, startDestination = Route.Splash) {
         composable<Route.Splash> {
             SplashScreen(
@@ -171,7 +198,14 @@ fun NavigationView() {
 
             GameScreen(
                 viewModel = viewModel,
-                onNavigateBack = { rootNavController.popBackStack() }
+                // Ignored once the game is leaving, so a double tap can't pop the dashboard too.
+                onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
+                onPlayRandom = {
+                    rootNavController.navigate(Route.Game("random-10")) {
+                        popUpTo<Route.Game> { inclusive = true }
+                    }
+                }
             )
         }
 
@@ -259,6 +293,7 @@ fun NavigationView() {
                 onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) }
             )
         }
+    }
     }
 }
 

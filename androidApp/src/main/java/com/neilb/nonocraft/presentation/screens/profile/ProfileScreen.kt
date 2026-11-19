@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+
 import com.neilb.nonocraft.presentation.text.uppercaseForDisplay
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.neilb.nonocraft.R
@@ -67,6 +69,7 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onNavigateToGame: (String) -> Unit,
 ) {
+    val gameLauncher = LocalGameLauncher.current
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(userId) {
@@ -181,7 +184,7 @@ fun ProfileScreen(
                         showFollowButton = false,
                         onAction = { action ->
                             when (action) {
-                                is PostAction.PlayClick -> onNavigateToGame(action.postId)
+                                is PostAction.PlayClick -> gameLauncher.choose(action.postId, uiState.posts.find { it.id == action.postId }?.pattern)
                                 is PostAction.ProfileClick -> {}
                                 else -> viewModel.handlePostAction(action)
                             }
@@ -233,7 +236,7 @@ fun ProfileScreen(
                         post = activePost,
                         onPlay = {
                             viewModel.closeMenu()
-                            onNavigateToGame(activePost.id)
+                            gameLauncher.choose(activePost.id, activePost.pattern)
                         },
                         onSave = { viewModel.closeMenu() },
                         onAddToPlaylist = { viewModel.openPlaylistDialog() },

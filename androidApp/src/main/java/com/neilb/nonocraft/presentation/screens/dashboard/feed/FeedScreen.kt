@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
+import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+
 import androidx.compose.ui.semantics.onClick
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -97,6 +99,7 @@ fun FeedScreen(
     onNavigateToProfile: (String) -> Unit,
     onNavigateToCrafting: () -> Unit
 ) {
+    val gameLauncher = LocalGameLauncher.current
     val createLabel = stringResource(R.string.common_create)
     val uiState by viewModel.uiState.collectAsState()
 
@@ -136,7 +139,7 @@ fun FeedScreen(
             }
             val onPostAction: (PostAction) -> Unit = { action ->
                 when (action) {
-                    is PostAction.PlayClick -> onNavigateToGame(action.postId)
+                    is PostAction.PlayClick -> gameLauncher.choose(action.postId, uiState.posts.find { it.id == action.postId }?.pattern)
                     is PostAction.ProfileClick -> onNavigateToProfile(action.author)
                     else -> viewModel.handlePostAction(action)
                 }
@@ -285,7 +288,7 @@ fun FeedScreen(
                         post = activePost,
                         onPlay = {
                             viewModel.closeMenu()
-                            onNavigateToGame(activePost.id)
+                            gameLauncher.choose(activePost.id, activePost.pattern)
                         },
                         onSave = { viewModel.closeMenu() },
                         onAddToPlaylist = { viewModel.openPlaylistDialog() },

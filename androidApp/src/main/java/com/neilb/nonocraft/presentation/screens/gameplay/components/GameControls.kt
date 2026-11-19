@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.stateDescription
@@ -186,12 +187,14 @@ fun AnalogStick(
 fun GameActionButtons(
     onPlacePressed: (Boolean) -> Unit,
     onHintAction: () -> Unit,
-    hintsRemaining: Int,
+    /** Shown on the button: a count, "∞", or null in Hardcore (no hints). */
+    hintCount: String?,
+    hintLabel: String,
+    isHintEnabled: Boolean,
     selectedColor: Color,
     isCrossMode: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val hintLabel = stringResource(R.string.game_hints_left, hintsRemaining)
     val placeLabel = stringResource(if (isCrossMode) R.string.game_place_cross else R.string.game_place_fill)
     Row(
         modifier = modifier,
@@ -203,19 +206,21 @@ fun GameActionButtons(
                 .size(64.dp)
                 .clip(CircleShape)
                 .background(SurfaceDark)
-                .border(2.dp, NeonCyan.copy(alpha = 0.5f), CircleShape)
+                .border(2.dp, NeonCyan.copy(alpha = if (isHintEnabled) 0.5f else 0.15f), CircleShape)
                 .rippleClickable { onHintAction() }
                 .clearAndSetSemantics {
                     contentDescription = hintLabel
                     role = Role.Button
+                    if (!isHintEnabled) disabled()
                     onClick { onHintAction(); true }
                 },
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(24.dp))
-                Text(
-                    text = hintsRemaining.toString(),
+                val hintTint = if (isHintEnabled) NeonCyan else NeonCyan.copy(alpha = 0.3f)
+                Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = hintTint, modifier = Modifier.size(24.dp))
+                if (hintCount != null) Text(
+                    text = hintCount,
                     color = NeonCyan,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont,
