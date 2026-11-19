@@ -31,9 +31,39 @@ enum class ErrorCode {
     GOOGLE_SIGN_IN_FAILED;
 
     companion object {
-        /** A backend `code` with the same name, or null when the app does not know it. */
-        fun fromBackendCode(code: String?): ErrorCode? =
-            code?.let { name -> entries.firstOrNull { it.name == name } }
+        /**
+         * The app code for a backend `code`: an alias from [BACKEND_ALIASES], else the code with
+         * the same name, else null (the caller falls back to the HTTP status).
+         */
+        fun fromBackendCode(code: String?): ErrorCode? {
+            if (code == null) return null
+            BACKEND_ALIASES[code]?.let { return it }
+            return entries.firstOrNull { it.name == code }
+        }
+
+        /**
+         * Backend codes (nonocraft_backend `ERROR_CODES`) whose name differs from the app's code.
+         * Map by code, not status: several validation errors are still sent as 403.
+         */
+        internal val BACKEND_ALIASES: Map<String, ErrorCode> = mapOf(
+            "VALIDATION_FAILED" to VALIDATION,
+            "INVALID_JSON" to VALIDATION,
+            "INTERNAL" to SERVER,
+            "INVALID_TOKEN" to SESSION_EXPIRED,
+            "CODE_EXPIRED" to INVALID_CODE,
+            "SOCIAL_LOGIN_FAILED" to GOOGLE_SIGN_IN_FAILED,
+            "USER_NOT_FOUND" to NOT_FOUND,
+            "PLAYLIST_NOT_FOUND" to NOT_FOUND,
+            "COMMENT_NOT_FOUND" to NOT_FOUND,
+            "DAILY_NOT_FOUND" to NOT_FOUND,
+            "ALREADY_SOLVED" to CONFLICT,
+            "ALREADY_IN_PLAYLIST" to CONFLICT,
+            "ALREADY_REPORTED" to CONFLICT,
+            "ALREADY_PREMIUM" to CONFLICT,
+            "AI_UNAVAILABLE" to SERVER,
+            "AI_TIMEOUT" to SERVER,
+            "AI_FAILED" to SERVER,
+        )
 
         fun fromHttpStatus(status: Int): ErrorCode = when (status) {
             400, 422 -> VALIDATION

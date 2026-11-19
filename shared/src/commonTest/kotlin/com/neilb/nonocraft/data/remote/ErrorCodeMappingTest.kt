@@ -65,6 +65,63 @@ class ErrorCodeMappingTest {
     }
 
     @Test
+    fun validationFailedSentAs403MapsToValidation() = runTest {
+        val engine = MockEngine {
+            respond("""{"success":false,"error":"name too short","code":"VALIDATION_FAILED"}""", HttpStatusCode.Forbidden, jsonHeaders)
+        }
+        val result = repository(engine).updateProfile("x", null)
+        assertIs<Resource.Error<*>>(result)
+        assertEquals(ErrorCode.VALIDATION, result.error.code)
+        assertEquals(403, result.error.httpStatus)
+    }
+
+    @Test
+    fun internalMapsToServer() = runTest {
+        val engine = MockEngine {
+            respond("""{"success":false,"error":"boom","code":"INTERNAL"}""", HttpStatusCode.InternalServerError, jsonHeaders)
+        }
+        val result = repository(engine).getMyProfile()
+        assertIs<Resource.Error<*>>(result)
+        assertEquals(ErrorCode.SERVER, result.error.code)
+    }
+
+    @Test
+    fun backendAliases() {
+        val expected = mapOf(
+            "VALIDATION_FAILED" to ErrorCode.VALIDATION,
+            "INVALID_JSON" to ErrorCode.VALIDATION,
+            "INTERNAL" to ErrorCode.SERVER,
+            "INVALID_TOKEN" to ErrorCode.SESSION_EXPIRED,
+            "CODE_EXPIRED" to ErrorCode.INVALID_CODE,
+            "SOCIAL_LOGIN_FAILED" to ErrorCode.GOOGLE_SIGN_IN_FAILED,
+            "USER_NOT_FOUND" to ErrorCode.NOT_FOUND,
+            "PLAYLIST_NOT_FOUND" to ErrorCode.NOT_FOUND,
+            "COMMENT_NOT_FOUND" to ErrorCode.NOT_FOUND,
+            "DAILY_NOT_FOUND" to ErrorCode.NOT_FOUND,
+            "ALREADY_SOLVED" to ErrorCode.CONFLICT,
+            "ALREADY_IN_PLAYLIST" to ErrorCode.CONFLICT,
+            "ALREADY_REPORTED" to ErrorCode.CONFLICT,
+            "ALREADY_PREMIUM" to ErrorCode.CONFLICT,
+            "AI_UNAVAILABLE" to ErrorCode.SERVER,
+            "AI_TIMEOUT" to ErrorCode.SERVER,
+            "AI_FAILED" to ErrorCode.SERVER,
+        )
+        expected.forEach { (backend, app) -> assertEquals(app, ErrorCode.fromBackendCode(backend), backend) }
+        assertEquals(expected, ErrorCode.BACKEND_ALIASES)
+    }
+
+    @Test
+    fun sameNameCodesStillMatch() {
+        listOf(
+            "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "RATE_LIMITED", "PAYLOAD_TOO_LARGE", "SESSION_EXPIRED",
+            "INVALID_CREDENTIALS", "EMAIL_TAKEN", "USERNAME_TAKEN", "WRONG_PASSWORD", "INVALID_CODE",
+            "EMAIL_NOT_VERIFIED", "INSUFFICIENT_CRYSTALS", "DAILY_LIMIT_REACHED", "PUZZLE_NOT_FOUND",
+        ).forEach { assertEquals(it, ErrorCode.fromBackendCode(it)?.name) }
+        assertEquals(null, ErrorCode.fromBackendCode("SOMETHING_NEW"))
+        assertEquals(null, ErrorCode.fromBackendCode(null))
+    }
+
+    @Test
     fun statusFallbacks() {
         assertEquals(ErrorCode.VALIDATION, ErrorCode.fromHttpStatus(400))
         assertEquals(ErrorCode.UNAUTHORIZED, ErrorCode.fromHttpStatus(401))
