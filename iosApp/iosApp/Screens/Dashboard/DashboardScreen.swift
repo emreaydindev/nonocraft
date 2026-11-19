@@ -7,6 +7,15 @@ struct DashboardScreen: View {
     /// Each tab keeps its own navigation history, like every system app with a tab bar.
     @State private var paths: [DashboardTab: [AppRoute]] = [:]
     @State private var isPremiumPresented = false
+    /// The post waiting for a mode, and the tab whose stack will show its game.
+    @State private var modeChoice: ModeChoice?
+
+    private struct ModeChoice: Identifiable {
+        let tab: DashboardTab
+        let gameId: String
+        let colourCount: Int
+        var id: String { gameId }
+    }
 
     var body: some View {
         TabView(selection: $currentTab) {
@@ -59,6 +68,12 @@ struct DashboardScreen: View {
             PremiumScreen()
                 .presentationDragIndicator(.visible)
         }
+        .sheet(item: $modeChoice) { choice in
+            GameModeSheet(colourCount: choice.colourCount) { mode in
+                modeChoice = nil
+                paths[choice.tab, default: []].append(.game(id: choice.gameId, mode: mode.apiName))
+            }
+        }
     }
 
     private func path(for tab: DashboardTab) -> Binding<[AppRoute]> {
@@ -76,6 +91,10 @@ struct DashboardScreen: View {
                 paths[tab, default: []].append(route)
             }
         }
+        let launcher = GameLauncher(
+            onChoose: { gameId, colourCount in modeChoice = ModeChoice(tab: tab, gameId: gameId, colourCount: colourCount) },
+            onStart: { gameId, mode in push(.game(id: gameId, mode: mode.apiName)) }
+        )
         return NavigationStack(path: path(for: tab)) {
             root(push)
                 .background(Color.backgroundDark.ignoresSafeArea())
@@ -85,6 +104,7 @@ struct DashboardScreen: View {
                         .toolbar(.hidden, for: .tabBar)
                 }
         }
+        .environment(\.gameLauncher, launcher)
     }
 
     @ViewBuilder
@@ -98,8 +118,19 @@ struct DashboardScreen: View {
         case .settingsSub(.editProfile): EditProfileScreen()
         case .settingsSub(.changePassword): ChangePasswordScreen()
         case .settingsSub(.notifications): NotificationSettingsScreen()
-        case .game(let id):
-            GameScreen(gameId: id, onNavigateBack: back)
+        case .game(let id, let mode):
+            GameScreen(
+                gameId: id,
+                mode: mode,
+                onNavigateBack: back,
+                onPlayRandom: {
+                    // Replaces the blocked game, like Android.
+                    _ = paths[tab]?.popLast()
+                    push(.game(id: "random-10"))
+                }
+            )
+            // A game replaced at the same depth must get a fresh view model, not keep the old one.
+            .id("\(id)|\(mode)")
         case .tutorial:
             TutorialScreen(onNavigateToDashboard: back)
         case .premium:

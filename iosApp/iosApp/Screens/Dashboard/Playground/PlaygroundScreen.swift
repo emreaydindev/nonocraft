@@ -28,14 +28,19 @@ private struct PlaygroundContent: View {
 
     /// Scroll view height between the navigation bar and the tab bar.
     @State private var visibleHeight: CGFloat = 0
+    @State private var isRandomSheetPresented = false
+    @Environment(\.gameLauncher) private var gameLauncher
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
                 WalletStrip(
                     stars: Int(state.stars),
+                    hasWallet: state.hasWallet,
                     crystals: Int(state.crystals),
-                    crystalRefillMinutes: Int(state.crystalRefillMinutes)
+                    crystalCap: Int(state.crystalCap),
+                    unlimitedCrystals: state.unlimitedCrystals,
+                    refillSecondsLeft: state.crystalRefillSecondsLeft?.int64Value
                 )
                 DailyCard(
                     isSolved: state.isDailySolved,
@@ -53,7 +58,7 @@ private struct PlaygroundContent: View {
                     draftProgress: Int(state.draftProgress),
                     onContinue: { onNavigateToGame(state.currentLevelId) }
                 )
-                RandomPuzzleRow(action: { onNavigateToGame("random-10") })
+                RandomPuzzleRow(action: { isRandomSheetPresented = true })
             }
             .padding(.horizontal, 18)
             .padding(.top, 4)
@@ -67,6 +72,12 @@ private struct PlaygroundContent: View {
             visibleHeight = height
         }
         .background { ScreenBackground { EmptyView() } }
+        .sheet(isPresented: $isRandomSheetPresented) {
+            RandomPuzzleSheet(isPro: state.isPro) { size, mode in
+                isRandomSheetPresented = false
+                gameLauncher.start("random-\(size)", mode: mode)
+            }
+        }
         // The title still names the page for VoiceOver and the back-button menu; the wordmark replaces it on screen.
         .navigationTitle(L10n.string("tab_playground"))
         .toolbarTitleDisplayMode(.inline)
@@ -90,14 +101,15 @@ private struct PlaygroundContent: View {
 
 // MARK: - Wallet
 
-/// Ranking stars and the crystal fail pool on one slim row, in place of the Android greeting row.
+/// Ranking stars and the crystal fail pool (D§7) on one slim row; the timer ticks in the view model.
 private struct WalletStrip: View {
     let stars: Int
+    /// Guests and signed-out players have no wallet (they only play offline): no crystal counter.
+    let hasWallet: Bool
     let crystals: Int
-    let crystalRefillMinutes: Int
-
-    /// Crystal cap for free players (DECISIONS §7); the server stays authoritative.
-    private let crystalCap = 5
+    let crystalCap: Int
+    let unlimitedCrystals: Bool
+    let refillSecondsLeft: Int64?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -115,35 +127,37 @@ private struct WalletStrip: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L10n.format("playground_stars_a11y", stars))
 
-                if !dynamicTypeSize.isAccessibilitySize {
-                    Rectangle()
-                        .fill(Color.borderDark)
-                        .frame(width: 1, height: 22)
-                }
-
-                HStack(spacing: 8) {
-                    Image(systemName: "diamond.fill")
-                        .foregroundStyle(Color.neonCyan)
-                    Text("\(crystals)/\(crystalCap)")
-                        .font(.app(17, .bold))
-                        .foregroundStyle(Color.textPrimary)
-                        .contentTransition(.numericText())
+                if hasWallet {
                     if !dynamicTypeSize.isAccessibilitySize {
-                        crystalDots
+                        Rectangle()
+                            .fill(Color.borderDark)
+                            .frame(width: 1, height: 22)
                     }
+
+                    HStack(spacing: 8) {
+                        Image(systemName: "diamond.fill")
+                            .foregroundStyle(Color.neonCyan)
+                        Text(unlimitedCrystals ? "∞" : "\(crystals)/\(crystalCap)")
+                            .font(.app(17, .bold))
+                            .foregroundStyle(Color.textPrimary)
+                            .contentTransition(.numericText())
+                        if !dynamicTypeSize.isAccessibilitySize && !unlimitedCrystals {
+                            crystalDots
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(unlimitedCrystals ? L10n.string("crystals_unlimited_a11y") : L10n.format("playground_crystals_a11y", crystals, crystalCap))
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L10n.format("playground_crystals_a11y", crystals, crystalCap))
 
                 Spacer(minLength: 0)
 
-                if crystals < crystalCap {
-                    Label(L10n.format("playground_refill_short", crystalRefillMinutes), systemImage: "timer")
+                if hasWallet, !unlimitedCrystals, crystals < crystalCap, let refillSecondsLeft {
+                    Label(Countdown.clock(refillSecondsLeft), systemImage: "timer")
                         .labelStyle(.titleAndIcon)
                         .font(.footnote.weight(.semibold).monospacedDigit())
                         .foregroundStyle(crystals == 0 ? Color.dangerRed : Color.textSecondary)
                         .fixedSize()
-                        .accessibilityLabel(L10n.format("playground_refill_a11y", crystalRefillMinutes))
+                        .accessibilityLabel(L10n.format("crystals_next_in", Countdown.speech(refillSecondsLeft)))
                 }
             }
             .font(.subheadline.weight(.bold))

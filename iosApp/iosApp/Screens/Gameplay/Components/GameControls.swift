@@ -104,7 +104,10 @@ struct GameControlBar: View {
     var showColorPatterns = false
     let selectedColorIndex: Int
     let isCrossMode: Bool
-    let hintsRemaining: Int
+    /// Shown on the hint button: a count, "∞", or nil in Hardcore (no hints).
+    let hintCount: String?
+    let hintLabel: String
+    let isHintEnabled: Bool
     let cursorDescription: String
     let onMove: (_ dRow: Int, _ dCol: Int) -> Void
     let onAccessibilityMove: (_ dRow: Int, _ dCol: Int) -> Void
@@ -137,7 +140,9 @@ struct GameControlBar: View {
                     )
                     Spacer(minLength: 16)
                     GameActionButtons(
-                        hintsRemaining: hintsRemaining,
+                        hintCount: hintCount,
+                        hintLabel: hintLabel,
+                        isHintEnabled: isHintEnabled,
                         selectedColor: isCrossMode ? .dangerRed : palette[safe: selectedColorIndex - 1] ?? .neonCyan,
                         isCrossMode: isCrossMode,
                         onPlacePressed: onPlacePressed,
@@ -156,7 +161,9 @@ struct GameControlBar: View {
 }
 
 struct GameActionButtons: View {
-    let hintsRemaining: Int
+    let hintCount: String?
+    let hintLabel: String
+    let isHintEnabled: Bool
     let selectedColor: Color
     let isCrossMode: Bool
     let onPlacePressed: (Bool) -> Void
@@ -169,16 +176,16 @@ struct GameActionButtons: View {
             Button(action: onHint) {
                 HStack(spacing: 4) {
                     Image(systemName: "lightbulb.fill").font(.system(size: 20))
-                    Text("\(hintsRemaining)").font(.app(18, .bold))
+                    if let hintCount { Text(hintCount).font(.app(18, .bold)) }
                 }
-                .foregroundColor(.neonCyan)
+                .foregroundColor(isHintEnabled ? .neonCyan : .neonCyan.opacity(0.3))
                 .frame(width: 64, height: 64)
                 .background(Color.neonCyan.opacity(0.1))
                 .clipShape(Circle())
-                .overlay(Circle().stroke(Color.neonCyan.opacity(0.5), lineWidth: 2))
+                .overlay(Circle().stroke(Color.neonCyan.opacity(isHintEnabled ? 0.5 : 0.15), lineWidth: 2))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L10n.format("game_hints_left", Int(hintsRemaining)))
+            .accessibilityLabel(hintLabel)
 
             // Held down while the stick moves, it fills every cell the cursor enters.
             Image(systemName: isCrossMode ? "xmark" : "pencil")

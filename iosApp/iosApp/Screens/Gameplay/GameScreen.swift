@@ -4,13 +4,29 @@ import SwiftUI
 struct GameScreen: View {
     let gameId: String
     let onNavigateBack: () -> Void
+    let onPlayRandom: () -> Void
 
     @StateObject private var model: ObservedViewModel<GameViewModel, GameUiState>
+    /// A short message for a refused action (e.g. a hint in Hardcore); cleared after a few seconds.
+    @State private var toast: String?
+    /// Navigation picked inside an economy sheet. It runs once the sheet is gone, because SwiftUI drops a
+    /// push made while the sheet is still on screen.
+    @State private var sheetExit: SheetExit?
 
-    init(gameId: String, onNavigateBack: @escaping () -> Void) {
+    private enum SheetExit { case playRandom }
+    /// The paywall opens over an economy sheet, so closing it returns to that sheet (Android pushes it on top).
+    @State private var isPaywallShown = false
+
+    init(
+        gameId: String,
+        mode: String = "classic",
+        onNavigateBack: @escaping () -> Void,
+        onPlayRandom: @escaping () -> Void = {}
+    ) {
         self.gameId = gameId
         self.onNavigateBack = onNavigateBack
-        _model = StateObject(wrappedValue: ObservedViewModel({ $0.gameViewModel(gameId: gameId) }, state: \.state))
+        self.onPlayRandom = onPlayRandom
+        _model = StateObject(wrappedValue: ObservedViewModel({ $0.gameViewModel(gameId: gameId, mode: mode) }, state: \.state))
     }
 
     private var state: GameUiState { model.state }
@@ -26,39 +42,121 @@ struct GameScreen: View {
     private let colorPatterns = ColorPatternsReader()
 
     var body: some View {
+        // Read here, not only inside the Binding below, so picking an action re-renders and closes the sheet.
+        let showsNoCrystals = state.phase == .noCrystals && sheetExit == nil
         ScreenBackground {
             if state.isLoading {
                 ProgressView().tint(.neonCyan)
-            } else if let error = state.error?.message(.game) {
+            } else if state.phase == .error {
                 VStack(spacing: 16) {
-                    Text(error)
-                        .font(.app(15))
+                    Text((state.error ?? .unknown).message(.game))
+                        .font(.subheadline)
                         .foregroundColor(.dangerRed)
                         .multilineTextAlignment(.center)
+                    Button { viewModel.retry() } label: { Text(L10n.string("game_retry")).bold() }
+                        .buttonStyle(.appGlassProminent)
                     GhostAuthButton(text: L10n.string("common_go_back"), action: onNavigateBack)
                         .frame(width: 180)
                 }
                 .padding(24)
-            } else if let puzzle = state.puzzle {
+            } else if let puzzle = state.puzzle, state.phase != .noCrystals {
                 content(puzzle)
             }
         }
+        .overlay(alignment: .top) {
+            if let toast {
+                Text(toast)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .appGlass()
+                    .padding(.top, 8)
+                    .padding(.horizontal, 24)
+                    .accessibilityHidden(true)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
         .overlay {
-            if state.isVictory {
+            if state.isVictory, let result = state.result {
                 GameEndOverlay(
                     title: L10n.string("game_congrats"), subtitle: L10n.string("game_congrats_subtitle"),
                     buttonText: L10n.string("common_continue"), isVictory: true, action: onNavigateBack
-                )
+                ) {
+                    VStack(spacing: 12) {
+                        StarRating(rating: Int(result.rating))
+                        if let note = winNote(result) {
+                            Text(note)
+                                .font(.app(16, .bold))
+                                .foregroundStyle(Color.gameGold)
+                                .multilineTextAlignment(.center)
+                        }
+                    }
+                }
             } else if state.isGameOver {
                 GameEndOverlay(
-                    title: L10n.string("game_over"), subtitle: L10n.string("game_over_subtitle"),
-                    buttonText: L10n.string("game_try_again"), isVictory: false, action: onNavigateBack
-                )
+                    title: L10n.string("game_over"),
+                    subtitle: L10n.string(state.mode == .hardcore ? "game_over_hardcore" : "game_over_subtitle"),
+                    buttonText: L10n.string("game_try_again"), isVictory: false, action: { viewModel.retry() },
+                    secondaryText: L10n.string("common_back"), secondaryAction: onNavigateBack
+                ) {
+                    if state.crystalsLost > 0 {
+                        Text(L10n.string("game_over_crystal_lost"))
+                            .font(.subheadline)
+                            .foregroundStyle(Color.neonCyan)
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: Binding(get: { state.phase == .outOfHearts }, set: { _ in })) {
+            ReviveSheet(
+                needsAd: state.reviveNeedsAd,
+                isBusy: state.isReviveBusy,
+                showsCrystalCost: !state.isPro && !state.isOffline,
+                onRevive: { viewModel.revive(adWatched: false) },
+                onGiveUp: { viewModel.declineRevive() }
+            )
+        }
+        .sheet(
+            isPresented: Binding(get: { showsNoCrystals }, set: { _ in }),
+            onDismiss: {
+                switch sheetExit {
+                case .playRandom: onPlayRandom()
+                // Swiping the sheet away leaves the blocked game.
+                case nil: if state.phase == .noCrystals { onNavigateBack() }
+                }
+                sheetExit = nil
+            }
+        ) {
+            NoCrystalsSheet(
+                secondsLeft: state.crystalRefillSecondsLeft?.int64Value,
+                onGoPro: { isPaywallShown = true },
+                onPlayRandom: { sheetExit = .playRandom }
+            )
+            .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
+        }
+        .sheet(isPresented: Binding(
+            get: { state.actionError == .noHints },
+            set: { isPresented in if !isPresented { viewModel.dismissActionError() } }
+        )) {
+            OutOfHintsSheet(onGoPro: { isPaywallShown = true })
+                .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
+        }
+        .onChange(of: state.actionError) { _, code in
+            guard let code, code != .noHints, state.phase == .playing else { return }
+            let text = code == .hintsNotAllowed ? L10n.string("hints_not_allowed") : code.message(.game)
+            announce(text)
+            withAnimation { toast = text }
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                withAnimation { toast = nil }
+                viewModel.dismissActionError()
             }
         }
         // VoiceOver hears a lost heart, the win and game over as they happen.
         .onChange(of: state.currentLives) { old, new in
-            if new < old && new > 0 { announce(L10n.format("game_wrong_move", Int(new))) }
+            if new < old && new > 0 && state.mode != .hardcore { announce(L10n.format("game_wrong_move", Int(new))) }
         }
         .onChange(of: state.isVictory) { _, isVictory in
             if isVictory { announce(L10n.string("game_victory_announcement")) }
@@ -78,7 +176,12 @@ struct GameScreen: View {
                     )
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    HeartsIndicator(currentLives: Int(state.currentLives), maxLives: Int(puzzle.maxLives))
+                    HeartsIndicator(
+                        current: Int(state.currentLives),
+                        total: Int(state.heartsTotal),
+                        isHardcore: state.mode == .hardcore,
+                        isOffline: state.isOffline
+                    )
                 }
             }
         }
@@ -94,12 +197,26 @@ struct GameScreen: View {
                 case .triggerTickHaptic: tick.selectionChanged()
                 // Sounds and the victory animation are not implemented on Android either.
                 case .playErrorSound, .playCorrectSound, .playVictoryAnimation: break
+                case .revived:
+                    let lives = Int(viewModel.state.value.currentLives)
+                    announce(L10n.format("revive_announce", lives))
+                case .hintRevealed(let hint):
+                    announce(L10n.format(hint.value > 0 ? "hint_announce_fill" : "hint_announce_cross", Int(hint.row) + 1, Int(hint.col) + 1))
+                case .rated(let rated):
+                    announce(L10n.format("rating_a11y", Int(rated.rating)))
                 }
             }
         }
     }
 
     private var isFinished: Bool { state.isVictory || state.isGameOver }
+
+    private func winNote(_ result: GameResult) -> String? {
+        if state.isOffline { return L10n.string("win_offline") }
+        guard result.isConfirmed, result.starsEarned > 0 else { return nil }
+        let stars = L10n.format("win_ranking_stars", Int(result.starsEarned))
+        return result.isNewBest ? stars + "  ·  " + L10n.string("win_new_best") : stars
+    }
 
     /// Board above the controls on phones and in portrait; board and controls side by side when the window
     /// is clearly wider than tall (iPad landscape, wide multitasking windows). Decided from the space the
@@ -262,7 +379,10 @@ struct GameScreen: View {
             showColorPatterns: colorPatterns.isEnabled,
             selectedColorIndex: Int(state.selectedColorIndex),
             isCrossMode: state.isCrossMode,
-            hintsRemaining: Int(state.hintsRemaining),
+            hintCount: !state.hintsAllowed ? nil : (state.unlimitedHints ? "∞" : "\(state.hintsRemaining)"),
+            hintLabel: !state.hintsAllowed ? L10n.string("game_hints_off_a11y")
+                : (state.unlimitedHints ? L10n.string("game_hint_unlimited_a11y") : L10n.format("game_hints_left_a11y", Int(state.hintsRemaining))),
+            isHintEnabled: state.hintsAllowed && !state.isHintBusy,
             cursorDescription: cursorDescription(row: Int(state.cursorRow), col: Int(state.cursorCol)),
             onMove: { dRow, dCol in viewModel.moveCursor(dRow: Int32(dRow), dCol: Int32(dCol)) },
             onAccessibilityMove: { dRow, dCol in accessibilityMove(dRow: dRow, dCol: dCol) },
@@ -326,34 +446,15 @@ private struct GameTitle: View {
     }
 }
 
-private struct HeartsIndicator: View {
-    let currentLives: Int
-    let maxLives: Int
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(0..<max(maxLives, 0), id: \.self) { index in
-                let hasLife = index < currentLives
-                Image(systemName: hasLife ? "heart.fill" : "heart")
-                    .font(.system(size: maxLives > 3 ? 13 : 15, weight: .semibold))
-                    .foregroundStyle(hasLife ? Color.dangerRed : Color.dangerRed.opacity(0.35))
-                    .symbolEffect(.bounce, value: hasLife)
-            }
-        }
-        .padding(.horizontal, 4)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .accessibilityElement()
-        .accessibilityLabel(L10n.format("game_lives_left", Int(currentLives)))
-    }
-}
-
-private struct GameEndOverlay: View {
+private struct GameEndOverlay<Extra: View>: View {
     let title: String
     let subtitle: String
     let buttonText: String
     let isVictory: Bool
     let action: () -> Void
+    var secondaryText: String?
+    var secondaryAction: () -> Void = {}
+    @ViewBuilder var extra: () -> Extra
 
     var body: some View {
         ZStack {
@@ -370,6 +471,8 @@ private struct GameEndOverlay: View {
                     .foregroundColor(.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 12)
+                extra()
+                    .padding(.top, 24)
                 Button(action: action) {
                     Text(buttonText)
                         .font(.app(16, .bold))
@@ -381,7 +484,17 @@ private struct GameEndOverlay: View {
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 48)
+                .padding(.top, 32)
+                if let secondaryText {
+                    Button(action: secondaryAction) {
+                        Text(secondaryText)
+                            .font(.body)
+                            .foregroundStyle(Color.textSecondary)
+                            .frame(minWidth: 120, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 8)
+                }
             }
             .padding(24)
         }

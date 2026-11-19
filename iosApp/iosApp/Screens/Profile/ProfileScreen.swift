@@ -4,6 +4,7 @@ import SwiftUI
 struct ProfileScreen: View {
     let userId: String
     let onNavigateToGame: (String) -> Void
+    @Environment(\.gameLauncher) private var gameLauncher
 
     @StateObject private var model = ObservedViewModel({ $0.profileViewModel() }, state: \.uiState)
 
@@ -17,7 +18,7 @@ struct ProfileScreen: View {
                 ForEach(uiState.posts, id: \.id) { post in
                     PostCard(post: post, showFollowButton: false) { action in
                         switch action {
-                        case .play: onNavigateToGame(post.id)
+                        case .play: gameLauncher.choose(post.id, pattern: post.pattern)
                         case .like: viewModel.handlePostAction(action: PostActionLikeClick(postId: post.id))
                         case .comment: viewModel.openComments(postId: post.id)
                         case .more: viewModel.openMenu(postId: post.id)
@@ -94,7 +95,7 @@ struct ProfileScreen: View {
             closePlaylistPicker: { viewModel.closePlaylistDialog() },
             onPlay: {
                 viewModel.closeMenu()
-                if let menuPost { onNavigateToGame(menuPost.id) }
+                if let menuPost { gameLauncher.choose(menuPost.id, pattern: menuPost.pattern) }
             },
             onAddToPlaylist: { viewModel.openPlaylistDialog() },
             onGoToProfile: { viewModel.closeMenu() },

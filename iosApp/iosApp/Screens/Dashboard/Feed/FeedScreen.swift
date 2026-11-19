@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FeedScreen: View {
     let onNavigateToGame: (String) -> Void
+    @Environment(\.gameLauncher) private var gameLauncher
     let onNavigateToProfile: (String) -> Void
     let onNavigateToCrafting: () -> Void
 
@@ -177,7 +178,7 @@ struct FeedScreen: View {
 
     private func handle(_ action: PostCardAction, for post: PostItem) {
         switch action {
-        case .play: onNavigateToGame(post.id)
+        case .play: gameLauncher.choose(post.id, pattern: post.pattern)
         case .profile: if let author = post.author { onNavigateToProfile(author) }
         case .like: viewModel.toggleLike(postId: post.id)
         case .comment: viewModel.openComments(postId: post.id)
@@ -201,7 +202,7 @@ struct FeedScreen: View {
             closePlaylistPicker: { viewModel.closePlaylistDialog() },
             onPlay: {
                 viewModel.closeMenu()
-                if let menuPost { onNavigateToGame(menuPost.id) }
+                if let menuPost { gameLauncher.choose(menuPost.id, pattern: menuPost.pattern) }
             },
             onAddToPlaylist: { viewModel.openPlaylistDialog() },
             onGoToProfile: {
