@@ -424,6 +424,9 @@ struct PremiumScreen: View {
                     .font(.app(24, .bold))
                     .foregroundColor(.textPrimary)
                     .multilineTextAlignment(.center)
+                    // Long Turkish words ("Kişiselleştirin") would break mid-word at the largest sizes.
+                    .minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .padding(.top, 24)
                     .accessibilityAddTraits(.isHeader)
 
