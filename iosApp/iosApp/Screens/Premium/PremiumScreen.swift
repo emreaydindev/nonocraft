@@ -192,7 +192,8 @@ struct PremiumScreen: View {
                     if hints > 0 {
                         show(L10n.format("hints_purchased", hints))
                     } else {
-                        if !success.serverConfirmed { show(L10n.string("premium_syncing")) }
+                        // Replace any earlier failure; only "syncing" may stay under the plans.
+                        if success.serverConfirmed { message = nil } else { show(L10n.string("premium_syncing")) }
                         showSuccess = true
                         announce(L10n.string("premium_welcome") + " " + L10n.string("premium_welcome_body"))
                         try? await Task.sleep(for: .milliseconds(2500))

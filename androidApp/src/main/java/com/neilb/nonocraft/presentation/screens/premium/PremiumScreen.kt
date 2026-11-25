@@ -72,7 +72,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.neilb.nonocraft.presentation.adaptive.AdaptiveRow
 import com.neilb.nonocraft.presentation.adaptive.isLargeFontScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -139,7 +138,8 @@ fun PremiumScreen(
                     if (hints > 0) {
                         message = resources.getQuantityString(R.plurals.hints_purchased, hints, hints)
                     } else {
-                        if (!event.serverConfirmed) message = resources.getString(R.string.premium_syncing)
+                        // Replace any earlier failure; only "syncing" may stay under the plans.
+                        message = if (event.serverConfirmed) null else resources.getString(R.string.premium_syncing)
                         showSuccess = true
                         delay(2500.milliseconds)
                         onNavigateBack()
@@ -516,33 +516,33 @@ private fun PlanSelectionCard(
             )
             .padding(16.dp)
     ) {
-        AdaptiveRow(modifier = Modifier.fillMaxWidth(), columnSpacing = 8.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = plan.title,
-                        color = TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = AppFont
-                    )
-                    if (plan.badge != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(plan.accentColor)
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = plan.badge,
-                                color = BackgroundDark,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = AppFont
-                            )
-                        }
+        // Badge above the title (like iOS) and the text column only takes what the price leaves, so a
+        // long trial line can't squeeze the price into "$ / yr".
+        val details: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (plan.badge != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(plan.accentColor)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = plan.badge,
+                            color = BackgroundDark,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = AppFont
+                        )
                     }
                 }
+                Text(
+                    text = plan.title,
+                    color = TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = AppFont
+                )
                 if (plan.detail != null) {
                     Text(
                         text = plan.detail,
@@ -552,7 +552,8 @@ private fun PlanSelectionCard(
                     )
                 }
             }
-
+        }
+        val price: @Composable () -> Unit = {
             Column(horizontalAlignment = if (isLargeFontScale()) Alignment.Start else Alignment.End) {
                 Text(
                     text = plan.product.priceText,
@@ -566,8 +567,24 @@ private fun PlanSelectionCard(
                     text = plan.period,
                     color = TextMuted,
                     fontSize = 12.sp,
-                    fontFamily = AppFont
+                    fontFamily = AppFont,
+                    softWrap = false
                 )
+            }
+        }
+        if (isLargeFontScale()) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                details(Modifier)
+                price()
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                details(Modifier.weight(1f))
+                price()
             }
         }
     }
