@@ -19,7 +19,7 @@ struct AccountScreen: View {
                         onNavigateToAuthGateway: onNavigateToAuthGateway
                     )
                 }
-                PremiumBanner(action: onNavigateToPremium)
+                PremiumBanner(isPro: model.state.isPro, action: onNavigateToPremium)
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)
@@ -41,6 +41,8 @@ struct AccountScreen: View {
 
 /// Gold glass call to action for Pro (DECISIONS §3).
 private struct PremiumBanner: View {
+    /// Pro users see their status and reach Manage subscription on the paywall.
+    let isPro: Bool
     let action: () -> Void
 
     var body: some View {
@@ -52,10 +54,10 @@ private struct PremiumBanner: View {
                     .frame(width: 44, height: 44)
                     .background(Color.gameGold.opacity(0.18), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.string("account_go_premium"))
+                    Text(L10n.string(isPro ? "premium_active_title" : "account_go_premium"))
                         .font(.app(17, .bold))
                         .foregroundStyle(Color.gameGold)
-                    Text(L10n.string("account_pro_subtitle"))
+                    Text(L10n.string(isPro ? "premium_manage" : "account_pro_subtitle"))
                         .font(.subheadline)
                         .foregroundStyle(Color.textPrimary.opacity(0.75))
                 }

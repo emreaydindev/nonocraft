@@ -109,7 +109,7 @@ fun AccountScreen(
             MenuRow(
                 icon = Icons.Rounded.WorkspacePremium,
                 iconColor = GameGold,
-                label = stringResource(R.string.account_go_premium),
+                label = stringResource(if (uiState.isPro) R.string.premium_active_title else R.string.account_go_premium),
                 onClick = onNavigateToPremium,
             )
             Spacer(Modifier.height(8.dp))
