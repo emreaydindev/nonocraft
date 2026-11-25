@@ -1,6 +1,8 @@
 package com.neilb.nonocraft.domain.repository
 
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.domain.model.AdReward
+import com.neilb.nonocraft.domain.model.AdRewardKind
 import com.neilb.nonocraft.domain.model.FailResult
 import com.neilb.nonocraft.domain.model.GameMode
 import com.neilb.nonocraft.domain.model.HintResult
@@ -19,7 +21,14 @@ interface EconomyRepository {
     suspend fun complete(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<SessionResult>
     suspend fun fail(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<FailResult>
     suspend fun abandon(sessionId: String): Resource<Unit>
-    suspend fun revive(sessionId: String, adWatched: Boolean): Resource<PlaySession>
+    /** [adRef]: a revive ad the server already verified (free players); null for Pro. */
+    suspend fun revive(sessionId: String, adRef: String?): Resource<PlaySession>
+
+    /**
+     * Asks the server what the rewarded ad with this [ref] earned. Success(null) means the SSV
+     * callback hasn't landed yet; ask again shortly. A daily-cap answer is `ErrorCode.AD_DAILY_CAP`.
+     */
+    suspend fun claimAd(ref: String, kind: AdRewardKind): Resource<AdReward?>
     suspend fun hint(sessionId: String, board: List<List<Int>>): Resource<HintResult>
 
     /** Forget the cached wallet (logout). */

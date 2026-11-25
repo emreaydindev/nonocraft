@@ -20,6 +20,8 @@ import com.neilb.nonocraft.data.repository.UserRepositoryImpl
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.remote.service.EconomyApiService
 import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
+import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.domain.model.GameMode
 import kotlinx.coroutines.delay
 import com.russhwolf.settings.MapSettings
@@ -105,8 +107,19 @@ class StagingApiIntegrationTest {
         val sessionId = classic.data!!.id
         val hint = economy.hint(sessionId, List(5) { List(5) { 0 } })
         results["hint"] = hint
-        val reviveWithoutAd = economy.revive(sessionId, adWatched = false)
+        val reviveWithoutAd = economy.revive(sessionId, adRef = null)
         assertEquals(ErrorCode.AD_REQUIRED, (reviveWithoutAd as? Resource.Error)?.error?.code, reviveWithoutAd.describe())
+        // Rewarded ads (D§11): staging has no SSV for Google's demo units, so its claim fallback grants once per ref.
+        val crystalAd = economy.claimAd("contract-crystal-${sessionId.take(8)}", AdRewardKind.CRYSTAL)
+        results["economy/ads/claim crystal"] = crystalAd
+        assertEquals(AdRewardStatus.AT_CAP, crystalAd.data?.status, crystalAd.describe())
+        val reviveRef = "contract-revive-${sessionId.take(8)}"
+        val reviveAd = economy.claimAd(reviveRef, AdRewardKind.REVIVE)
+        results["economy/ads/claim revive"] = reviveAd
+        assertEquals(AdRewardStatus.GRANTED, reviveAd.data?.status, reviveAd.describe())
+        val revived = economy.revive(sessionId, adRef = reviveRef)
+        results["revive with ad"] = revived
+        assertEquals(4, revived.data?.heartsTotal, revived.describe())
         val crystalsBefore = economy.wallet.value!!.crystals
         val failResult = economy.fail(sessionId, 20, 3)
         results["fail"] = failResult

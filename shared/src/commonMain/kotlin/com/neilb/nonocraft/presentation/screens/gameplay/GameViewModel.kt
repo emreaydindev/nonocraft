@@ -12,7 +12,13 @@ import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.engine.Generator
 import com.neilb.nonocraft.domain.engine.HintFinder
+import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.domain.model.Clue
+import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
+import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
+import kotlinx.coroutines.flow.combine
 import com.neilb.nonocraft.domain.model.EconomyRules
 import com.neilb.nonocraft.domain.model.GameMode
 import com.neilb.nonocraft.domain.model.PlaySession
@@ -52,6 +58,12 @@ sealed class GameEvent {
 
     /** The win's 1–3 star rating is known (local first, then the server's); announce it once. */
     data class Rated(val rating: Int) : GameEvent()
+
+    /** A rewarded ad paid out (or was verified with nothing to add: [atCap]); announce it. */
+    data class AdRewarded(val kind: AdRewardKind, val atCap: Boolean = false) : GameEvent()
+
+    /** The first win on this install was dismissed; iOS asks for App Tracking Transparency now. */
+    data object FirstWinDismissed : GameEvent()
 }
 
 /** Where the game is. The native screens show the matching sheet or dialog. */
@@ -100,9 +112,13 @@ data class GameUiState(
     val hintsUsed: Int = 0,
     val isHintBusy: Boolean = false,
     val canRevive: Boolean = false,
-    /** Free players revive with a rewarded ad (not wired up yet); Pro revives free. */
+    /** Free players revive with a rewarded ad; Pro revives free. */
     val reviveNeedsAd: Boolean = true,
     val isReviveBusy: Boolean = false,
+    /** Rewarded ads can be offered now (free player, SDK ready, not at the daily cap). */
+    val adsAvailable: Boolean = false,
+    /** A rewarded ad is showing or being verified; which one. */
+    val adInProgress: AdRewardKind? = null,
     /** Crystals lost by the last fail (0 or 1). */
     val crystalsLost: Int = 0,
     /** For the 0-crystal sheet: seconds until the next crystal (ticks locally). */
@@ -142,6 +158,9 @@ class GameViewModel(
     private val sessionManager: SessionManager,
     private val time: TimeProvider,
     private val appScope: AppScope,
+    private val watchRewardedAd: WatchRewardedAd,
+    private val afterWinDismissed: AfterWinDismissed,
+    private val observeEntitlement: ObserveEntitlement,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GameUiState())
@@ -156,6 +175,7 @@ class GameViewModel(
     private var countdownJob: Job? = null
     private var isPlaceHeld = false
     private var isPlaceBlocked = false
+    private var winDismissHandled = false
     /** Cells marked by a mistake (or revealed empty by a hint): tapping them again never costs another heart. */
     private val settledEmpty = mutableSetOf<Pair<Int, Int>>()
 
@@ -165,6 +185,28 @@ class GameViewModel(
     init {
         if (gameId != null) loadGame(gameId)
         else _state.update { it.copy(phase = GamePhase.ERROR, error = ErrorCode.PUZZLE_NOT_FOUND) }
+        observePro()
+    }
+
+    /**
+     * Buying Pro (or hints) from a sheet mid-game takes effect at once: unlimited hints, a free
+     * revive and no ads. The server checks Pro again on revive and hint, so this only follows it.
+     */
+    private fun observePro() {
+        viewModelScope.launch {
+            combine(observeEntitlement.isPro, observeWallet()) { isPro, wallet -> isPro to wallet }.collect { (isPro, wallet) ->
+                _state.update { cs ->
+                    val online = !cs.isOffline
+                    cs.copy(
+                        isPro = isPro || cs.isPro,
+                        reviveNeedsAd = cs.reviveNeedsAd && !isPro,
+                        unlimitedHints = if (online) cs.unlimitedHints || isPro || wallet?.unlimitedHints == true else cs.unlimitedHints,
+                        hintsLeft = if (online && wallet != null) wallet.hints else cs.hintsLeft,
+                        adsAvailable = !isPro && watchRewardedAd.isAvailable && (wallet?.rewardedAdsLeft ?: 1) > 0,
+                    )
+                }
+            }
+        }
     }
 
     // region loading and sessions
@@ -217,7 +259,13 @@ class GameViewModel(
             }
             is Resource.Error -> {
                 if (result.error.code == ErrorCode.NO_CRYSTALS) {
-                    _state.update { it.copy(phase = GamePhase.NO_CRYSTALS, mode = mode) }
+                    val isPro = observeEntitlement.isPro.value
+                    _state.update {
+                        it.copy(
+                            phase = GamePhase.NO_CRYSTALS, mode = mode, isPro = isPro,
+                            adsAvailable = !isPro && watchRewardedAd.isAvailable && (observeWallet().value?.rewardedAdsLeft ?: 1) > 0,
+                        )
+                    }
                     startCrystalCountdown()
                 } else {
                     _state.update { it.copy(phase = GamePhase.ERROR, error = result.error.code) }
@@ -249,7 +297,13 @@ class GameViewModel(
 
     private fun begin(puzzle: Puzzle, base: GameUiState) {
         settledEmpty.clear()
+        winDismissHandled = false
+        val wallet = observeWallet().value
+        val isPro = observeEntitlement.isPro.value || base.isPro
         _state.value = base.copy(
+            isPro = isPro,
+            reviveNeedsAd = base.reviveNeedsAd && !isPro,
+            adsAvailable = !isPro && watchRewardedAd.isAvailable && (wallet?.rewardedAdsLeft ?: 1) > 0,
             phase = GamePhase.PLAYING,
             puzzle = puzzle,
             userGrid = List(puzzle.size) { List(puzzle.size) { 0 } },
@@ -398,14 +452,25 @@ class GameViewModel(
 
     // region revive, fail, hints, win
 
-    /** Revive sheet: +1 heart. Pro revives free; free players need a rewarded ad (not live yet). */
-    fun revive(adWatched: Boolean = false) {
+    /** Revive sheet: +1 heart. Pro revives free; free players watch a rewarded ad first. */
+    fun revive() {
         val cs = _state.value
         val s = session ?: return
         if (cs.phase != GamePhase.OUT_OF_HEARTS || cs.isReviveBusy) return
         _state.update { it.copy(isReviveBusy = true) }
         viewModelScope.launch {
-            when (val result = revivePlaySession(s.id, adWatched)) {
+            var adRef: String? = null
+            if (cs.reviveNeedsAd && !cs.isPro) {
+                _state.update { it.copy(adInProgress = AdRewardKind.REVIVE) }
+                val ad = watchRewardedAd(AdRewardKind.REVIVE)
+                _state.update { it.copy(adInProgress = null) }
+                if (ad is Resource.Error) {
+                    _state.update { it.copy(isReviveBusy = false, actionError = ad.error.code) }
+                    return@launch
+                }
+                adRef = ad.data!!.ref
+            }
+            when (val result = revivePlaySession(s.id, adRef)) {
                 is Resource.Success -> {
                     val revived = result.data!!
                     session = revived
@@ -493,6 +558,50 @@ class GameViewModel(
 
     fun dismissActionError() {
         _state.update { it.copy(actionError = null) }
+    }
+
+    /** Out-of-hints sheet: a rewarded ad for +1 hint (D§1: offered only at 0). */
+    fun watchAdForHint() = watchAd(AdRewardKind.HINT)
+
+    /** 0-crystal sheet: a rewarded ad for +1 crystal; the game then starts by itself. */
+    fun watchAdForCrystal() = watchAd(AdRewardKind.CRYSTAL)
+
+    private fun watchAd(kind: AdRewardKind) {
+        if (_state.value.adInProgress != null) return
+        _state.update { it.copy(adInProgress = kind) }
+        viewModelScope.launch {
+            val result = watchRewardedAd(kind)
+            _state.update { it.copy(adInProgress = null) }
+            when (result) {
+                is Resource.Success -> {
+                    val reward = result.data!!
+                    emit(GameEvent.AdRewarded(kind, atCap = reward.status == AdRewardStatus.AT_CAP))
+                    if (kind == AdRewardKind.HINT) {
+                        reward.wallet?.let { w -> _state.update { it.copy(hintsLeft = w.hints) } }
+                        dismissActionError()
+                    }
+                    // The 0-crystal countdown sees the new wallet and retries the start.
+                }
+                is Resource.Error -> _state.update { it.copy(actionError = result.error.code) }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    /**
+     * The win dialog was closed. May show an interstitial (D§11: every 3rd win, ≥ 4 min apart,
+     * never first session, dailies or Pro), then tells iOS about the first win (ATT prompt).
+     */
+    fun onWinDismissed() {
+        val cs = _state.value
+        if (cs.phase != GamePhase.WON || winDismissHandled) return
+        winDismissHandled = true
+        val puzzle = cs.puzzle
+        val isDaily = puzzle?.dailyDate != null || puzzle?.type == "daily"
+        appScope.scope.launch {
+            val wins = afterWinDismissed(isDaily)
+            if (wins == 1) emit(GameEvent.FirstWinDismissed)
+        }
     }
 
     private fun checkVictory(userGrid: List<List<Int>>, puzzleGrid: List<List<Int>>) {

@@ -40,7 +40,23 @@ enum class ErrorCode {
     MODE_NOT_AVAILABLE,
     SESSION_NOT_FOUND,
     SESSION_CLOSED,
-    INVALID_RESULT;
+    INVALID_RESULT,
+
+    // Store and ads (DECISIONS.md §3, §11), raised by the app.
+    /** No rewarded ad loaded yet, or no fill. */
+    AD_NOT_READY,
+    /** Closed before the reward. */
+    AD_NOT_COMPLETED,
+    /** Watched, but the server never confirmed it (SSV didn't arrive in time). */
+    AD_NOT_VERIFIED,
+    /** The 10 rewarded ads of the day are used. */
+    AD_DAILY_CAP,
+    /** Purchases are turned off on this device. */
+    PURCHASE_NOT_ALLOWED,
+    /** The store or RevenueCat couldn't be reached or isn't set up. */
+    STORE_UNAVAILABLE,
+    PRODUCT_UNAVAILABLE,
+    PURCHASE_FAILED;
 
     companion object {
         /**

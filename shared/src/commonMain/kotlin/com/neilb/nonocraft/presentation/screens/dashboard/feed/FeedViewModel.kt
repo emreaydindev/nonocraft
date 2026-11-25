@@ -7,6 +7,8 @@ import kotlin.time.Duration.Companion.minutes
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.domain.model.AdFrequency
+import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzles
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.mapper.toPostItem
@@ -29,8 +31,35 @@ data class FeedUiState(
     val commentsForActivePost: List<Comment> = emptyList(),
     val activeCommentPostId: String? = null,
     val activeMenuPostId: String? = null,
-    val activePlaylistPostId: String? = null
-)
+    val activePlaylistPostId: String? = null,
+    /** Native ads in the list (D§11): free players only. */
+    val showsNativeAds: Boolean = false,
+) {
+    /** Posts with a native ad slot after every 8th post (none for Pro); the lists render these. */
+    val entries: List<FeedEntry>
+        get() {
+            if (!showsNativeAds) return posts.map { FeedEntry.Post(it) }
+            val out = ArrayList<FeedEntry>(posts.size + posts.size / AdFrequency.NATIVE_AD_EVERY_N_POSTS)
+            posts.forEachIndexed { i, post ->
+                out += FeedEntry.Post(post)
+                if ((i + 1) % AdFrequency.NATIVE_AD_EVERY_N_POSTS == 0) out += FeedEntry.NativeAd(slot = (i + 1) / AdFrequency.NATIVE_AD_EVERY_N_POSTS)
+            }
+            return out
+        }
+}
+
+sealed interface FeedEntry {
+    val key: String
+
+    data class Post(val post: PostItem) : FeedEntry {
+        override val key: String get() = post.id
+    }
+
+    /** "Sponsored / Sponsorlu"; [slot] 1, 2, … keeps each ad's identity stable while scrolling. */
+    data class NativeAd(val slot: Int) : FeedEntry {
+        override val key: String get() = "ad-$slot"
+    }
+}
 
 enum class FeedTab { FEATURED, LATEST, FOLLOWING, MOST_LIKED }
 
@@ -54,7 +83,8 @@ data class Playlist(
 private const val COMMUNITY_TYPE = "community"
 
 class FeedViewModel(
-    private val getPuzzles: GetPuzzles
+    private val getPuzzles: GetPuzzles,
+    private val observeEntitlement: ObserveEntitlement,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FeedUiState())
@@ -62,6 +92,11 @@ class FeedViewModel(
 
     init {
         loadData()
+        viewModelScope.launch {
+            observeEntitlement.isPro.collect { isPro ->
+                _uiState.update { it.copy(showsNativeAds = !isPro) }
+            }
+        }
     }
 
     private fun loadData() {

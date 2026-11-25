@@ -68,8 +68,21 @@ data class FailSessionRequest(val timeSeconds: Long, val mistakes: Int)
 @Serializable
 data class FailResultDto(val sessionId: String? = null, val crystalsLost: Int = 0, val wallet: WalletDto? = null)
 
+/** [adRef]: the ref of a claimed revive ad (free players); Pro sends none. */
 @Serializable
-data class ReviveRequest(val adWatched: Boolean = false)
+data class ReviveRequest(val adRef: String? = null)
+
+@Serializable
+data class AdClaimRequest(val ref: String, val kind: String)
+
+/** `status`: granted | at_cap | daily_cap | pending. */
+@Serializable
+data class AdClaimDto(
+    val status: String,
+    val kind: String? = null,
+    val ref: String? = null,
+    val wallet: WalletDto? = null,
+)
 
 @Serializable
 data class HintRequest(val cells: List<List<Int>>)

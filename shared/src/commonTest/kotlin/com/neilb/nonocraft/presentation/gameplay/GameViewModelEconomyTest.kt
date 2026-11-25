@@ -1,6 +1,26 @@
 package com.neilb.nonocraft.presentation.gameplay
 
 import androidx.lifecycle.SavedStateHandle
+import com.neilb.nonocraft.data.repository.AdsRepositoryImpl
+import com.neilb.nonocraft.data.repository.MonetizationRepositoryImpl
+import com.neilb.nonocraft.domain.model.AdReward
+import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.domain.model.AdRewardStatus
+import com.neilb.nonocraft.domain.model.Entitlement
+import com.neilb.nonocraft.domain.platform.AdService
+import com.neilb.nonocraft.domain.platform.InterstitialOutcome
+import com.neilb.nonocraft.domain.platform.RewardedAdOutcome
+import com.neilb.nonocraft.domain.platform.StoreBilling
+import com.neilb.nonocraft.domain.platform.StoreOfferingsResult
+import com.neilb.nonocraft.domain.platform.StorePurchaseResult
+import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
+import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
+import com.neilb.nonocraft.presentation.screens.gameplay.GameEvent
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.headersOf
+import kotlinx.coroutines.launch
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.AppScope
 import com.neilb.nonocraft.common.ErrorCode
@@ -90,7 +110,7 @@ private class FakeEconomy : EconomyRepository {
     var hearts = 3
     var isPro = false
     var hintsLeft = 2
-    override val wallet = MutableStateFlow<Wallet?>(Wallet(crystals = 5, hints = 2))
+    override val wallet = MutableStateFlow<Wallet?>(Wallet(crystals = 5, hints = 2, rewardedAdsLeft = 10))
 
     private fun session(mode: GameMode, revivesUsed: Int = 0) = PlaySession(
         id = "s1", mode = mode, hearts = if (mode == GameMode.HARDCORE) 0 else hearts,
@@ -113,9 +133,22 @@ private class FakeEconomy : EconomyRepository {
         return Resource.Success(FailResult(crystalsLost = if (isPro) 0 else 1, wallet = null))
     }
     override suspend fun abandon(sessionId: String): Resource<Unit> { calls += "abandon"; return Resource.Success(Unit) }
-    override suspend fun revive(sessionId: String, adWatched: Boolean): Resource<PlaySession> {
-        calls += "revive"
-        return if (isPro) Resource.Success(session(GameMode.CLASSIC, revivesUsed = 1)) else Resource.Error(AppError(ErrorCode.AD_REQUIRED))
+    /** Refs the "server" verified, and how many claims answer pending first. */
+    val verifiedRefs = mutableSetOf<String>()
+    var verifyAfterClaims = 1
+    private var claims = 0
+
+    override suspend fun revive(sessionId: String, adRef: String?): Resource<PlaySession> {
+        calls += "revive:${adRef != null}"
+        return if (isPro || (adRef != null && adRef in verifiedRefs)) Resource.Success(session(GameMode.CLASSIC, revivesUsed = 1))
+        else Resource.Error(AppError(ErrorCode.AD_REQUIRED))
+    }
+    override suspend fun claimAd(ref: String, kind: AdRewardKind): Resource<AdReward?> {
+        calls += "claim:${kind.apiName}"
+        if (++claims <= verifyAfterClaims) return Resource.Success(null)
+        verifiedRefs += ref
+        if (kind == AdRewardKind.HINT) wallet.value = wallet.value?.copy(hints = wallet.value!!.hints + 1)
+        return Resource.Success(AdReward(kind, ref, AdRewardStatus.GRANTED, wallet.value))
     }
     override suspend fun hint(sessionId: String, board: List<List<Int>>): Resource<HintResult> {
         calls += "hint"
@@ -131,6 +164,8 @@ private class FakeEconomy : EconomyRepository {
 class GameViewModelEconomyTest {
     private val dispatcher = StandardTestDispatcher()
     private var economy = FakeEconomy()
+    private var adService: FakeAdService = FakeAdService()
+    private var billing = FakeBilling()
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 
     /** Runs a test and then cancels every ViewModel's scope (the game timer loops while playing). */
@@ -138,12 +173,23 @@ class GameViewModelEconomyTest {
         try { body() } finally { created.forEach { it.viewModelScope.cancel() } }
     }
 
+    private lateinit var monetization: MonetizationRepositoryImpl
+    private lateinit var adsRepo: AdsRepositoryImpl
+
     @BeforeTest fun setUp() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
-    private fun TestScope.vm(gameId: String, mode: GameMode = GameMode.CLASSIC, loggedIn: Boolean = true, grid: List<List<Int>> = GRID): GameViewModel {
+    private suspend fun TestScope.vm(gameId: String, mode: GameMode = GameMode.CLASSIC, loggedIn: Boolean = true, grid: List<List<Int>> = GRID): GameViewModel {
         val tokens = TokenManager(MapSettings()).apply { if (loggedIn) accessToken = "t" }
-        val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
+        val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine {
+            respond(PROFILE_JSON, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        }, createJson(), tokens)))
+        val sessionManager = SessionManager(tokens, GetMyProfile(users), economy)
+        // The app loads the profile at splash; the ad's SSV user id comes from it.
+        if (loggedIn) sessionManager.refreshSession()
+        // Long-lived collectors (Pro, profile) live in backgroundScope so runTest doesn't wait on them.
+        monetization = MonetizationRepositoryImpl(billing, economy, sessionManager, AppScope(backgroundScope))
+        adsRepo = AdsRepositoryImpl(adService, monetization, MapSettings(), TimeProvider { 1_000_000L })
         val vm = GameViewModel(
             savedStateHandle = SavedStateHandle(mapOf("gameId" to gameId, "mode" to mode.apiName)),
             getPuzzle = GetPuzzle(FakePuzzles(grid)),
@@ -156,13 +202,100 @@ class GameViewModelEconomyTest {
             getWallet = GetWallet(economy),
             observeWallet = ObserveWallet(economy),
             tokenManager = tokens,
-            sessionManager = SessionManager(tokens, GetMyProfile(users), economy),
+            sessionManager = sessionManager,
             time = TimeProvider { 1_000_000L },
             appScope = AppScope(this),
+            watchRewardedAd = WatchRewardedAd(adsRepo, economy, sessionManager),
+            afterWinDismissed = AfterWinDismissed(adsRepo),
+            observeEntitlement = ObserveEntitlement(monetization),
         )
         created += vm
         runCurrent()
         return vm
+    }
+
+    @Test
+    fun freeReviveWatchesAnAdWaitsForTheServerThenRevivesWithItsRef() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
+        repeat(3) { vm.mistake(it) }
+        assertEquals(true, vm.state.value.adsAvailable)
+        vm.revive()
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertEquals(4, vm.state.value.heartsTotal)
+        assertEquals(listOf("claim:revive", "claim:revive", "revive:true"), economy.calls.filter { it.startsWith("claim") || it.startsWith("revive") })
+        val (user, custom) = adService.shown.single().split("|")
+        assertEquals("me", user)
+        assertTrue(custom.startsWith("revive:"))
+        assertEquals(custom.removePrefix("revive:"), economy.verifiedRefs.single())
+    }
+
+    @Test
+    fun hintAdAddsAHintAndAnnouncesIt() = test {
+        economy.hintsLeft = 0
+        economy.wallet.value = Wallet(crystals = 5, hints = 0, rewardedAdsLeft = 10)
+        economy.verifyAfterClaims = 0
+        val vm = vm("p1")
+        val events = mutableListOf<GameEvent>()
+        backgroundScope.launch { vm.event.collect { events += it } }
+        vm.watchAdForHint()
+        runCurrent()
+        assertEquals(1, vm.state.value.hintsLeft)
+        assertTrue(GameEvent.AdRewarded(AdRewardKind.HINT) in events)
+        assertEquals(null, vm.state.value.adInProgress)
+    }
+
+    @Test
+    fun noAdsAtTheDailyCapOrWithoutConsent() = test {
+        economy.wallet.value = Wallet(crystals = 5, hints = 0, rewardedAdsLeft = 0)
+        val capped = vm("p1")
+        assertEquals(false, capped.state.value.adsAvailable)
+        capped.watchAdForHint()
+        runCurrent()
+        assertEquals(ErrorCode.AD_DAILY_CAP, capped.state.value.actionError)
+
+        economy.wallet.value = Wallet(crystals = 5, hints = 0, rewardedAdsLeft = 5)
+        adService.canRequest = false
+        val noConsent = vm("p2")
+        assertEquals(false, noConsent.state.value.adsAvailable)
+        noConsent.watchAdForHint()
+        runCurrent()
+        assertEquals(ErrorCode.AD_NOT_READY, noConsent.state.value.actionError)
+        assertTrue(adService.shown.isEmpty())
+    }
+
+    @Test
+    fun buyingProMidGameMakesTheReviveFreeAndHidesAds() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
+        repeat(3) { vm.mistake(it) }
+        assertEquals(true, vm.state.value.reviveNeedsAd)
+        billing.listener!!(Entitlement(isPro = true, productId = "nonocraft_pro_yearly"))
+        economy.isPro = true
+        runCurrent()
+        assertEquals(false, vm.state.value.reviveNeedsAd)
+        assertEquals(false, vm.state.value.adsAvailable)
+        assertEquals(true, vm.state.value.unlimitedHints)
+        vm.revive()
+        runCurrent()
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertTrue(adService.shown.isEmpty())
+        assertTrue("revive:false" in economy.calls)
+    }
+
+    @Test
+    fun theFirstWinIsReportedOnceForTheTrackingPrompt() = test {
+        val vm = vm("p1")
+        val events = mutableListOf<GameEvent>()
+        backgroundScope.launch { vm.event.collect { events += it } }
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+        vm.onWinDismissed(); vm.onWinDismissed()
+        runCurrent()
+        assertEquals(1, events.count { it == GameEvent.FirstWinDismissed })
+        // First session: no interstitial.
+        assertTrue("interstitial" !in adService.shown)
     }
 
     /** Places a wrong fill on the empty bottom row. */
@@ -204,9 +337,11 @@ class GameViewModelEconomyTest {
         repeat(3) { big.mistake(it) }
         assertEquals(GamePhase.OUT_OF_HEARTS, big.state.value.phase)
         assertEquals(true, big.state.value.reviveNeedsAd)
+        adService.outcome = RewardedAdOutcome.DISMISSED
         big.revive()
         runCurrent()
-        assertEquals(ErrorCode.AD_REQUIRED, big.state.value.actionError)
+        assertEquals(ErrorCode.AD_NOT_COMPLETED, big.state.value.actionError)
+        assertTrue(economy.calls.none { it.startsWith("revive") })
         assertEquals(GamePhase.OUT_OF_HEARTS, big.state.value.phase)
         big.declineRevive()
         runCurrent()
@@ -308,4 +443,35 @@ class GameViewModelEconomyTest {
         assertEquals(null, vm.uiState.value.crystalRefillSecondsLeft)
         assertEquals(refreshesBefore + 1, economy.calls.count { it == "wallet" })
     }
+}
+
+
+private const val PROFILE_JSON =
+    """{"success":true,"data":{"id":"me","username":"me","email":"me@x","isPremium":false,"emailVerified":true,"stars":0,"streakCount":0}}"""
+
+private class FakeAdService : AdService {
+    var outcome = RewardedAdOutcome.EARNED
+    var canRequest = true
+    val shown = mutableListOf<String>()
+    override fun start(onReady: () -> Unit) = onReady()
+    override fun canRequestAds() = canRequest
+    override fun isPrivacyOptionsRequired() = false
+    override fun showPrivacyOptions(onDone: () -> Unit) = onDone()
+    override fun showRewarded(userId: String, customData: String, onResult: (RewardedAdOutcome) -> Unit) {
+        shown += "$userId|$customData"
+        onResult(outcome)
+    }
+    override fun showInterstitial(onClosed: (InterstitialOutcome) -> Unit) {
+        shown += "interstitial"
+        onClosed(InterstitialOutcome.SHOWN)
+    }
+}
+
+private class FakeBilling : StoreBilling {
+    var listener: ((Entitlement) -> Unit)? = null
+    override fun identify(appUserId: String?) = Unit
+    override fun setEntitlementListener(listener: (Entitlement) -> Unit) { this.listener = listener }
+    override fun fetchProducts(callback: (StoreOfferingsResult) -> Unit) = callback(StoreOfferingsResult())
+    override fun purchase(productId: String, callback: (StorePurchaseResult) -> Unit) = callback(StorePurchaseResult())
+    override fun restore(callback: (StorePurchaseResult) -> Unit) = callback(StorePurchaseResult())
 }

@@ -6,6 +6,6 @@ import com.neilb.nonocraft.domain.repository.EconomyRepository
 
 /** +1 heart once per puzzle: free for Pro, a verified rewarded ad otherwise (`ErrorCode.AD_REQUIRED`). */
 class RevivePlaySession(private val repository: EconomyRepository) {
-    suspend operator fun invoke(sessionId: String, adWatched: Boolean = false): Resource<PlaySession> =
-        repository.revive(sessionId, adWatched)
+    suspend operator fun invoke(sessionId: String, adRef: String? = null): Resource<PlaySession> =
+        repository.revive(sessionId, adRef)
 }

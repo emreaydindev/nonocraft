@@ -1,6 +1,11 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.data.remote.dto.AdClaimRequest
+import com.neilb.nonocraft.domain.model.AdReward
+import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.mapper.toDomain
 import com.neilb.nonocraft.data.mapper.toHintBoard
@@ -56,8 +61,24 @@ class EconomyRepositoryImpl(
 
     override suspend fun abandon(sessionId: String): Resource<Unit> = safeApiCall { api.abandon(sessionId) }
 
-    override suspend fun revive(sessionId: String, adWatched: Boolean): Resource<PlaySession> =
-        safeApiCall { api.revive(sessionId, ReviveRequest(adWatched)) }.mapData { it.toDomain() }
+    override suspend fun revive(sessionId: String, adRef: String?): Resource<PlaySession> =
+        safeApiCall { api.revive(sessionId, ReviveRequest(adRef)) }.mapData { it.toDomain() }
+
+    override suspend fun claimAd(ref: String, kind: AdRewardKind): Resource<AdReward?> =
+        when (val result = safeApiCall { api.claimAd(AdClaimRequest(ref, kind.apiName)) }) {
+            is Resource.Success -> {
+                val dto = result.data!!
+                val wallet = publish(dto.wallet)
+                when (dto.status) {
+                    "granted" -> Resource.Success(AdReward(kind, ref, AdRewardStatus.GRANTED, wallet))
+                    "at_cap" -> Resource.Success(AdReward(kind, ref, AdRewardStatus.AT_CAP, wallet))
+                    "daily_cap" -> Resource.Error(ErrorCode.AD_DAILY_CAP)
+                    else -> Resource.Success(null)
+                }
+            }
+            is Resource.Error -> Resource.Error(result.error)
+            is Resource.Loading -> Resource.Loading()
+        }
 
     override suspend fun hint(sessionId: String, board: List<List<Int>>): Resource<HintResult> =
         safeApiCall { api.hint(sessionId, HintRequest(board.toHintBoard())) }.mapData { dto ->

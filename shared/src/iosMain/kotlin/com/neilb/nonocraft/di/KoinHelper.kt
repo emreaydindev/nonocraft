@@ -23,13 +23,18 @@ import com.neilb.nonocraft.presentation.screens.gameplay.GameViewModel
 import com.neilb.nonocraft.presentation.screens.intro.SplashViewModel
 import com.neilb.nonocraft.presentation.screens.premium.PremiumViewModel
 import com.neilb.nonocraft.presentation.screens.profile.ProfileViewModel
+import com.neilb.nonocraft.domain.platform.AdService
+import com.neilb.nonocraft.domain.platform.StoreBilling
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 import kotlin.reflect.KClass
 
-/** Starts Koin for the iOS app; call once from `NonocraftApp.init`. */
-fun doInitKoin() {
-    initKoin()
+/**
+ * Starts Koin for the iOS app; call once from `NonocraftApp.init` with the Swift RevenueCat and
+ * Google Mobile Ads implementations.
+ */
+fun doInitKoin(billing: StoreBilling, ads: AdService) {
+    initKoin(billing = billing, ads = ads)
 }
 
 /**

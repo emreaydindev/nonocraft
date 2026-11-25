@@ -14,6 +14,13 @@ import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
 import com.neilb.nonocraft.domain.use_case.economy.RevivePlaySession
 import com.neilb.nonocraft.domain.use_case.economy.StartPlaySession
 import com.neilb.nonocraft.domain.use_case.economy.UseSessionHint
+import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
+import com.neilb.nonocraft.domain.use_case.monetization.GetStoreProducts
+import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.use_case.monetization.PurchaseProduct
+import com.neilb.nonocraft.domain.use_case.monetization.RestorePurchases
+import com.neilb.nonocraft.domain.use_case.monetization.StartAds
+import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzle
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzles
 import com.neilb.nonocraft.domain.use_case.user.ChangePassword
@@ -41,6 +48,13 @@ val useCaseModule = module {
     factoryOf(::FailPlaySession)
     factoryOf(::AbandonPlaySession)
     factoryOf(::RevivePlaySession)
+    factoryOf(::GetStoreProducts)
+    factoryOf(::PurchaseProduct)
+    factoryOf(::RestorePurchases)
+    factoryOf(::ObserveEntitlement)
+    factoryOf(::AfterWinDismissed)
+    factoryOf(::StartAds)
+    factory { WatchRewardedAd(get(), get(), get()) }
     factoryOf(::UseSessionHint)
 
     factoryOf(::GetMyProfile)

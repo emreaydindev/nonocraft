@@ -4,6 +4,11 @@ import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
+import com.neilb.nonocraft.domain.platform.AdService
+import com.neilb.nonocraft.domain.platform.NoAdService
+import com.neilb.nonocraft.domain.platform.StoreBilling
+import com.neilb.nonocraft.domain.platform.UnavailableStoreBilling
 
 /** Platform bindings: HTTP engine and the key-value store behind TokenManager. */
 expect val platformModule: Module
@@ -11,7 +16,20 @@ expect val platformModule: Module
 val sharedModules: List<Module>
     get() = listOf(platformModule, networkModule, repositoryModule, useCaseModule, viewModelModule)
 
-fun initKoin(appDeclaration: KoinAppDeclaration = {}): KoinApplication = startKoin {
+/**
+ * [billing] and [ads] are the native RevenueCat and Google Mobile Ads implementations; without
+ * them nothing can be bought and no ad shows (tests, previews).
+ */
+fun initKoin(
+    billing: StoreBilling = UnavailableStoreBilling,
+    ads: AdService = NoAdService,
+    appDeclaration: KoinAppDeclaration = {},
+): KoinApplication = startKoin {
     appDeclaration()
-    modules(sharedModules)
+    modules(sharedModules + monetizationModule(billing, ads))
+}
+
+fun monetizationModule(billing: StoreBilling, ads: AdService): Module = module {
+    single<StoreBilling> { billing }
+    single<AdService> { ads }
 }

@@ -3,7 +3,11 @@ package com.neilb.nonocraft.di
 import com.neilb.nonocraft.common.AppScope
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.local.TokenManager
+import com.neilb.nonocraft.data.repository.AdsRepositoryImpl
 import com.neilb.nonocraft.data.repository.AuthRepositoryImpl
+import com.neilb.nonocraft.data.repository.MonetizationRepositoryImpl
+import com.neilb.nonocraft.domain.repository.AdsRepository
+import com.neilb.nonocraft.domain.repository.MonetizationRepository
 import com.neilb.nonocraft.data.repository.DailyRepositoryImpl
 import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
 import com.neilb.nonocraft.data.repository.FeedRepositoryImpl
@@ -44,4 +48,7 @@ val repositoryModule = module {
     singleOf(::RankingRepositoryImpl) { bind<RankingRepository>() }
     singleOf(::PremiumRepositoryImpl) { bind<PremiumRepository>() }
     singleOf(::EconomyRepositoryImpl) { bind<EconomyRepository>() }
+    // StoreBilling and AdService come from the platform (see monetizationModule).
+    single<MonetizationRepository> { MonetizationRepositoryImpl(get(), get(), get(), get()) }
+    singleOf(::AdsRepositoryImpl) { bind<AdsRepository>() }
 }

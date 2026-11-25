@@ -1,6 +1,8 @@
 package com.neilb.nonocraft.data.remote.service
 
 import com.neilb.nonocraft.data.remote.ApiResponse
+import com.neilb.nonocraft.data.remote.dto.AdClaimDto
+import com.neilb.nonocraft.data.remote.dto.AdClaimRequest
 import com.neilb.nonocraft.data.remote.dto.CompleteSessionRequest
 import com.neilb.nonocraft.data.remote.dto.CompletionDto
 import com.neilb.nonocraft.data.remote.dto.FailResultDto
@@ -39,6 +41,10 @@ class EconomyApiService(private val client: HttpClient) {
 
     suspend fun revive(sessionId: String, request: ReviveRequest): ApiResponse<SessionDto> =
         client.post("sessions/$sessionId/revive") { setBody(request) }.body()
+
+    /** What the AdMob SSV callback granted for this ref (`pending` until it lands). */
+    suspend fun claimAd(request: AdClaimRequest): ApiResponse<AdClaimDto> =
+        client.post("economy/ads/claim") { setBody(request) }.body()
 
     suspend fun hint(sessionId: String, request: HintRequest): ApiResponse<HintDto> =
         client.post("sessions/$sessionId/hint") { setBody(request) }.body()
