@@ -1,4 +1,7 @@
 [versions]
+revenuecat = "11.4.3"
+playServicesAds = "25.5.0"
+ump = "4.0.0"
 agp = "9.2.1"
 kotlin = "2.4.0"
 coreKtx = "1.15.0"
@@ -30,6 +33,9 @@ junit = "4.13.2"
 espresso = "3.7.0"
 
 [libraries]
+revenuecat-purchases = { group = "com.revenuecat.purchases", name = "purchases", version.ref = "revenuecat" }
+play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+ump = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }

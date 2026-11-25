@@ -7,6 +7,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.presentation.screens.premium.PremiumUiEvent
+import com.neilb.nonocraft.presentation.screens.premium.PremiumViewModel
+import com.neilb.nonocraft.presentation.text.toMessage
+import org.koin.androidx.compose.koinViewModel
 import com.neilb.nonocraft.presentation.text.ErrorContext
 import com.neilb.nonocraft.presentation.text.message
 import androidx.compose.ui.input.pointer.pointerInput
@@ -122,6 +127,12 @@ import androidx.compose.ui.layout.positionInWindow
 import com.neilb.nonocraft.presentation.adaptive.pxToDp
 import com.neilb.nonocraft.presentation.adaptive.rememberTableTopPosture
 
+/** Errors from a rewarded ad, shown inside the sheet that started it. */
+private val AD_ERRORS = setOf(
+    ErrorCode.AD_NOT_READY, ErrorCode.AD_NOT_COMPLETED, ErrorCode.AD_NOT_VERIFIED, ErrorCode.AD_DAILY_CAP,
+    ErrorCode.UNAUTHORIZED, ErrorCode.NETWORK, ErrorCode.AD_REQUIRED,
+)
+
 @Composable
 fun GameScreen(
     viewModel: GameViewModel,
@@ -129,8 +140,13 @@ fun GameScreen(
     onNavigateToPremium: () -> Unit = {},
     onPlayRandom: () -> Unit = {},
 ) {
-    val resources = LocalContext.current.resources
+    val context = LocalContext.current
+    val resources = context.resources
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The out-of-hints sheet stays open while its ad or a hint pack runs (their errors show inside it).
+    var showHintsSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(state.actionError) { if (state.actionError == ErrorCode.NO_HINTS) showHintsSheet = true }
+    val adErrorText = state.actionError?.takeIf { it in AD_ERRORS }?.toMessage(context)
     val haptic = LocalHapticFeedback.current
 
     var announcement by remember { mutableStateOf("") }
@@ -165,6 +181,17 @@ fun GameScreen(
                         event.row + 1, event.col + 1,
                     )
                 }
+                is GameEvent.AdRewarded -> {
+                    announcement = resources.getString(
+                        when {
+                            event.atCap -> R.string.ad_reward_at_cap
+                            event.kind == AdRewardKind.HINT -> R.string.ad_reward_hint
+                            else -> R.string.ad_reward_crystal
+                        }
+                    )
+                }
+                // iOS asks for App Tracking Transparency here; Android has no such prompt.
+                is GameEvent.FirstWinDismissed -> Unit
                 is GameEvent.Rated -> {
                     announcement = resources.getQuantityString(R.plurals.rating_a11y, event.rating, event.rating)
                 }
@@ -254,6 +281,10 @@ fun GameScreen(
             }
             NoCrystalsSheet(
                 secondsLeft = state.crystalRefillSecondsLeft,
+                adsAvailable = state.adsAvailable,
+                isAdRunning = state.adInProgress == AdRewardKind.CRYSTAL,
+                errorText = adErrorText,
+                onWatchAd = { viewModel.dismissActionError(); viewModel.watchAdForCrystal() },
                 onGoPro = onNavigateToPremium,
                 onPlayRandom = onPlayRandom,
                 onDismiss = onNavigateBack
@@ -293,20 +324,52 @@ fun GameScreen(
                 needsAd = state.reviveNeedsAd,
                 isBusy = state.isReviveBusy,
                 showsCrystalCost = !state.isPro && !state.isOffline,
-                onRevive = { viewModel.revive() },
+                adsAvailable = state.adsAvailable,
+                isAdRunning = state.adInProgress == AdRewardKind.REVIVE,
+                errorText = adErrorText,
+                onRevive = { viewModel.dismissActionError(); viewModel.revive() },
                 onGiveUp = { viewModel.declineRevive() }
             )
         }
 
-        if (state.actionError == ErrorCode.NO_HINTS) {
+        if (showHintsSheet) {
+            val premium: PremiumViewModel = koinViewModel()
+            val premiumState by premium.state.collectAsStateWithLifecycle()
+            LaunchedEffect(premium) {
+                premium.uiEvent.collect { event ->
+                    announcement = when (event) {
+                        is PremiumUiEvent.PurchaseSuccess -> {
+                            val n = event.kind?.hints ?: 0
+                            showHintsSheet = false
+                            viewModel.dismissActionError()
+                            if (n > 0) resources.getQuantityString(R.plurals.hints_purchased, n, n) else resources.getString(R.string.premium_welcome)
+                        }
+                        PremiumUiEvent.PurchasePending -> resources.getString(R.string.premium_pending)
+                        PremiumUiEvent.PurchaseCancelled -> resources.getString(R.string.premium_cancelled)
+                        is PremiumUiEvent.RestoreFinished -> ""
+                        is PremiumUiEvent.Failed -> event.code.toMessage(context)
+                    }
+                }
+            }
             OutOfHintsSheet(
+                adsAvailable = state.adsAvailable,
+                isAdRunning = state.adInProgress == AdRewardKind.HINT,
+                errorText = adErrorText,
+                hintPacks = premiumState.hintPacks,
+                isPurchasing = premiumState.isProcessing,
+                onWatchAd = { viewModel.watchAdForHint() },
+                onBuyPack = { premium.purchase(it) },
                 onGoPro = {
+                    showHintsSheet = false
                     viewModel.dismissActionError()
                     onNavigateToPremium()
                 },
-                onDismiss = { viewModel.dismissActionError() }
+                onDismiss = {
+                    showHintsSheet = false
+                    viewModel.dismissActionError()
+                }
             )
-        } else if (state.actionError != null && state.phase == GamePhase.PLAYING) {
+        } else if (state.actionError != null && state.actionError != ErrorCode.NO_HINTS && state.phase == GamePhase.PLAYING) {
             val code = state.actionError!!
             val text = if (code == ErrorCode.HINTS_NOT_ALLOWED) stringResource(R.string.hints_not_allowed) else code.message(ErrorContext.GAME)
             LaunchedEffect(code) {
@@ -337,7 +400,11 @@ fun GameScreen(
                 subtitle = stringResource(R.string.game_congrats_subtitle),
                 buttonText = stringResource(R.string.common_continue),
                 isVictory = true,
-                onAction = onNavigateBack
+                onAction = {
+                    // May show an interstitial (D§11) before leaving.
+                    viewModel.onWinDismissed()
+                    onNavigateBack()
+                }
             ) {
                 StarRating(rating = result.rating)
                 Spacer(Modifier.height(16.dp))

@@ -4,6 +4,7 @@ import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
 
 import androidx.compose.ui.semantics.onClick
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.presentation.components.NativeAdCard
 import androidx.compose.ui.res.stringResource
 import com.neilb.nonocraft.presentation.text.label
 import com.neilb.nonocraft.presentation.text.ErrorContext
@@ -338,7 +339,12 @@ private fun LazyListScope.feedItems(
             }
         }
     } else {
-        items(uiState.posts, key = { it.id }) { post(it) }
+        items(uiState.entries, key = { it.key }) { entry ->
+            when (entry) {
+                is FeedEntry.Post -> post(entry.post)
+                is FeedEntry.NativeAd -> NativeAdCard(slot = entry.slot)
+            }
+        }
     }
 }
 

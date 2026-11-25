@@ -2,6 +2,7 @@ package com.neilb.nonocraft.presentation.navigation
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,9 @@ import com.neilb.nonocraft.presentation.screens.settings.subscreens.theme.ThemeS
 fun NavigationView() {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
+    val launchViewModel: AppViewModel = koinViewModel()
+    // Once per launch: UMP consent (first launch), then the ads SDK.
+    LaunchedEffect(Unit) { launchViewModel.onAppStarted() }
     var modeChoice by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val gameLauncher = remember {
         GameLauncher(

@@ -14,3 +14,7 @@ build/
 .externalNativeBuild
 .cxx
 local.properties
+
+# Store SDK keys (RevenueCat), never committed
+secrets.properties
+iosApp/Secrets.xcconfig

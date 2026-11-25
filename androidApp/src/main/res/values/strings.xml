@@ -420,7 +420,6 @@
     <string name="revive_title">Out of hearts</string>
     <string name="revive_body">Revive once with one more heart and keep your board.</string>
     <string name="revive_watch_ad">Watch an ad to revive</string>
-    <string name="revive_ad_soon">Rewarded ads are coming soon.</string>
     <string name="revive_pro_free">Revive free</string>
     <string name="revive_give_up">Give up</string>
     <string name="revive_give_up_cost">Giving up costs 1 crystal.</string>
@@ -463,4 +462,62 @@
         <item quantity="one">+%1$d ranking star</item>
         <item quantity="other">+%1$d ranking stars</item>
     </plurals>
+    <!-- Store and ads (D§3, D§11) -->
+    <string name="premium_lifetime">Lifetime</string>
+    <string name="premium_one_time">one-time</string>
+    <string name="premium_best_value">BEST VALUE</string>
+    <string name="premium_best_value_off">BEST VALUE · %1$d%% OFF</string>
+    <plurals name="premium_trial_days">
+        <item quantity="one">%d-day free trial</item>
+        <item quantity="other">%d-day free trial</item>
+    </plurals>
+    <plurals name="premium_trial_then">
+        <item quantity="one">Free for %1$d day, then %2$s a year. Cancel anytime before the trial ends and you won\'t be charged.</item>
+        <item quantity="other">Free for %1$d days, then %2$s a year. Cancel anytime before the trial ends and you won\'t be charged.</item>
+    </plurals>
+    <string name="premium_start_trial">Start free trial</string>
+    <string name="premium_buy_lifetime">Buy once (%1$s)</string>
+    <string name="premium_s1_b5">Unlimited hints and a free revive in every puzzle.</string>
+    <string name="premium_restore">Restore purchases</string>
+    <string name="premium_manage">Manage subscription</string>
+    <string name="premium_active_title">You\'re Pro</string>
+    <string name="premium_active_lifetime">Lifetime Pro is active on this account.</string>
+    <string name="premium_active_renews">Renews on %1$s.</string>
+    <string name="premium_active_ends">Pro stays active until %1$s.</string>
+    <string name="premium_active_trial">Free trial until %1$s.</string>
+    <string name="premium_load_failed">Prices couldn\'t be loaded from the store.</string>
+    <string name="premium_restored">Purchases restored. Pro is active.</string>
+    <string name="premium_nothing_to_restore">No Pro purchase was found for this store account.</string>
+    <string name="premium_pending">Purchase waiting for approval. Pro turns on once it\'s approved.</string>
+    <string name="premium_cancelled">Purchase cancelled.</string>
+    <string name="premium_syncing">Purchase complete. Your perks may take a moment to appear.</string>
+    <string name="premium_plan_a11y">%1$s, %2$s %3$s</string>
+    <string name="hints_pack_button">%1$s · %2$s</string>
+    <plurals name="hints_pack_name">
+        <item quantity="one">%d hint</item>
+        <item quantity="other">%d hints</item>
+    </plurals>
+    <plurals name="hints_purchased">
+        <item quantity="one">%d hint added.</item>
+        <item quantity="other">%d hints added.</item>
+    </plurals>
+    <string name="ad_verifying">Confirming your reward…</string>
+    <string name="ad_reward_hint">Ad reward: 1 hint added.</string>
+    <string name="ad_reward_crystal">Ad reward: 1 crystal added.</string>
+    <string name="ad_reward_at_cap">Ad watched, but you\'re already full.</string>
+    <plurals name="ads_left_today">
+        <item quantity="one">%d rewarded ad left today</item>
+        <item quantity="other">%d rewarded ads left today</item>
+    </plurals>
+    <string name="ad_sponsored">Sponsored</string>
+    <string name="ad_native_a11y">Sponsored: %1$s</string>
+    <string name="settings_ad_privacy">Ad privacy options</string>
+    <string name="error_ad_not_ready">No ad is ready yet. Try again in a moment.</string>
+    <string name="error_ad_not_completed">Watch the whole ad to get the reward.</string>
+    <string name="error_ad_not_verified">The reward couldn\'t be confirmed yet. If it\'s confirmed later, it\'s added automatically.</string>
+    <string name="error_ad_daily_cap">You\'ve watched today\'s 10 rewarded ads. More tomorrow.</string>
+    <string name="error_purchase_not_allowed">Purchases are turned off on this device.</string>
+    <string name="error_store_unavailable">The store isn\'t available right now.</string>
+    <string name="error_product_unavailable">This item isn\'t available right now.</string>
+    <string name="error_purchase_failed">The purchase didn\'t go through. You weren\'t charged.</string>
 </resources>

@@ -3,6 +3,20 @@ package com.neilb.nonocraft.presentation.screens.premium
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalContext
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.common.Constants
+import com.neilb.nonocraft.common.openInCustomTab
+import com.neilb.nonocraft.domain.model.Entitlement
+import com.neilb.nonocraft.domain.model.ProductKind
+import com.neilb.nonocraft.domain.model.StoreProduct
+import com.neilb.nonocraft.presentation.text.toMessage
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.pluralStringResource
+import org.koin.androidx.compose.koinViewModel
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -70,7 +84,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.neilb.nonocraft.presentation.components.scrollbar
 import com.neilb.nonocraft.presentation.screens.auth.components.AuthBackRow
 import com.neilb.nonocraft.presentation.theme.AppFont
@@ -87,14 +100,14 @@ import kotlinx.coroutines.delay
 import kotlin.math.absoluteValue
 import kotlin.time.Duration.Companion.milliseconds
 
-private data class Plan(
-    val id: String,
+/** A store plan as the card shows it; every price string comes from the store (D§3). */
+private data class PlanCard(
+    val product: StoreProduct,
     val title: String,
-    val price: String,
     val period: String,
-    val monthlyEquiv: String? = null,
+    val detail: String? = null,
     val badge: String? = null,
-    val accentColor: Color
+    val accentColor: Color,
 )
 
 private data class FeatureSlide(
@@ -105,47 +118,65 @@ private data class FeatureSlide(
     val bulletPoints: List<String>
 )
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun PremiumScreen(
     onNavigateBack: () -> Unit,
-    viewModel: PremiumViewModel = viewModel()
+    viewModel: PremiumViewModel = koinViewModel()
 ) {
-    val resources = LocalContext.current.resources
-    val isProcessing by viewModel.isProcessing.collectAsStateWithLifecycle()
-    var selectedPlanId by remember { mutableStateOf("yearly") }
+    val context = LocalContext.current
+    val resources = context.resources
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var showSuccess by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
 
+    // Purchase results are shown and announced (TalkBack reads the live region).
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
             when (event) {
                 is PremiumUiEvent.PurchaseSuccess -> {
-                    showSuccess = true
-                    delay(2500.milliseconds)
-                    onNavigateBack()
+                    val hints = event.kind?.hints ?: 0
+                    if (hints > 0) {
+                        message = resources.getQuantityString(R.plurals.hints_purchased, hints, hints)
+                    } else {
+                        if (!event.serverConfirmed) message = resources.getString(R.string.premium_syncing)
+                        showSuccess = true
+                        delay(2500.milliseconds)
+                        onNavigateBack()
+                    }
                 }
+                PremiumUiEvent.PurchasePending -> message = resources.getString(R.string.premium_pending)
+                PremiumUiEvent.PurchaseCancelled -> message = resources.getString(R.string.premium_cancelled)
+                is PremiumUiEvent.RestoreFinished -> message = resources.getString(
+                    if (event.restoredPro) R.string.premium_restored else R.string.premium_nothing_to_restore
+                )
+                is PremiumUiEvent.Failed -> message = event.code.toMessage(context)
             }
         }
     }
 
-    val plans = run {
-        listOf(
-            Plan(
-                id = "monthly",
-                title = stringResource(R.string.premium_monthly),
-                price = "₺89",
-                period = stringResource(R.string.premium_per_month),
-                accentColor = NeonCyan
-            ),
-            Plan(
-                id = "yearly",
-                title = stringResource(R.string.premium_yearly),
-                price = "₺599",
-                period = stringResource(R.string.premium_per_year),
-                monthlyEquiv = stringResource(R.string.premium_yearly_equiv, "₺49.90"),
-                accentColor = GameGold
+    val savings = state.yearlySavingsPercent
+    val plans = state.plans.mapNotNull { product ->
+        when (product.kind) {
+            ProductKind.PRO_MONTHLY -> PlanCard(
+                product, stringResource(R.string.premium_monthly), stringResource(R.string.premium_per_month), accentColor = NeonCyan,
             )
-        )
+            ProductKind.PRO_YEARLY -> PlanCard(
+                product = product,
+                title = stringResource(R.string.premium_yearly),
+                period = stringResource(R.string.premium_per_year),
+                detail = listOfNotNull(
+                    if (product.showsTrial) pluralStringResource(R.plurals.premium_trial_days, product.trialDays, product.trialDays) else null,
+                    product.pricePerMonthText?.let { stringResource(R.string.premium_yearly_equiv, it) },
+                ).joinToString(" · ").ifEmpty { null },
+                badge = if (savings != null) stringResource(R.string.premium_best_value_off, savings) else stringResource(R.string.premium_best_value),
+                accentColor = GameGold,
+            )
+            ProductKind.PRO_LIFETIME -> PlanCard(
+                product, stringResource(R.string.premium_lifetime), stringResource(R.string.premium_one_time), accentColor = PurpleAccent,
+            )
+            else -> null
+        }
     }
 
     val slides = run {
@@ -159,7 +190,8 @@ fun PremiumScreen(
                     stringResource(R.string.premium_s1_b1),
                     stringResource(R.string.premium_s1_b2),
                     stringResource(R.string.premium_s1_b3),
-                    stringResource(R.string.premium_s1_b4)
+                    stringResource(R.string.premium_s1_b4),
+                    stringResource(R.string.premium_s1_b5)
                 )
             ),
             FeatureSlide(
@@ -250,52 +282,111 @@ fun PremiumScreen(
                 }
             }
 
-            // Plans
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp)
-                    .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                plans.forEach { plan ->
-                    PlanSelectionCard(
-                        plan = plan,
-                        isSelected = selectedPlanId == plan.id,
-                        onClick = { selectedPlanId = plan.id }
+            if (state.isPro) {
+                ProStatusCard(
+                    entitlement = state.entitlement,
+                    onManage = { context.openInCustomTab(state.entitlement.managementUrl ?: PLAY_SUBSCRIPTIONS_URL) },
+                )
+            } else if (state.isLoading) {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = GameGold)
+                }
+            } else if (state.error != null || plans.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.premium_load_failed), color = TextSecondary, fontFamily = AppFont,
+                        textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    TextButton(onClick = { viewModel.load() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.game_retry), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                // Plans
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 8.dp)
+                        .selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    plans.forEach { plan ->
+                        PlanSelectionCard(
+                            plan = plan,
+                            isSelected = state.selectedProductId == plan.product.id,
+                            onClick = { viewModel.selectPlan(plan.product.id) }
+                        )
+                    }
+                }
+
+                // Purchase CTA
+                val selectedPlan = plans.find { it.product.id == state.selectedProductId } ?: plans.first()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                ) {
+                    PurchaseButton(
+                        plan = selectedPlan,
+                        isProcessing = state.isProcessing,
+                        onClick = { viewModel.purchase() }
                     )
                 }
-            }
 
-            // Purchase CTA
-            val selectedPlan = plans.find { it.id == selectedPlanId } ?: plans.last()
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-            ) {
-                PurchaseButton(
-                    plan = selectedPlan,
-                    isProcessing = isProcessing,
-                    onClick = { viewModel.purchasePremium(selectedPlan.id) }
+                val p = selectedPlan.product
+                // Lifetime is a one-time purchase: no renewal terms to show.
+                if (p.kind != ProductKind.PRO_LIFETIME) Text(
+                    text = if (p.showsTrial) pluralStringResource(R.plurals.premium_trial_then, p.trialDays, p.trialDays, p.priceText)
+                        else stringResource(R.string.premium_renewal_note),
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp)
                 )
             }
 
-            Text(
-                text = stringResource(R.string.premium_renewal_note),
-                color = TextMuted,
-                fontSize = 10.sp,
-                fontFamily = AppFont,
-                textAlign = TextAlign.Center,
+            message?.let { text ->
+                Text(
+                    text = text,
+                    color = TextPrimary,
+                    fontFamily = AppFont,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SurfaceDark)
+                        .padding(12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+
+            // Restore, Terms, Privacy (required next to subscriptions)
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 32.dp)
-                    .padding(bottom = 24.dp)
-            )
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (!state.isPro) {
+                    LinkButton(stringResource(R.string.premium_restore), enabled = !state.isProcessing) { viewModel.restore() }
+                }
+                LinkButton(stringResource(R.string.common_terms)) { context.openInCustomTab(Constants.TERMS_OF_SERVICE_URL) }
+                LinkButton(stringResource(R.string.common_privacy_policy)) { context.openInCustomTab(Constants.PRIVACY_POLICY_URL) }
+            }
         }
 
         // Overlays
-        if (isProcessing) {
+        if (state.isProcessing) {
             ProcessingOverlay()
         }
 
@@ -403,7 +494,7 @@ private fun FeatureSlideContent(
 
 @Composable
 private fun PlanSelectionCard(
-    plan: Plan,
+    plan: PlanCard,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
@@ -452,9 +543,9 @@ private fun PlanSelectionCard(
                         }
                     }
                 }
-                if (plan.monthlyEquiv != null) {
+                if (plan.detail != null) {
                     Text(
-                        text = plan.monthlyEquiv,
+                        text = plan.detail,
                         color = TextMuted,
                         fontSize = 12.sp,
                         fontFamily = AppFont
@@ -464,7 +555,7 @@ private fun PlanSelectionCard(
 
             Column(horizontalAlignment = if (isLargeFontScale()) Alignment.Start else Alignment.End) {
                 Text(
-                    text = plan.price,
+                    text = plan.product.priceText,
                     color = TextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
@@ -484,7 +575,7 @@ private fun PlanSelectionCard(
 
 @Composable
 private fun PurchaseButton(
-    plan: Plan,
+    plan: PlanCard,
     isProcessing: Boolean,
     onClick: () -> Unit
 ) {
@@ -514,7 +605,12 @@ private fun PurchaseButton(
                 )
             } else {
                 Text(
-                    text = stringResource(R.string.premium_continue_with_price, plan.price, plan.period),
+                    text = when {
+                        plan.product.showsTrial -> stringResource(R.string.premium_start_trial)
+                        plan.product.kind == ProductKind.PRO_LIFETIME -> stringResource(R.string.premium_buy_lifetime, plan.product.priceText)
+                        else -> stringResource(R.string.premium_continue_with_price, plan.product.priceText, plan.period)
+                    },
+                    textAlign = TextAlign.Center,
                     color = BackgroundDark,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -589,6 +685,50 @@ private fun SuccessOverlay() {
                 fontSize = 14.sp,
                 fontFamily = AppFont
             )
+        }
+    }
+}
+private const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions?package=com.neilb.nonocraft"
+
+@Composable
+private fun LinkButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(text, color = TextSecondary, fontFamily = AppFont, fontSize = 13.sp, textAlign = TextAlign.Center)
+    }
+}
+
+/** Already Pro: what's active and a link to the store's subscription page. */
+@Composable
+private fun ProStatusCard(entitlement: Entitlement, onManage: () -> Unit) {
+    val date = entitlement.expiresAtMillis?.let {
+        DateFormat.getDateInstance(DateFormat.LONG, Locale.getDefault()).format(Date(it))
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(GameGold.copy(alpha = 0.08f))
+            .border(2.dp, GameGold, RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.premium_active_title), color = GameGold, fontFamily = AppFont, fontWeight = FontWeight.Bold,
+            fontSize = 20.sp, modifier = Modifier.semantics { heading() },
+        )
+        val line = when {
+            entitlement.isLifetime || (entitlement.isPro && date == null) -> stringResource(R.string.premium_active_lifetime)
+            entitlement.isTrial && date != null -> stringResource(R.string.premium_active_trial, date)
+            entitlement.willRenew && date != null -> stringResource(R.string.premium_active_renews, date)
+            date != null -> stringResource(R.string.premium_active_ends, date)
+            else -> stringResource(R.string.premium_welcome_body)
+        }
+        Text(line, color = TextSecondary, fontFamily = AppFont, fontSize = 14.sp)
+        if (!entitlement.isLifetime && entitlement.productId != null) {
+            TextButton(onClick = onManage, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.premium_manage), color = GameGold, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

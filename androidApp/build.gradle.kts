@@ -1,3 +1,10 @@
+import java.util.Properties
+
+/** Store SDK keys live in the gitignored `secrets.properties` at the repo root (test keys only for now). */
+val secrets = Properties().apply {
+    rootProject.file("secrets.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,6 +22,13 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "REVENUECAT_API_KEY", "\"${secrets.getProperty("REVENUECAT_API_KEY", "")}\"")
+        // Google's public test ids (D§11: test units only until the AdMob account is set up).
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("String", "ADMOB_REWARDED_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT", "\"ca-app-pub-3940256099942544/1033173712\"")
+        buildConfigField("String", "ADMOB_NATIVE_UNIT", "\"ca-app-pub-3940256099942544/2247696110\"")
     }
 
     compileOptions {
@@ -58,6 +72,11 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.constraintlayout.compose)
     implementation(libs.colorpicker.compose)
+
+    // Store and ads (D§3, D§11)
+    implementation(libs.revenuecat.purchases)
+    implementation(libs.play.services.ads)
+    implementation(libs.ump)
 
     // Auth
     implementation(libs.androidx.credentials)

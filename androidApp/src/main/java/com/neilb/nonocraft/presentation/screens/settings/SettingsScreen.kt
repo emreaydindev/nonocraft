@@ -283,6 +283,14 @@ fun SettingsScreen(
                         isExternalLink = true,
                         onClick = { context.openInCustomTab(Constants.TERMS_OF_SERVICE_URL) }
                     )
+                    // UMP (GDPR/KVKK): players in consent regions can change their ad choices here.
+                    if (viewModel.isAdPrivacyOptionsRequired) {
+                        SettingsRow(
+                            icon = Icons.Rounded.Policy,
+                            label = stringResource(R.string.settings_ad_privacy),
+                            onClick = { viewModel.showAdPrivacyOptions() }
+                        )
+                    }
                 }
 
                 SettingsGroup(title = stringResource(R.string.settings_group_session)) {

@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.domain.model.GameMode
+import com.neilb.nonocraft.domain.model.StoreProduct
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
@@ -200,8 +203,8 @@ fun GameModeSheet(colourCount: Int, onPlay: (GameMode) -> Unit, onDismiss: () ->
 }
 
 /**
- * Hearts reached 0. Free players revive with a rewarded ad (disabled until AdMob is live); Pro revives
- * free once. Giving up costs a free player 1 crystal (online only). The sheet can't be swiped away.
+ * Hearts reached 0. Free players revive with a rewarded ad; Pro revives free once. Giving up costs a
+ * free player 1 crystal (online only). The sheet can't be swiped away.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -209,14 +212,17 @@ fun ReviveSheet(
     needsAd: Boolean,
     isBusy: Boolean,
     showsCrystalCost: Boolean,
+    adsAvailable: Boolean,
+    isAdRunning: Boolean,
+    errorText: String? = null,
     onRevive: () -> Unit,
     onGiveUp: () -> Unit,
 ) {
     EconomySheet(title = stringResource(R.string.revive_title), onDismiss = {}, isDismissible = false) {
         BodyText(stringResource(R.string.revive_body))
         if (needsAd) {
-            PrimaryButton(stringResource(R.string.revive_watch_ad), NeonCyan, enabled = false, onClick = {})
-            NoteText(stringResource(R.string.revive_ad_soon))
+            PrimaryButton(stringResource(R.string.revive_watch_ad), NeonCyan, enabled = adsAvailable, isBusy = isBusy, onClick = onRevive)
+            AdStatusNote(adsAvailable = adsAvailable, isAdRunning = isAdRunning, errorText = errorText)
         } else {
             PrimaryButton(stringResource(R.string.revive_pro_free), GameGold, isBusy = isBusy, onClick = onRevive)
         }
@@ -230,6 +236,10 @@ fun ReviveSheet(
 @Composable
 fun NoCrystalsSheet(
     secondsLeft: Long?,
+    adsAvailable: Boolean,
+    isAdRunning: Boolean,
+    errorText: String? = null,
+    onWatchAd: () -> Unit,
     onGoPro: () -> Unit,
     onPlayRandom: () -> Unit,
     onDismiss: () -> Unit,
@@ -255,23 +265,66 @@ fun NoCrystalsSheet(
                 )
             }
         }
-        PrimaryButton(stringResource(R.string.crystals_watch_ad), NeonCyan, enabled = false, onClick = {})
-        NoteText(stringResource(R.string.revive_ad_soon))
+        PrimaryButton(stringResource(R.string.crystals_watch_ad), NeonCyan, enabled = adsAvailable, isBusy = isAdRunning, onClick = onWatchAd)
+        AdStatusNote(adsAvailable = adsAvailable, isAdRunning = isAdRunning, errorText = errorText)
         PrimaryButton(stringResource(R.string.crystals_go_pro), GameGold, onClick = onGoPro)
         SecondaryButton(stringResource(R.string.crystals_play_random), onClick = onPlayRandom)
     }
 }
 
-/** No hints left (free player, online game). */
+/**
+ * No hints left (free player, online game): a rewarded ad for 1 hint, the hint packs with store
+ * prices (D§3), or Pro.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OutOfHintsSheet(onGoPro: () -> Unit, onDismiss: () -> Unit) {
+fun OutOfHintsSheet(
+    adsAvailable: Boolean,
+    isAdRunning: Boolean,
+    errorText: String? = null,
+    hintPacks: List<StoreProduct>,
+    isPurchasing: Boolean,
+    onWatchAd: () -> Unit,
+    onBuyPack: (String) -> Unit,
+    onGoPro: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     EconomySheet(title = stringResource(R.string.hints_empty_title), onDismiss = onDismiss) {
         BodyText(stringResource(R.string.hints_empty_body))
-        PrimaryButton(stringResource(R.string.hints_watch_ad), NeonCyan, enabled = false, onClick = {})
-        NoteText(stringResource(R.string.revive_ad_soon))
-        SecondaryButton(stringResource(R.string.hints_packs), onClick = onGoPro)
+        PrimaryButton(stringResource(R.string.hints_watch_ad), NeonCyan, enabled = adsAvailable, isBusy = isAdRunning, onClick = onWatchAd)
+        AdStatusNote(adsAvailable = adsAvailable, isAdRunning = isAdRunning, errorText = errorText)
+        if (hintPacks.isNotEmpty()) {
+            Text(
+                stringResource(R.string.hints_packs), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                modifier = Modifier.semantics { heading() },
+            )
+            hintPacks.forEach { pack ->
+                val count = pack.kind?.hints ?: 0
+                SecondaryButton(
+                    stringResource(R.string.hints_pack_button, pluralStringResource(R.plurals.hints_pack_name, count, count), pack.priceText),
+                    enabled = !isPurchasing,
+                    onClick = { onBuyPack(pack.id) },
+                )
+            }
+        }
         PrimaryButton(stringResource(R.string.hints_go_pro), GameGold, onClick = onGoPro)
+    }
+}
+
+/** Under an ad button: "Confirming your reward…" while it runs, else why no ad can be offered. */
+@Composable
+private fun AdStatusNote(adsAvailable: Boolean, isAdRunning: Boolean, errorText: String? = null) {
+    when {
+        errorText != null && !isAdRunning -> Text(
+            errorText, color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        isAdRunning -> Text(
+            stringResource(R.string.ad_verifying), color = TextMuted, fontFamily = AppFont, fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        !adsAvailable -> NoteText(stringResource(R.string.error_ad_not_ready))
     }
 }
 

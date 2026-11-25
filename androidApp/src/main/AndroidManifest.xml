@@ -30,6 +30,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Google Mobile Ads app id (test id until the AdMob account exists). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+        <!-- Consent (UMP) runs first; the SDK starts after it. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true" />
+
         <!-- Persists the per-app language on API < 33 (AppCompatDelegate.setApplicationLocales). -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

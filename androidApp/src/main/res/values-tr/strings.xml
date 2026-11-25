@@ -419,7 +419,6 @@
     <string name="revive_title">Canın bitti</string>
     <string name="revive_body">Bir can daha alıp bir kez canlan, tahtan olduğu gibi kalsın.</string>
     <string name="revive_watch_ad">Reklam izle ve canlan</string>
-    <string name="revive_ad_soon">Ödüllü reklamlar yakında geliyor.</string>
     <string name="revive_pro_free">Ücretsiz canlan</string>
     <string name="revive_give_up">Pes et</string>
     <string name="revive_give_up_cost">Pes etmek 1 kristale mal olur.</string>
@@ -462,4 +461,62 @@
         <item quantity="one">+%1$d sıralama yıldızı</item>
         <item quantity="other">+%1$d sıralama yıldızı</item>
     </plurals>
+    <!-- Mağaza ve reklamlar (D§3, D§11) -->
+    <string name="premium_lifetime">Ömür Boyu</string>
+    <string name="premium_one_time">tek seferlik</string>
+    <string name="premium_best_value">EN İYİ FİYAT</string>
+    <string name="premium_best_value_off">EN İYİ FİYAT · %%%1$d İNDİRİM</string>
+    <plurals name="premium_trial_days">
+        <item quantity="one">%d gün ücretsiz deneme</item>
+        <item quantity="other">%d gün ücretsiz deneme</item>
+    </plurals>
+    <plurals name="premium_trial_then">
+        <item quantity="one">%1$d gün ücretsiz, sonra yıllık %2$s. Deneme bitmeden iptal edersen ücret alınmaz.</item>
+        <item quantity="other">%1$d gün ücretsiz, sonra yıllık %2$s. Deneme bitmeden iptal edersen ücret alınmaz.</item>
+    </plurals>
+    <string name="premium_start_trial">Ücretsiz denemeyi başlat</string>
+    <string name="premium_buy_lifetime">Bir kez satın al (%1$s)</string>
+    <string name="premium_s1_b5">Sınırsız ipucu ve her bulmacada bir ücretsiz canlanma.</string>
+    <string name="premium_restore">Satın alımları geri yükle</string>
+    <string name="premium_manage">Aboneliği yönet</string>
+    <string name="premium_active_title">Pro üyesin</string>
+    <string name="premium_active_lifetime">Bu hesapta ömür boyu Pro etkin.</string>
+    <string name="premium_active_renews">%1$s tarihinde yenilenir.</string>
+    <string name="premium_active_ends">Pro %1$s tarihine kadar etkin.</string>
+    <string name="premium_active_trial">Ücretsiz deneme %1$s tarihine kadar.</string>
+    <string name="premium_load_failed">Fiyatlar mağazadan yüklenemedi.</string>
+    <string name="premium_restored">Satın alımlar geri yüklendi. Pro etkin.</string>
+    <string name="premium_nothing_to_restore">Bu mağaza hesabında Pro satın alımı bulunamadı.</string>
+    <string name="premium_pending">Satın alım onay bekliyor. Onaylanınca Pro açılır.</string>
+    <string name="premium_cancelled">Satın alım iptal edildi.</string>
+    <string name="premium_syncing">Satın alım tamamlandı. Ayrıcalıkların birkaç saniye içinde görünür.</string>
+    <string name="premium_plan_a11y">%1$s, %2$s %3$s</string>
+    <string name="hints_pack_button">%1$s · %2$s</string>
+    <plurals name="hints_pack_name">
+        <item quantity="one">%d ipucu</item>
+        <item quantity="other">%d ipucu</item>
+    </plurals>
+    <plurals name="hints_purchased">
+        <item quantity="one">%d ipucu eklendi.</item>
+        <item quantity="other">%d ipucu eklendi.</item>
+    </plurals>
+    <string name="ad_verifying">Ödülün doğrulanıyor…</string>
+    <string name="ad_reward_hint">Reklam ödülü: 1 ipucu eklendi.</string>
+    <string name="ad_reward_crystal">Reklam ödülü: 1 kristal eklendi.</string>
+    <string name="ad_reward_at_cap">Reklam izlendi ama zaten dolusun.</string>
+    <plurals name="ads_left_today">
+        <item quantity="one">Bugün %d ödüllü reklam hakkın kaldı</item>
+        <item quantity="other">Bugün %d ödüllü reklam hakkın kaldı</item>
+    </plurals>
+    <string name="ad_sponsored">Sponsorlu</string>
+    <string name="ad_native_a11y">Sponsorlu: %1$s</string>
+    <string name="settings_ad_privacy">Reklam gizlilik seçenekleri</string>
+    <string name="error_ad_not_ready">Henüz hazır reklam yok. Birazdan tekrar dene.</string>
+    <string name="error_ad_not_completed">Ödülü almak için reklamı sonuna kadar izle.</string>
+    <string name="error_ad_not_verified">Ödül henüz doğrulanamadı. Sonradan doğrulanırsa otomatik eklenir.</string>
+    <string name="error_ad_daily_cap">Bugünkü 10 ödüllü reklam hakkını kullandın. Yarın yenilenir.</string>
+    <string name="error_purchase_not_allowed">Bu cihazda satın alımlar kapalı.</string>
+    <string name="error_store_unavailable">Mağaza şu anda kullanılamıyor.</string>
+    <string name="error_product_unavailable">Bu ürün şu anda satın alınamıyor.</string>
+    <string name="error_purchase_failed">Satın alım tamamlanamadı. Ücret alınmadı.</string>
 </resources>

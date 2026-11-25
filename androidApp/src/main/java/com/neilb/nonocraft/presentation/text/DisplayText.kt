@@ -49,6 +49,14 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.GOOGLE_SIGN_IN_FAILED -> R.string.error_google_sign_in
     this == ErrorCode.RATE_LIMITED -> R.string.error_rate_limited
     this == ErrorCode.SERVER -> R.string.error_server
+    this == ErrorCode.AD_NOT_READY -> R.string.error_ad_not_ready
+    this == ErrorCode.AD_NOT_COMPLETED -> R.string.error_ad_not_completed
+    this == ErrorCode.AD_NOT_VERIFIED -> R.string.error_ad_not_verified
+    this == ErrorCode.AD_DAILY_CAP -> R.string.error_ad_daily_cap
+    this == ErrorCode.PURCHASE_NOT_ALLOWED -> R.string.error_purchase_not_allowed
+    this == ErrorCode.STORE_UNAVAILABLE -> R.string.error_store_unavailable
+    this == ErrorCode.PRODUCT_UNAVAILABLE -> R.string.error_product_unavailable
+    this == ErrorCode.PURCHASE_FAILED -> R.string.error_purchase_failed
     else -> when (where) {
         ErrorContext.LOGIN -> R.string.error_login_failed_generic
         ErrorContext.REGISTER -> R.string.error_register_failed_generic
