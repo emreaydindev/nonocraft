@@ -1,0 +1,4 @@
+// Shared build settings for every configuration. The RevenueCat key lives in the gitignored
+// Secrets.xcconfig next to this file (REVENUECAT_API_KEY = test_…); without it the store is off.
+REVENUECAT_API_KEY =
+#include? "Secrets.xcconfig"

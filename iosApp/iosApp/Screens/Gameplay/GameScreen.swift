@@ -16,6 +16,16 @@ struct GameScreen: View {
     private enum SheetExit { case playRandom }
     /// The paywall opens over an economy sheet, so closing it returns to that sheet (Android pushes it on top).
     @State private var isPaywallShown = false
+    /// The out-of-hints sheet stays open while its ad or a hint pack runs (their errors show inside it).
+    @State private var isHintsSheetShown = false
+
+    /// Errors from a rewarded ad, shown inside the sheet that started it rather than as a toast.
+    private static let adErrors: Set<ErrorCode> = [.adNotReady, .adNotCompleted, .adNotVerified, .adDailyCap, .unauthorized, .network, .adRequired]
+
+    private var adErrorText: String? {
+        guard let code = state.actionError, Self.adErrors.contains(code) else { return nil }
+        return code.message(.game)
+    }
 
     init(
         gameId: String,
@@ -82,7 +92,12 @@ struct GameScreen: View {
             if state.isVictory, let result = state.result {
                 GameEndOverlay(
                     title: L10n.string("game_congrats"), subtitle: L10n.string("game_congrats_subtitle"),
-                    buttonText: L10n.string("common_continue"), isVictory: true, action: onNavigateBack
+                    buttonText: L10n.string("common_continue"), isVictory: true, action: {
+                        // May show an interstitial (D§11) as the game closes; ATT is asked after the first win.
+                        viewModel.onWinDismissed()
+                        TrackingPrompt.requestAfterWin()
+                        onNavigateBack()
+                    }
                 ) {
                     VStack(spacing: 12) {
                         StarRating(rating: Int(result.rating))
@@ -114,7 +129,13 @@ struct GameScreen: View {
                 needsAd: state.reviveNeedsAd,
                 isBusy: state.isReviveBusy,
                 showsCrystalCost: !state.isPro && !state.isOffline,
-                onRevive: { viewModel.revive(adWatched: false) },
+                adsAvailable: state.adsAvailable,
+                isAdRunning: state.adInProgress == .revive,
+                errorText: adErrorText,
+                onRevive: {
+                    viewModel.dismissActionError()
+                    viewModel.revive()
+                },
                 onGiveUp: { viewModel.declineRevive() }
             )
         }
@@ -131,19 +152,42 @@ struct GameScreen: View {
         ) {
             NoCrystalsSheet(
                 secondsLeft: state.crystalRefillSecondsLeft?.int64Value,
+                adsAvailable: state.adsAvailable,
+                isAdRunning: state.adInProgress == .crystal,
+                errorText: adErrorText,
+                onWatchAd: {
+                    viewModel.dismissActionError()
+                    viewModel.watchAdForCrystal()
+                },
                 onGoPro: { isPaywallShown = true },
                 onPlayRandom: { sheetExit = .playRandom }
             )
             .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
         }
-        .sheet(isPresented: Binding(
-            get: { state.actionError == .noHints },
-            set: { isPresented in if !isPresented { viewModel.dismissActionError() } }
-        )) {
-            OutOfHintsSheet(onGoPro: { isPaywallShown = true })
-                .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
+        .sheet(isPresented: $isHintsSheetShown, onDismiss: { viewModel.dismissActionError() }) {
+            OutOfHintsContainer(
+                state: state,
+                errorText: adErrorText,
+                onWatchAd: {
+                    viewModel.dismissActionError()
+                    viewModel.watchAdForHint()
+                },
+                onPurchased: {
+                    isHintsSheetShown = false
+                },
+                onGoPro: { isPaywallShown = true },
+                announce: announce
+            )
+            .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
         }
         .onChange(of: state.actionError) { _, code in
+            if code == .noHints { isHintsSheetShown = true }
+            // Ad errors show inside the sheet that started the ad, and are read out there.
+            if let code, Self.adErrors.contains(code), state.adInProgress == nil,
+               isHintsSheetShown || state.phase == .outOfHearts || state.phase == .noCrystals {
+                announce(code.message(.game))
+                return
+            }
             guard let code, code != .noHints, state.phase == .playing else { return }
             let text = code == .hintsNotAllowed ? L10n.string("hints_not_allowed") : code.message(.game)
             announce(text)
@@ -204,6 +248,13 @@ struct GameScreen: View {
                     announce(L10n.format(hint.value > 0 ? "hint_announce_fill" : "hint_announce_cross", Int(hint.row) + 1, Int(hint.col) + 1))
                 case .rated(let rated):
                     announce(L10n.format("rating_a11y", Int(rated.rating)))
+                case .adRewarded(let reward):
+                    let key = reward.atCap ? "ad_reward_at_cap" : (reward.kind == .hint ? "ad_reward_hint" : "ad_reward_crystal")
+                    announce(L10n.string(key))
+                    if reward.kind == .hint { isHintsSheetShown = false }
+                // ATT is asked from the win overlay's Continue (TrackingPrompt), which this event can outlive.
+                case .firstWinDismissed:
+                    break
                 }
             }
         }
@@ -502,5 +553,45 @@ private struct GameEndOverlay<Extra: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .transition(.opacity)
+    }
+}
+
+/// The out-of-hints sheet with the hint packs: owns a PremiumViewModel only while the sheet is open, so the
+/// store is asked for prices when the player actually runs out (the same as Android).
+private struct OutOfHintsContainer: View {
+    let state: GameUiState
+    let errorText: String?
+    let onWatchAd: () -> Void
+    let onPurchased: () -> Void
+    let onGoPro: () -> Void
+    let announce: (String) -> Void
+
+    @StateObject private var premium = ObservedViewModel({ $0.premiumViewModel() }, state: \.state)
+
+    var body: some View {
+        OutOfHintsSheet(
+            adsAvailable: state.adsAvailable,
+            isAdRunning: state.adInProgress == .hint,
+            errorText: errorText,
+            hintPacks: premium.state.hintPacks,
+            isPurchasing: premium.state.isProcessing,
+            onWatchAd: onWatchAd,
+            onBuyPack: { premium.viewModel.purchase(productId: $0) },
+            onGoPro: onGoPro
+        )
+        .task {
+            for await event in premium.viewModel.uiEvent {
+                switch onEnum(of: event) {
+                case .purchaseSuccess(let success):
+                    let hints = Int(success.kind?.hints ?? 0)
+                    announce(hints > 0 ? L10n.format("hints_purchased", hints) : L10n.string("premium_welcome"))
+                    onPurchased()
+                case .purchasePending: announce(L10n.string("premium_pending"))
+                case .purchaseCancelled: announce(L10n.string("premium_cancelled"))
+                case .restoreFinished: break
+                case .failed(let failed): announce(failed.code.message())
+                }
+            }
+        }
     }
 }

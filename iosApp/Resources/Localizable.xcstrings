@@ -120,6 +120,149 @@
         }
       }
     },
+    "ad_native_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sponsored: %1$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sponsorlu: %1$@"
+          }
+        }
+      }
+    },
+    "ad_reward_at_cap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad watched, but you're already full."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam izlendi ama zaten dolusun."
+          }
+        }
+      }
+    },
+    "ad_reward_crystal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad reward: 1 crystal added."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam ödülü: 1 kristal eklendi."
+          }
+        }
+      }
+    },
+    "ad_reward_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad reward: 1 hint added."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam ödülü: 1 ipucu eklendi."
+          }
+        }
+      }
+    },
+    "ad_sponsored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sponsored"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sponsorlu"
+          }
+        }
+      }
+    },
+    "ad_verifying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirming your reward…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ödülün doğrulanıyor…"
+          }
+        }
+      }
+    },
+    "ads_left_today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rewarded ad left today"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rewarded ads left today"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bugün %lld ödüllü reklam hakkın kaldı"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bugün %lld ödüllü reklam hakkın kaldı"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "app_name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2619,6 +2762,74 @@
         }
       }
     },
+    "error_ad_daily_cap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've watched today's 10 rewarded ads. More tomorrow."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugünkü 10 ödüllü reklam hakkını kullandın. Yarın yenilenir."
+          }
+        }
+      }
+    },
+    "error_ad_not_completed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch the whole ad to get the reward."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ödülü almak için reklamı sonuna kadar izle."
+          }
+        }
+      }
+    },
+    "error_ad_not_ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ad is ready yet. Try again in a moment."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz hazır reklam yok. Birazdan tekrar dene."
+          }
+        }
+      }
+    },
+    "error_ad_not_verified" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reward couldn't be confirmed yet. If it's confirmed later, it's added automatically."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ödül henüz doğrulanamadı. Sonradan doğrulanırsa otomatik eklenir."
+          }
+        }
+      }
+    },
     "error_change_password_generic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2840,6 +3051,57 @@
         }
       }
     },
+    "error_product_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This item isn't available right now."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ürün şu anda satın alınamıyor."
+          }
+        }
+      }
+    },
+    "error_purchase_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The purchase didn't go through. You weren't charged."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alım tamamlanamadı. Ücret alınmadı."
+          }
+        }
+      }
+    },
+    "error_purchase_not_allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases are turned off on this device."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazda satın alımlar kapalı."
+          }
+        }
+      }
+    },
     "error_puzzle_not_found" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2921,6 +3183,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oturum süresi doldu, lütfen tekrar giriş yapın"
+          }
+        }
+      }
+    },
+    "error_store_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The store isn't available right now."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mağaza şu anda kullanılamıyor."
           }
         }
       }
@@ -3813,6 +4092,64 @@
         }
       }
     },
+    "hints_pack_button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "hints_pack_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hint"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hints"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ipucu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ipucu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "hints_packs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3826,6 +4163,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "İpucu paketleri"
+          }
+        }
+      }
+    },
+    "hints_purchased" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hint added."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hints added."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ipucu eklendi."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ipucu eklendi."
+                }
+              }
+            }
           }
         }
       }
@@ -5620,6 +5998,159 @@
         }
       }
     },
+    "premium_active_ends" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro stays active until %1$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro %1$@ tarihine kadar etkin."
+          }
+        }
+      }
+    },
+    "premium_active_lifetime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime Pro is active on this account."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hesapta ömür boyu Pro etkin."
+          }
+        }
+      }
+    },
+    "premium_active_renews" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renews on %1$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tarihinde yenilenir."
+          }
+        }
+      }
+    },
+    "premium_active_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're Pro"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro üyesin"
+          }
+        }
+      }
+    },
+    "premium_active_trial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free trial until %1$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz deneme %1$@ tarihine kadar."
+          }
+        }
+      }
+    },
+    "premium_best_value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BEST VALUE"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EN İYİ FİYAT"
+          }
+        }
+      }
+    },
+    "premium_best_value_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BEST VALUE · %1$lld%% OFF"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EN İYİ FİYAT · %%%1$lld İNDİRİM"
+          }
+        }
+      }
+    },
+    "premium_buy_lifetime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy once (%1$@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kez satın al (%1$@)"
+          }
+        }
+      }
+    },
+    "premium_cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase cancelled."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alım iptal edildi."
+          }
+        }
+      }
+    },
     "premium_continue_with_price" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5637,6 +6168,57 @@
         }
       }
     },
+    "premium_lifetime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ömür Boyu"
+          }
+        }
+      }
+    },
+    "premium_load_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prices couldn't be loaded from the store."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiyatlar mağazadan yüklenemedi."
+          }
+        }
+      }
+    },
+    "premium_manage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage subscription"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aboneliği yönet"
+          }
+        }
+      }
+    },
     "premium_monthly" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5650,6 +6232,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aylık Plan"
+          }
+        }
+      }
+    },
+    "premium_nothing_to_restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Pro purchase was found for this store account."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu mağaza hesabında Pro satın alımı bulunamadı."
+          }
+        }
+      }
+    },
+    "premium_one_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "one-time"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tek seferlik"
+          }
+        }
+      }
+    },
+    "premium_pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase waiting for approval. Pro turns on once it's approved."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alım onay bekliyor. Onaylanınca Pro açılır."
           }
         }
       }
@@ -5688,6 +6321,23 @@
         }
       }
     },
+    "premium_plan_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ %3$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ %3$@"
+          }
+        }
+      }
+    },
     "premium_processing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5718,6 +6368,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abonelik seçilen plana göre otomatik yenilenir. İstediğin zaman iptal edebilirsin."
+          }
+        }
+      }
+    },
+    "premium_restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore purchases"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alımları geri yükle"
+          }
+        }
+      }
+    },
+    "premium_restored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchases restored. Pro is active."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alımlar geri yüklendi. Pro etkin."
           }
         }
       }
@@ -5786,6 +6470,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Çevrimdışı oynamak için 50'ye kadar bölüm otomatik indirilir."
+          }
+        }
+      }
+    },
+    "premium_s1_b5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited hints and a free revive in every puzzle."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınırsız ipucu ve her bulmacada bir ücretsiz canlanma."
           }
         }
       }
@@ -5990,6 +6691,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öne Çıkın ve Kişiselleştirin"
+          }
+        }
+      }
+    },
+    "premium_start_trial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start free trial"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz denemeyi başlat"
+          }
+        }
+      }
+    },
+    "premium_syncing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase complete. Your perks may take a moment to appear."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın alım tamamlandı. Ayrıcalıkların birkaç saniye içinde görünür."
+          }
+        }
+      }
+    },
+    "premium_trial_days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld-day free trial"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld-day free trial"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gün ücretsiz deneme"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld gün ücretsiz deneme"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "premium_trial_then" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Free for %arg day, then %2$@ a year. Cancel anytime before the trial ends and you won't be charged."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "Free for %arg days, then %2$@ a year. Cancel anytime before the trial ends and you won't be charged."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gün ücretsiz, sonra yıllık %2$@. Deneme bitmeden iptal edersen ücret alınmaz."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg gün ücretsiz, sonra yıllık %2$@. Deneme bitmeden iptal edersen ücret alınmaz."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6215,23 +7052,6 @@
         }
       }
     },
-    "revive_ad_soon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rewarded ads are coming soon."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ödüllü reklamlar yakında geliyor."
-          }
-        }
-      }
-    },
     "revive_announce" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6359,6 +7179,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reklam izle ve canlan"
+          }
+        }
+      }
+    },
+    "settings_ad_privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad privacy options"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam gizlilik seçenekleri"
           }
         }
       }

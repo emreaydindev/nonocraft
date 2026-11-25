@@ -83,6 +83,15 @@ struct SettingsScreen: View {
                 externalLink(L10n.string("settings_contact"), systemImage: "envelope.fill", url: "mailto:\(Constants.shared.SUPPORT_EMAIL)")
                 externalLink(L10n.string("common_privacy_policy"), systemImage: "checkmark.shield.fill", url: Constants.shared.PRIVACY_POLICY_URL)
                 externalLink(L10n.string("common_terms"), systemImage: "doc.text.fill", url: Constants.shared.TERMS_OF_SERVICE_URL)
+                // UMP privacy options, only where a consent form applies (D§11).
+                if model.viewModel.isAdPrivacyOptionsRequired {
+                    Button {
+                        model.viewModel.showAdPrivacyOptions()
+                    } label: {
+                        SettingsLabel(title: L10n.string("settings_ad_privacy"), systemImage: "hand.raised.fill", tint: .textSecondary)
+                    }
+                    .foregroundStyle(Color.textPrimary)
+                }
             }
             SettingsSection {
                 Button(role: .destructive) {

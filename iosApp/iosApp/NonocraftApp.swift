@@ -5,7 +5,7 @@ import SwiftUI
 struct NonocraftApp: App {
 
     init() {
-        KoinHelperKt.doInitKoin()
+        AppServices.start()
         Self.useDisplayFontForNavigationTitles()
     }
 

@@ -129,7 +129,7 @@ private struct SheetNote: View {
     }
 }
 
-/// Prominent sheet button. A disabled one (the ad buttons until AdMob is live) falls back to the bordered
+/// Prominent sheet button. A disabled one (an ad button while no ad is ready) falls back to the bordered
 /// look so its label stays readable instead of black on a dimmed fill.
 private struct SheetButtonStyle: ViewModifier {
     let tint: Color
@@ -230,28 +230,62 @@ struct GameModeSheet: View {
     }
 }
 
-/// Hearts reached 0. Free players revive with a rewarded ad (disabled until AdMob is live); Pro revives
-/// free once. Giving up costs a free player 1 crystal online. It can't be swiped away.
+/// Under an ad button: "confirming your reward" while the ad runs, the ad's error after it, or that no
+/// ad is ready. VoiceOver hears the first two through the screen's announcements.
+private struct AdStatusNote: View {
+    let adsAvailable: Bool
+    let isAdRunning: Bool
+    let errorText: String?
+
+    var body: some View {
+        if let errorText, !isAdRunning {
+            Text(errorText)
+                .font(.footnote)
+                .foregroundStyle(Color.textPrimary)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if isAdRunning {
+            SheetNote(text: L10n.string("ad_verifying"))
+        } else if !adsAvailable {
+            SheetNote(text: L10n.string("error_ad_not_ready"))
+        }
+    }
+}
+
+/// A prominent button that shows a spinner while its work runs.
+private struct BusyLabel: View {
+    let title: String
+    let isBusy: Bool
+
+    var body: some View {
+        if isBusy { ProgressView() } else { Text(title).bold() }
+    }
+}
+
+/// Hearts reached 0. Free players revive with a rewarded ad; Pro revives free once. Giving up costs a
+/// free player 1 crystal online. It can't be swiped away.
 struct ReviveSheet: View {
     let needsAd: Bool
     let isBusy: Bool
     let showsCrystalCost: Bool
+    let adsAvailable: Bool
+    let isAdRunning: Bool
+    let errorText: String?
     let onRevive: () -> Void
     let onGiveUp: () -> Void
 
     var body: some View {
         EconomySheetContent(title: L10n.string("revive_title"), message: L10n.string("revive_body")) {
             if needsAd {
-                Button {} label: { Text(L10n.string("revive_watch_ad")).bold() }
+                Button(action: onRevive) { BusyLabel(title: L10n.string("revive_watch_ad"), isBusy: isBusy) }
                     .sheetButton(.neonCyan)
-                    .disabled(true)
-                SheetNote(text: L10n.string("revive_ad_soon"))
+                    .disabled(!adsAvailable || isBusy)
+                AdStatusNote(adsAvailable: adsAvailable, isAdRunning: isAdRunning, errorText: errorText)
             } else {
-                Button(action: onRevive) {
-                    if isBusy { ProgressView() } else { Text(L10n.string("revive_pro_free")).bold() }
-                }
-                .sheetButton(.gameGold)
-                .disabled(isBusy)
+                Button(action: onRevive) { BusyLabel(title: L10n.string("revive_pro_free"), isBusy: isBusy) }
+                    .sheetButton(.gameGold)
+                    .disabled(isBusy)
             }
             Button(action: onGiveUp) { Text(L10n.string("revive_give_up")).bold() }
                 .sheetSecondaryButton()
@@ -262,9 +296,14 @@ struct ReviveSheet: View {
     }
 }
 
-/// A free player at 0 crystals tried to start an online puzzle.
+/// A free player at 0 crystals tried to start an online puzzle. A rewarded ad adds a crystal and the
+/// game then starts by itself.
 struct NoCrystalsSheet: View {
     let secondsLeft: Int64?
+    let adsAvailable: Bool
+    let isAdRunning: Bool
+    let errorText: String?
+    let onWatchAd: () -> Void
     let onGoPro: () -> Void
     let onPlayRandom: () -> Void
 
@@ -283,10 +322,10 @@ struct NoCrystalsSheet: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L10n.format("crystals_next_in", Countdown.speech(secondsLeft)))
             }
-            Button {} label: { Text(L10n.string("crystals_watch_ad")).bold() }
+            Button(action: onWatchAd) { BusyLabel(title: L10n.string("crystals_watch_ad"), isBusy: isAdRunning) }
                 .sheetButton(.neonCyan)
-                .disabled(true)
-            SheetNote(text: L10n.string("revive_ad_soon"))
+                .disabled(!adsAvailable || isAdRunning)
+            AdStatusNote(adsAvailable: adsAvailable, isAdRunning: isAdRunning, errorText: errorText)
             Button(action: onGoPro) { Text(L10n.string("crystals_go_pro")).bold() }
                 .sheetButton(.gameGold)
             Button(action: onPlayRandom) { Text(L10n.string("crystals_play_random")).bold() }
@@ -295,18 +334,38 @@ struct NoCrystalsSheet: View {
     }
 }
 
-/// No hints left (free player, online game).
+/// No hints left (free player, online game): a rewarded ad for 1 hint, hint packs from the store, Pro.
 struct OutOfHintsSheet: View {
+    let adsAvailable: Bool
+    let isAdRunning: Bool
+    let errorText: String?
+    let hintPacks: [Shared.StoreProduct]
+    let isPurchasing: Bool
+    let onWatchAd: () -> Void
+    let onBuyPack: (String) -> Void
     let onGoPro: () -> Void
 
     var body: some View {
         EconomySheetContent(title: L10n.string("hints_empty_title"), message: L10n.string("hints_empty_body")) {
-            Button {} label: { Text(L10n.string("hints_watch_ad")).bold() }
+            Button(action: onWatchAd) { BusyLabel(title: L10n.string("hints_watch_ad"), isBusy: isAdRunning) }
                 .sheetButton(.neonCyan)
-                .disabled(true)
-            SheetNote(text: L10n.string("revive_ad_soon"))
-            Button(action: onGoPro) { Text(L10n.string("hints_packs")).bold() }
-                .sheetSecondaryButton()
+                .disabled(!adsAvailable || isAdRunning)
+            AdStatusNote(adsAvailable: adsAvailable, isAdRunning: isAdRunning, errorText: errorText)
+            if !hintPacks.isEmpty {
+                Text(L10n.string("hints_packs"))
+                    .font(.headline)
+                    .foregroundStyle(Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 4)
+                ForEach(hintPacks, id: \.id) { pack in
+                    let count = Int(pack.kind?.hints ?? 0)
+                    Button { onBuyPack(pack.id) } label: {
+                        Text(L10n.format("hints_pack_button", L10n.format("hints_pack_name", count), pack.priceText)).bold()
+                    }
+                    .sheetSecondaryButton()
+                    .disabled(isPurchasing)
+                }
+            }
             Button(action: onGoPro) { Text(L10n.string("hints_go_pro")).bold() }
                 .sheetButton(.gameGold)
         }

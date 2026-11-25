@@ -37,6 +37,8 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: phase)
+        // UMP consent on first launch (it shows only where it's required), then the ad SDK starts.
+        .task { appViewModel.onAppStarted() }
         .alert(L10n.string("auth_password_updated"), isPresented: $showPasswordUpdated) {
             Button(L10n.string("common_ok"), role: .cancel) {}
         }

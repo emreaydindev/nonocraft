@@ -43,8 +43,12 @@ struct FeedScreen: View {
                 filterRow
                     .padding(.horizontal, -18)
                 feedState {
-                    ForEach(uiState.posts, id: \.id) { post in
-                        card(post)
+                    // Posts with a native ad after every 8th for free players (D§11).
+                    ForEach(uiState.entries, id: \.key) { entry in
+                        switch onEnum(of: entry) {
+                        case .post(let item): card(item.post)
+                        case .nativeAd(let ad): NativeAdCard(slot: Int(ad.slot))
+                        }
                     }
                 }
             }
@@ -64,9 +68,14 @@ struct FeedScreen: View {
                         .padding(.horizontal, -18)
                         .padding(.bottom, 6)
                     feedState {
-                        ForEach(uiState.posts, id: \.id) { post in
-                            PostRow(post: post, isSelected: post.id == selectedPost?.id) {
-                                selectedPostId = post.id
+                        ForEach(uiState.entries, id: \.key) { entry in
+                            switch onEnum(of: entry) {
+                            case .post(let item):
+                                PostRow(post: item.post, isSelected: item.post.id == selectedPost?.id) {
+                                    selectedPostId = item.post.id
+                                }
+                            case .nativeAd(let ad):
+                                NativeAdCard(slot: Int(ad.slot))
                             }
                         }
                     }
