@@ -31,11 +31,15 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
   - Not covered: the backend still sends Turkish messages and no error `code`, so errors fall back to the HTTP status until it sends codes. Store listings, push texts and server-side content are out of scope here.
 
 ### Gameplay and economy (D§1, D§2, D§7, D§8)
-- [ ] Economy layer in shared: wallet (crystals + refill time, hints, freezes), play sessions, revive, hint, fail; replace demo values in `PlaygroundUiState`.
-- [ ] Hearts 3 / 5 Pro; revive sheet (rewarded ad for free, free once for Pro); Hardcore = no hearts, no hints.
-- [ ] 0 crystals: block starting online puzzles with a sheet (timer, watch ad +1, go Pro, play random offline).
-- [ ] Hints inventory UI, out-of-hints sheet (ad +1, hint packs, Pro).
-- [ ] Star rating 1–3 on the win screen and campaign map; ranking stars earned.
+- [x] Economy layer in shared: wallet (crystals + refill time, hints, freezes), play sessions, revive, hint, fail; replace demo values in `PlaygroundUiState`. Done 2026-11-25:
+  - `EconomyRepository` (wallet `StateFlow`, refill countdown from server time), play-session use cases (start / hint / revive / fail / complete / abandon) and `EconomyRules`; `GameViewModel` drives the phases `NO_CRYSTALS`, `PLAYING`, `OUT_OF_HEARTS`, `FAILED`, `WON` and emits `Revived` / `HintRevealed` / `Rated`. The server stays authoritative. Tested by `EconomyRepositoryTest`, `GameViewModelEconomyTest` and the staging contract test (`StagingApiIntegrationTest`).
+  - Offline games (random generator, no session) keep hearts but never cost crystals, have unlimited hints and no revive.
+- [x] Hearts 3 / 5 Pro; revive sheet (rewarded ad for free, free once for Pro); Hardcore = no hearts, no hints. The ad button is disabled ("coming soon") until AdMob lands; giving up online costs 1 crystal and says so on game over. A mode sheet (Classic / Hardcore, plus Colored for puzzles with ≥ 2 colours) comes before feed, library and profile puzzles.
+- [x] 0 crystals: block starting online puzzles with a sheet (timer, watch ad +1, go Pro, play random offline). Go Pro opens the paywall over the sheet; Play random replaces the blocked game with an offline 10×10.
+- [x] Hints inventory UI, out-of-hints sheet (ad +1, hint packs, Pro). Hint packs and the ad wait for RevenueCat / AdMob.
+- [ ] Star rating 1–3 on the win screen and campaign map; ranking stars earned. Win screen and ranking stars done (the wallet strip shows the stars total); the campaign map is still to come.
+  - Checked 2026-11-25 on Android (Resizable_37) and iOS 27 / 18.2 against staging with a throwaway account: hearts and mistakes, re-tapping the same wrong cell is free, revive sheet can't be swiped away, give up → game over with the crystal lost, 0-crystal sheet with live timer, out-of-hints sheet, paywall from both sheets, Play random, Hardcore (no hearts or hints, one mistake ends it), win with 2 stars after a hint. EN and TR at 200 % font on Android (random dialog, game HUD, mode / revive / out-of-hints sheets, game over, win); iOS at the largest accessibility size through `AccessibilityAuditTests` (EN and TR on iOS 27 and 18.2, all passing; the tests now go through the mode sheet). Fixed on the way: the mode sheet opens full height at accessibility text sizes so both modes and Play stay visible.
+  - Screen-reader labels and announcements for hearts, crystals, timer, hints, stars, revive, hint used and rating use the same keys and text on both platforms. Not covered: Pro (free revive, 5 hearts, unlimited crystals) needs RevenueCat; the iOS hearts element in the toolbar is under 44 pt tall (system toolbar sizing).
 - [ ] Campaign **chapter map** (10 chapters × 15) in the current neon style; chapter unlock and bonus.
 - [ ] Daily: today card, past-days strip (archive Pro-only), streak + auto freeze display.
 - [ ] Resume draft game: persist the board on every move and on background; restore after process death.
@@ -102,7 +106,7 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
   - Contrast: TextSecondary #A0A0A0 and TextMuted #8E8E8E pass 4.5:1 on every surface; brighter on iOS with Increase Contrast.
   - Touch targets: nothing under 48 dp / 44 pt except board cells (sized by the puzzle; the stick and cell actions cover them) and the system iOS toolbar buttons.
   - Not checked: real TalkBack gestures (adb taps go past touch exploration), the Accessibility Inspector (its target picker can't be driven), VoiceOver announcements by ear, and a physical iPad keyboard.
-- [ ] Remove `ExampleUnitTest`/`ExampleInstrumentedTest`; tests for ViewModels, mappers, economy rules.
+- [ ] Remove `ExampleUnitTest`/`ExampleInstrumentedTest`; tests for ViewModels, mappers, economy rules. Economy rules are covered (`EconomyRepositoryTest`, `GameViewModelEconomyTest`, staging contract test), plus `PuzzleUiMapperTest`; the example tests and the other ViewModels are still to do.
 
 ## To-do: production (store release)
 - [ ] `Constants.API_URL` hardcoded to staging → flavours / Xcode configurations (debug/staging → staging API, release → production).

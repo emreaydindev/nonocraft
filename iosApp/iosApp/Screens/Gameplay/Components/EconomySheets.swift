@@ -172,6 +172,7 @@ struct GameModeSheet: View {
     let onPlay: (GameMode) -> Void
 
     @State private var selected: GameMode = .classic
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var modes: [GameMode] { colourCount >= 2 ? [.classic, .hardcore, .colored] : [.classic, .hardcore] }
 
@@ -195,7 +196,8 @@ struct GameModeSheet: View {
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.medium, .large])
+        // At accessibility text sizes the modes and Play don't fit half a screen: open full height.
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
