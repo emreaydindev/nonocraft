@@ -1,6 +1,8 @@
 package com.neilb.nonocraft.monetization
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -25,6 +27,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * [AdService] on Google Mobile Ads with UMP consent (GDPR/KVKK). The shared layer decides when an
  * ad may show (never for Pro, D§11 frequency); this class only loads, shows and preloads.
+ * The shared layer may call from a background coroutine (the interstitial after a win runs on the
+ * app scope), so every entry point that touches an ad hops to the main thread first.
  */
 class GoogleAdService(
     private val app: Application,
@@ -40,6 +44,11 @@ class GoogleAdService(
     private var interstitial: InterstitialAd? = null
     private var loadingRewarded = false
     private var loadingInterstitial = false
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
+    }
 
     override fun start(onReady: () -> Unit) {
         // Ads may already be allowed from an earlier session's consent.
@@ -137,7 +146,10 @@ class GoogleAdService(
         })
     }
 
-    override fun showRewarded(userId: String, customData: String, onResult: (RewardedAdOutcome) -> Unit) {
+    override fun showRewarded(userId: String, customData: String, onResult: (RewardedAdOutcome) -> Unit) =
+        onMain { showRewardedOnMain(userId, customData, onResult) }
+
+    private fun showRewardedOnMain(userId: String, customData: String, onResult: (RewardedAdOutcome) -> Unit) {
         val ad = rewarded
         val activity = currentActivity.activity
         if (ad == null || activity == null) {
@@ -164,7 +176,9 @@ class GoogleAdService(
         ad.show(activity) { earned = true }
     }
 
-    override fun showInterstitial(onClosed: (InterstitialOutcome) -> Unit) {
+    override fun showInterstitial(onClosed: (InterstitialOutcome) -> Unit) = onMain { showInterstitialOnMain(onClosed) }
+
+    private fun showInterstitialOnMain(onClosed: (InterstitialOutcome) -> Unit) {
         val ad = interstitial
         val activity = currentActivity.activity
         if (ad == null || activity == null) {

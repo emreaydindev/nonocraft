@@ -182,6 +182,8 @@ fun GameScreen(
                     )
                 }
                 is GameEvent.AdRewarded -> {
+                    // The hint is in hand: the out-of-hints sheet has done its job.
+                    if (event.kind == AdRewardKind.HINT) showHintsSheet = false
                     announcement = resources.getString(
                         when {
                             event.atCap -> R.string.ad_reward_at_cap
