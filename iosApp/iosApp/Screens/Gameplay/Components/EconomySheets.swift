@@ -188,6 +188,7 @@ struct GameModeSheet: View {
                 Button { onPlay(selected) } label: { Text(L10n.string("mode_play")).bold() }
                     .sheetButton(.neonCyan)
                     .padding(.top, 4)
+                    .accessibilityIdentifier("mode_play")
             }
             .padding(24)
             .frame(maxWidth: 560, alignment: .leading)

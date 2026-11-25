@@ -21,6 +21,14 @@ final class AccessibilityAuditTests: XCTestCase {
     private func cellLabel(_ row: Int, _ col: Int) -> String { t("Row \(row), column \(col)", "Satır \(row), sütun \(col)") }
     private var postPlay: XCUIElement { app.buttons["post_play"].firstMatch }
 
+    /// Feed puzzles open the mode sheet first; reports it (when `screen` is given) and starts Classic.
+    private func startFromModeSheet(report screen: String? = nil) {
+        let start = app.buttons["mode_play"].firstMatch
+        guard start.waitForExistence(timeout: 5) else { return }
+        if let screen { report(screen) }
+        start.tap()
+    }
+
     /// Opens Explore and waits for the feed (the staging feed may need a second try).
     private func openFeedPost() -> XCUIElement {
         app.tabBars.buttons[exploreTab].tap()
@@ -74,6 +82,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let play = openFeedPost()
         if play.waitForExistence(timeout: 8) {
             play.tap()
+            startFromModeSheet(report: "ModeSheet")
             sleep(4)
             report("Game")
         }
@@ -89,6 +98,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let play = openFeedPost()
         XCTAssertTrue(play.waitForExistence(timeout: 8))
         play.tap()
+        startFromModeSheet()
         let cell = app.buttons[cellLabel(1, 2)]
         XCTAssertTrue(cell.waitForExistence(timeout: 8))
         report("GameBoard")
@@ -100,7 +110,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let stick = app.descendants(matching: .any)[t("Cursor", "İmleç")].firstMatch
         print("AX-GAME stick exists=\(stick.exists) value=\(stick.value ?? "-")")
         app.buttons[t("Fill the square under the cursor", "İmleçteki kareyi doldur")].tap(); sleep(1)
-        print("AX-GAME after place r1c3=\(app.buttons[cellLabel(1, 3)].value ?? "-") hearts=\(app.otherElements.matching(NSPredicate(format: "label ENDSWITH %@", t("left", "can kaldı"))).firstMatch.label)")
+        print("AX-GAME after place r1c3=\(app.buttons[cellLabel(1, 3)].value ?? "-") hearts=\(app.otherElements.matching(NSPredicate(format: "label ENDSWITH %@", t("left", "kaldı"))).firstMatch.label)")
         // AX_HOLD=<seconds> (TEST_RUNNER_AX_HOLD from xcodebuild) keeps the game open for the Accessibility Inspector.
         sleep(UInt32(ProcessInfo.processInfo.environment["AX_HOLD"] ?? "") ?? 0)
     }
@@ -121,6 +131,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let play = openFeedPost()
         XCTAssertTrue(play.waitForExistence(timeout: 10))
         play.tap()
+        startFromModeSheet()
         XCTAssertTrue(app.buttons[cellLabel(1, 1)].waitForExistence(timeout: 8))
         for col in 1...5 { app.buttons[cellLabel(1, col)].tap() }
         print("AX-PATTERNS ready")

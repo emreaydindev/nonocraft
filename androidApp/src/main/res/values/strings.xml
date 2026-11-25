@@ -166,7 +166,6 @@
     <string name="playground_draft">Unfinished level: %1$s · %2$d%%</string>
     <string name="playground_how_to_play">How to play</string>
     <string name="playground_crystals_value">%1$d/%2$d</string>
-    <string name="playground_refill_short">%1$d min</string>
     <string name="playground_daily_title">DAILY PUZZLE</string>
     <string name="playground_solved">Solved</string>
     <string name="playground_today">Today</string>
@@ -180,12 +179,7 @@
     <string name="playground_sim_has_draft">Has an unfinished level</string>
     <string name="random_title">Create Random</string>
     <string name="random_game_mode">Game Mode</string>
-    <string name="random_classic">Classic</string>
-    <string name="random_colored">Colour</string>
     <string name="random_grid_size">Grid Size</string>
-    <string name="random_lives">Lives</string>
-    <string name="random_hardcore">Hardcore</string>
-    <string name="random_one_life_hardcore">1 life, Hardcore</string>
     <string name="random_create_and_start">Create and Start</string>
     <string name="game_congrats">WELL DONE!</string>
     <string name="game_congrats_subtitle">You solved the puzzle.</string>
@@ -343,7 +337,6 @@
     <string name="game_move_down">Down</string>
     <string name="game_move_left">Left</string>
     <string name="game_move_right">Right</string>
-    <string name="game_hints_left">Hint, %1$d left</string>
     <string name="game_place_fill">Fill the square under the cursor</string>
     <string name="game_place_cross">Cross the square under the cursor</string>
     <string name="game_cross_tool">Cross</string>
@@ -397,18 +390,6 @@
     <plurals name="playground_crystals_a11y">
         <item quantity="one">%1$d of %2$d crystals</item>
         <item quantity="other">%1$d of %2$d crystals</item>
-    </plurals>
-    <plurals name="playground_refill_a11y">
-        <item quantity="one">New crystal in %1$d minute</item>
-        <item quantity="other">New crystal in %1$d minutes</item>
-    </plurals>
-    <plurals name="random_lives_count">
-        <item quantity="one">%1$d life</item>
-        <item quantity="other">%1$d lives</item>
-    </plurals>
-    <plurals name="game_lives_left">
-        <item quantity="one">%1$d life left</item>
-        <item quantity="other">%1$d lives left</item>
     </plurals>
     <plurals name="game_wrong_move">
         <item quantity="one">Wrong move, %1$d life left</item>

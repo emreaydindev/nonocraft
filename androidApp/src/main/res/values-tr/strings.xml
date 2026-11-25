@@ -165,7 +165,6 @@
     <string name="playground_draft">Yarım kalan bölüm: %1$s · %%%2$d</string>
     <string name="playground_how_to_play">Nasıl oynanır</string>
     <string name="playground_crystals_value">%1$d/%2$d</string>
-    <string name="playground_refill_short">%1$d dk</string>
     <string name="playground_daily_title">GÜNÜN BULMACASI</string>
     <string name="playground_solved">Çözüldü</string>
     <string name="playground_today">Bugün</string>
@@ -179,12 +178,7 @@
     <string name="playground_sim_has_draft">Yarım kalan bölüm var</string>
     <string name="random_title">Rastgele Oluştur</string>
     <string name="random_game_mode">Oyun Modu</string>
-    <string name="random_classic">Klasik</string>
-    <string name="random_colored">Renkli</string>
     <string name="random_grid_size">Matris Boyutu</string>
-    <string name="random_lives">Can Sayısı</string>
-    <string name="random_hardcore">Hardcore</string>
-    <string name="random_one_life_hardcore">1 can, Hardcore</string>
     <string name="random_create_and_start">Oluştur ve Başla</string>
     <string name="game_congrats">TEBRİKLER!</string>
     <string name="game_congrats_subtitle">Bulmacayı başarıyla çözdün.</string>
@@ -342,7 +336,6 @@
     <string name="game_move_down">Aşağı</string>
     <string name="game_move_left">Sola</string>
     <string name="game_move_right">Sağa</string>
-    <string name="game_hints_left">İpucu, %1$d kaldı</string>
     <string name="game_place_fill">İmleçteki kareyi doldur</string>
     <string name="game_place_cross">İmleçteki kareye çarpı koy</string>
     <string name="game_cross_tool">Çarpı</string>
@@ -396,18 +389,6 @@
     <plurals name="playground_crystals_a11y">
         <item quantity="one">%1$d / %2$d kristal</item>
         <item quantity="other">%1$d / %2$d kristal</item>
-    </plurals>
-    <plurals name="playground_refill_a11y">
-        <item quantity="one">Yeni kristale %1$d dakika</item>
-        <item quantity="other">Yeni kristale %1$d dakika</item>
-    </plurals>
-    <plurals name="random_lives_count">
-        <item quantity="one">%1$d can</item>
-        <item quantity="other">%1$d can</item>
-    </plurals>
-    <plurals name="game_lives_left">
-        <item quantity="one">%1$d can kaldı</item>
-        <item quantity="other">%1$d can kaldı</item>
     </plurals>
     <plurals name="game_wrong_move">
         <item quantity="one">Yanlış hamle, %1$d can kaldı</item>
