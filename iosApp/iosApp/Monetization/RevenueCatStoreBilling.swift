@@ -56,18 +56,21 @@ final class RevenueCatStoreBilling: NSObject, StoreBilling, PurchasesDelegate {
         }
         Purchases.shared.getOfferings { [weak self] offerings, error in
             guard let self else { return }
-            let fromOffering = offerings?.current?.availablePackages.map(\.storeProduct) ?? []
-            if !fromOffering.isEmpty {
-                self.finishFetch(fromOffering, callback: callback)
+            // Every offering's packages, then the known product ids that no offering carries (hint packs
+            // usually aren't in the paywall offering), like Android.
+            let fromOfferings = (offerings?.all.values.flatMap(\.availablePackages) ?? []).map(\.storeProduct)
+            let known = Set(fromOfferings.map(\.productIdentifier))
+            let missing = ProductKind.allCases.map(\.productId).filter { !known.contains($0) }
+            guard !missing.isEmpty else {
+                self.finishFetch(fromOfferings, callback: callback)
                 return
             }
-            // No offering set up yet: ask the store for the known product ids directly.
-            let ids = ProductKind.allCases.map(\.productId)
-            Purchases.shared.getProducts(ids) { found in
-                if found.isEmpty {
+            Purchases.shared.getProducts(missing) { found in
+                let all = fromOfferings + found
+                if all.isEmpty {
                     callback(StoreOfferingsResult(products: [], failure: error.map(Self.failure) ?? .productUnavailable))
                 } else {
-                    self.finishFetch(found, callback: callback)
+                    self.finishFetch(all, callback: callback)
                 }
             }
         }
@@ -125,7 +128,11 @@ final class RevenueCatStoreBilling: NSObject, StoreBilling, PurchasesDelegate {
     }
 
     private func finishFetch(_ found: [RevenueCat.StoreProduct], callback: @escaping (StoreOfferingsResult) -> Void) {
-        let known = found.filter { ProductKind.companion.fromProductId(id: $0.productIdentifier) != nil }
+        var seen = Set<String>()
+        // The same product can sit in several offerings; keep the first.
+        let known = found.filter {
+            ProductKind.companion.fromProductId(id: $0.productIdentifier) != nil && seen.insert($0.productIdentifier).inserted
+        }
         products = Dictionary(known.map { ($0.productIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
         let withTrial = known.filter { Self.trialDays($0) > 0 }.map(\.productIdentifier)
         guard !withTrial.isEmpty else {
