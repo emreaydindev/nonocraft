@@ -82,6 +82,8 @@ data class SessionResult(
     val totalStars: Int,
     val streakCount: Int? = null,
     val freezeEarned: Boolean = false,
+    /** Campaign levels only. */
+    val campaign: CampaignWin? = null,
 )
 
 data class FailResult(val crystalsLost: Int, val wallet: Wallet?)

@@ -57,6 +57,8 @@ data class CompletionDto(
     val starsEarned: Int = 0,
     val totalStars: Int = 0,
     val daily: DailyResultDto? = null,
+    /** Set for campaign levels: the chapter bonus and unlock (D§8). */
+    val campaign: CampaignWinDto? = null,
 )
 
 @Serializable

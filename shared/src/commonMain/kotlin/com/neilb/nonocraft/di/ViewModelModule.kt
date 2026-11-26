@@ -2,6 +2,7 @@ package com.neilb.nonocraft.di
 
 import com.neilb.nonocraft.presentation.navigation.AppViewModel
 import com.neilb.nonocraft.presentation.screens.auth.AuthViewModel
+import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ForgotPasswordViewModel
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ResetPasswordViewModel
 import com.neilb.nonocraft.presentation.screens.auth.login.LoginViewModel
@@ -28,6 +29,7 @@ val viewModelModule = module {
     viewModelOf(::AccountViewModel)
     viewModelOf(::AppViewModel)
     viewModelOf(::AuthViewModel)
+    viewModelOf(::CampaignMapViewModel)
     viewModelOf(::ChangePasswordViewModel)
     viewModelOf(::EditProfileViewModel)
     viewModelOf(::ForgotPasswordViewModel)

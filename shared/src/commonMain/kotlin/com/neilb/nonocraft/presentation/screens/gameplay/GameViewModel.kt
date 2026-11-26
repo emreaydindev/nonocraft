@@ -95,6 +95,10 @@ data class GameResult(
     val isNewBest: Boolean = false,
     val totalStars: Int? = null,
     val isConfirmed: Boolean = false,
+    /** Campaign: this win finished chapter [completedChapter] (D§8). */
+    val completedChapter: Int? = null,
+    /** Bonus hints granted now for finishing the chapter (0 when already rewarded). */
+    val chapterBonusHints: Int = 0,
 )
 
 data class GameUiState(
@@ -653,9 +657,17 @@ class GameViewModel(
                 is Resource.Success -> {
                     val r = result.data!!
                     _state.update {
-                        it.copy(result = GameResult(r.rating, r.starsEarned, r.isNewBest, r.totalStars, isConfirmed = true))
+                        it.copy(
+                            result = GameResult(
+                                r.rating, r.starsEarned, r.isNewBest, r.totalStars, isConfirmed = true,
+                                completedChapter = r.campaign?.takeIf { c -> c.isChapterCompleted }?.chapter,
+                                chapterBonusHints = r.campaign?.chapterBonusHints ?: 0,
+                            ),
+                        )
                     }
                     sessionManager.updateStars(r.totalStars)
+                    // The chapter bonus hint lands in the wallet on the server; reload it for home and the HUD.
+                    if ((r.campaign?.chapterBonusHints ?: 0) > 0) getWallet()
                     emit(GameEvent.Rated(r.rating))
                     offerNextLevel()
                 }

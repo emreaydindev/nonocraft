@@ -58,6 +58,7 @@ fun CompletionDto.toDomain(): SessionResult = SessionResult(
     totalStars = totalStars,
     streakCount = daily?.streakCount,
     freezeEarned = daily?.freezeEarned ?: false,
+    campaign = campaign?.toDomain(),
 )
 
 fun FailResultDto.toDomain(nowMillis: Long): FailResult = FailResult(crystalsLost, wallet?.toDomain(nowMillis))
