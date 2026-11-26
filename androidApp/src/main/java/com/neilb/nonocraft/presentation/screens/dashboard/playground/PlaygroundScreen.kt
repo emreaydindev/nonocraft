@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import com.neilb.nonocraft.domain.model.DailyDayStatus
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalConfiguration
@@ -102,16 +106,23 @@ import java.util.Locale
 @Composable
 fun PlaygroundScreen(
     onNavigateToGame: (String) -> Unit,
+    onNavigateToPremium: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToTutorial: () -> Unit,
     viewModel: PlaygroundViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Back from a game (or the app): the daily strip and the wallet may have changed.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(PlaygroundUiEvent.Refresh)
+        onPauseOrDispose { }
+    }
 
     PlaygroundContent(
         state = uiState,
         onEvent = viewModel::onEvent,
         onNavigateToGame = onNavigateToGame,
+        onNavigateToPremium = onNavigateToPremium,
         onNavigateToSettings = onNavigateToSettings,
         onNavigateToTutorial = onNavigateToTutorial
     )
@@ -122,6 +133,7 @@ fun PlaygroundContent(
     state: PlaygroundUiState,
     onEvent: (PlaygroundUiEvent) -> Unit,
     onNavigateToGame: (String) -> Unit,
+    onNavigateToPremium: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToTutorial: () -> Unit
 ) {
@@ -149,8 +161,14 @@ fun PlaygroundContent(
 
             DailyChallengeCard(
                 isSolved = state.isDailySolved,
-                onPlayToday = { onNavigateToGame("daily-today-20") },
-                onPlayPast = { date -> onNavigateToGame("daily-$date-20") },
+                statusOf = state::dailyStatusOf,
+                canOpenPast = state.canOpenPastDailies,
+                streakCount = state.streakCount,
+                streakFreezes = state.streakFreezes,
+                streakFreezeCap = state.streakFreezeCap,
+                onPlayToday = { onNavigateToGame("daily-today") },
+                // Past days are the Pro archive (D§7): everyone else gets the paywall.
+                onPlayPast = { date -> if (state.canOpenPastDailies) onNavigateToGame("daily-$date") else onNavigateToPremium() },
             )
         }
 
@@ -507,6 +525,11 @@ private fun WatermarkLogo(
 @Composable
 private fun DailyChallengeCard(
     isSolved: Boolean,
+    statusOf: (String) -> DailyDayStatus,
+    canOpenPast: Boolean,
+    streakCount: Int,
+    streakFreezes: Int,
+    streakFreezeCap: Int,
     onPlayToday: () -> Unit,
     onPlayPast: (String) -> Unit,
 ) {
@@ -515,6 +538,9 @@ private fun DailyChallengeCard(
     val todayLabel = stringResource(R.string.playground_today)
     val todayPuzzleLabel = stringResource(R.string.playground_today_puzzle_a11y)
     val dayPuzzleFormat = stringResource(R.string.playground_day_puzzle_a11y)
+    val daySolvedFormat = stringResource(R.string.playground_day_solved_a11y)
+    val dayMissedFormat = stringResource(R.string.playground_day_missed_a11y)
+    val dayProFormat = stringResource(R.string.playground_day_pro_a11y)
     val today = remember(locale) {
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(Calendar.getInstance().time)
     }
@@ -635,6 +661,11 @@ private fun DailyChallengeCard(
                 }
             }
 
+            if (streakCount > 0 || streakFreezes > 0) {
+                Spacer(Modifier.height(12.dp))
+                StreakRow(streakCount, streakFreezes, streakFreezeCap)
+            }
+
             Spacer(Modifier.height(16.dp))
 
             // Seven equal columns normally; at the largest font scales the days keep their natural width
@@ -647,6 +678,9 @@ private fun DailyChallengeCard(
                 horizontalArrangement = if (largeText) Arrangement.spacedBy(8.dp) else Arrangement.Start,
             ) {
                 week.forEach { day ->
+                    val status = statusOf(day.key)
+                    val solved = status == DailyDayStatus.SOLVED
+                    val missed = status == DailyDayStatus.MISSED
                     Column(
                         modifier = Modifier
                             .then(if (largeText) Modifier else Modifier.weight(1f))
@@ -654,8 +688,14 @@ private fun DailyChallengeCard(
                             .rippleClickable { if (day.isToday) onPlayToday() else onPlayPast(day.key) }
                             .padding(vertical = 4.dp, horizontal = if (largeText) 4.dp else 0.dp)
                             .clearAndSetSemantics {
-                                contentDescription =
-                                    if (day.isToday) todayPuzzleLabel else dayPuzzleFormat.format(day.fullDate)
+                                contentDescription = when {
+                                    day.isToday -> if (solved) daySolvedFormat.format(todayPuzzleLabel) else todayPuzzleLabel
+                                    solved -> daySolvedFormat.format(day.fullDate)
+                                    missed && !canOpenPast -> dayProFormat.format(dayMissedFormat.format(day.fullDate))
+                                    missed -> dayMissedFormat.format(day.fullDate)
+                                    !canOpenPast -> dayProFormat.format(dayPuzzleFormat.format(day.fullDate))
+                                    else -> dayPuzzleFormat.format(day.fullDate)
+                                }
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -668,16 +708,36 @@ private fun DailyChallengeCard(
                             fontFamily = AppFont,
                             maxLines = 1,
                         )
+                        // Today: filled cyan. Solved: cyan ring. Missed: dimmed with a red ring.
                         Box(
                             modifier = Modifier
                                 .size(if (largeText) 56.dp else 36.dp)
                                 .clip(CircleShape)
-                                .background(if (day.isToday) NeonCyan else SurfaceVariantDark),
+                                .background(
+                                    when {
+                                        day.isToday -> NeonCyan
+                                        solved -> NeonCyan.copy(alpha = 0.16f)
+                                        else -> SurfaceVariantDark
+                                    }
+                                )
+                                .then(
+                                    when {
+                                        day.isToday -> Modifier
+                                        solved -> Modifier.border(1.5.dp, NeonCyan, CircleShape)
+                                        missed -> Modifier.border(1.dp, DangerRed.copy(alpha = 0.6f), CircleShape)
+                                        else -> Modifier
+                                    }
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = day.number,
-                                color = if (day.isToday) Color(0xFF0A0A0F) else TextPrimary,
+                                color = when {
+                                    day.isToday -> Color(0xFF0A0A0F)
+                                    solved -> NeonCyan
+                                    missed -> TextMuted
+                                    else -> TextPrimary
+                                },
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = AppFont,
@@ -685,6 +745,38 @@ private fun DailyChallengeCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Streak and the freezes that cover a missed day automatically (D§7). */
+@Composable
+private fun StreakRow(streakCount: Int, streakFreezes: Int, streakFreezeCap: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) { },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = GameGold, modifier = Modifier.size(16.dp))
+            Text(
+                text = stringResource(R.string.playground_streak, streakCount),
+                color = TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = AppFont,
+            )
+        }
+        if (streakFreezeCap > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Rounded.AcUnit, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+                Text(
+                    text = stringResource(R.string.playground_freezes, streakFreezes, streakFreezeCap),
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    fontFamily = AppFont,
+                )
             }
         }
     }

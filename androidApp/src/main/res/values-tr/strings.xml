@@ -519,4 +519,12 @@
     <string name="error_store_unavailable">Mağaza şu anda kullanılamıyor.</string>
     <string name="error_product_unavailable">Bu ürün şu anda satın alınamıyor.</string>
     <string name="error_purchase_failed">Satın alım tamamlanamadı. Ücret alınmadı.</string>
+    <string name="error_premium_required">Geçmiş günlerin bulmacaları Pro\'ya dahil.</string>
+    <string name="error_daily_not_released">Bu günün bulmacası henüz yayında değil.</string>
+    <string name="game_get_pro">Pro\'ya geç</string>
+    <string name="playground_streak">%1$d günlük seri</string>
+    <string name="playground_freezes">Seri koruma %1$d/%2$d</string>
+    <string name="playground_day_solved_a11y">%1$s, çözüldü</string>
+    <string name="playground_day_missed_a11y">%1$s, kaçırıldı</string>
+    <string name="playground_day_pro_a11y">%1$s, Pro</string>
 </resources>

@@ -2864,6 +2864,23 @@
         }
       }
     },
+    "error_daily_not_released" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This daily isn't out yet."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu günün bulmacası henüz yayında değil."
+          }
+        }
+      }
+    },
     "error_delete_account_generic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3047,6 +3064,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bağlantı hatası. Lütfen internetinizi kontrol edin."
+          }
+        }
+      }
+    },
+    "error_premium_required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past dailies are part of Pro."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmiş günlerin bulmacaları Pro'ya dahil."
           }
         }
       }
@@ -3455,6 +3489,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doldur"
+          }
+        }
+      }
+    },
+    "game_get_pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Pro"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro'ya geç"
           }
         }
       }
@@ -5249,6 +5300,40 @@
         }
       }
     },
+    "playground_day_missed_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, missed"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, kaçırıldı"
+          }
+        }
+      }
+    },
+    "playground_day_pro_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Pro"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Pro"
+          }
+        }
+      }
+    },
     "playground_day_puzzle_a11y" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5266,6 +5351,23 @@
         }
       }
     },
+    "playground_day_solved_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, solved"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, çözüldü"
+          }
+        }
+      }
+    },
     "playground_draft" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5279,6 +5381,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yarım kalan bölüm: %1$@ · %%%2$lld"
+          }
+        }
+      }
+    },
+    "playground_freezes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freezes %1$lld/%2$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seri koruma %1$lld/%2$lld"
           }
         }
       }
@@ -5456,6 +5575,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "playground_streak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld-day streak"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld günlük seri"
           }
         }
       }

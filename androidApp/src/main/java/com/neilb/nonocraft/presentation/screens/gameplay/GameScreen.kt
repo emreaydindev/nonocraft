@@ -267,6 +267,15 @@ fun GameScreen(
                     fontFamily = AppFont,
                     textAlign = TextAlign.Center
                 )
+                if (state.error == ErrorCode.PREMIUM_REQUIRED) {
+                    // A past daily (D§7): the paywall, then Retry once Pro is active.
+                    Button(
+                        onClick = onNavigateToPremium,
+                        colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) { Text(stringResource(R.string.game_get_pro), fontFamily = AppFont, fontWeight = FontWeight.Bold) }
+                }
                 Button(
                     onClick = { viewModel.retry() },
                     colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),

@@ -23,6 +23,7 @@ struct DashboardScreen: View {
                 stack(.playground) { push in
                     PlaygroundScreen(
                         onNavigateToGame: { push(.game(id: $0)) },
+                        onNavigateToPremium: { push(.premium) },
                         onNavigateToSettings: { push(.settings) },
                         onNavigateToTutorial: { push(.tutorial) }
                     )

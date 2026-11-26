@@ -3,18 +3,26 @@ import SwiftUI
 
 struct PlaygroundScreen: View {
     let onNavigateToGame: (String) -> Void
+    let onNavigateToPremium: () -> Void
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
 
     @StateObject private var model = ObservedViewModel({ $0.playgroundViewModel() }, state: \.uiState)
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         PlaygroundContent(
             state: model.state,
             onNavigateToGame: onNavigateToGame,
+            onNavigateToPremium: onNavigateToPremium,
             onNavigateToSettings: onNavigateToSettings,
             onNavigateToTutorial: onNavigateToTutorial
         )
+        // Back from a game (or the app): the daily strip and the wallet may have changed.
+        .onAppear { model.viewModel.onEvent(event: PlaygroundUiEventRefresh.shared) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.viewModel.onEvent(event: PlaygroundUiEventRefresh.shared) }
+        }
     }
 }
 
@@ -23,6 +31,7 @@ struct PlaygroundScreen: View {
 private struct PlaygroundContent: View {
     let state: PlaygroundUiState
     let onNavigateToGame: (String) -> Void
+    let onNavigateToPremium: () -> Void
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
 
@@ -44,8 +53,16 @@ private struct PlaygroundContent: View {
                 )
                 DailyCard(
                     isSolved: state.isDailySolved,
-                    onPlayToday: { onNavigateToGame("daily-today-20") },
-                    onPlayPast: { date in onNavigateToGame("daily-\(date)-20") }
+                    statusOf: { state.dailyStatusOf(date: $0) },
+                    canOpenPast: state.canOpenPastDailies,
+                    streakCount: Int(state.streakCount),
+                    streakFreezes: Int(state.streakFreezes),
+                    streakFreezeCap: Int(state.streakFreezeCap),
+                    onPlayToday: { onNavigateToGame("daily-today") },
+                    // Past days are the Pro archive (D§7): everyone else gets the paywall.
+                    onPlayPast: { date in
+                        if state.canOpenPastDailies { onNavigateToGame("daily-\(date)") } else { onNavigateToPremium() }
+                    }
                 )
                 // Like Android: the mascot fills the gap and the level card and random row sit at the bottom.
                 Color.clear
@@ -182,6 +199,11 @@ private struct WalletStrip: View {
 
 private struct DailyCard: View {
     let isSolved: Bool
+    let statusOf: (String) -> DailyDayStatus
+    let canOpenPast: Bool
+    let streakCount: Int
+    let streakFreezes: Int
+    let streakFreezeCap: Int
     let onPlayToday: () -> Void
     let onPlayPast: (String) -> Void
 
@@ -257,10 +279,31 @@ private struct DailyCard: View {
                     }
                 }
 
+                if streakCount > 0 || streakFreezes > 0 { streakRow }
+
                 weekRow
             }
             .padding(18)
         }
+    }
+
+    /// Streak and the freezes that cover a missed day automatically (D§7).
+    private var streakRow: some View {
+        HStack(spacing: 14) {
+            HStack(spacing: 4) {
+                Image(systemName: "flame.fill").foregroundStyle(Color.gameGold)
+                Text(L10n.format("playground_streak", streakCount)).foregroundStyle(Color.textPrimary)
+            }
+            .font(.footnote.weight(.semibold))
+            if streakFreezeCap > 0 {
+                HStack(spacing: 4) {
+                    Image(systemName: "snowflake").foregroundStyle(Color.neonCyan)
+                    Text(L10n.format("playground_freezes", streakFreezes, streakFreezeCap)).foregroundStyle(Color.textSecondary)
+                }
+                .font(.footnote)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// Seven equal columns; at accessibility sizes the days keep their size and the row scrolls sideways.
@@ -277,8 +320,22 @@ private struct DailyCard: View {
         }
     }
 
+    private func accessibilityLabel(_ day: Day, solved: Bool, missed: Bool) -> String {
+        if day.isToday {
+            let today = L10n.string("playground_today_puzzle_a11y")
+            return solved ? L10n.format("playground_day_solved_a11y", today) : today
+        }
+        let base = solved ? L10n.format("playground_day_solved_a11y", day.fullDate)
+            : missed ? L10n.format("playground_day_missed_a11y", day.fullDate)
+            : L10n.format("playground_day_puzzle_a11y", day.fullDate)
+        return solved || canOpenPast ? base : L10n.format("playground_day_pro_a11y", base)
+    }
+
     private var days: some View {
         ForEach(week) { day in
+            let status = statusOf(day.id)
+            let solved = status == .solved
+            let missed = status == .missed
             Button {
                 day.isToday ? onPlayToday() : onPlayPast(day.id)
             } label: {
@@ -288,17 +345,26 @@ private struct DailyCard: View {
                         .foregroundStyle(day.isToday ? Color.neonCyan : Color.textMuted)
                         .lineLimit(1)
                         .fixedSize()
+                    // Today: filled cyan. Solved: cyan ring. Missed: dimmed with a red ring.
                     Text(day.number)
                         .font(.app(15, .bold))
-                        .foregroundStyle(day.isToday ? Color.onNeon : Color.textPrimary)
+                        .foregroundStyle(day.isToday ? Color.onNeon : solved ? Color.neonCyan : missed ? Color.textMuted : Color.textPrimary)
                         .frame(width: dayCircle, height: dayCircle)
-                        .background(day.isToday ? Color.neonCyan : Color.surfaceVariantDark, in: Circle())
+                        .background(
+                            day.isToday ? Color.neonCyan : solved ? Color.neonCyan.opacity(0.16) : Color.surfaceVariantDark,
+                            in: Circle()
+                        )
+                        .overlay {
+                            if !day.isToday && (solved || missed) {
+                                Circle().strokeBorder(solved ? Color.neonCyan : Color.dangerRed.opacity(0.6), lineWidth: solved ? 1.5 : 1)
+                            }
+                        }
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(day.isToday ? L10n.string("playground_today_puzzle_a11y") : L10n.format("playground_day_puzzle_a11y", day.fullDate))
+            .accessibilityLabel(accessibilityLabel(day, solved: solved, missed: missed))
         }
     }
 }
@@ -415,3 +481,4 @@ private struct CompactPlayButton: View {
         .tint(.neonCyan)
     }
 }
+

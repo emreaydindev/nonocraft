@@ -108,6 +108,7 @@ fun DashboardScreen(
                 when (currentTab) {
                     DashboardTab.PLAYGROUND -> PlaygroundScreen(
                         onNavigateToGame = onNavigateToGame,
+                        onNavigateToPremium = onNavigateToPremium,
                         onNavigateToSettings = onNavigateToSettings,
                         onNavigateToTutorial = onNavigateToTutorial
                     )

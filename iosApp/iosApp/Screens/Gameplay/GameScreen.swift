@@ -63,12 +63,18 @@ struct GameScreen: View {
                         .font(.subheadline)
                         .foregroundColor(.dangerRed)
                         .multilineTextAlignment(.center)
+                    // A past daily (D§7): the paywall, then Retry once Pro is active.
+                    if state.error == .premiumRequired {
+                        Button { isPaywallShown = true } label: { Text(L10n.string("game_get_pro")).bold() }
+                            .buttonStyle(.appGlassProminent)
+                    }
                     Button { viewModel.retry() } label: { Text(L10n.string("game_retry")).bold() }
                         .buttonStyle(.appGlassProminent)
                     GhostAuthButton(text: L10n.string("common_go_back"), action: onNavigateBack)
                         .frame(width: 180)
                 }
                 .padding(24)
+                .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
             } else if let puzzle = state.puzzle, state.phase != .noCrystals {
                 content(puzzle)
             }
