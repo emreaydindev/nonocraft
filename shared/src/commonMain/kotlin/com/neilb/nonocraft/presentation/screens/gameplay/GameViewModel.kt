@@ -42,6 +42,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.neilb.nonocraft.domain.model.CampaignProgress
+import com.neilb.nonocraft.domain.model.GameDraft
+import com.neilb.nonocraft.domain.use_case.economy.GetPlaySession
 import com.neilb.nonocraft.domain.repository.GameDraftRepository
 import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
 import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
@@ -157,10 +159,11 @@ data class GameUiState(
 }
 
 class GameViewModel(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val getPuzzle: GetPuzzle,
     private val getDailyPuzzle: GetDailyPuzzle,
     private val startPlaySession: StartPlaySession,
+    private val getPlaySession: GetPlaySession,
     private val completePlaySession: CompletePlaySession,
     private val failPlaySession: FailPlaySession,
     private val abandonPlaySession: AbandonPlaySession,
@@ -198,6 +201,19 @@ class GameViewModel(
 
     private val gameId: String? = savedStateHandle["gameId"]
     private val requestedMode: GameMode = GameMode.fromApi(savedStateHandle.get<String>("mode"))
+
+    /**
+     * Opened from a resume entry (the draft's own mode wins, and a random board comes back), or this
+     * game already wrote the draft before a process death. Android passes a Boolean, iOS a String.
+     */
+    private val resumeRequested: Boolean
+        get() = savedStateHandle.get<Any?>(RESUME_KEY).let { it == true || it == "true" }
+
+    /** The screen is on top and the app in the foreground; the timer only counts then. */
+    private var isScreenActive = true
+
+    /** The device's draft is this game's (restored, or written by a move here). */
+    private var ownsDraft = false
 
     init {
         if (gameId != null) loadGame(gameId)
@@ -238,7 +254,11 @@ class GameViewModel(
         _state.update { it.copy(phase = GamePhase.LOADING, error = null) }
         RANDOM_ID.matchEntire(id)?.let { match ->
             val size = match.groupValues[1].toInt().coerceIn(Economy.BOARD_MIN, Economy.BOARD_MAX_PRO)
-            startOffline(randomPuzzle(id, size))
+            // A random board only comes back when resumed; "Play random" always makes a new one.
+            val draft = gameDrafts.draft.value?.takeIf {
+                resumeRequested && it.gameId == id && it.size == size && it.userGrid.size == size && it.puzzleGrid?.size == size
+            }
+            startOffline(randomPuzzle(id, size, draft?.puzzleGrid), draft)
             return
         }
         val daily = DAILY_ID.matchEntire(id)?.groupValues?.get(1)
@@ -258,7 +278,8 @@ class GameViewModel(
             when (result) {
                 is Resource.Success -> {
                     val puzzle = result.data!!
-                    if (!tokenManager.isLoggedIn || tokenManager.isGuest) startOffline(puzzle) else startOnline(puzzle)
+                    val draft = restorableDraft(id, puzzle)
+                    if (!tokenManager.isLoggedIn || tokenManager.isGuest) startOffline(puzzle, draft) else startOnline(puzzle, draft)
                 }
                 is Resource.Error -> _state.update { it.copy(phase = GamePhase.ERROR, error = result.error.code) }
                 is Resource.Loading -> Unit
@@ -266,27 +287,41 @@ class GameViewModel(
         }
     }
 
-    private suspend fun startOnline(puzzle: Puzzle) {
-        val mode = modeFor(puzzle)
-        when (val result = startPlaySession(puzzle.id, mode)) {
-            is Resource.Success -> {
-                val s = result.data!!
-                session = s
-                val wallet = observeWallet().value
-                begin(
-                    puzzle, GameUiState(
-                        mode = s.mode,
-                        isOffline = false,
-                        isPro = s.isPro,
-                        heartsTotal = s.heartsTotal,
-                        hintsAllowed = s.hintsAllowed,
-                        hintsLeft = wallet?.hints ?: 0,
-                        unlimitedHints = wallet?.unlimitedHints ?: s.isPro,
-                        canRevive = s.canRevive,
-                        reviveNeedsAd = s.reviveNeedsAd,
-                    )
-                )
+    /**
+     * The device's draft when it is this game's: same id, puzzle (a `daily-today` draft is stale the
+     * next day) and size. From a resume entry it continues in its own mode; otherwise only in the
+     * mode just chosen.
+     */
+    private fun restorableDraft(id: String, puzzle: Puzzle): GameDraft? {
+        val draft = gameDrafts.draft.value ?: return null
+        if (draft.gameId != id || draft.size != puzzle.size || draft.userGrid.size != puzzle.size) return null
+        if (draft.puzzleId != null && draft.puzzleId != puzzle.id) return null
+        if (modeFor(puzzle, draft.gameMode) != draft.gameMode) return null
+        if (!resumeRequested && draft.gameMode != modeFor(puzzle, requestedMode)) return null
+        return draft
+    }
+
+    private suspend fun startOnline(puzzle: Puzzle, draft: GameDraft?) {
+        // A draft continues in the session it was played in, so the server's clock, revives and
+        // hints still match it. If that session was closed meanwhile, the draft can't count: start over.
+        if (draft != null) {
+            val earlier = draft.sessionId?.let { getPlaySession(it) }
+            val s = earlier?.data
+            if (s != null && s.isActive && s.mode == draft.gameMode && (s.puzzleId == null || s.puzzleId == puzzle.id)) {
+                beginOnline(puzzle, s, draft)
+                return
             }
+            val code = (earlier as? Resource.Error)?.error?.code
+            if (earlier is Resource.Error && code != ErrorCode.SESSION_NOT_FOUND && code != ErrorCode.SESSION_CLOSED) {
+                // Offline or a server error: keep the draft for a retry.
+                _state.update { it.copy(phase = GamePhase.ERROR, error = code) }
+                return
+            }
+            gameDrafts.clear(draft.gameId)
+        }
+        val mode = modeFor(puzzle, requestedMode)
+        when (val result = startPlaySession(puzzle.id, mode)) {
+            is Resource.Success -> beginOnline(puzzle, result.data!!, draft = null)
             is Resource.Error -> {
                 if (result.error.code == ErrorCode.NO_CRYSTALS) {
                     val isPro = observeEntitlement.isPro.value
@@ -305,8 +340,29 @@ class GameViewModel(
         }
     }
 
-    private fun startOffline(puzzle: Puzzle) {
-        val mode = modeFor(puzzle)
+    private fun beginOnline(puzzle: Puzzle, s: PlaySession, draft: GameDraft?) {
+        session = s
+        val wallet = observeWallet().value
+        // A resumed session brings no wallet (a fresh start does); after a process death nothing loaded it yet.
+        if (wallet == null) viewModelScope.launch { getWallet() }
+        begin(
+            puzzle, GameUiState(
+                mode = s.mode,
+                isOffline = false,
+                isPro = s.isPro,
+                heartsTotal = s.heartsTotal,
+                hintsAllowed = s.hintsAllowed,
+                hintsLeft = wallet?.hints ?: 0,
+                unlimitedHints = wallet?.unlimitedHints ?: s.isPro,
+                canRevive = s.canRevive,
+                reviveNeedsAd = s.reviveNeedsAd,
+            ),
+            draft,
+        )
+    }
+
+    private fun startOffline(puzzle: Puzzle, draft: GameDraft?) {
+        val mode = draft?.gameMode ?: modeFor(puzzle, requestedMode)
         val isPro = observeWallet().value?.isPro ?: false
         begin(
             puzzle, GameUiState(
@@ -317,16 +373,20 @@ class GameViewModel(
                 hintsAllowed = mode != GameMode.HARDCORE,
                 unlimitedHints = true,
                 canRevive = false,
-            )
+            ),
+            draft,
         )
     }
 
     /** Colored needs ≥ 2 colours; otherwise the puzzle plays as Classic. */
-    private fun modeFor(puzzle: Puzzle): GameMode =
-        if (requestedMode == GameMode.COLORED && EconomyRules.colourCount(puzzle.grid) < 2) GameMode.CLASSIC else requestedMode
+    private fun modeFor(puzzle: Puzzle, mode: GameMode): GameMode =
+        if (mode == GameMode.COLORED && EconomyRules.colourCount(puzzle.grid) < 2) GameMode.CLASSIC else mode
 
-    private fun begin(puzzle: Puzzle, base: GameUiState) {
+    /** Starts the board, from [draft] when it continues one. */
+    private fun begin(puzzle: Puzzle, base: GameUiState, draft: GameDraft? = null) {
         settledEmpty.clear()
+        draft?.settledCells?.forEach { settledEmpty += (it / puzzle.size) to (it % puzzle.size) }
+        ownsDraft = draft != null
         winDismissHandled = false
         val wallet = observeWallet().value
         val isPro = observeEntitlement.isPro.value || base.isPro
@@ -336,7 +396,10 @@ class GameViewModel(
             adsAvailable = !isPro && watchRewardedAd.isAvailable && (wallet?.rewardedAdsLeft ?: 1) > 0,
             phase = GamePhase.PLAYING,
             puzzle = puzzle,
-            userGrid = List(puzzle.size) { List(puzzle.size) { 0 } },
+            userGrid = draft?.userGrid ?: List(puzzle.size) { List(puzzle.size) { 0 } },
+            timeElapsed = draft?.timeElapsed ?: 0L,
+            mistakes = draft?.mistakes ?: 0,
+            hintsUsed = draft?.hintsUsed ?: 0,
             rowClues = puzzle.grid.map { cluesForDisplay(it) },
             colClues = (0 until puzzle.size).map { col -> cluesForDisplay(puzzle.grid.map { it[col] }) },
             cursorRow = puzzle.size / 2,
@@ -344,6 +407,12 @@ class GameViewModel(
             campaignLevel = gameId?.let(CampaignProgress::levelOf),
             nextLevelId = null,
         )
+        // A draft saved on the revive sheet (process death) comes back to it, or fails.
+        val cs = _state.value
+        if (EconomyRules.isOutOfHearts(cs.mode, cs.heartsTotal, cs.mistakes)) {
+            if (cs.canRevive && !cs.isOffline) _state.update { it.copy(phase = GamePhase.OUT_OF_HEARTS) } else fail()
+            return
+        }
         startTimer()
     }
 
@@ -365,7 +434,7 @@ class GameViewModel(
         }
     }
 
-    private fun randomPuzzle(id: String, size: Int): Puzzle = Puzzle(
+    private fun randomPuzzle(id: String, size: Int, grid: List<List<Int>>? = null): Puzzle = Puzzle(
         id = id,
         title = "",
         description = null,
@@ -373,7 +442,7 @@ class GameViewModel(
         username = null,
         size = size,
         paletteHex = listOf("#FFFFFF", "#000000"),
-        grid = Generator.generate(size, time.nowMillis()),
+        grid = grid ?: Generator.generate(size, time.nowMillis()),
         type = "random",
         difficulty = null,
         isPublic = false,
@@ -394,11 +463,27 @@ class GameViewModel(
 
     private fun startTimer() {
         timerJob?.cancel()
+        if (!isScreenActive) return
         timerJob = viewModelScope.launch {
             while (_state.value.phase == GamePhase.PLAYING) {
                 delay(1000L.milliseconds)
                 _state.update { if (it.phase == GamePhase.PLAYING) it.copy(timeElapsed = it.timeElapsed + 1) else it }
             }
+        }
+    }
+
+    /**
+     * The native screen reports whether it is on top with the app in the foreground. The timer
+     * only counts then (it feeds the server's time check), and going away saves the draft.
+     */
+    fun setScreenActive(isActive: Boolean) {
+        if (isScreenActive == isActive) return
+        isScreenActive = isActive
+        if (!isActive) {
+            timerJob?.cancel()
+            saveDraft()
+        } else if (_state.value.phase == GamePhase.PLAYING) {
+            startTimer()
         }
     }
 
@@ -455,6 +540,7 @@ class GameViewModel(
             currentGrid[row][col] = if (currentValue == 0) -1 else 0
             _state.update { it.copy(userGrid = currentGrid) }
             emit(GameEvent.TriggerTickHaptic)
+            saveDraft()
             return
         }
         val selectedColor = cs.selectedColorIndex
@@ -463,6 +549,7 @@ class GameViewModel(
             _state.update { it.copy(userGrid = currentGrid) }
             emit(GameEvent.PlayCorrectSound)
             checkVictory(currentGrid, puzzle.grid)
+            saveDraft()
             return
         }
         // A mistake costs a heart; the cell is marked so it can't cost another.
@@ -473,6 +560,7 @@ class GameViewModel(
         _state.update { it.copy(userGrid = currentGrid, mistakes = mistakes) }
         emit(GameEvent.TriggerErrorHaptic)
         emit(GameEvent.PlayErrorSound)
+        saveDraft()
         if (EconomyRules.isOutOfHearts(cs.mode, cs.heartsTotal, mistakes)) {
             timerJob?.cancel()
             if (cs.canRevive && !cs.isOffline) _state.update { it.copy(phase = GamePhase.OUT_OF_HEARTS) }
@@ -531,6 +619,8 @@ class GameViewModel(
     private fun fail() {
         timerJob?.cancel()
         _state.update { it.copy(phase = GamePhase.FAILED, isReviveBusy = false) }
+        gameId?.let(gameDrafts::clear)
+        ownsDraft = false
         val s = session ?: return
         session = null
         val cs = _state.value
@@ -586,6 +676,7 @@ class GameViewModel(
         emit(GameEvent.HintRevealed(row, col, value))
         emit(GameEvent.PlayCorrectSound)
         checkVictory(grid, puzzle.grid)
+        saveDraft()
     }
 
     fun dismissActionError() {
@@ -645,6 +736,7 @@ class GameViewModel(
         val localRating = EconomyRules.rating(cs.mode, cs.mistakes, cs.hintsUsed)
         _state.update { it.copy(phase = GamePhase.WON, result = GameResult(rating = localRating, isConfirmed = cs.isOffline)) }
         gameId?.let(gameDrafts::clear)
+        ownsDraft = false
         emit(GameEvent.PlayVictoryAnimation)
         val s = session
         if (s == null) {
@@ -687,25 +779,69 @@ class GameViewModel(
 
     // endregion
 
-    /** Leaving mid-game: quitting costs nothing, but leaving the revive sheet counts as a fail. */
+    /**
+     * Leaving mid-game: quitting costs nothing, but leaving the revive sheet counts as a fail. A
+     * board with moves stays as the draft, and its session stays open so the draft can continue in it.
+     */
     override fun onCleared() {
+        val cs = _state.value
+        if (cs.phase == GamePhase.OUT_OF_HEARTS) gameId?.let(gameDrafts::clear) else saveDraft()
         val s = session ?: return
         session = null
-        val cs = _state.value
+        if (cs.phase == GamePhase.PLAYING && ownsDraft) return
         appScope.scope.launch {
             if (cs.phase == GamePhase.OUT_OF_HEARTS) failPlaySession(s.id, cs.timeElapsed, cs.mistakes)
             else abandonPlaySession(s.id)
         }
     }
 
+    /**
+     * Writes the board as the device's draft. Opening a game doesn't replace another game's draft;
+     * the first move here does.
+     */
+    private fun saveDraft() {
+        val cs = _state.value
+        val puzzle = cs.puzzle ?: return
+        val id = gameId ?: return
+        if (cs.phase != GamePhase.PLAYING && cs.phase != GamePhase.OUT_OF_HEARTS) return
+        if (!ownsDraft && cs.userGrid.all { row -> row.all { it == 0 } }) return
+        val filled = puzzle.grid.sumOf { row -> row.count { it > 0 } }
+        val correct = puzzle.grid.indices.sumOf { r ->
+            puzzle.grid[r].indices.count { c -> puzzle.grid[r][c] > 0 && cs.userGrid[r][c] == puzzle.grid[r][c] }
+        }
+        gameDrafts.save(
+            GameDraft(
+                gameId = id,
+                size = puzzle.size,
+                progressPercent = if (filled == 0) 0 else correct * 100 / filled,
+                savedAtMillis = time.nowMillis(),
+                userGrid = cs.userGrid,
+                timeElapsed = cs.timeElapsed,
+                mistakes = cs.mistakes,
+                hintsUsed = cs.hintsUsed,
+                mode = cs.mode.apiName,
+                puzzleId = puzzle.id,
+                sessionId = session?.id,
+                puzzleGrid = puzzle.grid.takeIf { RANDOM_ID.matches(id) },
+                settledCells = settledEmpty.map { (r, c) -> r * puzzle.size + c }.sorted(),
+            )
+        )
+        ownsDraft = true
+        // After a process death Android rebuilds this game from its saved state: continue the draft.
+        savedStateHandle[RESUME_KEY] = true
+    }
+
     private fun emit(event: GameEvent) {
         _event.tryEmit(event)
     }
 
-    private companion object {
+    companion object {
+        /** Navigation argument: open the game from its draft (resume card, level card "Continue"). */
+        const val RESUME_KEY = "resume"
+
         /** Offline random generator ids: `random-<size>`. */
-        val RANDOM_ID = Regex("random-(\\d+)")
+        private val RANDOM_ID = Regex("random-(\\d+)")
         /** Daily ids: `daily-today` or `daily-<yyyy-MM-dd>` (the player's local date). */
-        val DAILY_ID = Regex("daily-(today|\\d{4}-\\d{2}-\\d{2})")
+        private val DAILY_ID = Regex("daily-(today|\\d{4}-\\d{2}-\\d{2})")
     }
 }

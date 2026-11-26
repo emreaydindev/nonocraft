@@ -5,6 +5,7 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.domain.model.CampaignProgress
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.domain.model.GameDraft
+import com.neilb.nonocraft.domain.model.GameMode
 import com.neilb.nonocraft.domain.model.User
 
 data class PlaygroundUiState(
@@ -67,6 +68,8 @@ data class PlaygroundUiState(
     val draftGameId: String? get() = draft?.gameId
     /** The level button reads "Continue" when the draft is that level, else "Start". */
     val isDraftOfCurrentLevel: Boolean get() = draft != null && draft.gameId == currentLevelId
+    /** The draft's mode ([GameMode.apiName]); resuming opens the game in it with the resume flag. */
+    val draftMode: String get() = draft?.gameMode?.apiName ?: GameMode.CLASSIC.apiName
     val draftSize: Int get() = draft?.size ?: 0
     val draftProgress: Int get() = draft?.progressPercent ?: 0
 }

@@ -18,6 +18,8 @@ interface EconomyRepository {
 
     suspend fun refreshWallet(): Resource<Wallet>
     suspend fun startSession(puzzleId: String, mode: GameMode): Resource<PlaySession>
+    /** An earlier session, e.g. the one a resumed draft was played in. */
+    suspend fun getSession(sessionId: String): Resource<PlaySession>
     suspend fun complete(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<SessionResult>
     suspend fun fail(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<FailResult>
     suspend fun abandon(sessionId: String): Resource<Unit>

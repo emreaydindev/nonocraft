@@ -47,6 +47,9 @@ class EconomyRepositoryImpl(
         safeApiCall { api.startSession(puzzleId, StartSessionRequest(mode.apiName, time.localDate())) }
             .mapData { dto -> publish(dto.wallet); dto.toDomain() }
 
+    override suspend fun getSession(sessionId: String): Resource<PlaySession> =
+        safeApiCall { api.getSession(sessionId) }.mapData { it.toDomain() }
+
     override suspend fun complete(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<SessionResult> =
         safeApiCall { api.complete(sessionId, CompleteSessionRequest(timeSeconds, mistakes)) }.mapData { it.toDomain() }
 

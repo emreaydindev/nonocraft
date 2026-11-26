@@ -48,6 +48,8 @@ fun SessionDto.toDomain(): PlaySession = PlaySession(
     reviveNeedsAd = reviveNeedsAd,
     hintsAllowed = hintsAllowed,
     isPro = isPro,
+    puzzleId = puzzleId,
+    isActive = status == "active",
 )
 
 fun CompletionDto.toDomain(): SessionResult = SessionResult(

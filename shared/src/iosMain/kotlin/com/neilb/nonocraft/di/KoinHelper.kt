@@ -73,9 +73,9 @@ class ViewModelOwner {
     fun profileViewModel(): ProfileViewModel = provider[ProfileViewModel::class]
 
     // These read their argument from a SavedStateHandle, like the Android navigation routes.
-    /** [mode]: `classic`, `hardcore` or `colored` (GameMode.apiName). */
-    fun gameViewModel(gameId: String, mode: String = "classic"): GameViewModel =
-        providerWithArguments(mapOf("gameId" to gameId, "mode" to mode))[GameViewModel::class]
+    /** [mode]: `classic`, `hardcore` or `colored` (GameMode.apiName). [resume]: continue the device's draft. */
+    fun gameViewModel(gameId: String, mode: String = "classic", resume: Boolean = false): GameViewModel =
+        providerWithArguments(mapOf("gameId" to gameId, "mode" to mode, GameViewModel.RESUME_KEY to resume.toString()))[GameViewModel::class]
 
     fun libraryDetailViewModel(categoryId: String): LibraryDetailViewModel =
         providerWithArguments(mapOf("categoryId" to categoryId))[LibraryDetailViewModel::class]

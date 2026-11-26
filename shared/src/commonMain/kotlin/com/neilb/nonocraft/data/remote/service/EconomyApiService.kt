@@ -30,6 +30,10 @@ class EconomyApiService(private val client: HttpClient) {
     suspend fun startSession(puzzleId: String, request: StartSessionRequest): ApiResponse<SessionDto> =
         client.post("puzzles/$puzzleId/play") { setBody(request) }.body()
 
+    /** An earlier session (resuming a draft): still `active` only if nothing closed it. */
+    suspend fun getSession(sessionId: String): ApiResponse<SessionDto> =
+        client.get("sessions/$sessionId").body()
+
     suspend fun complete(sessionId: String, request: CompleteSessionRequest): ApiResponse<CompletionDto> =
         client.post("sessions/$sessionId/complete") { setBody(request) }.body()
 

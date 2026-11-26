@@ -13,6 +13,7 @@ import com.neilb.nonocraft.domain.use_case.economy.GetWallet
 import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
 import com.neilb.nonocraft.domain.use_case.economy.RevivePlaySession
 import com.neilb.nonocraft.domain.use_case.economy.StartPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.GetPlaySession
 import com.neilb.nonocraft.domain.use_case.economy.UseSessionHint
 import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
 import com.neilb.nonocraft.domain.use_case.monetization.GetStoreProducts
@@ -52,6 +53,7 @@ val useCaseModule = module {
     factoryOf(::GetWallet)
     factoryOf(::ObserveWallet)
     factoryOf(::StartPlaySession)
+    factoryOf(::GetPlaySession)
     factoryOf(::CompletePlaySession)
     factoryOf(::FailPlaySession)
     factoryOf(::AbandonPlaySession)

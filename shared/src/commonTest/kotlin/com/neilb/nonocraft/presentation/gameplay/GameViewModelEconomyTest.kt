@@ -65,6 +65,12 @@ import com.neilb.nonocraft.domain.use_case.economy.GetWallet
 import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
 import com.neilb.nonocraft.domain.use_case.economy.RevivePlaySession
 import com.neilb.nonocraft.domain.use_case.economy.StartPlaySession
+import com.neilb.nonocraft.domain.use_case.economy.GetPlaySession
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.CreationExtras
+import kotlin.reflect.KClass
 import com.neilb.nonocraft.domain.use_case.economy.UseSessionHint
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzle
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
@@ -177,6 +183,12 @@ private class FakeEconomy : EconomyRepository {
         return Resource.Success(FailResult(crystalsLost = if (isPro) 0 else 1, wallet = null))
     }
     override suspend fun abandon(sessionId: String): Resource<Unit> { calls += "abandon"; return Resource.Success(Unit) }
+    /** What GET /sessions/:id answers; by default the open classic session `s1` of `p1`. */
+    var sessionLookup: Resource<PlaySession>? = null
+    override suspend fun getSession(sessionId: String): Resource<PlaySession> {
+        calls += "get:$sessionId"
+        return sessionLookup ?: Resource.Success(session(GameMode.CLASSIC).copy(id = sessionId, puzzleId = "p1"))
+    }
     /** Refs the "server" verified, and how many claims answer pending first. */
     val verifiedRefs = mutableSetOf<String>()
     var verifyAfterClaims = 1
@@ -226,7 +238,13 @@ class GameViewModelEconomyTest {
     @BeforeTest fun setUp() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
-    private suspend fun TestScope.vm(gameId: String, mode: GameMode = GameMode.CLASSIC, loggedIn: Boolean = true, grid: List<List<Int>> = GRID): GameViewModel {
+    private suspend fun TestScope.vm(
+        gameId: String,
+        mode: GameMode = GameMode.CLASSIC,
+        loggedIn: Boolean = true,
+        grid: List<List<Int>> = GRID,
+        resume: Boolean = false,
+    ): GameViewModel {
         val tokens = TokenManager(MapSettings()).apply { if (loggedIn) accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine {
             respond(PROFILE_JSON, headers = headersOf(HttpHeaders.ContentType, "application/json"))
@@ -238,10 +256,13 @@ class GameViewModelEconomyTest {
         monetization = MonetizationRepositoryImpl(billing, economy, sessionManager, AppScope(backgroundScope))
         adsRepo = AdsRepositoryImpl(adService, monetization, MapSettings(), TimeProvider { 1_000_000L })
         val vm = GameViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("gameId" to gameId, "mode" to mode.apiName)),
+            savedStateHandle = SavedStateHandle(
+                mapOf("gameId" to gameId, "mode" to mode.apiName) + (if (resume) mapOf(GameViewModel.RESUME_KEY to true) else emptyMap())
+            ),
             getPuzzle = GetPuzzle(FakePuzzles(grid)),
             getDailyPuzzle = GetDailyPuzzle(daily),
             startPlaySession = StartPlaySession(economy),
+            getPlaySession = GetPlaySession(economy),
             completePlaySession = CompletePlaySession(economy),
             failPlaySession = FailPlaySession(economy),
             abandonPlaySession = AbandonPlaySession(economy),
@@ -640,6 +661,165 @@ class GameViewModelEconomyTest {
         runCurrent()
         assertEquals(null, drafts.draft.value)
     }
+
+    // region S4: resume and pause
+
+    private val big = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0))
+
+    /** Leaves the game the way navigation does (the ViewModel's store is cleared). */
+    private fun leave(vm: GameViewModel) {
+        val store = ViewModelStore()
+        ViewModelProvider.create(store, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T = vm as T
+        })[GameViewModel::class]
+        store.clear()
+    }
+
+    @Test
+    fun everyMoveWritesTheDraftAndLeavingKeepsItsSessionOpen() = test {
+        val vm = vm("p1", grid = big)
+        vm.selectColor(1); vm.onCellClicked(0, 0)
+        vm.mistake(1)
+        val draft = drafts.draft.value!!
+        assertEquals("p1", draft.gameId)
+        assertEquals("p1", draft.puzzleId)
+        assertEquals("s1", draft.sessionId)
+        assertEquals(1, draft.mistakes)
+        assertEquals("classic", draft.mode)
+        assertEquals(33, draft.progressPercent)
+        assertEquals(listOf(listOf(1, 0, 0), listOf(0, -1, 0), listOf(0, 0, 0)), draft.userGrid)
+        assertEquals(listOf(4), draft.settledCells)
+        leave(vm)
+        runCurrent()
+        assertEquals(false, "abandon" in economy.calls)
+    }
+
+    @Test
+    fun leavingWithoutAMoveAbandonsAndKeepsTheOtherGamesDraft() = test {
+        drafts.save(GameDraft(gameId = "level-004", size = 15, progressPercent = 40, savedAtMillis = 1))
+        val vm = vm("p1", grid = big)
+        leave(vm)
+        runCurrent()
+        assertEquals("level-004", drafts.draft.value?.gameId)
+        assertTrue("abandon" in economy.calls)
+    }
+
+    @Test
+    fun aDraftContinuesInItsOwnSessionWithBoardTimeAndMistakes() = test {
+        val first = vm("p1", grid = big)
+        first.selectColor(1); first.onCellClicked(0, 0)
+        advanceTimeBy(7_500)
+        first.mistake(1)
+        leave(first)
+        runCurrent()
+        economy.calls.clear()
+
+        val vm = vm("p1", grid = big)
+        val state = vm.state.value
+        assertEquals(GamePhase.PLAYING, state.phase)
+        assertEquals(listOf("get:s1"), economy.calls.filter { it.startsWith("get") || it.startsWith("start") })
+        assertEquals(1, state.userGrid[0][0])
+        assertEquals(1, state.mistakes)
+        assertEquals(7L, state.timeElapsed)
+        // The mistake cell stays settled: tapping it again costs nothing.
+        vm.mistake(1)
+        assertEquals(1, vm.state.value.mistakes)
+        // The win completes the same session with the restored mistakes.
+        vm.selectColor(1); vm.onCellClicked(0, 1); vm.onCellClicked(0, 2)
+        runCurrent()
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+        assertTrue("complete:1" in economy.calls)
+        assertEquals(null, drafts.draft.value)
+    }
+
+    @Test
+    fun aClosedSessionDropsTheDraftAndStartsOver() = test {
+        drafts.save(GameDraft(gameId = "p1", size = 3, progressPercent = 33, savedAtMillis = 1, userGrid = listOf(listOf(1, 0, 0), listOf(0, 0, 0), listOf(0, 0, 0)), sessionId = "old", mode = "classic", puzzleId = "p1"))
+        economy.sessionLookup = Resource.Error(AppError(ErrorCode.SESSION_CLOSED))
+        val vm = vm("p1", grid = big)
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertEquals(0, vm.state.value.userGrid[0][0])
+        assertTrue("start:classic" in economy.calls)
+        assertEquals(null, drafts.draft.value)
+    }
+
+    @Test
+    fun aNetworkErrorWhileResumingKeepsTheDraftForARetry() = test {
+        drafts.save(GameDraft(gameId = "p1", size = 3, progressPercent = 33, savedAtMillis = 1, userGrid = listOf(listOf(1, 0, 0), listOf(0, 0, 0), listOf(0, 0, 0)), sessionId = "s1", mode = "classic", puzzleId = "p1"))
+        economy.sessionLookup = Resource.Error(AppError(ErrorCode.NETWORK))
+        val vm = vm("p1", grid = big)
+        assertEquals(GamePhase.ERROR, vm.state.value.phase)
+        assertEquals("s1", drafts.draft.value?.sessionId)
+        economy.sessionLookup = null
+        vm.retry()
+        runCurrent()
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertEquals(1, vm.state.value.userGrid[0][0])
+    }
+
+    @Test
+    fun yesterdaysDailyTodayDraftIsNotRestoredOnTodaysPuzzle() = test {
+        drafts.save(GameDraft(gameId = "daily-today", size = 2, progressPercent = 50, savedAtMillis = 1, userGrid = listOf(listOf(1, 0), listOf(0, 0)), sessionId = "s0", mode = "classic", puzzleId = "daily-yesterday"))
+        val vm = vm("daily-today")
+        assertEquals(0, vm.state.value.userGrid[0][0])
+        assertEquals(false, economy.calls.any { it.startsWith("get:") })
+    }
+
+    @Test
+    fun aDraftInAnotherModeOnlyContinuesFromTheResumeEntry() = test {
+        val hardcoreDraft = GameDraft(gameId = "p1", size = 3, progressPercent = 33, savedAtMillis = 1, userGrid = listOf(listOf(1, 0, 0), listOf(0, 0, 0), listOf(0, 0, 0)), sessionId = "s1", mode = "hardcore", puzzleId = "p1")
+        economy.sessionLookup = Resource.Success(PlaySession("s1", GameMode.HARDCORE, 0, 0, 0, 0, false, false, false, puzzleId = "p1"))
+        drafts.save(hardcoreDraft)
+        val fresh = vm("p1", grid = big)
+        assertEquals(GameMode.CLASSIC, fresh.state.value.mode)
+        assertEquals(0, fresh.state.value.userGrid[0][0])
+        drafts.save(hardcoreDraft)
+        val resumed = vm("p1", grid = big, resume = true)
+        assertEquals(GameMode.HARDCORE, resumed.state.value.mode)
+        assertEquals(1, resumed.state.value.userGrid[0][0])
+    }
+
+    @Test
+    fun aRandomBoardComesBackOnlyWhenResumed() = test {
+        val first = vm("random-5", loggedIn = false)
+        val solution = first.state.value.puzzle!!.grid
+        val (r, c) = solution.indices.flatMap { r -> solution[r].indices.map { r to it } }.first { (r, c) -> solution[r][c] > 0 }
+        first.selectColor(1); first.onCellClicked(r, c)
+        assertEquals(solution, drafts.draft.value?.puzzleGrid)
+        leave(first)
+
+        val again = vm("random-5", loggedIn = false)
+        assertEquals(0, again.state.value.userGrid[r][c])
+        leave(again)
+        val resumed = vm("random-5", loggedIn = false, resume = true)
+        assertEquals(solution, resumed.state.value.puzzle?.grid)
+        assertEquals(1, resumed.state.value.userGrid[r][c])
+    }
+
+    @Test
+    fun theTimerStopsWhileTheScreenIsAwayAndSavesTheDraft() = test {
+        val vm = vm("p1", grid = big)
+        vm.selectColor(1); vm.onCellClicked(0, 0)
+        advanceTimeBy(3_500)
+        assertEquals(3L, vm.state.value.timeElapsed)
+        vm.setScreenActive(false)
+        assertEquals(3L, drafts.draft.value?.timeElapsed)
+        advanceTimeBy(60_000)
+        assertEquals(3L, vm.state.value.timeElapsed)
+        vm.setScreenActive(true)
+        advanceTimeBy(2_500)
+        assertEquals(5L, vm.state.value.timeElapsed)
+    }
+
+    @Test
+    fun aDraftSavedOnTheReviveSheetComesBackToIt() = test {
+        drafts.save(GameDraft(gameId = "p1", size = 3, progressPercent = 0, savedAtMillis = 1, userGrid = listOf(listOf(0, 0, 0), listOf(-1, -1, -1), listOf(0, 0, 0)), mistakes = 3, sessionId = "s1", mode = "classic", puzzleId = "p1", settledCells = listOf(3, 4, 5)))
+        val vm = vm("p1", grid = big)
+        assertEquals(GamePhase.OUT_OF_HEARTS, vm.state.value.phase)
+    }
+
+    // endregion
 }
 
 

@@ -68,6 +68,9 @@ data class PlaySession(
     val reviveNeedsAd: Boolean,
     val hintsAllowed: Boolean,
     val isPro: Boolean,
+    val puzzleId: String? = null,
+    /** False once the session was completed, failed or abandoned. */
+    val isActive: Boolean = true,
 ) {
     val canRevive: Boolean get() = revivesUsed < revivesAllowed
 }
