@@ -35,7 +35,7 @@ internal fun String.toEpochMillisOrNull(): Long? {
 }
 
 /** "#RRGGBB" to opaque ARGB; null when the string is not a 6-digit hex colour. */
-private fun String.hexToArgb(): Long? {
+internal fun String.hexToArgb(): Long? {
     val digits = removePrefix("#")
     if (digits.length != 6) return null
     return digits.toLongOrNull(16)?.let { 0xFF000000 or it }

@@ -1,0 +1,100 @@
+package com.neilb.nonocraft.domain.engine
+
+/** Drawing tools of the crafting editor. */
+enum class EditorTool { Pen, Eraser, Fill }
+
+/** Mirror drawing: every stroke is repeated across the vertical axis, the horizontal axis, or both. */
+enum class MirrorMode { Off, Horizontal, Vertical, Both }
+
+/** Result of the live solvability check. */
+data class EditorCheck(
+    val status: Status,
+    /** Cells line logic can't decide (`r * size + c`); empty when solvable. */
+    val unresolved: Set<Int> = emptySet(),
+    val filledCount: Int = 0,
+) {
+    enum class Status { Empty, Solvable, Ambiguous }
+    val isSolvable: Boolean get() = status == Status.Solvable
+}
+
+/**
+ * Pure board operations for the crafting editor. Boards are square `size × size` lists of
+ * 0 (empty) or a 1-based palette index; every operation returns a new board.
+ */
+object PuzzleEditor {
+    val MONO_PALETTE = listOf("#FFFFFF", "#000000")
+
+    /** Background plus eight colours that stay apart in both themes and for common colour blindness pairs. */
+    val COLOR_PALETTE = listOf(
+        "#FFFFFF", "#111827", "#EF4444", "#F97316", "#FACC15", "#22C55E", "#06B6D4", "#3B82F6", "#A855F7",
+    )
+
+    fun empty(size: Int): List<List<Int>> = List(size) { List(size) { 0 } }
+
+    /** Keeps the top-left overlap; new cells are empty. */
+    fun resize(cells: List<List<Int>>, size: Int): List<List<Int>> =
+        List(size) { r -> List(size) { c -> cells.getOrNull(r)?.getOrNull(c) ?: 0 } }
+
+    /** Every filled cell becomes colour 1 (mono). */
+    fun toMono(cells: List<List<Int>>): List<List<Int>> = cells.map { row -> row.map { if (it > 0) 1 else 0 } }
+
+    /** The cell and its mirror images under [mirror]. */
+    fun mirrored(size: Int, r: Int, c: Int, mirror: MirrorMode): Set<Pair<Int, Int>> {
+        val out = linkedSetOf(r to c)
+        val mr = size - 1 - r
+        val mc = size - 1 - c
+        when (mirror) {
+            MirrorMode.Off -> Unit
+            MirrorMode.Horizontal -> out += r to mc
+            MirrorMode.Vertical -> out += mr to c
+            MirrorMode.Both -> { out += r to mc; out += mr to c; out += mr to mc }
+        }
+        return out
+    }
+
+    fun paint(cells: List<List<Int>>, r: Int, c: Int, value: Int, mirror: MirrorMode = MirrorMode.Off): List<List<Int>> {
+        val size = cells.size
+        if (r !in 0 until size || c !in 0 until size) return cells
+        val targets = mirrored(size, r, c, mirror)
+        if (targets.all { (tr, tc) -> cells[tr][tc] == value }) return cells
+        return cells.mapIndexed { y, row -> row.mapIndexed { x, v -> if ((y to x) in targets) value else v } }
+    }
+
+    /** Flood fill (4-neighbour) of the region under each mirrored seed with [value]. */
+    fun fill(cells: List<List<Int>>, r: Int, c: Int, value: Int, mirror: MirrorMode = MirrorMode.Off): List<List<Int>> {
+        val size = cells.size
+        if (r !in 0 until size || c !in 0 until size) return cells
+        val g = cells.map { it.toIntArray() }.toTypedArray()
+        for ((sr, sc) in mirrored(size, r, c, mirror)) {
+            val from = g[sr][sc]
+            if (from == value) continue
+            val stack = ArrayDeque<Int>().apply { addLast(sr * size + sc) }
+            while (stack.isNotEmpty()) {
+                val p = stack.removeLast()
+                val y = p / size
+                val x = p % size
+                if (g[y][x] != from) continue
+                g[y][x] = value
+                if (y > 0) stack.addLast(p - size)
+                if (y < size - 1) stack.addLast(p + size)
+                if (x > 0) stack.addLast(p - 1)
+                if (x < size - 1) stack.addLast(p + 1)
+            }
+        }
+        return g.map { it.toList() }
+    }
+
+    /** Line-logic check: solvable means a player can finish without guessing (and the answer is unique). */
+    fun check(cells: List<List<Int>>): EditorCheck {
+        val filled = cells.sumOf { row -> row.count { it > 0 } }
+        if (filled == 0) return EditorCheck(EditorCheck.Status.Empty)
+        val p = Nonogram("craft", "", cells)
+        val result = LineSolver.solveGrid(p.rowClues, p.colClues)
+        if (result.solved) return EditorCheck(EditorCheck.Status.Solvable, filledCount = filled)
+        val size = cells.size
+        val unresolved = buildSet {
+            for (r in 0 until p.rows) for (c in 0 until p.cols) if (result.grid[r][c] == LineSolver.UNKNOWN) add(r * size + c)
+        }
+        return EditorCheck(EditorCheck.Status.Ambiguous, unresolved, filled)
+    }
+}

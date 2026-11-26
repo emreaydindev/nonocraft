@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.di
 
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
+import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -63,6 +64,7 @@ class ViewModelOwner {
     fun premiumViewModel(): PremiumViewModel = provider[PremiumViewModel::class]
     fun playgroundViewModel(): PlaygroundViewModel = provider[PlaygroundViewModel::class]
     fun campaignMapViewModel(): CampaignMapViewModel = provider[CampaignMapViewModel::class]
+    fun craftingViewModel(): CraftingViewModel = provider[CraftingViewModel::class]
     fun libraryViewModel(): LibraryViewModel = provider[LibraryViewModel::class]
     fun accountViewModel(): AccountViewModel = provider[AccountViewModel::class]
     fun settingsViewModel(): SettingsViewModel = provider[SettingsViewModel::class]

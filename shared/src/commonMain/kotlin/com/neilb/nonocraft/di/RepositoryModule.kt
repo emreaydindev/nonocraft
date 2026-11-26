@@ -10,6 +10,7 @@ import com.neilb.nonocraft.domain.repository.AdsRepository
 import com.neilb.nonocraft.domain.repository.MonetizationRepository
 import com.neilb.nonocraft.data.repository.DailyRepositoryImpl
 import com.neilb.nonocraft.data.repository.CampaignRepositoryImpl
+import com.neilb.nonocraft.data.local.CraftDraftStore
 import com.neilb.nonocraft.data.local.GameDraftStore
 import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
 import com.neilb.nonocraft.data.repository.FeedRepositoryImpl
@@ -23,6 +24,7 @@ import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.repository.AuthRepository
 import com.neilb.nonocraft.domain.repository.DailyRepository
 import com.neilb.nonocraft.domain.repository.CampaignRepository
+import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.repository.GameDraftRepository
 import com.neilb.nonocraft.domain.repository.EconomyRepository
 import com.neilb.nonocraft.domain.repository.FeedRepository
@@ -51,6 +53,7 @@ val repositoryModule = module {
     singleOf(::DailyRepositoryImpl) { bind<DailyRepository>() }
     singleOf(::CampaignRepositoryImpl) { bind<CampaignRepository>() }
     singleOf(::GameDraftStore) { bind<GameDraftRepository>() }
+    singleOf(::CraftDraftStore) { bind<CraftDraftRepository>() }
     singleOf(::RankingRepositoryImpl) { bind<RankingRepository>() }
     singleOf(::PremiumRepositoryImpl) { bind<PremiumRepository>() }
     singleOf(::EconomyRepositoryImpl) { bind<EconomyRepository>() }
