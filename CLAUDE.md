@@ -17,12 +17,14 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 ## Core MVP (do these first)
 The app's frame is real (auth, game board and engine, economy, Pro, ads, layouts, accessibility, TR/EN), but most screens around the game still show demo or mock data. Finish this section before any polish item below. Findings from a code read on 2026-11-26 against the design above and `DECISIONS.md`.
 
-1. - [ ] **Daily Play is broken:** the Playground opens `daily-today-20` / `daily-<date>-20` (`PlaygroundScreen.kt`), which `GetPuzzle` sends to `GET /puzzles/:id` → `PUZZLE_NOT_FOUND`. `DailyRepository` / `DailyApiService` exist but nothing uses them: add use cases for today, a date, the calendar and the streak; start the game from the daily puzzle's real id with `localDate`. Same on iOS.
+1. - [x] **Daily Play is broken:** the Playground opens `daily-today-20` / `daily-<date>-20` (`PlaygroundScreen.kt`), which `GetPuzzle` sends to `GET /puzzles/:id` → `PUZZLE_NOT_FOUND`. `DailyRepository` / `DailyApiService` exist but nothing uses them: add use cases for today, a date, the calendar and the streak; start the game from the daily puzzle's real id with `localDate`. Same on iOS.
+   2026-11-26: game ids `daily-today` / `daily-<date>` resolve through `GetDailyPuzzle`; today and a Pro past day checked on the iOS 27 sim; Android compiled only (emulator unresponsive). Streak comes from the wallet (no separate use case).
 2. - [ ] **Home shows demo values:** `PlaygroundUiState` hardcodes "current level 3", a 10×10 draft at 60 % and "daily not solved". Read the current level from `GET /puzzles/levels/progress`, today's solved state from the daily API and the resume card from the local draft (hidden when there is none). Guests need the same once anonymous accounts land.
 3. - [ ] **Campaign progression:** a win never advances the level. Add "Next level" on the campaign win screen, the current level from progress, locked levels ahead. Then the chapter map:
    - [ ] Campaign **chapter map** (10 chapters × 15) in the current neon style; chapter unlock and bonus.
 4. - [ ] **Daily calendar:**
-   - [ ] Daily: today card, past-days strip (archive Pro-only), streak + auto freeze display. Past days show solved / missed from `GET /daily/calendar`; a free player tapping a past day gets the Pro upsell (archive is Pro, D§7). Library › Daily Adventure lists the same.
+   - [x] Daily: today card, past-days strip (archive Pro-only), streak + auto freeze display. Past days show solved / missed from `GET /daily/calendar`; a free player tapping a past day gets the Pro upsell (archive is Pro, D§7). Library › Daily Adventure lists the same.
+   2026-11-26: strip and Library from `GET /daily/days`; free past-day tap opens the paywall (not checked in the app with a free account). Library cards show an empty board (no spoiler) and no solved mark yet.
 5. - [ ] **Resume and pause:**
    - [ ] Resume draft game: persist the board on every move and on background; restore after process death.
    The game timer runs in `viewModelScope` and keeps counting while the app is in the background or the screen is covered; pause it on background / leaving the screen (it also feeds the server's "impossible time" check).
