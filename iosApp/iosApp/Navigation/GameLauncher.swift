@@ -6,6 +6,7 @@ import SwiftUI
 struct GameLauncher {
     var onChoose: (_ gameId: String, _ colourCount: Int) -> Void = { _, _ in }
     var onStart: (_ gameId: String, _ mode: GameMode) -> Void = { _, _ in }
+    var onResume: (_ gameId: String, _ mode: GameMode) -> Void = { _, _ in }
 
     func choose(_ gameId: String, pattern: [[KotlinInt]]?) {
         onChoose(gameId, pattern.map { Int(EconomyRules.shared.colourCount(grid: $0)) } ?? 1)
@@ -13,6 +14,9 @@ struct GameLauncher {
 
     /// Opens the game directly in `mode` (the random sheet already asked for it).
     func start(_ gameId: String, mode: GameMode) { onStart(gameId, mode) }
+
+    /// Continues the device's draft of `gameId` in the mode it was played in (resume card).
+    func resume(_ gameId: String, mode: GameMode) { onResume(gameId, mode) }
 }
 
 extension EnvironmentValues {

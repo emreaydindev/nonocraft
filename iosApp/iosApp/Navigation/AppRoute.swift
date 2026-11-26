@@ -16,8 +16,9 @@ enum AppRoute: Hashable {
     case crafting
     case campaignMap
     case tutorial
-    /// `mode` is a `GameMode.apiName` (classic / hardcore / colored).
-    case game(id: String, mode: String = "classic")
+    /// `mode` is a `GameMode.apiName` (classic / hardcore / colored). `resume` continues the
+    /// device's draft (its own mode; a random board comes back).
+    case game(id: String, mode: String = "classic", resume: Bool = false)
     case libraryDetail(id: String)
     case profile(userId: String)
 }

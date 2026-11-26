@@ -53,7 +53,8 @@ fun NavigationView() {
     val gameLauncher = remember {
         GameLauncher(
             onChoose = { gameId, colourCount -> modeChoice = gameId to colourCount },
-            onStart = { gameId, mode -> rootNavController.navigate(Route.Game(gameId, mode.apiName)) }
+            onStart = { gameId, mode -> rootNavController.navigate(Route.Game(gameId, mode.apiName)) },
+            onResume = { gameId, mode -> rootNavController.navigate(Route.Game(gameId, mode.apiName, resume = true)) },
         )
     }
 

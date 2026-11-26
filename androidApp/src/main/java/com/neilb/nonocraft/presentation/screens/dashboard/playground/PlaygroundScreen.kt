@@ -81,6 +81,7 @@ import org.koin.androidx.compose.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.domain.model.GameDraft
+import com.neilb.nonocraft.domain.model.GameMode
 import androidx.compose.ui.platform.LocalContext
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
 import com.neilb.nonocraft.presentation.screens.gameplay.components.countdownSpeech
@@ -188,6 +189,9 @@ fun PlaygroundContent(
         }
 
         val bottomCards: @Composable () -> Unit = {
+            val launcher = LocalGameLauncher.current
+            // The draft continues in its own mode, from the resume row or the level card's "Continue".
+            val resumeDraft = { state.draftGameId?.let { launcher.resume(it, GameMode.fromApi(state.draftMode)) } }
             LevelProgressCard(
                 currentLevel = state.currentLevelNumber,
                 isCampaignFinished = state.isCampaignFinished,
@@ -195,8 +199,8 @@ fun PlaygroundContent(
                 hasDraft = state.hasDraft,
                 draftSize = boardSizeText(state.draftSize),
                 draftProgress = state.draftProgress,
-                onContinue = { state.currentLevelId?.let(onNavigateToGame) },
-                onResumeDraft = { state.draftGameId?.let(onNavigateToGame) },
+                onContinue = { if (state.isDraftOfCurrentLevel) resumeDraft() else state.currentLevelId?.let(onNavigateToGame) },
+                onResumeDraft = { resumeDraft() },
                 onOpenMap = onNavigateToCampaignMap,
             )
 

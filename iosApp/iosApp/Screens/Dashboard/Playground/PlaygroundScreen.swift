@@ -43,6 +43,10 @@ private struct PlaygroundContent: View {
     @State private var isRandomSheetPresented = false
     @Environment(\.gameLauncher) private var gameLauncher
 
+    private func resumeDraft() {
+        if let id = state.draftGameId { gameLauncher.resume(id, mode: GameMode.companion.fromApi(value: state.draftMode)) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
@@ -78,8 +82,11 @@ private struct PlaygroundContent: View {
                     hasDraft: state.hasDraft,
                     draftSize: DisplayText.boardSize(state.draftSize),
                     draftProgress: Int(state.draftProgress),
-                    onContinue: { if let id = state.currentLevelId { onNavigateToGame(id) } },
-                    onResumeDraft: { if let id = state.draftGameId { onNavigateToGame(id) } },
+                    // The draft continues in its own mode, from the resume row or the level card's "Continue".
+                    onContinue: {
+                        if state.isDraftOfCurrentLevel { resumeDraft() } else if let id = state.currentLevelId { onNavigateToGame(id) }
+                    },
+                    onResumeDraft: resumeDraft,
                     onOpenMap: onNavigateToCampaignMap
                 )
                 RandomPuzzleRow(action: { isRandomSheetPresented = true })

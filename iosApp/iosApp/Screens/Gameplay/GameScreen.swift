@@ -16,6 +16,11 @@ struct GameScreen: View {
     @State private var sheetExit: SheetExit?
 
     private enum SheetExit { case playRandom }
+
+    private struct LivesWatch: Equatable {
+        let lives: Int
+        let isLoading: Bool
+    }
     /// The paywall opens over an economy sheet, so closing it returns to that sheet (Android pushes it on top).
     @State private var isPaywallShown = false
     /// The out-of-hints sheet stays open while its ad or a hint pack runs (their errors show inside it).
@@ -32,6 +37,7 @@ struct GameScreen: View {
     init(
         gameId: String,
         mode: String = "classic",
+        resume: Bool = false,
         onNavigateBack: @escaping () -> Void,
         onPlayRandom: @escaping () -> Void = {},
         onPlayNext: @escaping (String, String) -> Void = { _, _ in }
@@ -40,7 +46,7 @@ struct GameScreen: View {
         self.onNavigateBack = onNavigateBack
         self.onPlayRandom = onPlayRandom
         self.onPlayNext = onPlayNext
-        _model = StateObject(wrappedValue: ObservedViewModel({ $0.gameViewModel(gameId: gameId, mode: mode) }, state: \.state))
+        _model = StateObject(wrappedValue: ObservedViewModel({ $0.gameViewModel(gameId: gameId, mode: mode, resume: resume) }, state: \.state))
     }
 
     private var state: GameUiState { model.state }
@@ -53,6 +59,9 @@ struct GameScreen: View {
     private var userGrid: [[Int]] { state.userGrid.map { $0.map(\.intValue) } }
 
     @FocusState private var isKeyboardFocused: Bool
+    @Environment(\.scenePhase) private var scenePhase
+    /// The game is the visible page (not covered by a pushed page or popped).
+    @State private var isOnScreen = false
     private let colorPatterns = ColorPatternsReader()
 
     var body: some View {
@@ -223,8 +232,11 @@ struct GameScreen: View {
             }
         }
         // VoiceOver hears a lost heart, the win and game over as they happen.
-        .onChange(of: state.currentLives) { old, new in
-            if new < old && new > 0 && state.mode != .hardcore { announce(L10n.format("game_wrong_move", Int(new))) }
+        // A restored draft arrives (from loading) with its hearts already lost: nothing to announce.
+        .onChange(of: LivesWatch(lives: Int(state.currentLives), isLoading: state.isLoading)) { old, new in
+            if !old.isLoading && new.lives < old.lives && new.lives > 0 && state.mode != .hardcore {
+                announce(L10n.format("game_wrong_move", new.lives))
+            }
         }
         .onChange(of: state.isVictory) { _, isVictory in
             if isVictory { announce(L10n.string("game_victory_announcement")) }
@@ -256,6 +268,10 @@ struct GameScreen: View {
         // The end-of-game overlay owns the screen; its button leaves the game.
         .toolbar(isFinished ? .hidden : .automatic, for: .navigationBar)
         .navigationBarBackButtonHidden(isFinished)
+        // The timer only counts while the game is on screen with the app active; leaving saves the draft.
+        .onAppear { isOnScreen = true; updateScreenActive() }
+        .onDisappear { isOnScreen = false; updateScreenActive() }
+        .onChange(of: scenePhase) { updateScreenActive() }
         .task {
             let heavy = UIImpactFeedbackGenerator(style: .heavy)
             let tick = UISelectionFeedbackGenerator()
@@ -285,6 +301,10 @@ struct GameScreen: View {
     }
 
     private var isFinished: Bool { state.isVictory || state.isGameOver }
+
+    private func updateScreenActive() {
+        viewModel.setScreenActive(isActive: isOnScreen && scenePhase == .active)
+    }
 
     private func winNote(_ result: GameResult) -> String? {
         if state.isOffline { return L10n.string("win_offline") }

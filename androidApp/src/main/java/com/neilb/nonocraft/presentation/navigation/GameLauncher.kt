@@ -11,7 +11,11 @@ import com.neilb.nonocraft.domain.model.GameMode
 class GameLauncher(
     private val onChoose: (gameId: String, colourCount: Int) -> Unit,
     private val onStart: (gameId: String, mode: GameMode) -> Unit,
+    private val onResume: (gameId: String, mode: GameMode) -> Unit = onStart,
 ) {
+    /** Continues the device's draft of [gameId] in the mode it was played in (resume card). */
+    fun resume(gameId: String, mode: GameMode) = onResume(gameId, mode)
+
     /** Opens the game directly in [mode] (e.g. the random dialog already asked for it). */
     fun start(gameId: String, mode: GameMode) = onStart(gameId, mode)
 

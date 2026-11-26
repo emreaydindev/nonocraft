@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.presentation.screens.gameplay.components.AnalogStick
 import com.neilb.nonocraft.presentation.screens.gameplay.components.GameActionButtons
@@ -144,6 +145,11 @@ fun GameScreen(
     val context = LocalContext.current
     val resources = context.resources
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The timer only counts while the game is on top and the app in the foreground; leaving saves the draft.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.setScreenActive(true)
+        onPauseOrDispose { viewModel.setScreenActive(false) }
+    }
     // The out-of-hints sheet stays open while its ad or a hint pack runs (their errors show inside it).
     var showHintsSheet by remember { mutableStateOf(false) }
     LaunchedEffect(state.actionError) { if (state.actionError == ErrorCode.NO_HINTS) showHintsSheet = true }
@@ -207,7 +213,12 @@ fun GameScreen(
 
     // TalkBack hears a lost heart, a revive, a hint and the rating as they happen.
     var previousLives by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(state.currentLives) {
+    LaunchedEffect(state.currentLives, state.isLoading) {
+        // A restored draft arrives with its hearts already lost: nothing to announce.
+        if (state.isLoading) {
+            previousLives = -1
+            return@LaunchedEffect
+        }
         if (previousLives > state.currentLives && state.currentLives > 0 && state.mode != GameMode.HARDCORE) {
             announcement = resources.getQuantityString(R.plurals.game_wrong_move, state.currentLives, state.currentLives)
         }

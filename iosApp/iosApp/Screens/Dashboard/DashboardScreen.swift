@@ -95,7 +95,8 @@ struct DashboardScreen: View {
         }
         let launcher = GameLauncher(
             onChoose: { gameId, colourCount in modeChoice = ModeChoice(tab: tab, gameId: gameId, colourCount: colourCount) },
-            onStart: { gameId, mode in push(.game(id: gameId, mode: mode.apiName)) }
+            onStart: { gameId, mode in push(.game(id: gameId, mode: mode.apiName)) },
+            onResume: { gameId, mode in push(.game(id: gameId, mode: mode.apiName, resume: true)) }
         )
         return NavigationStack(path: path(for: tab)) {
             root(push)
@@ -120,10 +121,11 @@ struct DashboardScreen: View {
         case .settingsSub(.editProfile): EditProfileScreen()
         case .settingsSub(.changePassword): ChangePasswordScreen()
         case .settingsSub(.notifications): NotificationSettingsScreen()
-        case .game(let id, let mode):
+        case .game(let id, let mode, let resume):
             GameScreen(
                 gameId: id,
                 mode: mode,
+                resume: resume,
                 onNavigateBack: back,
                 onPlayRandom: {
                     // Replaces the blocked game, like Android.
