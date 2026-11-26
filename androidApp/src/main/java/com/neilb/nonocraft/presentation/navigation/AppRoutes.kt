@@ -23,6 +23,7 @@ import kotlinx.serialization.Serializable
     /** [mode] is a `GameMode.apiName` (classic / hardcore / colored). */
     @Serializable data class Game(val gameId: String, val mode: String = "classic") : Route
     @Serializable data object Crafting : Route
+    @Serializable data object CampaignMap : Route
     @Serializable data object Premium : Route
 
     @Serializable data object SettingsRoot : Route

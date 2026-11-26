@@ -531,4 +531,27 @@
     <string name="playground_day_solved_a11y">%1$s, solved</string>
     <string name="playground_day_missed_a11y">%1$s, missed</string>
     <string name="playground_day_pro_a11y">%1$s, Pro</string>
+    <!-- Campaign chapter map (D§8) -->
+    <string name="campaign_title">Campaign</string>
+    <string name="campaign_open_map">Chapter map</string>
+    <string name="campaign_chapter">Chapter %1$d</string>
+    <string name="campaign_chapter_progress">%1$d/%2$d levels</string>
+    <string name="campaign_stars_a11y">%1$d of %2$d stars</string>
+    <string name="campaign_chapter_locked">Finish chapter %1$d to unlock</string>
+    <string name="campaign_bonus_claimed">Chapter bonus collected</string>
+    <string name="campaign_previous_chapter">Previous chapter</string>
+    <string name="campaign_next_chapter">Next chapter</string>
+    <string name="campaign_level_solved_a11y">Level %1$d, solved, %2$d of 3 stars</string>
+    <string name="campaign_level_current_a11y">Level %1$d, play now</string>
+    <string name="campaign_level_locked_a11y">Level %1$d, locked</string>
+    <string name="campaign_guest_note">Sign in to keep your progress across devices.</string>
+    <string name="game_chapter_complete">Chapter %1$d complete!</string>
+    <plurals name="campaign_bonus">
+        <item quantity="one">Chapter bonus: +%1$d hint</item>
+        <item quantity="other">Chapter bonus: +%1$d hints</item>
+    </plurals>
+    <plurals name="game_chapter_bonus">
+        <item quantity="one">+%1$d hint</item>
+        <item quantity="other">+%1$d hints</item>
+    </plurals>
 </resources>

@@ -530,4 +530,27 @@
     <string name="playground_day_solved_a11y">%1$s, çözüldü</string>
     <string name="playground_day_missed_a11y">%1$s, kaçırıldı</string>
     <string name="playground_day_pro_a11y">%1$s, Pro</string>
+    <!-- Campaign chapter map (D§8) -->
+    <string name="campaign_title">Kampanya</string>
+    <string name="campaign_open_map">Bölüm haritası</string>
+    <string name="campaign_chapter">Bölüm %1$d</string>
+    <string name="campaign_chapter_progress">%1$d/%2$d seviye</string>
+    <string name="campaign_stars_a11y">%2$d yıldızdan %1$d</string>
+    <string name="campaign_chapter_locked">Açmak için %1$d. bölümü bitir</string>
+    <string name="campaign_bonus_claimed">Bölüm ödülü alındı</string>
+    <string name="campaign_previous_chapter">Önceki bölüm</string>
+    <string name="campaign_next_chapter">Sonraki bölüm</string>
+    <string name="campaign_level_solved_a11y">Seviye %1$d, çözüldü, 3 yıldızdan %2$d</string>
+    <string name="campaign_level_current_a11y">Seviye %1$d, şimdi oyna</string>
+    <string name="campaign_level_locked_a11y">Seviye %1$d, kilitli</string>
+    <string name="campaign_guest_note">İlerlemeni cihazlar arasında korumak için giriş yap.</string>
+    <string name="game_chapter_complete">%1$d. bölüm tamamlandı!</string>
+    <plurals name="campaign_bonus">
+        <item quantity="one">Bölüm ödülü: +%1$d ipucu</item>
+        <item quantity="other">Bölüm ödülü: +%1$d ipucu</item>
+    </plurals>
+    <plurals name="game_chapter_bonus">
+        <item quantity="one">+%1$d ipucu</item>
+        <item quantity="other">+%1$d ipucu</item>
+    </plurals>
 </resources>

@@ -25,7 +25,8 @@ struct DashboardScreen: View {
                         onNavigateToGame: { push(.game(id: $0)) },
                         onNavigateToPremium: { push(.premium) },
                         onNavigateToSettings: { push(.settings) },
-                        onNavigateToTutorial: { push(.tutorial) }
+                        onNavigateToTutorial: { push(.tutorial) },
+                        onNavigateToCampaignMap: { push(.campaignMap) }
                     )
                 }
             }
@@ -152,6 +153,8 @@ struct DashboardScreen: View {
             ProfileScreen(userId: userId, onNavigateToGame: { push(.game(id: $0)) })
         case .crafting:
             CraftingScreen()
+        case .campaignMap:
+            CampaignMapScreen(onNavigateToGame: { push(.game(id: $0)) })
         }
     }
 }

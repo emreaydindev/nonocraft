@@ -125,6 +125,12 @@ struct GameScreen: View {
                                 .foregroundStyle(Color.gameGold)
                                 .multilineTextAlignment(.center)
                         }
+                        if let chapter = chapterNote(result) {
+                            Text(chapter)
+                                .font(.app(15, .bold))
+                                .foregroundStyle(Color.neonCyan)
+                                .multilineTextAlignment(.center)
+                        }
                     }
                 }
             } else if state.isGameOver {
@@ -285,6 +291,14 @@ struct GameScreen: View {
         guard result.isConfirmed, result.starsEarned > 0 else { return nil }
         let stars = L10n.format("win_ranking_stars", Int(result.starsEarned))
         return result.isNewBest ? stars + "  ·  " + L10n.string("win_new_best") : stars
+    }
+
+    /// Finishing a chapter (D§8): the next one opens, and the first time it gives a bonus hint.
+    private func chapterNote(_ result: GameResult) -> String? {
+        guard let chapter = result.completedChapter?.intValue else { return nil }
+        let done = L10n.format("game_chapter_complete", chapter)
+        let bonus = Int(result.chapterBonusHints)
+        return bonus > 0 ? done + "  ·  " + L10n.format("game_chapter_bonus", bonus) : done
     }
 
     /// Board above the controls on phones and in portrait; board and controls side by side when the window

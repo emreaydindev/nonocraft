@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Star
@@ -110,6 +111,7 @@ fun PlaygroundScreen(
     onNavigateToPremium: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToTutorial: () -> Unit,
+    onNavigateToCampaignMap: () -> Unit,
     viewModel: PlaygroundViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -125,7 +127,8 @@ fun PlaygroundScreen(
         onNavigateToGame = onNavigateToGame,
         onNavigateToPremium = onNavigateToPremium,
         onNavigateToSettings = onNavigateToSettings,
-        onNavigateToTutorial = onNavigateToTutorial
+        onNavigateToTutorial = onNavigateToTutorial,
+        onNavigateToCampaignMap = onNavigateToCampaignMap,
     )
 }
 
@@ -136,7 +139,8 @@ fun PlaygroundContent(
     onNavigateToGame: (String) -> Unit,
     onNavigateToPremium: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    onNavigateToTutorial: () -> Unit
+    onNavigateToTutorial: () -> Unit,
+    onNavigateToCampaignMap: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -193,6 +197,7 @@ fun PlaygroundContent(
                 draftProgress = state.draftProgress,
                 onContinue = { state.currentLevelId?.let(onNavigateToGame) },
                 onResumeDraft = { state.draftGameId?.let(onNavigateToGame) },
+                onOpenMap = onNavigateToCampaignMap,
             )
 
             RandomPuzzleButton(
@@ -279,6 +284,7 @@ private fun LevelProgressCard(
     draftProgress: Int,
     onContinue: () -> Unit,
     onResumeDraft: () -> Unit,
+    onOpenMap: () -> Unit,
 ) {
     val currentLevelDescription = when {
         isCampaignFinished -> stringResource(R.string.playground_campaign_done)
@@ -344,6 +350,27 @@ private fun LevelProgressCard(
                         )
                     }
                 }
+            }
+
+            // The chapter map (D§8): every level with its best rating.
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .rippleClickable(onOpenMap)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(imageVector = Icons.Rounded.Map, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(20.dp))
+                Text(
+                    text = stringResource(R.string.campaign_open_map),
+                    color = NeonCyan,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = AppFont,
+                )
             }
 
             if (hasDraft) {

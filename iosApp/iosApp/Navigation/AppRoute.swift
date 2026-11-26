@@ -14,6 +14,7 @@ enum AppRoute: Hashable {
     case settingsSub(SettingsRoute)
     case premium
     case crafting
+    case campaignMap
     case tutorial
     /// `mode` is a `GameMode.apiName` (classic / hardcore / colored).
     case game(id: String, mode: String = "classic")

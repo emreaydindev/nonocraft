@@ -6,6 +6,7 @@ struct PlaygroundScreen: View {
     let onNavigateToPremium: () -> Void
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
+    let onNavigateToCampaignMap: () -> Void
 
     @StateObject private var model = ObservedViewModel({ $0.playgroundViewModel() }, state: \.uiState)
     @Environment(\.scenePhase) private var scenePhase
@@ -16,7 +17,8 @@ struct PlaygroundScreen: View {
             onNavigateToGame: onNavigateToGame,
             onNavigateToPremium: onNavigateToPremium,
             onNavigateToSettings: onNavigateToSettings,
-            onNavigateToTutorial: onNavigateToTutorial
+            onNavigateToTutorial: onNavigateToTutorial,
+            onNavigateToCampaignMap: onNavigateToCampaignMap
         )
         // Back from a game (or the app): the daily strip and the wallet may have changed.
         .onAppear { model.viewModel.onEvent(event: PlaygroundUiEventRefresh.shared) }
@@ -34,6 +36,7 @@ private struct PlaygroundContent: View {
     let onNavigateToPremium: () -> Void
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
+    let onNavigateToCampaignMap: () -> Void
 
     /// Scroll view height between the navigation bar and the tab bar.
     @State private var visibleHeight: CGFloat = 0
@@ -76,7 +79,8 @@ private struct PlaygroundContent: View {
                     draftSize: DisplayText.boardSize(state.draftSize),
                     draftProgress: Int(state.draftProgress),
                     onContinue: { if let id = state.currentLevelId { onNavigateToGame(id) } },
-                    onResumeDraft: { if let id = state.draftGameId { onNavigateToGame(id) } }
+                    onResumeDraft: { if let id = state.draftGameId { onNavigateToGame(id) } },
+                    onOpenMap: onNavigateToCampaignMap
                 )
                 RandomPuzzleRow(action: { isRandomSheetPresented = true })
             }
@@ -397,6 +401,7 @@ private struct LevelProgressCard: View {
     let draftProgress: Int
     let onContinue: () -> Void
     let onResumeDraft: () -> Void
+    let onOpenMap: () -> Void
 
     private var levelLabel: String {
         if isCampaignFinished { return L10n.string("playground_campaign_done") }
@@ -428,6 +433,17 @@ private struct LevelProgressCard: View {
                         CompactPlayButton(title: L10n.string(isDraftOfCurrentLevel ? "common_continue" : "common_start"), action: onContinue)
                     }
                 }
+
+                // The chapter map (D§8): every level with its best rating.
+                Button(action: onOpenMap) {
+                    Label(L10n.string("campaign_open_map"), systemImage: "map.fill")
+                        .font(.app(14, .bold))
+                        .foregroundStyle(Color.neonCyan)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 10)
 
                 if hasDraft {
                     Rectangle().fill(Color.borderDark).frame(height: 0.5)

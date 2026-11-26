@@ -437,6 +437,22 @@ fun GameScreen(
                 if (note != null) {
                     Text(note, color = GameGold, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
                 }
+                // Finishing a chapter (D§8): the next one opens, and the first time it gives a bonus hint.
+                result.completedChapter?.let { chapter ->
+                    Spacer(Modifier.height(12.dp))
+                    val bonus = if (result.chapterBonusHints > 0) {
+                        "  ·  " + pluralStringResource(R.plurals.game_chapter_bonus, result.chapterBonusHints, result.chapterBonusHints)
+                    } else ""
+                    Text(
+                        stringResource(R.string.game_chapter_complete, chapter) + bonus,
+                        color = NeonCyan,
+                        fontFamily = AppFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
         }
 

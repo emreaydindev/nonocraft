@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.navigation
 
+import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.compose.runtime.LaunchedEffect
@@ -179,6 +180,7 @@ fun NavigationView() {
                 onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
                 onNavigateToSettings = { rootNavController.navigate(Route.SettingsRoot) },
                 onNavigateToCrafting = { rootNavController.navigate(Route.Crafting) },
+                onNavigateToCampaignMap = { rootNavController.navigate(Route.CampaignMap) },
                 onNavigateToCategory = { categoryId -> rootNavController.navigate(Route.LibraryDetail(categoryId)) },
                 onNavigateToPlaylist = { playlistId -> rootNavController.navigate(Route.LibraryDetail(playlistId)) },
                 onNavigateToTutorial = {
@@ -232,6 +234,13 @@ fun NavigationView() {
         }
 
         composable<Route.Crafting> { CraftingScreen() }
+
+        composable<Route.CampaignMap> {
+            CampaignMapScreen(
+                onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) },
+            )
+        }
 
         composable<Route.Premium> {
             PremiumScreen(
