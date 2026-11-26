@@ -54,3 +54,13 @@ fun CommentDto.toComment(): Comment {
         createdAt = createdAt
     )
 }
+
+fun DailyDayDto.toDailyDay(): DailyDay = DailyDay(
+    date = date,
+    puzzleId = id,
+    title = title,
+    size = size,
+    difficulty = difficulty,
+    isCompleted = isCompleted,
+    isToday = isToday,
+)

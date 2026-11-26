@@ -7,3 +7,10 @@ sealed class Resource<T>(val data: T? = null, open val error: AppError? = null) 
     }
     class Loading<T>(data: T? = null) : Resource<T>(data)
 }
+
+/** Maps a successful result's data; errors and loading pass through. */
+inline fun <T, R> Resource<T>.mapData(transform: (T) -> R): Resource<R> = when (this) {
+    is Resource.Success -> Resource.Success(transform(data!!))
+    is Resource.Error -> Resource.Error(error)
+    is Resource.Loading -> Resource.Loading()
+}

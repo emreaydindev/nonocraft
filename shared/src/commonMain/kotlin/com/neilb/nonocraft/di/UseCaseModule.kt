@@ -27,6 +27,8 @@ import com.neilb.nonocraft.domain.use_case.user.ChangePassword
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import com.neilb.nonocraft.domain.use_case.user.UpdateProfile
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyPuzzle
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
@@ -40,6 +42,8 @@ val useCaseModule = module {
 
     factoryOf(::GetPuzzle)
     factoryOf(::GetPuzzles)
+    factoryOf(::GetDailyPuzzle)
+    factoryOf(::GetDailyDays)
 
     factoryOf(::GetWallet)
     factoryOf(::ObserveWallet)

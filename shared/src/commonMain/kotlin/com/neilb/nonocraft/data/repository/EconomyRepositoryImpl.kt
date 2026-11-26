@@ -2,6 +2,7 @@ package com.neilb.nonocraft.data.repository
 
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.common.mapData
 import com.neilb.nonocraft.data.remote.dto.AdClaimRequest
 import com.neilb.nonocraft.domain.model.AdReward
 import com.neilb.nonocraft.domain.model.AdRewardKind
@@ -38,12 +39,6 @@ class EconomyRepositoryImpl(
     override val wallet: StateFlow<Wallet?> = _wallet.asStateFlow()
 
     private fun publish(dto: WalletDto?): Wallet? = dto?.toDomain(time.nowMillis())?.also { _wallet.value = it }
-
-    private inline fun <T, R> Resource<T>.mapData(transform: (T) -> R): Resource<R> = when (this) {
-        is Resource.Success -> Resource.Success(transform(data!!))
-        is Resource.Error -> Resource.Error(error)
-        is Resource.Loading -> Resource.Loading()
-    }
 
     override suspend fun refreshWallet(): Resource<Wallet> =
         safeApiCall { api.getWallet(time.localDate()) }.mapData { publish(it)!! }

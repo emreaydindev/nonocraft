@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.AppScope
 import com.neilb.nonocraft.common.Constants.Economy
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyPuzzle
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.local.TokenManager
@@ -146,6 +147,7 @@ data class GameUiState(
 class GameViewModel(
     savedStateHandle: SavedStateHandle,
     private val getPuzzle: GetPuzzle,
+    private val getDailyPuzzle: GetDailyPuzzle,
     private val startPlaySession: StartPlaySession,
     private val completePlaySession: CompletePlaySession,
     private val failPlaySession: FailPlaySession,
@@ -224,8 +226,11 @@ class GameViewModel(
             startOffline(randomPuzzle(id, size))
             return
         }
+        val daily = DAILY_ID.matchEntire(id)?.groupValues?.get(1)
         viewModelScope.launch {
-            when (val result = getPuzzle(id)) {
+            // `daily-today` / `daily-<yyyy-MM-dd>` resolve through the daily API (local date, Pro archive).
+            val result = if (daily != null) getDailyPuzzle(daily.takeUnless { it == "today" }) else getPuzzle(id)
+            when (result) {
                 is Resource.Success -> {
                     val puzzle = result.data!!
                     if (!tokenManager.isLoggedIn || tokenManager.isGuest) startOffline(puzzle) else startOnline(puzzle)
@@ -656,5 +661,7 @@ class GameViewModel(
     private companion object {
         /** Offline random generator ids: `random-<size>`. */
         val RANDOM_ID = Regex("random-(\\d+)")
+        /** Daily ids: `daily-today` or `daily-<yyyy-MM-dd>` (the player's local date). */
+        val DAILY_ID = Regex("daily-(today|\\d{4}-\\d{2}-\\d{2})")
     }
 }

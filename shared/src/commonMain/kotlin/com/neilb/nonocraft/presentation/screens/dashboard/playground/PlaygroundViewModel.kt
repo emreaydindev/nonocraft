@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.domain.model.Wallet
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.economy.GetWallet
 import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
 import kotlinx.coroutines.Job
@@ -25,17 +27,22 @@ class PlaygroundViewModel(
     private val getWallet: GetWallet,
     private val observeWallet: ObserveWallet,
     private val time: TimeProvider,
+    private val getDailyDays: GetDailyDays,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaygroundUiState())
     val uiState: StateFlow<PlaygroundUiState> = _uiState.asStateFlow()
 
     private var tickerJob: Job? = null
+    private var dailyJob: Job? = null
+    /** The wallet streak the strip was last loaded for; a change (a daily solved) reloads it. */
+    private var dailyLoadedFor: Int? = null
 
     init {
         observeUser()
         observeWalletAndTick()
         loadWallet()
+        loadDaily()
     }
 
     fun onEvent(event: PlaygroundUiEvent) {
@@ -59,6 +66,7 @@ class PlaygroundViewModel(
     }
 
     private fun refresh() {
+        loadDaily()
         if (tokenManager.isGuest) return
         loadWallet()
         viewModelScope.launch {
@@ -73,11 +81,33 @@ class PlaygroundViewModel(
         viewModelScope.launch { getWallet() }
     }
 
+    /** The strip's week: today and the six days before, solved or missed (guests: list only). */
+    private fun loadDaily() {
+        dailyJob?.cancel()
+        dailyJob = viewModelScope.launch {
+            val days = getDailyDays(STRIP_DAYS).data ?: return@launch
+            _uiState.update { state ->
+                state.copy(
+                    isDailySolved = days.any { it.isToday && it.isCompleted },
+                    dailyStatus = days.associate { it.date to DailyDayStatus.of(it) },
+                )
+            }
+        }
+    }
+
     /** Mirrors the shared wallet into the state and ticks the crystal refill countdown every second. */
     private fun observeWalletAndTick() {
         viewModelScope.launch {
             observeWallet().collect { wallet ->
                 tickerJob?.cancel()
+                if (wallet != null) {
+                    _uiState.update {
+                        it.copy(streakCount = wallet.streakCount, streakFreezes = wallet.streakFreezes, streakFreezeCap = wallet.streakFreezeCap)
+                    }
+                    // A solved daily moves the streak: reload the strip once per change.
+                    if (dailyLoadedFor != null && dailyLoadedFor != wallet.streakCount) loadDaily()
+                    dailyLoadedFor = wallet.streakCount
+                }
                 if (wallet == null) {
                     _uiState.update { it.copy(hasWallet = false, crystalRefillSecondsLeft = null) }
                     return@collect
@@ -115,6 +145,7 @@ class PlaygroundViewModel(
     }
 
     private companion object {
+        const val STRIP_DAYS = 7
         val GUEST_USER = User(
             id = "guest",
             email = "",

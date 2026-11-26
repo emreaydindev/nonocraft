@@ -48,7 +48,7 @@ class StagingApiIntegrationTest {
     private val users = UserRepositoryImpl(UserApiService(client))
     private val puzzles = PuzzleRepositoryImpl(PuzzleApiService(client))
     private val feed = FeedRepositoryImpl(FeedApiService(client))
-    private val daily = DailyRepositoryImpl(DailyApiService(client))
+    private val daily = DailyRepositoryImpl(DailyApiService(client), TimeProvider.System)
     private val ranking = RankingRepositoryImpl(RankingApiService(client))
     private val economy = EconomyRepositoryImpl(EconomyApiService(client), TimeProvider.System)
 
@@ -90,11 +90,18 @@ class StagingApiIntegrationTest {
         results["comments"] = puzzles.getComments("level-001")
         results["feed/latest"] = feed.getLatest(5, 0)
         results["feed/most-liked"] = feed.getMostLiked(5, 0)
-        val today = daily.getTodayPuzzle()
+        val today = daily.getToday()
         results["daily/today"] = today
-        results["daily/complete"] = daily.completeDaily(today.data?.puzzle?.dailyDate.orEmpty())
-        results["daily/streak"] = daily.getStreak()
-        results["daily/calendar"] = daily.getCalendar()
+        assertTrue(today.data?.grid?.isNotEmpty() == true, "daily grid")
+        val days = daily.getRecentDays(7)
+        results["daily/days"] = days
+        assertEquals(today.data?.id, days.data?.firstOrNull { it.isToday }?.puzzleId, days.describe())
+        // A fresh account isn't Pro: the archive is closed (D§7).
+        val past = days.data?.firstOrNull { !it.isToday }
+        if (past != null) {
+            val archive = daily.getByDate(past.date)
+            assertEquals(ErrorCode.PREMIUM_REQUIRED, archive.error?.code, archive.describe())
+        }
         results["ranking"] = ranking.getRanking(5, 0)
         results["ranking/my-rank"] = ranking.getMyRank()
         // Economy (DECISIONS.md §1, §2): wallet, sessions, hints, revive, fail, completion.

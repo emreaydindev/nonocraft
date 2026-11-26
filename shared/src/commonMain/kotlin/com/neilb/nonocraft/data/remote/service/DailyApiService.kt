@@ -1,30 +1,28 @@
 package com.neilb.nonocraft.data.remote.service
 
 import com.neilb.nonocraft.data.remote.ApiResponse
-import com.neilb.nonocraft.data.remote.dto.*
-import com.neilb.nonocraft.data.remote.map
-import com.neilb.nonocraft.data.remote.unitBody
+import com.neilb.nonocraft.data.remote.dto.DailyDayDto
+import com.neilb.nonocraft.data.remote.dto.PuzzleDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import io.ktor.client.request.post
-import io.ktor.client.request.put
-import io.ktor.client.request.setBody
 
+/** Daily puzzle (DECISIONS.md §7). Every call sends the device's local date; the streak lives in the wallet. */
 class DailyApiService(private val client: HttpClient) {
 
-    suspend fun getTodayPuzzle(): ApiResponse<DailyPuzzleResponse> =
-        client.get("daily/today").body<ApiResponse<PuzzleDto>>().map { DailyPuzzleResponse(puzzle = it) }
+    suspend fun getToday(localDate: String): ApiResponse<PuzzleDto> =
+        client.get("daily/today") { parameter("localDate", localDate) }.body()
 
-    suspend fun getStreak(): ApiResponse<StreakResponse> =
-        client.get("daily/streak").body()
+    /** A past date is the Pro archive: `PREMIUM_REQUIRED` for everyone else. */
+    suspend fun getByDate(date: String, localDate: String): ApiResponse<PuzzleDto> =
+        client.get("daily/$date") { parameter("localDate", localDate) }.body()
 
-    suspend fun getCalendar(): ApiResponse<CalendarResponse> =
-        client.get("daily/calendar").body<ApiResponse<List<String>>>()
-            .map { dates -> CalendarResponse(dates.map { CalendarDay(date = it, completed = true) }) }
-
-    suspend fun completeDaily(date: String): ApiResponse<CompleteResponse> =
-        client.post("daily/$date/complete").body()
+    /** Dailies from [from] to [to] (inclusive, at most 92 days), newest first. */
+    suspend fun getDays(from: String, to: String, localDate: String): ApiResponse<List<DailyDayDto>> =
+        client.get("daily/days") {
+            parameter("from", from)
+            parameter("to", to)
+            parameter("localDate", localDate)
+        }.body()
 }

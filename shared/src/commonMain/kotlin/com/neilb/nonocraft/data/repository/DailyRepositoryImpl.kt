@@ -1,16 +1,27 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.common.LocalDates
 import com.neilb.nonocraft.common.Resource
-import com.neilb.nonocraft.data.remote.dto.*
+import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.common.mapData
+import com.neilb.nonocraft.data.mapper.toDailyDay
+import com.neilb.nonocraft.data.mapper.toPuzzle
 import com.neilb.nonocraft.data.remote.safeApiCall
 import com.neilb.nonocraft.data.remote.service.DailyApiService
 import com.neilb.nonocraft.domain.repository.DailyRepository
 
 class DailyRepositoryImpl(
-    private val api: DailyApiService
+    private val api: DailyApiService,
+    private val time: TimeProvider,
 ) : DailyRepository {
-    override suspend fun getTodayPuzzle() = safeApiCall { api.getTodayPuzzle() }
-    override suspend fun getStreak() = safeApiCall { api.getStreak() }
-    override suspend fun getCalendar() = safeApiCall { api.getCalendar() }
-    override suspend fun completeDaily(date: String) = safeApiCall { api.completeDaily(date) }
+    override suspend fun getToday() =
+        safeApiCall { api.getToday(time.localDate()) }.mapData { it.toPuzzle() }
+
+    override suspend fun getByDate(date: String) =
+        safeApiCall { api.getByDate(date, time.localDate()) }.mapData { it.toPuzzle() }
+
+    override suspend fun getRecentDays(count: Int) = time.localDate().let { today ->
+        safeApiCall { api.getDays(LocalDates.plusDays(today, -(count - 1)), today, today) }
+            .mapData { days -> days.map { it.toDailyDay() } }
+    }
 }

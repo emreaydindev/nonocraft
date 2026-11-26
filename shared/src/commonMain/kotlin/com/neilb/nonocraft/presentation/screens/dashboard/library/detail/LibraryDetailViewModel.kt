@@ -8,6 +8,9 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
+import kotlinx.coroutines.launch
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.Comment
@@ -35,7 +38,8 @@ data class LibraryDetailUiState(
 )
 
 class LibraryDetailViewModel(
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    private val getDailyDays: GetDailyDays,
 ) : ViewModel() {
 
     // Same key as the `categoryId` property of the navigation route.
@@ -55,7 +59,7 @@ class LibraryDetailViewModel(
             "shared" -> LibraryCategory.SHARED to getMockSharedPosts()
             "drafts" -> LibraryCategory.DRAFTS to getMockDraftPosts()
             "completed" -> LibraryCategory.COMPLETED to getMockCompletedPosts()
-            "dailies" -> LibraryCategory.DAILIES to getMockDailyPosts()
+            "dailies" -> LibraryCategory.DAILIES to emptyList()
             else -> LibraryCategory.PLAYLIST to getMockLikedPosts()
         }
 
@@ -70,9 +74,47 @@ class LibraryDetailViewModel(
                 category = category,
                 posts = mockPosts,
                 playlists = mockPlaylists,
-                isLoading = false
+                isLoading = category == LibraryCategory.DAILIES
             )
         }
+        if (category == LibraryCategory.DAILIES) loadDailies()
+    }
+
+    /**
+     * Daily Adventure: the last 30 dailies, newest first (D§7). The board shows empty (no spoiler);
+     * a past day starts only for Pro, the game screen offers the paywall otherwise.
+     */
+    private fun loadDailies() {
+        viewModelScope.launch {
+            val days = getDailyDays(DAILY_ADVENTURE_DAYS).data.orEmpty()
+            _uiState.update { state ->
+                state.copy(
+                    isLoading = false,
+                    posts = days.map { day ->
+                        PostItem(
+                            id = day.puzzleId,
+                            title = day.title,
+                            author = DAILY_AUTHOR,
+                            createdAtEpochMillis = null,
+                            likes = 0,
+                            comments = 0,
+                            isLiked = false,
+                            difficulty = Difficulty.fromApi(day.difficulty),
+                            size = day.size,
+                            accentColor = if (day.isCompleted) SOLVED_ACCENT else OPEN_ACCENT,
+                            pattern = List(day.size) { List(day.size) { 0 } },
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    private companion object {
+        const val DAILY_ADVENTURE_DAYS = 30
+        const val DAILY_AUTHOR = "nonocraft"
+        const val SOLVED_ACCENT = 0xFF22D3EE
+        const val OPEN_ACCENT = 0xFF8B5CF6
     }
 
     fun handlePostAction(action: PostAction) {
@@ -219,17 +261,6 @@ class LibraryDetailViewModel(
             pattern = listOf(
                 listOf(1, 0, 0, 0, 1), listOf(1, 1, 0, 1, 1), listOf(1, 1, 1, 1, 1),
                 listOf(0, 1, 1, 1, 0), listOf(0, 1, 0, 1, 0)
-            )
-        )
-    )
-
-    private fun getMockDailyPosts(): List<PostItem> = listOf(
-        PostItem(
-            id = "daily_1", title = "Sun", author = "nonocraft_daily", createdAtEpochMillis = epochMillisAgo(12.hours), likes = 4500, comments = 300,
-            isLiked = true, difficulty = Difficulty.HARD, size = 5, accentColor = 0xFFFFEB3B,
-            pattern = listOf(
-                listOf(0, 1, 0, 1, 0), listOf(1, 1, 1, 1, 1), listOf(0, 1, 1, 1, 0),
-                listOf(1, 1, 1, 1, 1), listOf(0, 1, 0, 1, 0)
             )
         )
     )

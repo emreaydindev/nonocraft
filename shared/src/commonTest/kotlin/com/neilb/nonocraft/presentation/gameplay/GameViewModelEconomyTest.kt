@@ -24,6 +24,11 @@ import kotlinx.coroutines.launch
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.AppScope
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.domain.model.DailyDay
+import com.neilb.nonocraft.domain.repository.DailyRepository
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyPuzzle
+import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.local.TokenManager
@@ -90,6 +95,21 @@ private fun puzzle(id: String, grid: List<List<Int>> = GRID) = Puzzle(
     isPublic = true, likeCount = 0, commentCount = 0, playCount = 0, isLiked = false, isCompleted = false,
     createdAt = null, dailyDate = null,
 )
+
+/** Today's daily is `daily-p`; any past date needs Pro, like the backend. */
+private class FakeDaily(private val grid: List<List<Int>> = GRID) : DailyRepository {
+    val requested = mutableListOf<String>()
+    override suspend fun getToday(): Resource<Puzzle> {
+        requested += "today"
+        return Resource.Success(puzzle("daily-p", grid).copy(dailyDate = "1970-01-01"))
+    }
+    override suspend fun getByDate(date: String): Resource<Puzzle> {
+        requested += date
+        return Resource.Error(AppError(ErrorCode.PREMIUM_REQUIRED))
+    }
+    var days: List<DailyDay> = emptyList()
+    override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> = Resource.Success(days)
+}
 
 private class FakePuzzles(private val grid: List<List<Int>> = GRID) : PuzzleRepository {
     override suspend fun getPuzzleById(id: String): Resource<Puzzle> = Resource.Success(puzzle(id, grid))
@@ -166,6 +186,7 @@ class GameViewModelEconomyTest {
     private var economy = FakeEconomy()
     private var adService: FakeAdService = FakeAdService()
     private var billing = FakeBilling()
+    private val daily = FakeDaily()
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 
     /** Runs a test and then cancels every ViewModel's scope (the game timer loops while playing). */
@@ -193,6 +214,7 @@ class GameViewModelEconomyTest {
         val vm = GameViewModel(
             savedStateHandle = SavedStateHandle(mapOf("gameId" to gameId, "mode" to mode.apiName)),
             getPuzzle = GetPuzzle(FakePuzzles(grid)),
+            getDailyPuzzle = GetDailyPuzzle(daily),
             startPlaySession = StartPlaySession(economy),
             completePlaySession = CompletePlaySession(economy),
             failPlaySession = FailPlaySession(economy),
@@ -212,6 +234,22 @@ class GameViewModelEconomyTest {
         created += vm
         runCurrent()
         return vm
+    }
+
+    @Test
+    fun todaysDailyResolvesThroughTheDailyApiAndStartsASessionOnItsRealId() = test {
+        val vm = vm("daily-today")
+        assertEquals(listOf("today"), daily.requested)
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertEquals("daily-p", vm.state.value.puzzle?.id)
+    }
+
+    @Test
+    fun aPastDailyWithoutProStopsWithPremiumRequired() = test {
+        val vm = vm("daily-2026-11-10")
+        assertEquals(listOf("2026-11-10"), daily.requested)
+        assertEquals(GamePhase.ERROR, vm.state.value.phase)
+        assertEquals(ErrorCode.PREMIUM_REQUIRED, vm.state.value.error)
     }
 
     @Test
@@ -429,7 +467,7 @@ class GameViewModelEconomyTest {
         economy.wallet.value = Wallet(crystals = 4, nextCrystalAtMillis = now + 65_000, hints = 3)
         val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
-        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy), GetWallet(economy), ObserveWallet(economy), TimeProvider { now })
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy), GetWallet(economy), ObserveWallet(economy), TimeProvider { now }, GetDailyDays(daily))
         created += vm
         runCurrent()
         assertEquals(true, vm.uiState.value.hasWallet)
@@ -442,6 +480,30 @@ class GameViewModelEconomyTest {
         assertEquals(5, vm.uiState.value.crystals)
         assertEquals(null, vm.uiState.value.crystalRefillSecondsLeft)
         assertEquals(refreshesBefore + 1, economy.calls.count { it == "wallet" })
+    }
+
+    @Test
+    fun playgroundShowsTheRealDailyStripAndStreak() = test {
+        daily.days = listOf(
+            DailyDay("2026-11-26", "d26", "t", 10, "easy", isCompleted = true, isToday = true),
+            DailyDay("2026-11-25", "d25", "t", 10, "easy", isCompleted = false, isToday = false),
+            DailyDay("2026-11-24", "d24", "t", 10, "easy", isCompleted = true, isToday = false),
+        )
+        economy.wallet.value = Wallet(crystals = 5, hints = 3, streakCount = 4, streakFreezes = 1, streakFreezeCap = 2)
+        val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
+        val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy), GetWallet(economy), ObserveWallet(economy), TimeProvider { 1_000_000L }, GetDailyDays(daily))
+        created += vm
+        runCurrent()
+        val state = vm.uiState.value
+        assertEquals(true, state.isDailySolved)
+        assertEquals(DailyDayStatus.SOLVED, state.dailyStatusOf("2026-11-26"))
+        assertEquals(DailyDayStatus.MISSED, state.dailyStatusOf("2026-11-25"))
+        assertEquals(DailyDayStatus.SOLVED, state.dailyStatusOf("2026-11-24"))
+        assertEquals(DailyDayStatus.UNKNOWN, state.dailyStatusOf("2026-11-23"))
+        assertEquals(4, state.streakCount)
+        assertEquals(1, state.streakFreezes)
+        assertEquals(false, state.canOpenPastDailies)
     }
 }
 

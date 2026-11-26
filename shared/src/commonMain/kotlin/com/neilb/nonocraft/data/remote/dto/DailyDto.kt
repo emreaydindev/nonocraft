@@ -1,28 +1,15 @@
 package com.neilb.nonocraft.data.remote.dto
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** One row of `GET /daily/days`: a day's daily and whether the caller solved it. */
 @Serializable
-data class DailyPuzzleResponse(
-    val puzzle: PuzzleDto,
-    val dayNumber: Int = 0
-)
-
-@Serializable
-data class StreakResponse(
-    @SerialName("streakCount") val currentStreak: Int = 0,
-    val longestStreak: Int = 0,
-    val lastStreakDate: String? = null
-)
-
-@Serializable
-data class CalendarDay(
+data class DailyDayDto(
     val date: String,
-    val completed: Boolean
-)
-
-@Serializable
-data class CalendarResponse(
-    val days: List<CalendarDay>
+    val id: String,
+    val title: String = "",
+    val size: Int = 0,
+    val difficulty: String? = null,
+    val isCompleted: Boolean = false,
+    val isToday: Boolean = false,
 )

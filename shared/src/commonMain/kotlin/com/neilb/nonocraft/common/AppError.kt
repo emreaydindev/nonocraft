@@ -29,6 +29,10 @@ enum class ErrorCode {
     DAILY_LIMIT_REACHED,
     PUZZLE_NOT_FOUND,
     GOOGLE_SIGN_IN_FAILED,
+    /** A Pro-only feature, e.g. a past daily (DECISIONS.md §7). */
+    PREMIUM_REQUIRED,
+    /** A daily for a date that hasn't started anywhere yet. */
+    DAILY_NOT_RELEASED,
 
     // Economy and play sessions (DECISIONS.md §1, §2); same names as the backend.
     NO_CRYSTALS,
