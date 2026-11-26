@@ -2,7 +2,9 @@ package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
 import com.neilb.nonocraft.common.Constants
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.domain.model.CampaignProgress
 import com.neilb.nonocraft.domain.model.DailyDayStatus
+import com.neilb.nonocraft.domain.model.GameDraft
 import com.neilb.nonocraft.domain.model.User
 
 data class PlaygroundUiState(
@@ -31,12 +33,17 @@ data class PlaygroundUiState(
     val streakCount: Int = 0,
     val streakFreezes: Int = 0,
     val streakFreezeCap: Int = 0,
-    // TODO: demo values until the level and draft features are connected (S2).
-    val currentLevelNumber: Int = 3,
-    val hasDraft: Boolean = true,
-    /** Board side length; the UI formats it (e.g. "10×10"). */
-    val draftSize: Int = 10,
-    val draftProgress: Int = 60,
+    /**
+     * The campaign's current level from `GET /puzzles/levels/progress` (D§8); null while it loads or
+     * when it failed. Guests (no server account yet) start on level 1.
+     */
+    val currentLevelNumber: Int? = null,
+    /** Board side of the current level, when known. */
+    val currentLevelSize: Int? = null,
+    /** Every campaign level is solved. */
+    val isCampaignFinished: Boolean = false,
+    /** The unfinished game on this device; the resume card shows only with one. */
+    val draft: GameDraft? = null,
 ) {
     val username: String get() = (userSection as? SectionState.Success)?.data?.username.orEmpty()
     val stars: Int get() = (userSection as? SectionState.Success)?.data?.stars ?: 0
@@ -52,8 +59,16 @@ data class PlaygroundUiState(
 
     fun dailyStatusOf(date: String): DailyDayStatus = dailyStatus[date] ?: DailyDayStatus.UNKNOWN
 
-    /** Campaign levels are stored as "level-001", "level-002", ... */
-    val currentLevelId: String get() = "level-" + currentLevelNumber.toString().padStart(3, '0')
+    /** The level card's game id, or null when there is no level to play (unknown or all solved). */
+    val currentLevelId: String? get() = currentLevelNumber?.takeUnless { isCampaignFinished }?.let(CampaignProgress::puzzleIdOf)
+
+    val hasDraft: Boolean get() = draft != null
+    /** The draft's game id; the resume row opens it (it may be a different game than the level). */
+    val draftGameId: String? get() = draft?.gameId
+    /** The level button reads "Continue" when the draft is that level, else "Start". */
+    val isDraftOfCurrentLevel: Boolean get() = draft != null && draft.gameId == currentLevelId
+    val draftSize: Int get() = draft?.size ?: 0
+    val draftProgress: Int get() = draft?.progressPercent ?: 0
 }
 
 sealed interface SectionState<out T> {

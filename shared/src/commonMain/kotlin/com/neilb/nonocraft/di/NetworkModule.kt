@@ -4,6 +4,7 @@ import com.neilb.nonocraft.data.remote.createHttpClient
 import com.neilb.nonocraft.data.remote.createJson
 import com.neilb.nonocraft.data.remote.service.AuthApiService
 import com.neilb.nonocraft.data.remote.service.DailyApiService
+import com.neilb.nonocraft.data.remote.service.CampaignApiService
 import com.neilb.nonocraft.data.remote.service.EconomyApiService
 import com.neilb.nonocraft.data.remote.service.FeedApiService
 import com.neilb.nonocraft.data.remote.service.PlaylistApiService
@@ -26,6 +27,7 @@ val networkModule = module {
     singleOf(::PlaylistApiService)
     singleOf(::FeedApiService)
     singleOf(::DailyApiService)
+    singleOf(::CampaignApiService)
     singleOf(::RankingApiService)
     singleOf(::PremiumApiService)
     singleOf(::EconomyApiService)

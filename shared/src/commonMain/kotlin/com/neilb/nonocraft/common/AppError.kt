@@ -33,6 +33,8 @@ enum class ErrorCode {
     PREMIUM_REQUIRED,
     /** A daily for a date that hasn't started anywhere yet. */
     DAILY_NOT_RELEASED,
+    /** A campaign level after the player's current one (DECISIONS.md §8), raised by the app. */
+    LEVEL_LOCKED,
 
     // Economy and play sessions (DECISIONS.md §1, §2); same names as the backend.
     NO_CRYSTALS,

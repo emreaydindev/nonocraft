@@ -6,6 +6,10 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.domain.model.Wallet
+import com.neilb.nonocraft.domain.model.CampaignProgress
+import com.neilb.nonocraft.domain.repository.GameDraftRepository
+import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
+import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.economy.GetWallet
 import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
@@ -28,6 +32,9 @@ class PlaygroundViewModel(
     private val observeWallet: ObserveWallet,
     private val time: TimeProvider,
     private val getDailyDays: GetDailyDays,
+    private val getCampaignProgress: GetCampaignProgress,
+    private val observeCampaignProgress: ObserveCampaignProgress,
+    private val gameDrafts: GameDraftRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaygroundUiState())
@@ -43,6 +50,9 @@ class PlaygroundViewModel(
         observeWalletAndTick()
         loadWallet()
         loadDaily()
+        observeCampaign()
+        loadCampaign()
+        observeDraft()
     }
 
     fun onEvent(event: PlaygroundUiEvent) {
@@ -69,6 +79,7 @@ class PlaygroundViewModel(
         loadDaily()
         if (tokenManager.isGuest) return
         loadWallet()
+        loadCampaign()
         viewModelScope.launch {
             if (!sessionManager.refreshSession()) {
                 _uiState.update { it.copy(userSection = SectionState.Error(ErrorCode.UNKNOWN)) }
@@ -79,6 +90,38 @@ class PlaygroundViewModel(
     private fun loadWallet() {
         if (tokenManager.isGuest || !tokenManager.isLoggedIn) return
         viewModelScope.launch { getWallet() }
+    }
+
+    /** Guests have no server progress yet (anonymous accounts come later): they start on level 1. */
+    private fun loadCampaign() {
+        if (tokenManager.isGuest || !tokenManager.isLoggedIn) {
+            _uiState.update { it.copy(currentLevelNumber = 1, currentLevelSize = null, isCampaignFinished = false) }
+            return
+        }
+        viewModelScope.launch { getCampaignProgress() }
+    }
+
+    /** A win reloads the shared progress, so home moves on without its own request. */
+    private fun observeCampaign() {
+        if (tokenManager.isGuest || !tokenManager.isLoggedIn) return
+        viewModelScope.launch {
+            observeCampaignProgress().collect { progress ->
+                if (progress == null) return@collect
+                _uiState.update { it.applyCampaign(progress) }
+            }
+        }
+    }
+
+    private fun PlaygroundUiState.applyCampaign(progress: CampaignProgress) = copy(
+        currentLevelNumber = progress.currentLevel ?: progress.totalLevels.takeIf { it > 0 },
+        currentLevelSize = progress.currentSize,
+        isCampaignFinished = progress.isFinished,
+    )
+
+    private fun observeDraft() {
+        viewModelScope.launch {
+            gameDrafts.draft.collect { draft -> _uiState.update { it.copy(draft = draft) } }
+        }
     }
 
     /** The strip's week: today and the six days before, solved or missed (guests: list only). */

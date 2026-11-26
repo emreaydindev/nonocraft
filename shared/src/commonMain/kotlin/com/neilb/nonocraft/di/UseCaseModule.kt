@@ -29,6 +29,8 @@ import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import com.neilb.nonocraft.domain.use_case.user.UpdateProfile
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyPuzzle
+import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
+import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
@@ -44,6 +46,8 @@ val useCaseModule = module {
     factoryOf(::GetPuzzles)
     factoryOf(::GetDailyPuzzle)
     factoryOf(::GetDailyDays)
+    factoryOf(::GetCampaignProgress)
+    factoryOf(::ObserveCampaignProgress)
 
     factoryOf(::GetWallet)
     factoryOf(::ObserveWallet)

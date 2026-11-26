@@ -1,0 +1,15 @@
+package com.neilb.nonocraft.domain.repository
+
+import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.domain.model.CampaignProgress
+import kotlinx.coroutines.flow.StateFlow
+
+interface CampaignRepository {
+    /** The last progress loaded from the server; null before the first load and after sign-out. */
+    val progress: StateFlow<CampaignProgress?>
+
+    /** Loads the progress from the server and publishes it to [progress]. */
+    suspend fun refresh(): Resource<CampaignProgress>
+
+    fun clear()
+}

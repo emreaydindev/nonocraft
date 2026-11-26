@@ -51,6 +51,7 @@ class StagingApiIntegrationTest {
     private val daily = DailyRepositoryImpl(DailyApiService(client), TimeProvider.System)
     private val ranking = RankingRepositoryImpl(RankingApiService(client))
     private val economy = EconomyRepositoryImpl(EconomyApiService(client), TimeProvider.System)
+    private val campaign = com.neilb.nonocraft.data.repository.CampaignRepositoryImpl(com.neilb.nonocraft.data.remote.service.CampaignApiService(client))
 
     private fun <T> Resource<T>.describe(): String =
         if (this is Resource.Success) "Success" else "Error(${error})"
@@ -81,6 +82,11 @@ class StagingApiIntegrationTest {
         results["updateProfile"] = users.updateProfile(username = null, bio = "integration test")
         results["puzzles"] = puzzles.getPuzzles(limit = 5, offset = 0, type = null, difficulty = null)
         results["puzzles(level)"] = puzzles.getPuzzles(limit = 5, offset = 0, type = "level", difficulty = null)
+        // A new account starts on level 1 of the whole campaign (D§8).
+        val progress = campaign.refresh()
+        results["levels/progress"] = progress
+        assertEquals(1, progress.data?.currentLevel, progress.describe())
+        assertEquals(150, progress.data?.totalLevels, progress.describe())
         val level = puzzles.getPuzzleById("level-001")
         results["puzzle level-001"] = level
         assertTrue(level.data?.grid?.isNotEmpty() == true && level.data?.paletteHex?.isNotEmpty() == true, "level grid/palette")

@@ -1,6 +1,13 @@
 package com.neilb.nonocraft.presentation.gameplay
 
 import androidx.lifecycle.SavedStateHandle
+import com.neilb.nonocraft.data.local.GameDraftStore
+import com.neilb.nonocraft.domain.model.CampaignProgress
+import com.neilb.nonocraft.domain.model.CompletedLevel
+import com.neilb.nonocraft.domain.model.GameDraft
+import com.neilb.nonocraft.domain.repository.CampaignRepository
+import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
+import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import com.neilb.nonocraft.data.repository.AdsRepositoryImpl
 import com.neilb.nonocraft.data.repository.MonetizationRepositoryImpl
 import com.neilb.nonocraft.domain.model.AdReward
@@ -111,6 +118,23 @@ private class FakeDaily(private val grid: List<List<Int>> = GRID) : DailyReposit
     override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> = Resource.Success(days)
 }
 
+/** Server progress: [next] is what a reload returns (after a win). */
+private class FakeCampaign(var next: CampaignProgress = progress(current = 1)) : CampaignRepository {
+    override val progress = MutableStateFlow<CampaignProgress?>(null)
+    var loads = 0
+    override suspend fun refresh(): Resource<CampaignProgress> {
+        loads++
+        progress.value = next
+        return Resource.Success(next)
+    }
+    override fun clear() { progress.value = null }
+}
+
+private fun progress(current: Int?, total: Int = 150, solved: Int = (current ?: (total + 1)) - 1) = CampaignProgress(
+    totalLevels = total, currentLevel = current, currentSize = 10,
+    completed = (1..solved).map { CompletedLevel(it, 3) },
+)
+
 private class FakePuzzles(private val grid: List<List<Int>> = GRID) : PuzzleRepository {
     override suspend fun getPuzzleById(id: String): Resource<Puzzle> = Resource.Success(puzzle(id, grid))
     override suspend fun getPuzzles(limit: Int?, offset: Int?, type: String?, difficulty: String?): Resource<List<Puzzle>> = error("unused")
@@ -187,6 +211,8 @@ class GameViewModelEconomyTest {
     private var adService: FakeAdService = FakeAdService()
     private var billing = FakeBilling()
     private val daily = FakeDaily()
+    private var campaign = FakeCampaign()
+    private var drafts = GameDraftStore(MapSettings())
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 
     /** Runs a test and then cancels every ViewModel's scope (the game timer loops while playing). */
@@ -205,7 +231,7 @@ class GameViewModelEconomyTest {
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine {
             respond(PROFILE_JSON, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }, createJson(), tokens)))
-        val sessionManager = SessionManager(tokens, GetMyProfile(users), economy)
+        val sessionManager = SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts)
         // The app loads the profile at splash; the ad's SSV user id comes from it.
         if (loggedIn) sessionManager.refreshSession()
         // Long-lived collectors (Pro, profile) live in backgroundScope so runTest doesn't wait on them.
@@ -230,6 +256,9 @@ class GameViewModelEconomyTest {
             watchRewardedAd = WatchRewardedAd(adsRepo, economy, sessionManager),
             afterWinDismissed = AfterWinDismissed(adsRepo),
             observeEntitlement = ObserveEntitlement(monetization),
+            getCampaignProgress = GetCampaignProgress(campaign),
+            observeCampaignProgress = ObserveCampaignProgress(campaign),
+            gameDrafts = drafts,
         )
         created += vm
         runCurrent()
@@ -467,7 +496,7 @@ class GameViewModelEconomyTest {
         economy.wallet.value = Wallet(crystals = 4, nextCrystalAtMillis = now + 65_000, hints = 3)
         val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
-        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy), GetWallet(economy), ObserveWallet(economy), TimeProvider { now }, GetDailyDays(daily))
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts), GetWallet(economy), ObserveWallet(economy), TimeProvider { now }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
         created += vm
         runCurrent()
         assertEquals(true, vm.uiState.value.hasWallet)
@@ -492,7 +521,7 @@ class GameViewModelEconomyTest {
         economy.wallet.value = Wallet(crystals = 5, hints = 3, streakCount = 4, streakFreezes = 1, streakFreezeCap = 2)
         val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
-        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy), GetWallet(economy), ObserveWallet(economy), TimeProvider { 1_000_000L }, GetDailyDays(daily))
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts), GetWallet(economy), ObserveWallet(economy), TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
         created += vm
         runCurrent()
         val state = vm.uiState.value
@@ -504,6 +533,112 @@ class GameViewModelEconomyTest {
         assertEquals(4, state.streakCount)
         assertEquals(1, state.streakFreezes)
         assertEquals(false, state.canOpenPastDailies)
+    }
+
+    // ---------- campaign and home (S2) ----------
+
+    private fun TestScope.playground(loggedIn: Boolean = true): PlaygroundViewModel {
+        val tokens = TokenManager(MapSettings()).apply { if (loggedIn) accessToken = "t" else setGuestMode() }
+        val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
+        val vm = PlaygroundViewModel(
+            tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts), GetWallet(economy), ObserveWallet(economy),
+            TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts,
+        )
+        created += vm
+        runCurrent()
+        return vm
+    }
+
+    @Test
+    fun homeShowsTheServersCurrentLevelAndNoResumeCardWithoutADraft() = test {
+        campaign = FakeCampaign(progress(current = 7))
+        val state = playground().uiState.value
+        assertEquals(7, state.currentLevelNumber)
+        assertEquals("level-007", state.currentLevelId)
+        assertEquals(10, state.currentLevelSize)
+        assertEquals(false, state.hasDraft)
+    }
+
+    @Test
+    fun homeShowsTheResumeCardOnlyWithARealDraft() = test {
+        val vm = playground()
+        assertEquals(false, vm.uiState.value.hasDraft)
+        drafts.save(GameDraft(gameId = "level-004", size = 15, progressPercent = 40, savedAtMillis = 1))
+        runCurrent()
+        assertEquals(true, vm.uiState.value.hasDraft)
+        assertEquals(15, vm.uiState.value.draftSize)
+        assertEquals(40, vm.uiState.value.draftProgress)
+        drafts.clear("level-004")
+        runCurrent()
+        assertEquals(false, vm.uiState.value.hasDraft)
+    }
+
+    @Test
+    fun homeWithEveryLevelSolvedHasNoLevelToContinue() = test {
+        campaign = FakeCampaign(progress(current = null))
+        val state = playground().uiState.value
+        assertEquals(true, state.isCampaignFinished)
+        assertEquals(null, state.currentLevelId)
+    }
+
+    @Test
+    fun guestsStartOnLevelOneWithoutAServerCall() = test {
+        val state = playground(loggedIn = false).uiState.value
+        assertEquals(1, state.currentLevelNumber)
+        assertEquals(0, campaign.loads)
+    }
+
+    @Test
+    fun aLockedLevelDoesNotStart() = test {
+        campaign = FakeCampaign(progress(current = 3))
+        val vm = vm("level-005")
+        assertEquals(GamePhase.ERROR, vm.state.value.phase)
+        assertEquals(ErrorCode.LEVEL_LOCKED, vm.state.value.error)
+        assertTrue(economy.calls.none { it.startsWith("start") })
+        // Solved and current levels open.
+        assertEquals(GamePhase.PLAYING, vm("level-002").state.value.phase)
+        assertEquals(GamePhase.PLAYING, vm("level-003").state.value.phase)
+    }
+
+    @Test
+    fun winningALevelOffersTheNextOneAndMovesHomeOn() = test {
+        campaign = FakeCampaign(progress(current = 3))
+        val home = playground()
+        assertEquals(3, home.uiState.value.currentLevelNumber)
+        val vm = vm("level-003")
+        assertEquals(3, vm.state.value.campaignLevel)
+        campaign.next = progress(current = 4)
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+        assertEquals("level-004", vm.state.value.nextLevelId)
+        assertEquals(4, home.uiState.value.currentLevelNumber)
+    }
+
+    @Test
+    fun theLastLevelAndNonCampaignWinsOfferNoNextLevel() = test {
+        campaign = FakeCampaign(progress(current = 150))
+        campaign.next = progress(current = null)
+        val last = vm("level-150")
+        last.selectColor(1); last.onCellClicked(0, 0); last.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(GamePhase.WON, last.state.value.phase)
+        assertEquals(null, last.state.value.nextLevelId)
+
+        val community = vm("p1")
+        community.selectColor(1); community.onCellClicked(0, 0); community.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(null, community.state.value.campaignLevel)
+        assertEquals(null, community.state.value.nextLevelId)
+    }
+
+    @Test
+    fun aWinClearsThatGamesDraft() = test {
+        drafts.save(GameDraft(gameId = "p1", size = 2, progressPercent = 50, savedAtMillis = 1))
+        val vm = vm("p1")
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(null, drafts.draft.value)
     }
 }
 

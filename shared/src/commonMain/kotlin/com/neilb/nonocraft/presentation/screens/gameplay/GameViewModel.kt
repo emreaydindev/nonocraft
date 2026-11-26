@@ -41,6 +41,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.neilb.nonocraft.domain.model.CampaignProgress
+import com.neilb.nonocraft.domain.repository.GameDraftRepository
+import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
+import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -133,6 +137,10 @@ data class GameUiState(
     val cursorRow: Int = 0,
     val cursorCol: Int = 0,
     val isCursorVisible: Boolean = false,
+    /** The campaign level number when this game is one ("level-NNN"), else null. */
+    val campaignLevel: Int? = null,
+    /** After a campaign win: the next open level's game id, once the server progress confirms it. */
+    val nextLevelId: String? = null,
 ) {
     val isLoading: Boolean get() = phase == GamePhase.LOADING
     val isGameOver: Boolean get() = phase == GamePhase.FAILED
@@ -163,6 +171,9 @@ class GameViewModel(
     private val watchRewardedAd: WatchRewardedAd,
     private val afterWinDismissed: AfterWinDismissed,
     private val observeEntitlement: ObserveEntitlement,
+    private val getCampaignProgress: GetCampaignProgress,
+    private val observeCampaignProgress: ObserveCampaignProgress,
+    private val gameDrafts: GameDraftRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GameUiState())
@@ -227,7 +238,17 @@ class GameViewModel(
             return
         }
         val daily = DAILY_ID.matchEntire(id)?.groupValues?.get(1)
+        val level = CampaignProgress.levelOf(id)
+        _state.update { it.copy(campaignLevel = level, nextLevelId = null) }
         viewModelScope.launch {
+            // Levels after the current one stay locked (D§8). Guests have no server progress yet.
+            if (level != null && tokenManager.isLoggedIn && !tokenManager.isGuest) {
+                val progress = observeCampaignProgress().value ?: getCampaignProgress().data
+                if (progress != null && !progress.isUnlocked(level)) {
+                    _state.update { it.copy(phase = GamePhase.ERROR, error = ErrorCode.LEVEL_LOCKED) }
+                    return@launch
+                }
+            }
             // `daily-today` / `daily-<yyyy-MM-dd>` resolve through the daily API (local date, Pro archive).
             val result = if (daily != null) getDailyPuzzle(daily.takeUnless { it == "today" }) else getPuzzle(id)
             when (result) {
@@ -316,6 +337,8 @@ class GameViewModel(
             colClues = (0 until puzzle.size).map { col -> cluesForDisplay(puzzle.grid.map { it[col] }) },
             cursorRow = puzzle.size / 2,
             cursorCol = puzzle.size / 2,
+            campaignLevel = gameId?.let(CampaignProgress::levelOf),
+            nextLevelId = null,
         )
         startTimer()
     }
@@ -617,6 +640,7 @@ class GameViewModel(
         val cs = _state.value
         val localRating = EconomyRules.rating(cs.mode, cs.mistakes, cs.hintsUsed)
         _state.update { it.copy(phase = GamePhase.WON, result = GameResult(rating = localRating, isConfirmed = cs.isOffline)) }
+        gameId?.let(gameDrafts::clear)
         emit(GameEvent.PlayVictoryAnimation)
         val s = session
         if (s == null) {
@@ -633,12 +657,20 @@ class GameViewModel(
                     }
                     sessionManager.updateStars(r.totalStars)
                     emit(GameEvent.Rated(r.rating))
+                    offerNextLevel()
                 }
                 // The solve stands on screen; the server just didn't count it (offline, rejected time).
                 is Resource.Error -> emit(GameEvent.Rated(localRating))
                 is Resource.Loading -> Unit
             }
         }
+    }
+
+    /** A campaign win: reload the progress (home follows it) and offer the next open level. */
+    private suspend fun offerNextLevel() {
+        val level = _state.value.campaignLevel ?: return
+        val next = getCampaignProgress().data?.nextLevelAfter(level) ?: return
+        _state.update { it.copy(nextLevelId = CampaignProgress.puzzleIdOf(next)) }
     }
 
     // endregion
