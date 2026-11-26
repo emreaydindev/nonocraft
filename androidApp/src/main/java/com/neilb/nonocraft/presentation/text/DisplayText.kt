@@ -46,6 +46,7 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.INSUFFICIENT_CRYSTALS -> R.string.error_insufficient_crystals
     this == ErrorCode.DAILY_LIMIT_REACHED -> R.string.error_daily_limit
     this == ErrorCode.PUZZLE_NOT_FOUND -> R.string.error_puzzle_not_found
+    this == ErrorCode.PUZZLE_NOT_UNIQUE -> R.string.error_puzzle_not_unique
     this == ErrorCode.PREMIUM_REQUIRED -> R.string.error_premium_required
     this == ErrorCode.DAILY_NOT_RELEASED -> R.string.error_daily_not_released
     this == ErrorCode.LEVEL_LOCKED -> R.string.error_level_locked

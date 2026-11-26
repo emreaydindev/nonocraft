@@ -583,4 +583,14 @@
         <item quantity="one">+%1$d hint</item>
         <item quantity="other">+%1$d hints</item>
     </plurals>
+    <string name="crafting_publish">Publish</string>
+    <string name="crafting_publish_title">Publish puzzle</string>
+    <string name="crafting_publish_hint">Everyone can play it in Explore. The board has one answer line logic can reach.</string>
+    <string name="crafting_publish_needs_title">Give it a title first.</string>
+    <string name="crafting_publish_sign_in">Sign in to publish. Your board stays in your drafts.</string>
+    <string name="crafting_publish_sign_in_button">Sign in</string>
+    <string name="crafting_published">Published! Your puzzle is in Explore › Newest.</string>
+    <string name="crafting_publish_done">Done</string>
+    <string name="crafting_publish_unavailable">Publishing needs a board with one answer.</string>
+    <string name="error_puzzle_not_unique">This board has more than one answer. Fix the marked cells and try again.</string>
 </resources>

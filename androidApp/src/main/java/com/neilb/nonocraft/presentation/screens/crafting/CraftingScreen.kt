@@ -83,6 +83,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
+import com.neilb.nonocraft.presentation.text.message
 import com.neilb.nonocraft.domain.engine.EditorCheck
 import com.neilb.nonocraft.domain.engine.EditorTool
 import com.neilb.nonocraft.domain.engine.MirrorMode
@@ -107,11 +118,12 @@ private val BoardMajorLine = Color(0xFF008C7A)
 /** Orange-red: visible on the white background and on every palette colour. */
 private val UnresolvedMark = Color(0xFFFF5A1F)
 
-/** The crafting editor (D§4). Publishing comes in S7; drafts stay on the device. */
+/** The crafting editor (D§4): drafts stay on the device until the board is published. */
 @Composable
 fun CraftingScreen(
     onNavigateBack: () -> Unit,
     onNavigateToPremium: () -> Unit,
+    onNavigateToSignIn: () -> Unit = {},
     draftId: String? = null,
     viewModel: CraftingViewModel = koinViewModel(),
 ) {
@@ -125,7 +137,7 @@ fun CraftingScreen(
             onNavigateToPremium()
         }
     }
-    CraftingContent(state, viewModel::onEvent, onNavigateBack)
+    CraftingContent(state, viewModel::onEvent, onNavigateBack, onNavigateToSignIn)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -134,6 +146,7 @@ fun CraftingContent(
     state: CraftingUiState,
     onEvent: (CraftingUiEvent) -> Unit,
     onNavigateBack: () -> Unit,
+    onNavigateToSignIn: () -> Unit = {},
 ) {
     var showDrafts by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(BackgroundDark)) {
@@ -167,6 +180,16 @@ fun CraftingContent(
                 TextButton(onClick = { onEvent(CraftingUiEvent.Save) }, enabled = state.canSave) {
                     Text(stringResource(R.string.crafting_save), color = if (state.canSave) NeonCyan else TextMuted, fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
+                val publishUnavailable = stringResource(R.string.crafting_publish_unavailable)
+                Button(
+                    onClick = { onEvent(CraftingUiEvent.OpenPublish) },
+                    enabled = state.canPublish,
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = if (state.canPublish) Modifier else Modifier.semantics { stateDescription = publishUnavailable },
+                ) {
+                    Text(stringResource(R.string.crafting_publish), fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
             }
 
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -196,6 +219,16 @@ fun CraftingContent(
                     }
                 }
             }
+        }
+    }
+
+    state.publish?.let { sheet ->
+        ModalBottomSheet(
+            onDismissRequest = { onEvent(CraftingUiEvent.DismissPublish) },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !sheet.isPublishing }),
+            containerColor = SurfaceDark,
+        ) {
+            PublishSheetContent(state, sheet, onEvent, onSignIn = { onEvent(CraftingUiEvent.DismissPublish); onNavigateToSignIn() })
         }
     }
 
@@ -482,6 +515,75 @@ private fun DraftPreview(d: CraftDraftItem, side: Dp) {
         for (r in 0 until d.size) for (c in 0 until d.size) {
             val v = d.cells[r][c]
             if (v > 0) drawRect(Color(d.paletteArgb.getOrElse(v) { 0xFFFFFFFF }), Offset(c * cell, r * cell), Size(cell, cell))
+        }
+    }
+}
+
+@Composable
+private fun PublishSheetContent(state: CraftingUiState, sheet: PublishSheet, onEvent: (CraftingUiEvent) -> Unit, onSignIn: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(R.string.crafting_publish_title), color = TextPrimary, fontFamily = AppFont, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() },
+        )
+        when {
+            sheet.publishedId != null -> {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.CheckCircle, null, tint = BrightGreen)
+                    Text(stringResource(R.string.crafting_published), color = TextPrimary, fontFamily = AppFont, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                Button(onClick = { onEvent(CraftingUiEvent.DismissPublish) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark)) {
+                    Text(stringResource(R.string.crafting_publish_done), fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
+            }
+            !state.isSignedIn -> {
+                Text(stringResource(R.string.crafting_publish_sign_in), color = TextSecondary, fontFamily = AppFont)
+                Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark)) {
+                    Text(stringResource(R.string.crafting_publish_sign_in_button), fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
+            }
+            else -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(Color.White)) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val cell = size.width / state.size
+                            state.cells.forEachIndexed { r, row ->
+                                row.forEachIndexed { c, v ->
+                                    if (v > 0) drawRect(Color(state.paletteArgb.getOrElse(v) { 0xFF000000 }), Offset(c * cell, r * cell), Size(cell, cell))
+                                }
+                            }
+                        }
+                    }
+                    Text(stringResource(R.string.crafting_publish_hint), color = TextSecondary, fontFamily = AppFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(
+                    value = state.title, onValueChange = { onEvent(CraftingUiEvent.SetTitle(it)) },
+                    label = { Text(stringResource(R.string.crafting_title_hint)) }, singleLine = true, enabled = !sheet.isPublishing,
+                    isError = !state.hasTitle,
+                    supportingText = if (!state.hasTitle) { { Text(stringResource(R.string.crafting_publish_needs_title)) } } else null,
+                    colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = state.description, onValueChange = { onEvent(CraftingUiEvent.SetDescription(it)) },
+                    label = { Text(stringResource(R.string.crafting_description_hint)) }, minLines = 2, maxLines = 4, enabled = !sheet.isPublishing,
+                    colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+                )
+                sheet.error?.let {
+                    Text(it.message(), color = MaterialTheme.colorScheme.error, fontFamily = AppFont, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                }
+                Button(
+                    onClick = { onEvent(CraftingUiEvent.Publish) },
+                    enabled = state.hasTitle && !sheet.isPublishing,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                ) {
+                    if (sheet.isPublishing) CircularProgressIndicator(Modifier.size(18.dp), color = BackgroundDark, strokeWidth = 2.dp)
+                    else Text(stringResource(R.string.crafting_publish), fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }

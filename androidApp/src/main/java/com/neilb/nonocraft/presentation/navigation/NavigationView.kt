@@ -238,6 +238,9 @@ fun NavigationView() {
             CraftingScreen(
                 onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
                 onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
+                onNavigateToSignIn = {
+                    rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } }
+                },
                 draftId = entry.toRoute<Route.Crafting>().draftId,
             )
         }

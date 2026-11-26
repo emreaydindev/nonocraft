@@ -17,6 +17,7 @@ extension ErrorCode {
         case (.notFound, .resetPassword), (.validation, .resetPassword), (.invalidCode, _): return L10n.string("error_invalid_code")
         case (.conflict, .editProfile), (.usernameTaken, _): return L10n.string("error_username_taken")
         case (.notFound, .game), (.puzzleNotFound, _): return L10n.string("error_puzzle_not_found")
+        case (.puzzleNotUnique, _): return L10n.string("error_puzzle_not_unique")
         case (.premiumRequired, _): return L10n.string("error_premium_required")
         case (.dailyNotReleased, _): return L10n.string("error_daily_not_released")
         case (.levelLocked, _): return L10n.string("error_level_locked")

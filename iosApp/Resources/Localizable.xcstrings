@@ -2973,6 +2973,159 @@
         }
       }
     },
+    "crafting_publish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publish"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayınla"
+          }
+        }
+      }
+    },
+    "crafting_publish_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamam"
+          }
+        }
+      }
+    },
+    "crafting_publish_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone can play it in Explore. The board has one answer line logic can reach."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herkes Keşfet'te oynayabilir. Tablonun mantıkla ulaşılan tek bir çözümü var."
+          }
+        }
+      }
+    },
+    "crafting_publish_needs_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give it a title first."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce bir başlık ver."
+          }
+        }
+      }
+    },
+    "crafting_publish_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to publish. Your board stays in your drafts."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayınlamak için giriş yap. Tablon taslaklarında kalır."
+          }
+        }
+      }
+    },
+    "crafting_publish_sign_in_button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yap"
+          }
+        }
+      }
+    },
+    "crafting_publish_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publish puzzle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulmacayı yayınla"
+          }
+        }
+      }
+    },
+    "crafting_publish_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publishing needs a board with one answer."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayınlamak için tek çözümlü bir tablo gerekir."
+          }
+        }
+      }
+    },
+    "crafting_published" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Published! Your puzzle is in Explore › Newest."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayınlandı! Bulmacan Keşfet › En Yeniler'de."
+          }
+        }
+      }
+    },
     "crafting_redo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3921,6 +4074,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulmaca bulunamadı"
+          }
+        }
+      }
+    },
+    "error_puzzle_not_unique" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This board has more than one answer. Fix the marked cells and try again."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu tablonun birden fazla çözümü var. İşaretli hücreleri düzeltip tekrar dene."
           }
         }
       }

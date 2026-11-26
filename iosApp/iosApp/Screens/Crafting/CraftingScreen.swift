@@ -2,16 +2,17 @@ import Shared
 import SwiftUI
 
 /// The crafting editor (D§4): same features as Android, native SwiftUI with a glass tool bar.
-/// Publishing comes in S7; drafts stay on the device.
+/// Drafts stay on the device until the board is published.
 struct CraftingScreen: View {
     var draftId: String? = nil
     let onNavigateToPremium: () -> Void
+    var onNavigateToSignIn: () -> Void = {}
 
     @StateObject private var model = ObservedViewModel({ $0.craftingViewModel() }, state: \.uiState)
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        CraftingContent(state: model.state, onEvent: { model.viewModel.onEvent(event: $0) })
+        CraftingContent(state: model.state, onEvent: { model.viewModel.onEvent(event: $0) }, onSignIn: onNavigateToSignIn)
             .onAppear { model.viewModel.onEvent(event: CraftingUiEventOpen(draftId: draftId)) }
             // Leaving or backgrounding the screen keeps the work.
             .onDisappear { model.viewModel.onEvent(event: CraftingUiEventLeave.shared) }
@@ -29,6 +30,7 @@ struct CraftingScreen: View {
 private struct CraftingContent: View {
     let state: CraftingUiState
     let onEvent: (CraftingUiEvent) -> Void
+    let onSignIn: () -> Void
 
     @State private var showDrafts = false
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -79,6 +81,14 @@ private struct CraftingContent: View {
                     .disabled(!state.canSave)
                     .tint(.neonCyan)
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(L10n.string("crafting_publish")) { onEvent(CraftingUiEventOpenPublish.shared) }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.neonCyan)
+                    .foregroundStyle(Color.backgroundDark)
+                    .disabled(!state.canPublish)
+                    .accessibilityHint(state.canPublish ? "" : L10n.string("crafting_publish_unavailable"))
+            }
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {
                     Text(L10n.string("crafting_title")).font(.app(16, .bold)).foregroundStyle(Color.textPrimary)
@@ -98,6 +108,19 @@ private struct CraftingContent: View {
                 onDelete: { onEvent(CraftingUiEventDeleteDraft(id: $0)) }
             )
             .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: Binding(
+            get: { state.publish != nil },
+            set: { if !$0 { onEvent(CraftingUiEventDismissPublish.shared) } }
+        )) {
+            if let sheet = state.publish {
+                PublishSheetView(state: state, sheet: sheet, onEvent: onEvent, onSignIn: {
+                    onEvent(CraftingUiEventDismissPublish.shared)
+                    onSignIn()
+                })
+                .presentationDetents([.medium, .large])
+                .interactiveDismissDisabled(sheet.isPublishing)
+            }
         }
     }
 
@@ -374,13 +397,13 @@ private struct DetailsCard: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            TextField(L10n.string("crafting_title_hint"), text: Binding(
-                get: { state.title }, set: { onEvent(CraftingUiEventSetTitle(title: $0)) }
-            ))
+            SyncedTextField(placeholder: L10n.string("crafting_title_hint"), value: state.title) {
+                onEvent(CraftingUiEventSetTitle(title: $0))
+            }
             .textFieldStyle(.roundedBorder)
-            TextField(L10n.string("crafting_description_hint"), text: Binding(
-                get: { state.description_ }, set: { onEvent(CraftingUiEventSetDescription(description: $0)) }
-            ), axis: .vertical)
+            SyncedTextField(placeholder: L10n.string("crafting_description_hint"), value: state.description_, axis: .vertical) {
+                onEvent(CraftingUiEventSetDescription(description: $0))
+            }
             .lineLimit(2...4)
             .textFieldStyle(.roundedBorder)
         }
@@ -456,5 +479,119 @@ private struct DraftPreview: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .accessibilityHidden(true)
+    }
+}
+
+/// Title and description, then `POST /puzzles`; shows the sign-in prompt for guests and the result.
+private struct PublishSheetView: View {
+    let state: CraftingUiState
+    let sheet: PublishSheet
+    let onEvent: (CraftingUiEvent) -> Void
+    let onSignIn: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if sheet.publishedId != nil {
+                        Label(L10n.string("crafting_published"), systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(Color.textPrimary)
+                            .symbolRenderingMode(.multicolor)
+                        primary(L10n.string("crafting_publish_done")) { onEvent(CraftingUiEventDismissPublish.shared) }
+                    } else if !state.isSignedIn {
+                        Text(L10n.string("crafting_publish_sign_in")).foregroundStyle(Color.textSecondary)
+                        primary(L10n.string("crafting_publish_sign_in_button"), action: onSignIn)
+                    } else {
+                        HStack(spacing: 12) {
+                            BoardThumb(state: state).frame(width: 72, height: 72)
+                            Text(L10n.string("crafting_publish_hint")).font(.footnote).foregroundStyle(Color.textSecondary)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            SyncedTextField(placeholder: L10n.string("crafting_title_hint"), value: state.title) {
+                                onEvent(CraftingUiEventSetTitle(title: $0))
+                            }
+                            .textFieldStyle(.roundedBorder)
+                            if !state.hasTitle {
+                                Text(L10n.string("crafting_publish_needs_title")).font(.caption).foregroundStyle(.red)
+                            }
+                        }
+                        SyncedTextField(placeholder: L10n.string("crafting_description_hint"), value: state.description_, axis: .vertical) {
+                            onEvent(CraftingUiEventSetDescription(description: $0))
+                        }
+                        .lineLimit(2...4)
+                        .textFieldStyle(.roundedBorder)
+                        if let error = sheet.error {
+                            Text(error.message()).foregroundStyle(.red).accessibilityAddTraits(.updatesFrequently)
+                        }
+                        Button { onEvent(CraftingUiEventPublish.shared) } label: {
+                            Group {
+                                if sheet.isPublishing { ProgressView().tint(Color.backgroundDark) }
+                                else { Text(L10n.string("crafting_publish")).font(.app(16, .bold)) }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.neonCyan)
+                        .foregroundStyle(Color.backgroundDark)
+                        .disabled(!state.hasTitle || sheet.isPublishing)
+                    }
+                }
+                .padding(20)
+            }
+            .navigationTitle(L10n.string("crafting_publish_title"))
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func primary(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.app(16, .bold)).frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.neonCyan)
+        .foregroundStyle(Color.backgroundDark)
+    }
+}
+
+private struct BoardThumb: View {
+    let state: CraftingUiState
+
+    var body: some View {
+        let size = Int(state.size)
+        let cells = state.cells.map { $0.map(\.intValue) }
+        let palette = state.paletteArgb.map { Color(argb: $0.int64Value) }
+        Canvas { ctx, canvasSize in
+            let cell = canvasSize.width / CGFloat(size)
+            ctx.fill(Path(CGRect(origin: .zero, size: canvasSize)), with: .color(.white))
+            for r in 0..<size {
+                for c in 0..<size where cells[r][c] > 0 {
+                    let v = cells[r][c]
+                    ctx.fill(Path(CGRect(x: CGFloat(c) * cell, y: CGFloat(r) * cell, width: cell, height: cell)), with: .color(v < palette.count ? palette[v] : .black))
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+/// A text field over shared state: typing goes to a local buffer and is sent on every change, and
+/// the shared value only replaces the buffer while the field isn't focused. A plain Binding to the
+/// ViewModel state drops keystrokes when updates arrive after the next key.
+private struct SyncedTextField: View {
+    let placeholder: String
+    let value: String
+    var axis: Axis = .horizontal
+    let onChange: (String) -> Void
+
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(placeholder, text: $text, axis: axis)
+            .focused($focused)
+            .onAppear { text = value }
+            .onChange(of: text) { _, new in if new != value { onChange(new) } }
+            .onChange(of: value) { _, new in if !focused && new != text { text = new } }
     }
 }

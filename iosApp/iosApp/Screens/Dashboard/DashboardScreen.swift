@@ -154,7 +154,7 @@ struct DashboardScreen: View {
         case .profile(let userId):
             ProfileScreen(userId: userId, onNavigateToGame: { push(.game(id: $0)) })
         case .crafting(let draftId):
-            CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium) })
+            CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium) }, onNavigateToSignIn: onNavigateToAuthGateway)
         case .campaignMap:
             CampaignMapScreen(onNavigateToGame: { push(.game(id: $0)) })
         }

@@ -582,4 +582,14 @@
         <item quantity="one">+%1$d ipucu</item>
         <item quantity="other">+%1$d ipucu</item>
     </plurals>
+    <string name="crafting_publish">Yayınla</string>
+    <string name="crafting_publish_title">Bulmacayı yayınla</string>
+    <string name="crafting_publish_hint">Herkes Keşfet\'te oynayabilir. Tablonun mantıkla ulaşılan tek bir çözümü var.</string>
+    <string name="crafting_publish_needs_title">Önce bir başlık ver.</string>
+    <string name="crafting_publish_sign_in">Yayınlamak için giriş yap. Tablon taslaklarında kalır.</string>
+    <string name="crafting_publish_sign_in_button">Giriş yap</string>
+    <string name="crafting_published">Yayınlandı! Bulmacan Keşfet › En Yeniler\'de.</string>
+    <string name="crafting_publish_done">Tamam</string>
+    <string name="crafting_publish_unavailable">Yayınlamak için tek çözümlü bir tablo gerekir.</string>
+    <string name="error_puzzle_not_unique">Bu tablonun birden fazla çözümü var. İşaretli hücreleri düzeltip tekrar dene.</string>
 </resources>
