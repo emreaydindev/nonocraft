@@ -36,10 +36,10 @@ class PuzzleRepositoryImpl(
             }
         }
 
-    override suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<Puzzle> =
+    override suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<String> =
         safeApiCall { api.createPuzzle(request) }.let { resource ->
             when (resource) {
-                is Resource.Success -> Resource.Success(resource.data!!.toPuzzle())
+                is Resource.Success -> Resource.Success(resource.data!!.id)
                 is Resource.Error -> Resource.Error(resource.error)
                 is Resource.Loading -> Resource.Loading()
             }

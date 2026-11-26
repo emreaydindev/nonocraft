@@ -8,7 +8,8 @@ import com.neilb.nonocraft.domain.model.*
 interface PuzzleRepository {
     suspend fun getPuzzles(limit: Int?, offset: Int?, type: String?, difficulty: String?): Resource<List<Puzzle>>
     suspend fun getPuzzleById(id: String): Resource<Puzzle>
-    suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<Puzzle>
+    /** Returns the new puzzle's id. */
+    suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<String>
     suspend fun deletePuzzle(id: String): Resource<Unit>
     suspend fun likePuzzle(id: String): Resource<LikeResult>
     suspend fun unlikePuzzle(id: String): Resource<LikeResult>

@@ -2,12 +2,15 @@ package com.neilb.nonocraft.presentation.screens.crafting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.domain.engine.EditorTool
 import com.neilb.nonocraft.domain.engine.PuzzleEditor
 import com.neilb.nonocraft.domain.model.CraftDraft
 import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -24,12 +27,14 @@ import kotlin.uuid.Uuid
 
 /**
  * The crafting editor: draw a square board (mono or colour), undo/redo, mirror, fill, a live
- * line-logic check, and local drafts. Publishing is a separate step (S7).
+ * line-logic check, local drafts, and publishing a solvable board as a community puzzle.
  */
 class CraftingViewModel(
     private val drafts: CraftDraftRepository,
     private val observeEntitlement: ObserveEntitlement,
     private val time: TimeProvider,
+    private val publishPuzzle: PublishPuzzle,
+    private val tokenManager: TokenManager,
 ) : ViewModel() {
 
     /** The check runs off the main thread; tests replace it with their dispatcher. */
@@ -44,7 +49,7 @@ class CraftingViewModel(
     private var checkJob: Job? = null
     private var entered = false
 
-    private val _uiState = MutableStateFlow(CraftingUiState(paletteArgb = argb(PuzzleEditor.MONO_PALETTE)))
+    private val _uiState = MutableStateFlow(CraftingUiState(paletteArgb = argb(PuzzleEditor.MONO_PALETTE), isSignedIn = signedIn()))
     val uiState: StateFlow<CraftingUiState> = _uiState.asStateFlow()
 
     init {
@@ -87,6 +92,45 @@ class CraftingViewModel(
             is CraftingUiEvent.DeleteDraft -> delete(event.id)
             CraftingUiEvent.Leave -> if (_uiState.value.canSave) save()
             CraftingUiEvent.PaywallShown -> _uiState.update { it.copy(showPaywall = false) }
+            CraftingUiEvent.OpenPublish -> _uiState.update {
+                if (it.canPublish && it.publish == null) it.copy(publish = PublishSheet(), isSignedIn = signedIn()) else it
+            }
+            CraftingUiEvent.DismissPublish -> dismissPublish()
+            CraftingUiEvent.Publish -> publish()
+        }
+    }
+
+    private fun signedIn(): Boolean = tokenManager.isLoggedIn && !tokenManager.isGuest
+
+    private fun publish() {
+        val s = _uiState.value
+        val sheet = s.publish ?: return
+        if (sheet.isPublishing || sheet.publishedId != null || !s.canPublish || !s.hasTitle || !s.isSignedIn) return
+        strokeEnd()
+        val draft = currentDraft(s)
+        _uiState.update { it.copy(publish = PublishSheet(isPublishing = true)) }
+        viewModelScope.launch {
+            when (val result = publishPuzzle(draft)) {
+                is Resource.Success -> {
+                    // The board lives on the server now; the local draft would only duplicate it.
+                    s.draftId?.let(drafts::delete)
+                    _uiState.update { it.copy(draftId = null, isDirty = false, publish = PublishSheet(publishedId = result.data)) }
+                }
+                is Resource.Error -> _uiState.update { it.copy(publish = PublishSheet(error = result.error.code)) }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    /** Closing after a publish starts a fresh board; otherwise the sheet just closes. */
+    private fun dismissPublish() {
+        val sheet = _uiState.value.publish ?: return
+        if (sheet.isPublishing) return
+        if (sheet.publishedId != null) {
+            _uiState.update { it.copy(publish = null) }
+            open(null)
+        } else {
+            _uiState.update { it.copy(publish = null) }
         }
     }
 
@@ -106,6 +150,7 @@ class CraftingViewModel(
                 paletteArgb = argb(draft?.palette ?: PuzzleEditor.MONO_PALETTE),
                 cells = draft?.cells ?: PuzzleEditor.empty(CraftingUiState.DEFAULT_SIZE),
                 isPro = it.isPro,
+                isSignedIn = it.isSignedIn,
                 lastSavedAt = draft?.updatedAt,
                 drafts = it.drafts,
                 check = null,
@@ -221,24 +266,26 @@ class CraftingViewModel(
         }
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     private fun save() {
         strokeEnd()
         val s = _uiState.value
         if (s.filledCount == 0) return
         val now = time.nowMillis()
-        val draft = CraftDraft(
-            id = s.draftId ?: Uuid.random().toString(),
-            title = s.title.trim(),
-            description = s.description.trim(),
-            size = s.size,
-            palette = s.palette,
-            cells = s.cells,
-            updatedAt = now,
-        )
+        val draft = currentDraft(s, now)
         drafts.save(draft)
         _uiState.update { it.copy(draftId = draft.id, isDirty = false, lastSavedAt = now) }
     }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun currentDraft(s: CraftingUiState, now: Long = time.nowMillis()) = CraftDraft(
+        id = s.draftId ?: Uuid.random().toString(),
+        title = s.title.trim(),
+        description = s.description.trim(),
+        size = s.size,
+        palette = s.palette,
+        cells = s.cells,
+        updatedAt = now,
+    )
 
     private fun delete(id: String) {
         drafts.delete(id)

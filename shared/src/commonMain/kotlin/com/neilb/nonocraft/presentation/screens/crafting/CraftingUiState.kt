@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
 import com.neilb.nonocraft.common.Constants
+import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.domain.engine.EditorCheck
 import com.neilb.nonocraft.domain.engine.EditorTool
 import com.neilb.nonocraft.domain.engine.MirrorMode
@@ -17,6 +18,14 @@ data class CraftDraftItem(
     /** Small preview: the board as palette indexes, with [paletteArgb] for colours. */
     val cells: List<List<Int>>,
     val paletteArgb: List<Long>,
+)
+
+/** The publish sheet (D§4): title and description, then `POST /puzzles`. */
+data class PublishSheet(
+    val isPublishing: Boolean = false,
+    val error: ErrorCode? = null,
+    /** Set once the server accepted it; the local draft is gone by then. */
+    val publishedId: String? = null,
 )
 
 /** The crafting editor (D§4): square board, mono or colour, free 5–15, Pro 5–30. */
@@ -45,7 +54,14 @@ data class CraftingUiState(
     val drafts: List<CraftDraftItem> = emptyList(),
     /** One-shot: the player picked a Pro-only size; show the paywall, then send [CraftingUiEvent.PaywallShown]. */
     val showPaywall: Boolean = false,
+    /** Signed-out players and guests can draw and save drafts, but publishing needs an account. */
+    val isSignedIn: Boolean = false,
+    /** Non-null while the publish sheet is open. */
+    val publish: PublishSheet? = null,
 ) {
+    /** Publishing needs a board line logic solves to one answer (the server checks it again). */
+    val canPublish: Boolean get() = check?.isSolvable == true && filledCount > 0
+    val hasTitle: Boolean get() = title.isNotBlank()
     val isColored: Boolean get() = palette.size > 2
     val maxSize: Int get() = if (isPro) Constants.Economy.BOARD_MAX_PRO else Constants.Economy.BOARD_MAX_FREE
     /** Every size the picker offers; sizes above [maxSize] show a Pro lock. */
@@ -90,4 +106,9 @@ sealed interface CraftingUiEvent {
     /** The screen goes to the background or is left: saves a non-empty board with changes. */
     data object Leave : CraftingUiEvent
     data object PaywallShown : CraftingUiEvent
+    /** Opens the publish sheet (only when [CraftingUiState.canPublish]). */
+    data object OpenPublish : CraftingUiEvent
+    data object DismissPublish : CraftingUiEvent
+    /** Sends the board; the sheet shows progress, then the error or the published state. */
+    data object Publish : CraftingUiEvent
 }

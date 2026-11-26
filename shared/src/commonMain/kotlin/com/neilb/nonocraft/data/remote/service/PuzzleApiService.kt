@@ -31,7 +31,7 @@ class PuzzleApiService(private val client: HttpClient) {
     suspend fun getPuzzleById(puzzleId: String): ApiResponse<PuzzleDto> =
         client.get("puzzles/$puzzleId").body()
 
-    suspend fun createPuzzle(request: CreatePuzzleRequest): ApiResponse<PuzzleDto> =
+    suspend fun createPuzzle(request: CreatePuzzleRequest): ApiResponse<CreatePuzzleResponse> =
         client.post("puzzles") { setBody(request) }.body()
 
     suspend fun updatePuzzle(puzzleId: String, request: CreatePuzzleRequest): ApiResponse<PuzzleDto> =

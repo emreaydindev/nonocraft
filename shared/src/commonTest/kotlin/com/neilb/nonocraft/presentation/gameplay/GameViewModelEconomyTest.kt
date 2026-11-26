@@ -144,7 +144,7 @@ private fun progress(current: Int?, total: Int = 150, solved: Int = (current ?: 
 private class FakePuzzles(private val grid: List<List<Int>> = GRID) : PuzzleRepository {
     override suspend fun getPuzzleById(id: String): Resource<Puzzle> = Resource.Success(puzzle(id, grid))
     override suspend fun getPuzzles(limit: Int?, offset: Int?, type: String?, difficulty: String?): Resource<List<Puzzle>> = error("unused")
-    override suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<Puzzle> = error("unused")
+    override suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<String> = error("unused")
     override suspend fun deletePuzzle(id: String): Resource<Unit> = error("unused")
     override suspend fun likePuzzle(id: String): Resource<LikeResult> = error("unused")
     override suspend fun unlikePuzzle(id: String): Resource<LikeResult> = error("unused")

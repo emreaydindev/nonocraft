@@ -1,7 +1,18 @@
 package com.neilb.nonocraft.presentation.crafting
 
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.common.AppError
+import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.data.local.TokenManager
+import com.neilb.nonocraft.data.remote.dto.CreateCommentRequest
+import com.neilb.nonocraft.data.remote.dto.CreatePuzzleRequest
+import com.neilb.nonocraft.domain.model.Comment
+import com.neilb.nonocraft.domain.model.CompletionResult
+import com.neilb.nonocraft.domain.model.LikeResult
+import com.neilb.nonocraft.domain.model.Puzzle
+import com.neilb.nonocraft.domain.repository.PuzzleRepository
+import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.local.CraftDraftStore
 import com.neilb.nonocraft.domain.engine.EditorCheck
@@ -43,8 +54,24 @@ private class FakeMonetization(pro: Boolean) : MonetizationRepository {
     override suspend fun restore(): Resource<PurchaseResult> = error("unused")
 }
 
+private class FakePuzzles : PuzzleRepository {
+    val created = mutableListOf<CreatePuzzleRequest>()
+    var result: Resource<String> = Resource.Success("pz1")
+    override suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<String> { created += request; return result }
+    override suspend fun getPuzzleById(id: String): Resource<Puzzle> = error("unused")
+    override suspend fun getPuzzles(limit: Int?, offset: Int?, type: String?, difficulty: String?): Resource<List<Puzzle>> = error("unused")
+    override suspend fun deletePuzzle(id: String): Resource<Unit> = error("unused")
+    override suspend fun likePuzzle(id: String): Resource<LikeResult> = error("unused")
+    override suspend fun unlikePuzzle(id: String): Resource<LikeResult> = error("unused")
+    override suspend fun completePuzzle(id: String): Resource<CompletionResult> = error("unused")
+    override suspend fun playPuzzle(id: String): Resource<Unit> = error("unused")
+    override suspend fun getComments(puzzleId: String): Resource<List<Comment>> = error("unused")
+    override suspend fun createComment(puzzleId: String, request: CreateCommentRequest): Resource<Comment> = error("unused")
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class CraftingViewModelTest {
+    private val puzzles = FakePuzzles()
     private val dispatcher = StandardTestDispatcher()
     private val settings = MapSettings()
     private val created = mutableListOf<CraftingViewModel>()
@@ -56,13 +83,25 @@ class CraftingViewModelTest {
         try { body() } finally { created.forEach { it.viewModelScope.cancel() } }
     }
 
-    private fun TestScope.vm(pro: Boolean = false): CraftingViewModel =
-        CraftingViewModel(CraftDraftStore(settings), ObserveEntitlement(FakeMonetization(pro)), TimeProvider { 42L }).also {
+    private fun TestScope.vm(pro: Boolean = false, signedIn: Boolean = true): CraftingViewModel {
+        val tokens = TokenManager(MapSettings()).apply { if (signedIn) accessToken = "t" else setGuestMode() }
+        return CraftingViewModel(
+            CraftDraftStore(settings), ObserveEntitlement(FakeMonetization(pro)), TimeProvider { 42L }, PublishPuzzle(puzzles), tokens,
+        ).also {
             it.checkDispatcher = dispatcher
             created += it
             it.onEvent(E.Open(null))
             advanceUntilIdle()
         }
+    }
+
+    /** A 5×5 frame: line logic solves it to one answer. */
+    private fun TestScope.drawFrame(vm: CraftingViewModel) {
+        vm.onEvent(E.SetSize(5))
+        for (i in 0 until 5) { vm.tap(0, i); vm.tap(4, i) }
+        for (i in 1 until 4) { vm.tap(i, 0); vm.tap(i, 4) }
+        advanceUntilIdle()
+    }
 
     private fun CraftingViewModel.tap(r: Int, c: Int) { onEvent(E.StrokeStart(r, c)); onEvent(E.StrokeEnd) }
 
@@ -188,5 +227,72 @@ class CraftingViewModelTest {
         advanceUntilIdle()
         assertTrue(again.uiState.value.drafts.isEmpty())
         assertNull(again.uiState.value.draftId)
+    }
+
+    @Test
+    fun publishSendsTheBoardAndDropsTheLocalDraft() = test {
+        val vm = vm()
+        drawFrame(vm)
+        vm.onEvent(E.SetTitle("  Frame "))
+        vm.onEvent(E.SetDescription("square"))
+        vm.onEvent(E.Save)
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.drafts.size)
+        assertTrue(vm.uiState.value.canPublish)
+        vm.onEvent(E.OpenPublish)
+        vm.onEvent(E.Publish)
+        advanceUntilIdle()
+        val sent = puzzles.created.single()
+        assertEquals("Frame", sent.title)
+        assertEquals("square", sent.description)
+        assertEquals("community", sent.type)
+        assertEquals(5, sent.size)
+        assertEquals(vm.uiState.value.cells, sent.grid.cells)
+        assertEquals("pz1", vm.uiState.value.publish?.publishedId)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.drafts.isEmpty(), "the published board leaves the drafts")
+        vm.onEvent(E.DismissPublish)
+        assertNull(vm.uiState.value.publish)
+        assertEquals(0, vm.uiState.value.filledCount, "a fresh board after publishing")
+    }
+
+    @Test
+    fun publishNeedsASolvableBoardATitleAndAnAccount() = test {
+        val vm = vm()
+        vm.onEvent(E.SetSize(5))
+        vm.tap(0, 0); vm.tap(1, 1)
+        advanceUntilIdle()
+        vm.onEvent(E.OpenPublish)
+        assertNull(vm.uiState.value.publish, "ambiguous boards can't open the sheet")
+
+        drawFrame(vm.also { it.onEvent(E.Clear) })
+        vm.onEvent(E.OpenPublish)
+        vm.onEvent(E.Publish)
+        advanceUntilIdle()
+        assertTrue(puzzles.created.isEmpty(), "no title, nothing sent")
+
+        val guest = vm(signedIn = false)
+        drawFrame(guest)
+        guest.onEvent(E.SetTitle("Frame"))
+        guest.onEvent(E.OpenPublish)
+        assertFalse(guest.uiState.value.isSignedIn)
+        guest.onEvent(E.Publish)
+        advanceUntilIdle()
+        assertTrue(puzzles.created.isEmpty(), "guests are asked to sign in")
+    }
+
+    @Test
+    fun aRefusedPublishKeepsTheBoardAndShowsTheCode() = test {
+        puzzles.result = Resource.Error(AppError(ErrorCode.PUZZLE_NOT_UNIQUE, 403))
+        val vm = vm()
+        drawFrame(vm)
+        vm.onEvent(E.SetTitle("Frame"))
+        vm.onEvent(E.OpenPublish)
+        vm.onEvent(E.Publish)
+        advanceUntilIdle()
+        assertEquals(ErrorCode.PUZZLE_NOT_UNIQUE, vm.uiState.value.publish?.error)
+        assertEquals(16, vm.uiState.value.filledCount)
+        vm.onEvent(E.DismissPublish)
+        assertEquals(16, vm.uiState.value.filledCount)
     }
 }

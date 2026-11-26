@@ -33,14 +33,30 @@ data class PuzzleDto(
 )
 
 @Serializable
+/** `POST /puzzles` for a player: a published community puzzle or a private server draft. */
 data class CreatePuzzleRequest(
     val title: String,
     val description: String? = null,
     val size: Int,
-    val paletteHex: List<String>,
-    val grid: List<List<Int>>,
-    val isPublic: Boolean = true,
-    val difficulty: String? = null
+    /** `community` (published) or `draft` (private to the owner). */
+    val type: String,
+    val grid: CreatePuzzleGrid,
+    val difficulty: String? = null,
+)
+
+@Serializable
+data class CreatePuzzleGrid(
+    /** `#RRGGBB`; index 0 is the background. */
+    val palette: List<String>,
+    /** `cells[r][c]`: 0 empty, else an index into [palette]. */
+    val cells: List<List<Int>>,
+)
+
+@Serializable
+data class CreatePuzzleResponse(
+    val id: String,
+    val solvable: Boolean = false,
+    val unique: Boolean = false,
 )
 
 @Serializable

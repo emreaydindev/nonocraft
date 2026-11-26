@@ -24,6 +24,7 @@ import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzle
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzles
+import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.use_case.user.ChangePassword
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
@@ -45,6 +46,7 @@ val useCaseModule = module {
 
     factoryOf(::GetPuzzle)
     factoryOf(::GetPuzzles)
+    factoryOf(::PublishPuzzle)
     factoryOf(::GetDailyPuzzle)
     factoryOf(::GetDailyDays)
     factoryOf(::GetCampaignProgress)
