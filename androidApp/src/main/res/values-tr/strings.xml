@@ -162,7 +162,8 @@
     <string name="feed_title">Keşfet</string>
     <string name="playground_current_level">MEVCUT SEVİYE</string>
     <string name="playground_current_level_a11y">Mevcut seviye %1$d</string>
-    <string name="playground_draft">Yarım kalan bölüm: %1$s · %%%2$d</string>
+    <string name="playground_draft">Yarım kalan oyun: %1$s · %%%2$d</string>
+    <string name="playground_campaign_done">Tüm seviyeler tamamlandı</string>
     <string name="playground_how_to_play">Nasıl oynanır</string>
     <string name="playground_crystals_value">%1$d/%2$d</string>
     <string name="playground_daily_title">GÜNÜN BULMACASI</string>
@@ -438,6 +439,7 @@
     <string name="hint_announce_fill">İpucu: %1$d. satır, %2$d. sütun dolduruldu</string>
     <string name="hint_announce_cross">İpucu: %1$d. satır, %2$d. sütun işaretlendi</string>
     <string name="win_new_best">Yeni rekor!</string>
+    <string name="game_next_level">Sonraki seviye</string>
     <string name="win_offline">Çevrim dışı oyun: sıralama yıldızı yok.</string>
     <string name="game_over_crystal_lost">1 kristal kaybettin.</string>
     <string name="game_over_hardcore">Hardcore\'da tek hata oyunu bitirir.</string>
@@ -521,6 +523,7 @@
     <string name="error_purchase_failed">Satın alım tamamlanamadı. Ücret alınmadı.</string>
     <string name="error_premium_required">Geçmiş günlerin bulmacaları Pro\'ya dahil.</string>
     <string name="error_daily_not_released">Bu günün bulmacası henüz yayında değil.</string>
+    <string name="error_level_locked">Önce önceki seviyeleri çöz.</string>
     <string name="game_get_pro">Pro\'ya geç</string>
     <string name="playground_streak">%1$d günlük seri</string>
     <string name="playground_freezes">Seri koruma %1$d/%2$d</string>

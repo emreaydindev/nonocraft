@@ -69,11 +69,14 @@ private struct PlaygroundContent: View {
                     .frame(maxWidth: .infinity, minHeight: 24, maxHeight: .infinity)
                     .overlay { WatermarkLogo() }
                 LevelProgressCard(
-                    currentLevel: Int(state.currentLevelNumber),
+                    currentLevel: state.currentLevelNumber.map { Int(truncating: $0) },
+                    isCampaignFinished: state.isCampaignFinished,
+                    isDraftOfCurrentLevel: state.isDraftOfCurrentLevel,
                     hasDraft: state.hasDraft,
                     draftSize: DisplayText.boardSize(state.draftSize),
                     draftProgress: Int(state.draftProgress),
-                    onContinue: { onNavigateToGame(state.currentLevelId) }
+                    onContinue: { if let id = state.currentLevelId { onNavigateToGame(id) } },
+                    onResumeDraft: { if let id = state.draftGameId { onNavigateToGame(id) } }
                 )
                 RandomPuzzleRow(action: { isRandomSheetPresented = true })
             }
@@ -385,11 +388,21 @@ private struct WatermarkLogo: View {
 // MARK: - Campaign
 
 private struct LevelProgressCard: View {
-    let currentLevel: Int
+    /// Nil while it loads or when offline.
+    let currentLevel: Int?
+    let isCampaignFinished: Bool
+    let isDraftOfCurrentLevel: Bool
     let hasDraft: Bool
     let draftSize: String
     let draftProgress: Int
     let onContinue: () -> Void
+    let onResumeDraft: () -> Void
+
+    private var levelLabel: String {
+        if isCampaignFinished { return L10n.string("playground_campaign_done") }
+        if let currentLevel { return L10n.format("playground_current_level_a11y", currentLevel) }
+        return L10n.string("playground_current_level")
+    }
 
     var body: some View {
         DashboardCard(borderColor: .neonCyan.opacity(0.22), cornerRadius: 22) {
@@ -400,28 +413,41 @@ private struct LevelProgressCard: View {
                             .font(.app(11))
                             .kerning(1)
                             .foregroundStyle(Color.textMuted)
-                        Text("\(currentLevel)")
+                        Text(currentLevel.map { "\($0)" } ?? "–")
                             .font(.app(36, .bold))
                             .foregroundStyle(Color.neonCyan)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L10n.format("playground_current_level_a11y", currentLevel))
+                    .accessibilityLabel(levelLabel)
                     Spacer(minLength: 0)
-                    CompactPlayButton(title: L10n.string(hasDraft ? "common_continue" : "common_start"), action: onContinue)
+                    if isCampaignFinished {
+                        Text(L10n.string("playground_campaign_done"))
+                            .font(.app(14, .bold))
+                            .foregroundStyle(Color.textSecondary)
+                    } else if currentLevel != nil {
+                        CompactPlayButton(title: L10n.string(isDraftOfCurrentLevel ? "common_continue" : "common_start"), action: onContinue)
+                    }
                 }
 
                 if hasDraft {
                     Rectangle().fill(Color.borderDark).frame(height: 0.5)
                         .padding(.vertical, 14)
-                    Label {
-                        Text(L10n.format("playground_draft", draftSize, draftProgress))
-                            .font(.subheadline)
-                            .foregroundStyle(Color.textSecondary)
-                    } icon: {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Color.purpleAccent)
+                    // The unfinished game on this device (S4 restores its board).
+                    Button(action: onResumeDraft) {
+                        Label {
+                            Text(L10n.format("playground_draft", draftSize, draftProgress))
+                                .font(.subheadline)
+                                .foregroundStyle(Color.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        } icon: {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Color.purpleAccent)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(18)

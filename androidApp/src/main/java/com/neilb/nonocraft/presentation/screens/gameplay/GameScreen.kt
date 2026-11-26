@@ -139,6 +139,7 @@ fun GameScreen(
     onNavigateBack: () -> Unit,
     onNavigateToPremium: () -> Unit = {},
     onPlayRandom: () -> Unit = {},
+    onPlayNext: (gameId: String, mode: GameMode) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val resources = context.resources
@@ -405,17 +406,24 @@ fun GameScreen(
         }
 
         val result = state.result
+        val nextLevelId = state.nextLevelId
         if (state.isVictory && result != null) {
             GameEndOverlay(
                 title = stringResource(R.string.game_congrats),
                 subtitle = stringResource(R.string.game_congrats_subtitle),
-                buttonText = stringResource(R.string.common_continue),
+                buttonText = stringResource(if (nextLevelId != null) R.string.game_next_level else R.string.common_continue),
                 isVictory = true,
                 onAction = {
                     // May show an interstitial (D§11) before leaving.
                     viewModel.onWinDismissed()
+                    if (nextLevelId != null) onPlayNext(nextLevelId, state.mode) else onNavigateBack()
+                },
+                // A campaign win offers the next level first and home second.
+                secondaryText = if (nextLevelId != null) stringResource(R.string.common_back) else null,
+                onSecondary = {
+                    viewModel.onWinDismissed()
                     onNavigateBack()
-                }
+                },
             ) {
                 StarRating(rating = result.rating)
                 Spacer(Modifier.height(16.dp))

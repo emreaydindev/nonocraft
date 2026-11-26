@@ -128,6 +128,11 @@ struct DashboardScreen: View {
                     // Replaces the blocked game, like Android.
                     _ = paths[tab]?.popLast()
                     push(.game(id: "random-10"))
+                },
+                onPlayNext: { nextId, nextMode in
+                    // Next level after a campaign win replaces this game, same mode.
+                    _ = paths[tab]?.popLast()
+                    push(.game(id: nextId, mode: nextMode))
                 }
             )
             // A game replaced at the same depth must get a fresh view model, not keep the old one.

@@ -209,7 +209,13 @@ fun NavigationView() {
                     rootNavController.navigate(Route.Game("random-10")) {
                         popUpTo<Route.Game> { inclusive = true }
                     }
-                }
+                },
+                // Next level after a campaign win: replaces this game, same mode.
+                onPlayNext = { gameId, mode ->
+                    rootNavController.navigate(Route.Game(gameId, mode.apiName)) {
+                        popUpTo<Route.Game> { inclusive = true }
+                    }
+                },
             )
         }
 

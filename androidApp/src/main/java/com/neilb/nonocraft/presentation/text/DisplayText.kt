@@ -48,6 +48,7 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.PUZZLE_NOT_FOUND -> R.string.error_puzzle_not_found
     this == ErrorCode.PREMIUM_REQUIRED -> R.string.error_premium_required
     this == ErrorCode.DAILY_NOT_RELEASED -> R.string.error_daily_not_released
+    this == ErrorCode.LEVEL_LOCKED -> R.string.error_level_locked
     this == ErrorCode.GOOGLE_SIGN_IN_FAILED -> R.string.error_google_sign_in
     this == ErrorCode.RATE_LIMITED -> R.string.error_rate_limited
     this == ErrorCode.SERVER -> R.string.error_server

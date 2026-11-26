@@ -163,7 +163,8 @@
     <string name="feed_title">Explore</string>
     <string name="playground_current_level">CURRENT LEVEL</string>
     <string name="playground_current_level_a11y">Current level %1$d</string>
-    <string name="playground_draft">Unfinished level: %1$s · %2$d%%</string>
+    <string name="playground_draft">Unfinished game: %1$s · %2$d%%</string>
+    <string name="playground_campaign_done">All levels solved</string>
     <string name="playground_how_to_play">How to play</string>
     <string name="playground_crystals_value">%1$d/%2$d</string>
     <string name="playground_daily_title">DAILY PUZZLE</string>
@@ -439,6 +440,7 @@
     <string name="hint_announce_fill">Hint: row %1$d, column %2$d filled</string>
     <string name="hint_announce_cross">Hint: row %1$d, column %2$d crossed</string>
     <string name="win_new_best">New best!</string>
+    <string name="game_next_level">Next level</string>
     <string name="win_offline">Offline game: no ranking stars.</string>
     <string name="game_over_crystal_lost">You lost 1 crystal.</string>
     <string name="game_over_hardcore">A mistake ends a Hardcore game.</string>
@@ -522,6 +524,7 @@
     <string name="error_purchase_failed">The purchase didn\'t go through. You weren\'t charged.</string>
     <string name="error_premium_required">Past dailies are part of Pro.</string>
     <string name="error_daily_not_released">This daily isn\'t out yet.</string>
+    <string name="error_level_locked">Solve the earlier levels first.</string>
     <string name="game_get_pro">Get Pro</string>
     <string name="playground_streak">%1$d-day streak</string>
     <string name="playground_freezes">Freezes %1$d/%2$d</string>

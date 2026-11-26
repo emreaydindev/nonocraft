@@ -79,6 +79,7 @@ import androidx.compose.ui.zIndex
 import org.koin.androidx.compose.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.domain.model.GameDraft
 import androidx.compose.ui.platform.LocalContext
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
 import com.neilb.nonocraft.presentation.screens.gameplay.components.countdownSpeech
@@ -185,10 +186,13 @@ fun PlaygroundContent(
         val bottomCards: @Composable () -> Unit = {
             LevelProgressCard(
                 currentLevel = state.currentLevelNumber,
+                isCampaignFinished = state.isCampaignFinished,
+                isDraftOfCurrentLevel = state.isDraftOfCurrentLevel,
                 hasDraft = state.hasDraft,
                 draftSize = boardSizeText(state.draftSize),
                 draftProgress = state.draftProgress,
-                onContinue = { onNavigateToGame(state.currentLevelId) },
+                onContinue = { state.currentLevelId?.let(onNavigateToGame) },
+                onResumeDraft = { state.draftGameId?.let(onNavigateToGame) },
             )
 
             RandomPuzzleButton(
@@ -267,13 +271,20 @@ fun PlaygroundContent(
 
 @Composable
 private fun LevelProgressCard(
-    currentLevel: Int,
+    currentLevel: Int?,
+    isCampaignFinished: Boolean,
+    isDraftOfCurrentLevel: Boolean,
     hasDraft: Boolean,
     draftSize: String,
     draftProgress: Int,
     onContinue: () -> Unit,
+    onResumeDraft: () -> Unit,
 ) {
-    val currentLevelDescription = stringResource(R.string.playground_current_level_a11y, currentLevel)
+    val currentLevelDescription = when {
+        isCampaignFinished -> stringResource(R.string.playground_campaign_done)
+        currentLevel != null -> stringResource(R.string.playground_current_level_a11y, currentLevel)
+        else -> stringResource(R.string.playground_current_level)
+    }
     DashboardCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20,
@@ -296,7 +307,8 @@ private fun LevelProgressCard(
                         fontFamily = AppFont,
                     )
                     Text(
-                        text = "$currentLevel",
+                        // Unknown while loading or offline.
+                        text = currentLevel?.toString() ?: "–",
                         color = NeonCyan,
                         fontSize = 36.sp,
                         fontWeight = FontWeight.Bold,
@@ -305,22 +317,32 @@ private fun LevelProgressCard(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(NeonCyan)
-                        .rippleClickable(onContinue)
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 18.dp, vertical = 11.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+                if (isCampaignFinished) {
                     Text(
-                        text = stringResource(if (hasDraft) R.string.common_continue else R.string.common_start),
-                        color = Color(0xFF0A0A0F),
+                        text = stringResource(R.string.playground_campaign_done),
+                        color = TextSecondary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = AppFont,
                     )
+                } else if (currentLevel != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(NeonCyan)
+                            .rippleClickable(onContinue)
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 18.dp, vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(if (isDraftOfCurrentLevel) R.string.common_continue else R.string.common_start),
+                            color = Color(0xFF0A0A0F),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = AppFont,
+                        )
+                    }
                 }
             }
 
@@ -333,8 +355,13 @@ private fun LevelProgressCard(
                         .background(BorderDark),
                 )
                 Spacer(Modifier.height(14.dp))
+                // The unfinished game on this device (S4 restores its board).
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .rippleClickable(onResumeDraft)
+                        .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -878,7 +905,7 @@ private fun SimulationToggles(
                 onStateChange(state.copy(crystals = if (it) 3 else 0))
             }
             ToggleRow(stringResource(R.string.playground_sim_has_draft), state.hasDraft) {
-                onStateChange(state.copy(hasDraft = it))
+                onStateChange(state.copy(draft = if (it) GameDraft(gameId = "level-003", size = 10, progressPercent = 60, savedAtMillis = 0) else null))
             }
         }
     }

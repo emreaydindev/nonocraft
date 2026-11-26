@@ -3034,6 +3034,23 @@
         }
       }
     },
+    "error_level_locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solve the earlier levels first."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce önceki seviyeleri çöz."
+          }
+        }
+      }
+    },
     "error_login_failed_generic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3717,6 +3734,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yukarı"
+          }
+        }
+      }
+    },
+    "game_next_level" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next level"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki seviye"
           }
         }
       }
@@ -5215,6 +5249,23 @@
         }
       }
     },
+    "playground_campaign_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All levels solved"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm seviyeler tamamlandı"
+          }
+        }
+      }
+    },
     "playground_crystals_a11y" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5374,13 +5425,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unfinished level: %1$@ · %2$lld%%"
+            "value" : "Unfinished game: %1$@ · %2$lld%%"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yarım kalan bölüm: %1$@ · %%%2$lld"
+            "value" : "Yarım kalan oyun: %1$@ · %%%2$lld"
           }
         }
       }

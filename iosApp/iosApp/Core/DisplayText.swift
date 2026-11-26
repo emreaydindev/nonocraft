@@ -19,6 +19,7 @@ extension ErrorCode {
         case (.notFound, .game), (.puzzleNotFound, _): return L10n.string("error_puzzle_not_found")
         case (.premiumRequired, _): return L10n.string("error_premium_required")
         case (.dailyNotReleased, _): return L10n.string("error_daily_not_released")
+        case (.levelLocked, _): return L10n.string("error_level_locked")
         case (.emailTaken, _): return L10n.string("error_email_taken")
         case (.sessionExpired, _), (.unauthorized, _): return L10n.string("error_session_expired")
         case (.emailNotVerified, _): return L10n.string("error_email_not_verified")

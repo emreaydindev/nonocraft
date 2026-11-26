@@ -5,6 +5,8 @@ struct GameScreen: View {
     let gameId: String
     let onNavigateBack: () -> Void
     let onPlayRandom: () -> Void
+    /// After a campaign win: opens the next level (game id, mode api name) in place of this game.
+    let onPlayNext: (String, String) -> Void
 
     @StateObject private var model: ObservedViewModel<GameViewModel, GameUiState>
     /// A short message for a refused action (e.g. a hint in Hardcore); cleared after a few seconds.
@@ -31,11 +33,13 @@ struct GameScreen: View {
         gameId: String,
         mode: String = "classic",
         onNavigateBack: @escaping () -> Void,
-        onPlayRandom: @escaping () -> Void = {}
+        onPlayRandom: @escaping () -> Void = {},
+        onPlayNext: @escaping (String, String) -> Void = { _, _ in }
     ) {
         self.gameId = gameId
         self.onNavigateBack = onNavigateBack
         self.onPlayRandom = onPlayRandom
+        self.onPlayNext = onPlayNext
         _model = StateObject(wrappedValue: ObservedViewModel({ $0.gameViewModel(gameId: gameId, mode: mode) }, state: \.state))
     }
 
@@ -98,8 +102,16 @@ struct GameScreen: View {
             if state.isVictory, let result = state.result {
                 GameEndOverlay(
                     title: L10n.string("game_congrats"), subtitle: L10n.string("game_congrats_subtitle"),
-                    buttonText: L10n.string("common_continue"), isVictory: true, action: {
+                    buttonText: L10n.string(state.nextLevelId != nil ? "game_next_level" : "common_continue"), isVictory: true,
+                    action: {
                         // May show an interstitial (D§11) as the game closes; ATT is asked after the first win.
+                        viewModel.onWinDismissed()
+                        TrackingPrompt.requestAfterWin()
+                        if let next = state.nextLevelId { onPlayNext(next, state.mode.apiName) } else { onNavigateBack() }
+                    },
+                    // A campaign win offers the next level first and home second.
+                    secondaryText: state.nextLevelId != nil ? L10n.string("common_back") : nil,
+                    secondaryAction: {
                         viewModel.onWinDismissed()
                         TrackingPrompt.requestAfterWin()
                         onNavigateBack()
