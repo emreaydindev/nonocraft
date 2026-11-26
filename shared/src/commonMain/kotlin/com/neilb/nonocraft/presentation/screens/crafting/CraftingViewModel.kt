@@ -74,8 +74,15 @@ class CraftingViewModel(
             CraftingUiEvent.Undo -> step(from = undo, to = redo)
             CraftingUiEvent.Redo -> step(from = redo, to = undo)
             CraftingUiEvent.Clear -> edit { s -> s.copy(cells = PuzzleEditor.empty(s.size)) }
-            is CraftingUiEvent.SetTitle -> _uiState.update { it.copy(title = event.title.take(TITLE_MAX), isDirty = true) }
-            is CraftingUiEvent.SetDescription -> _uiState.update { it.copy(description = event.description.take(DESCRIPTION_MAX), isDirty = true) }
+            // Text fields echo their value back (focus, keyboard); only a real change marks the board dirty.
+            is CraftingUiEvent.SetTitle -> _uiState.update {
+                val title = event.title.take(TITLE_MAX)
+                if (title == it.title) it else it.copy(title = title, isDirty = true)
+            }
+            is CraftingUiEvent.SetDescription -> _uiState.update {
+                val description = event.description.take(DESCRIPTION_MAX)
+                if (description == it.description) it else it.copy(description = description, isDirty = true)
+            }
             CraftingUiEvent.Save -> save()
             is CraftingUiEvent.DeleteDraft -> delete(event.id)
             CraftingUiEvent.Leave -> if (_uiState.value.canSave) save()

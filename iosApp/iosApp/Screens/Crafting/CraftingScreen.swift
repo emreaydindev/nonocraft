@@ -1,0 +1,460 @@
+import Shared
+import SwiftUI
+
+/// The crafting editor (D§4): same features as Android, native SwiftUI with a glass tool bar.
+/// Publishing comes in S7; drafts stay on the device.
+struct CraftingScreen: View {
+    var draftId: String? = nil
+    let onNavigateToPremium: () -> Void
+
+    @StateObject private var model = ObservedViewModel({ $0.craftingViewModel() }, state: \.uiState)
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        CraftingContent(state: model.state, onEvent: { model.viewModel.onEvent(event: $0) })
+            .onAppear { model.viewModel.onEvent(event: CraftingUiEventOpen(draftId: draftId)) }
+            // Leaving or backgrounding the screen keeps the work.
+            .onDisappear { model.viewModel.onEvent(event: CraftingUiEventLeave.shared) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { model.viewModel.onEvent(event: CraftingUiEventLeave.shared) }
+            }
+            .onChange(of: model.state.showPaywall) { _, show in
+                guard show else { return }
+                model.viewModel.onEvent(event: CraftingUiEventPaywallShown.shared)
+                onNavigateToPremium()
+            }
+    }
+}
+
+private struct CraftingContent: View {
+    let state: CraftingUiState
+    let onEvent: (CraftingUiEvent) -> Void
+
+    @State private var showDrafts = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        GeometryReader { geo in
+            let wide = sizeClass == .regular && geo.size.width > geo.size.height * 0.9
+            Group {
+                if wide {
+                    HStack(alignment: .top, spacing: 20) {
+                        VStack(spacing: 10) {
+                            CheckLine(check: state.check)
+                            EditorBoard(state: state, onEvent: onEvent)
+                                .aspectRatio(1, contentMode: .fit)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                        ScrollView { controls.padding(.bottom, 24) }
+                            .frame(width: 380)
+                    }
+                    .padding(20)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            CheckLine(check: state.check)
+                            EditorBoard(state: state, onEvent: onEvent)
+                                .aspectRatio(1, contentMode: .fit)
+                                .frame(maxWidth: 560)
+                            controls.frame(maxWidth: 560)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                    }
+                    // Drawing on the board must not scroll the page.
+                    .scrollBounceBehavior(.basedOnSize)
+                }
+            }
+        }
+        .background { ScreenBackground { EmptyView() } }
+        .navigationTitle(L10n.string("crafting_title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(L10n.string("crafting_drafts"), systemImage: "folder") { showDrafts = true }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(L10n.string("crafting_save")) { onEvent(CraftingUiEventSave.shared) }
+                    .disabled(!state.canSave)
+                    .tint(.neonCyan)
+            }
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(L10n.string("crafting_title")).font(.app(16, .bold)).foregroundStyle(Color.textPrimary)
+                    if let status = saveStatus {
+                        Text(status).font(.caption2).foregroundStyle(Color.textMuted)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .sheet(isPresented: $showDrafts) {
+            DraftsSheet(
+                state: state,
+                onOpen: { onEvent(CraftingUiEventOpenDraft(draftId: $0)); showDrafts = false },
+                onNew: { onEvent(CraftingUiEventNewBoard.shared); showDrafts = false },
+                onDelete: { onEvent(CraftingUiEventDeleteDraft(id: $0)) }
+            )
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private var saveStatus: String? {
+        if state.isDirty { return L10n.string("crafting_unsaved") }
+        if state.lastSavedAt != nil { return L10n.string("crafting_saved") }
+        return nil
+    }
+
+    private var controls: some View {
+        VStack(spacing: 12) {
+            ToolBar(state: state, onEvent: onEvent)
+            OptionsCard(state: state, onEvent: onEvent)
+            DetailsCard(state: state, onEvent: onEvent)
+        }
+    }
+}
+
+private struct CheckLine: View {
+    let check: EditorCheck?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icon { Image(systemName: icon) }
+            Text(text).font(.app(14, .semibold))
+        }
+        .foregroundStyle(color)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var icon: String? {
+        switch check?.status {
+        case .solvable: return "checkmark.circle.fill"
+        case .ambiguous: return "exclamationmark.triangle.fill"
+        default: return nil
+        }
+    }
+
+    private var color: Color {
+        switch check?.status {
+        case .solvable: return .brightGreen
+        case .ambiguous: return .gameGold
+        default: return .textMuted
+        }
+    }
+
+    private var text: String {
+        guard let check else { return L10n.string("crafting_check_running") }
+        switch check.status {
+        case .empty: return L10n.string("crafting_check_empty")
+        case .solvable: return L10n.string("crafting_check_ok")
+        case .ambiguous: return L10n.format("crafting_check_ambiguous", check.unresolved.count)
+        }
+    }
+}
+
+/// The drawing surface: a light "paper" board (palette 0) so black and dark colours stay visible.
+private struct EditorBoard: View {
+    let state: CraftingUiState
+    let onEvent: (CraftingUiEvent) -> Void
+
+    @State private var lastCell: (Int, Int)?
+
+    var body: some View {
+        let size = Int(state.size)
+        let cells = state.cells.map { $0.map(\.intValue) }
+        let palette = state.paletteArgb.map { Color(argb: $0.int64Value) }
+        let unresolved: Set<Int> = state.check?.status == .ambiguous
+            ? Set(state.check!.unresolved.map { Int(truncating: $0) }) : []
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let cell = side / CGFloat(size)
+            Canvas { ctx, _ in
+                let gap: CGFloat = size > 20 ? 0.5 : 1
+                for r in 0..<size {
+                    for c in 0..<size {
+                        let v = cells[r][c]
+                        let colour = v > 0 ? (v < palette.count ? palette[v] : .black) : (palette.first ?? .white)
+                        let rect = CGRect(x: CGFloat(c) * cell + gap, y: CGFloat(r) * cell + gap, width: cell - 2 * gap, height: cell - 2 * gap)
+                        ctx.fill(Path(rect), with: .color(colour))
+                        if unresolved.contains(r * size + c) {
+                            let centre = CGPoint(x: rect.midX, y: rect.midY)
+                            ctx.fill(Path(ellipseIn: CGRect(x: centre.x - cell * 0.22, y: centre.y - cell * 0.22, width: cell * 0.44, height: cell * 0.44)), with: .color(.white))
+                            ctx.fill(Path(ellipseIn: CGRect(x: centre.x - cell * 0.16, y: centre.y - cell * 0.16, width: cell * 0.32, height: cell * 0.32)), with: .color(Color(hex: 0xFF5A1F)))
+                        }
+                    }
+                }
+                // Thicker lines every 5 cells, like the game board.
+                var major = Path()
+                for i in stride(from: 5, to: size, by: 5) {
+                    let p = CGFloat(i) * cell
+                    major.move(to: CGPoint(x: p, y: 0)); major.addLine(to: CGPoint(x: p, y: side))
+                    major.move(to: CGPoint(x: 0, y: p)); major.addLine(to: CGPoint(x: side, y: p))
+                }
+                ctx.stroke(major, with: .color(Color(hex: 0x008C7A)), lineWidth: 1.5)
+            }
+            .frame(width: side, height: side)
+            .background(Color(hex: 0xB8B8C0))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.borderDark, lineWidth: 1))
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let r = min(max(Int(value.location.y / cell), 0), size - 1)
+                        let c = min(max(Int(value.location.x / cell), 0), size - 1)
+                        if let last = lastCell {
+                            if last != (r, c) {
+                                lastCell = (r, c)
+                                onEvent(CraftingUiEventStrokeMove(row: Int32(r), col: Int32(c)))
+                            }
+                        } else {
+                            lastCell = (r, c)
+                            onEvent(CraftingUiEventStrokeStart(row: Int32(r), col: Int32(c)))
+                        }
+                    }
+                    .onEnded { _ in
+                        lastCell = nil
+                        onEvent(CraftingUiEventStrokeEnd.shared)
+                    }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement()
+            .accessibilityLabel(L10n.format("crafting_board_a11y", size, size, Int(state.filledCount)))
+        }
+    }
+}
+
+/// Tools, mirror, undo/redo, clear and the colour palette on one glass card.
+private struct ToolBar: View {
+    let state: CraftingUiState
+    let onEvent: (CraftingUiEvent) -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 4) {
+                tool(.pen, "pencil", "crafting_tool_pen")
+                tool(.eraser, "eraser", "crafting_tool_eraser")
+                tool(.fill, "drop.fill", "crafting_tool_fill")
+                mirrorButton
+                Spacer(minLength: 4)
+                iconButton("arrow.uturn.backward", "crafting_undo", enabled: state.canUndo) { onEvent(CraftingUiEventUndo.shared) }
+                iconButton("arrow.uturn.forward", "crafting_redo", enabled: state.canRedo) { onEvent(CraftingUiEventRedo.shared) }
+                iconButton("trash", "crafting_clear", enabled: state.filledCount > 0) { onEvent(CraftingUiEventClear.shared) }
+            }
+            if state.isColored {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(1..<state.paletteArgb.count, id: \.self) { index in
+                            let selected = index == Int(state.selectedColor) && state.tool != .eraser
+                            Button { onEvent(CraftingUiEventSelectColor(index: Int32(index))) } label: {
+                                Circle()
+                                    .fill(Color(argb: state.paletteArgb[index].int64Value))
+                                    .frame(width: 36, height: 36)
+                                    .overlay(Circle().stroke(selected ? Color.neonCyan : Color.borderDark, lineWidth: selected ? 3 : 1))
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.format("crafting_color", index))
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                        }
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .appGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func tool(_ tool: EditorTool, _ symbol: String, _ key: String) -> some View {
+        let selected = state.tool == tool
+        return Button { onEvent(CraftingUiEventSelectTool(tool: tool)) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .foregroundStyle(selected ? Color.neonCyan : Color.textPrimary)
+                .background(selected ? Color.neonCyan.opacity(0.18) : .clear, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.string(key))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var mirrorButton: some View {
+        let mirror = state.mirror
+        let on = mirror != .off
+        let next: MirrorMode = switch mirror {
+        case .off: .horizontal
+        case .horizontal: .vertical
+        case .vertical: .both
+        case .both: .off
+        }
+        let key = switch mirror {
+        case .off: "crafting_mirror_off"
+        case .horizontal: "crafting_mirror_horizontal"
+        case .vertical: "crafting_mirror_vertical"
+        case .both: "crafting_mirror_both"
+        }
+        let symbol = switch mirror {
+        case .vertical: "arrow.up.and.down.righttriangle.up.righttriangle.down"
+        case .both: "square.grid.2x2"
+        default: "arrow.left.and.right.righttriangle.left.righttriangle.right"
+        }
+        return Button { onEvent(CraftingUiEventSetMirror(mirror: next)) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .foregroundStyle(on ? Color.neonCyan : Color.textPrimary)
+                .background(on ? Color.neonCyan.opacity(0.18) : .clear, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.string(key))
+    }
+
+    private func iconButton(_ symbol: String, _ key: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(enabled ? Color.textPrimary : Color.textMuted.opacity(0.5))
+        .disabled(!enabled)
+        .accessibilityLabel(L10n.string(key))
+    }
+}
+
+private struct OptionsCard: View {
+    let state: CraftingUiState
+    let onEvent: (CraftingUiEvent) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("", selection: Binding(
+                get: { state.isColored },
+                set: { onEvent(CraftingUiEventSetColored(colored: $0)) }
+            )) {
+                Text(L10n.string("crafting_mode_mono")).tag(false)
+                Text(L10n.string("crafting_mode_color")).tag(true)
+            }
+            .pickerStyle(.segmented)
+
+            Text(L10n.string("crafting_size")).font(.footnote).foregroundStyle(Color.textSecondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(state.sizeOptions.map(\.intValue), id: \.self) { n in
+                        let selected = n == Int(state.size)
+                        let locked = state.isLocked(size: Int32(n))
+                        Button { onEvent(CraftingUiEventSetSize(size: Int32(n))) } label: {
+                            HStack(spacing: 4) {
+                                if locked { Image(systemName: "lock.fill").font(.caption).foregroundStyle(Color.gameGold) }
+                                Text("\(n)×\(n)").font(.app(14, .semibold))
+                            }
+                            .foregroundStyle(selected ? Color.onNeon : (locked ? Color.textMuted : Color.textPrimary))
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .background(selected ? Color.neonCyan : Color.surfaceVariantDark, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(locked ? L10n.format("crafting_pro_size", n, n) : "\(n)×\(n)")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(Color.surfaceDark, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+private struct DetailsCard: View {
+    let state: CraftingUiState
+    let onEvent: (CraftingUiEvent) -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            TextField(L10n.string("crafting_title_hint"), text: Binding(
+                get: { state.title }, set: { onEvent(CraftingUiEventSetTitle(title: $0)) }
+            ))
+            .textFieldStyle(.roundedBorder)
+            TextField(L10n.string("crafting_description_hint"), text: Binding(
+                get: { state.description_ }, set: { onEvent(CraftingUiEventSetDescription(description: $0)) }
+            ), axis: .vertical)
+            .lineLimit(2...4)
+            .textFieldStyle(.roundedBorder)
+        }
+        .padding(12)
+        .background(Color.surfaceDark, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+private struct DraftsSheet: View {
+    let state: CraftingUiState
+    let onOpen: (String) -> Void
+    let onNew: () -> Void
+    let onDelete: (String) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if state.drafts.isEmpty {
+                    Text(L10n.string("crafting_drafts_empty"))
+                        .foregroundStyle(Color.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(32)
+                } else {
+                    List {
+                        ForEach(state.drafts, id: \.id) { d in
+                            Button { onOpen(d.id) } label: {
+                                HStack(spacing: 12) {
+                                    DraftPreview(draft: d).frame(width: 48, height: 48)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(d.title.isEmpty ? L10n.string("crafting_untitled") : d.title)
+                                            .font(.app(15, .semibold)).foregroundStyle(Color.textPrimary).lineLimit(1)
+                                        Text("\(d.size)×\(d.size) · " + L10n.string(d.isColored ? "crafting_mode_color" : "crafting_mode_mono"))
+                                            .font(.caption).foregroundStyle(Color.textMuted)
+                                    }
+                                    Spacer()
+                                    if d.id == state.draftId { Image(systemName: "checkmark").foregroundStyle(Color.neonCyan) }
+                                }
+                            }
+                            .swipeActions {
+                                Button(L10n.string("crafting_delete"), systemImage: "trash", role: .destructive) { onDelete(d.id) }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(L10n.string("crafting_drafts"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L10n.string("crafting_new"), systemImage: "plus", action: onNew)
+                }
+            }
+        }
+    }
+}
+
+private struct DraftPreview: View {
+    let draft: CraftDraftItem
+
+    var body: some View {
+        let size = Int(draft.size)
+        let cells = draft.cells.map { $0.map(\.intValue) }
+        let palette = draft.paletteArgb.map { Color(argb: $0.int64Value) }
+        Canvas { ctx, canvasSize in
+            let cell = canvasSize.width / CGFloat(size)
+            ctx.fill(Path(CGRect(origin: .zero, size: canvasSize)), with: .color(palette.first ?? .white))
+            for r in 0..<size {
+                for c in 0..<size where cells[r][c] > 0 {
+                    let v = cells[r][c]
+                    ctx.fill(Path(CGRect(x: CGFloat(c) * cell, y: CGFloat(r) * cell, width: cell, height: cell)), with: .color(v < palette.count ? palette[v] : .black))
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}

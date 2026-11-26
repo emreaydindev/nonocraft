@@ -35,14 +35,14 @@ struct DashboardScreen: View {
                     FeedScreen(
                         onNavigateToGame: { push(.game(id: $0)) },
                         onNavigateToProfile: { push(.profile(userId: $0)) },
-                        onNavigateToCrafting: { push(.crafting) }
+                        onNavigateToCrafting: { push(.crafting()) }
                     )
                 }
             }
             Tab(DashboardTab.library.label, systemImage: DashboardTab.library.systemImage, value: .library) {
                 stack(.library) { push in
                     LibraryScreen(
-                        onNavigateToCrafting: { push(.crafting) },
+                        onNavigateToCrafting: { push(.crafting()) },
                         onNavigateToPremium: { push(.premium) },
                         onNavigateToCategory: { push(.libraryDetail(id: $0)) },
                         onNavigateToPlaylist: { push(.libraryDetail(id: $0)) },
@@ -56,7 +56,7 @@ struct DashboardScreen: View {
                     AccountScreen(
                         onNavigateToPremium: { push(.premium) },
                         onNavigateToSettings: { push(.settings) },
-                        onNavigateToCrafting: { push(.crafting) },
+                        onNavigateToCrafting: { push(.crafting()) },
                         onNavigateToAuthGateway: onNavigateToAuthGateway
                     )
                 }
@@ -153,31 +153,10 @@ struct DashboardScreen: View {
             )
         case .profile(let userId):
             ProfileScreen(userId: userId, onNavigateToGame: { push(.game(id: $0)) })
-        case .crafting:
-            CraftingScreen()
+        case .crafting(let draftId):
+            CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium) })
         case .campaignMap:
             CampaignMapScreen(onNavigateToGame: { push(.game(id: $0)) })
         }
-    }
-}
-
-/// The puzzle editor has not been built on either platform yet (Android shows a stub too).
-struct CraftingScreen: View {
-    var body: some View {
-        ScreenBackground {
-            VStack(spacing: 8) {
-                Image(systemName: "paintbrush.fill")
-                    .font(.system(size: 32))
-                    .foregroundColor(.purpleAccent)
-                    .padding(.bottom, 8)
-                Text(L10n.string("crafting_coming_soon"))
-                    .font(.app(13))
-                    .foregroundColor(.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(32)
-        }
-        .navigationTitle(L10n.string("crafting_title"))
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

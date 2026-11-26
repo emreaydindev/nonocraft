@@ -174,6 +174,8 @@ class CraftingViewModelTest {
         advanceUntilIdle()
         val id = assertNotNull(vm.uiState.value.draftId)
         assertFalse(vm.uiState.value.isDirty)
+        vm.onEvent(E.SetTitle("Heart"))
+        assertFalse(vm.uiState.value.isDirty, "the same title echoed back is no change")
 
         // A new ViewModel (process death) reads the same store.
         val again = vm()
