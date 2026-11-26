@@ -45,7 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.neilb.nonocraft.presentation.components.CommentsSheetContent
 import com.neilb.nonocraft.presentation.components.PlaylistSelectionDialog
 import com.neilb.nonocraft.presentation.components.PostAction
@@ -62,7 +62,7 @@ import com.neilb.nonocraft.presentation.theme.TextPrimary
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryDetailScreen(
-    viewModel: LibraryDetailViewModel = viewModel(),
+    viewModel: LibraryDetailViewModel = koinViewModel(),
     /** Null when the screen is the content pane of the two-pane Library: no back button, no system bar padding. */
     onNavigateBack: (() -> Unit)?,
     onNavigateToGame: (String) -> Unit,

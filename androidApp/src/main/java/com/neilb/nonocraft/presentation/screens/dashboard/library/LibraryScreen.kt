@@ -68,7 +68,6 @@ import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.neilb.nonocraft.presentation.adaptive.ListPaneWidth
 import com.neilb.nonocraft.presentation.adaptive.isWideWindow
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailScreen
@@ -239,7 +238,8 @@ private fun libraryDetailViewModel(categoryId: String): LibraryDetailViewModel {
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val defaults = (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
         ?: CreationExtras.Empty
-    return viewModel(
+    // Koin, not the default factory: the view model takes use cases.
+    return koinViewModel(
         viewModelStoreOwner = owner,
         key = "library-detail-$categoryId",
         extras = MutableCreationExtras(defaults).apply {
