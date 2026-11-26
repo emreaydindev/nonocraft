@@ -14,6 +14,35 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 - **Premium paywall:** monthly / yearly (trial, highlighted) / lifetime from RevenueCat, perks from D§3, restore.
 - **Crafting (create puzzle):** empty placeholder on both platforms; the biggest missing screen.
 
+## Core MVP (do these first)
+The app's frame is real (auth, game board and engine, economy, Pro, ads, layouts, accessibility, TR/EN), but most screens around the game still show demo or mock data. Finish this section before any polish item below. Findings from a code read on 2026-11-26 against the design above and `DECISIONS.md`.
+
+1. - [ ] **Daily Play is broken:** the Playground opens `daily-today-20` / `daily-<date>-20` (`PlaygroundScreen.kt`), which `GetPuzzle` sends to `GET /puzzles/:id` → `PUZZLE_NOT_FOUND`. `DailyRepository` / `DailyApiService` exist but nothing uses them: add use cases for today, a date, the calendar and the streak; start the game from the daily puzzle's real id with `localDate`. Same on iOS.
+2. - [ ] **Home shows demo values:** `PlaygroundUiState` hardcodes "current level 3", a 10×10 draft at 60 % and "daily not solved". Read the current level from `GET /puzzles/levels/progress`, today's solved state from the daily API and the resume card from the local draft (hidden when there is none). Guests need the same once anonymous accounts land.
+3. - [ ] **Campaign progression:** a win never advances the level. Add "Next level" on the campaign win screen, the current level from progress, locked levels ahead. Then the chapter map:
+   - [ ] Campaign **chapter map** (10 chapters × 15) in the current neon style; chapter unlock and bonus.
+4. - [ ] **Daily calendar:**
+   - [ ] Daily: today card, past-days strip (archive Pro-only), streak + auto freeze display. Past days show solved / missed from `GET /daily/calendar`; a free player tapping a past day gets the Pro upsell (archive is Pro, D§7). Library › Daily Adventure lists the same.
+5. - [ ] **Resume and pause:**
+   - [ ] Resume draft game: persist the board on every move and on background; restore after process death.
+   The game timer runs in `viewModelScope` and keeps counting while the app is in the background or the screen is covered; pause it on background / leaving the screen (it also feeds the server's "impossible time" check).
+6. - [ ] **Random levels from shapes:**
+   - [ ] Offline random generator with procedural shapes (noise, symmetry, sine waves, geometry); never costs crystals, gives no ranking stars. Today `domain/engine/Generator.kt` only makes a smoothed random blob (same as the backend). Keep the line-solvable repair step.
+7. - [ ] **Posting:**
+   - [ ] **Crafting editor**: grid (mono + colour palette), size picker (free ≤ 15, Pro ≤ 30), undo/redo, mirror, fill, live solvability check, title/description, drafts, publish. Explore's create entry and Library › Drafts lead here; publish goes through `POST /puzzles`.
+8. - [ ] **Explore with real data:**
+   - [ ] Feed tabs wired to the real endpoints (TODO in `FeedViewModel.kt`); comments screen; report sheets; block user.
+   - Every tab loads the same `getPuzzles(type = community)` list, and the Today / Week / Month range only reloads it.
+   - Like and follow only flip local state (`FeedViewModel.toggleLike/toggleFollow`, same in `ProfileViewModel`). Call `POST /puzzles/:id/like` (it toggles) and `POST/DELETE /users/:id/follow`. `PuzzleApiService.unlikePuzzle` calls `DELETE /puzzles/:id/like`, a route that doesn't exist.
+   - Comments are hardcoded in `FeedViewModel`, `ProfileViewModel` and `LibraryDetailViewModel`: list, post, delete, like and report through `SocialApiService` / `PuzzleApiService`.
+   - Paging (infinite scroll) and pull to refresh; the list loads one page today.
+   - Download on a post is a `TODO` (see Offline downloads).
+9. - [ ] **Playlists:** `PlaylistRepository` + `PlaylistApiService` exist with no use cases. Playlists in Explore, Profile, Library and Library detail are hardcoded ("My Favourites", "Hard Puzzles", "Pixel Art"), and "create and add" only appends locally. Create, rename, delete, add / remove a puzzle, playlist detail.
+10. - [ ] **Library with real data:** `LibraryViewModel` and `LibraryDetailViewModel` have no data source at all; every category (Liked, Shared, Drafts, Solved, Downloaded, Daily Adventure) shows mock posts. Liked and Solved need backend lists (backend Core MVP); Shared = own puzzles; Drafts and Downloaded are local / own.
+11. - [ ] **Profiles with real data:** `ProfileViewModel.loadUserPosts(userId)` ignores the id and shows mock posts. Load the user (`GET /users/:id`), their puzzles (`GET /puzzles/user/:id`), follow state and stats.
+   - [ ] Account stats + avatar loading (Coil / `AsyncImage` with cache) and avatar upload; follow lists; public profile; playlists CRUD.
+12. - [ ] **Settings that do nothing:** neon effects, vibration, sound and wrong-move warning are screen-local `remember` state on Android (reset when you leave, read by nothing); notification switches likewise never reach `/notifications/preferences`. Store them in shared (multiplatform-settings) and apply them on both platforms. Wrong-move warning defaults to **on** (D§2); the code defaults to off. The "Music" switch (D§17) is missing.
+
 ## To-do: staging (internal beta / TestFlight against staging API)
 
 ### Identity, guest and language (D§12, D§14, D§15)
@@ -40,22 +69,15 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 - [ ] Star rating 1–3 on the win screen and campaign map; ranking stars earned. Win screen and ranking stars done (the wallet strip shows the stars total); the campaign map is still to come.
   - Checked 2026-11-25 on Android (Resizable_37) and iOS 27 / 18.2 against staging with a throwaway account: hearts and mistakes, re-tapping the same wrong cell is free, revive sheet can't be swiped away, give up → game over with the crystal lost, 0-crystal sheet with live timer, out-of-hints sheet, paywall from both sheets, Play random, Hardcore (no hearts or hints, one mistake ends it), win with 2 stars after a hint. EN and TR at 200 % font on Android (random dialog, game HUD, mode / revive / out-of-hints sheets, game over, win); iOS at the largest accessibility size through `AccessibilityAuditTests` (EN and TR on iOS 27 and 18.2, all passing; the tests now go through the mode sheet). Fixed on the way: the mode sheet opens full height at accessibility text sizes so both modes and Play stay visible.
   - Screen-reader labels and announcements for hearts, crystals, timer, hints, stars, revive, hint used and rating use the same keys and text on both platforms. Not covered: Pro (free revive, 5 hearts, unlimited crystals) needs RevenueCat; the iOS hearts element in the toolbar is under 44 pt tall (system toolbar sizing).
-- [ ] Campaign **chapter map** (10 chapters × 15) in the current neon style; chapter unlock and bonus.
-- [ ] Daily: today card, past-days strip (archive Pro-only), streak + auto freeze display.
-- [ ] Resume draft game: persist the board on every move and on background; restore after process death.
-- [ ] Offline random generator with procedural shapes (noise, symmetry, sine waves, geometry); never costs crystals, gives no ranking stars.
 - [ ] Offline downloads: free 10, Pro 50 auto (Wi-Fi) + 200 manual; queued results synced idempotently.
 - [ ] Big boards (≥ 16×16): pinch-zoom, pan, sticky clues, minimap; drag-fill stays precise when zoomed.
 - [ ] Wrong-move warning setting; mistake feedback animation.
 
 ### Creation and AI (D§4, D§5)
-- [ ] **Crafting editor**: grid (mono + colour palette), size picker (free ≤ 15, Pro ≤ 30), undo/redo, mirror, fill, live solvability check, title/description, drafts, publish.
 - [ ] AI generate from prompt (stream with progress), photo-to-puzzle (camera/library picker, crop), AI colorize (Pro), AI hint for unsolvable drawings; quota chips from `GET /ai/quota`, upsell when exhausted.
 
 ### Social (D§9, D§10, D§13)
-- [ ] Feed tabs wired to the real endpoints (TODO in `FeedViewModel.kt`); comments screen; report sheets; block user.
 - [ ] Leaderboard screen: Weekly / Monthly / All-time / Following, own row pinned.
-- [ ] Account stats + avatar loading (Coil / `AsyncImage` with cache) and avatar upload; follow lists; public profile; playlists CRUD.
 - [ ] Share: branded image card (logo watermark, @creator, link) + link to `nonocraft.emreaydin.dev/p/{id}`; deep links (`applinks:` and Android `autoVerify`, `nonocraft://p/{id}`), signed-out and unknown-id cases.
 
 ### Monetization (D§3, D§11)
