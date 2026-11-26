@@ -25,7 +25,8 @@ import kotlinx.serialization.Serializable
      * draft (`GameViewModel.RESUME_KEY`; the draft's mode wins and a random board comes back).
      */
     @Serializable data class Game(val gameId: String, val mode: String = "classic", val resume: Boolean = false) : Route
-    @Serializable data object Crafting : Route
+    /** [draftId]: open that local crafting draft; null starts a new board. */
+    @Serializable data class Crafting(val draftId: String? = null) : Route
     @Serializable data object CampaignMap : Route
     @Serializable data object Premium : Route
 

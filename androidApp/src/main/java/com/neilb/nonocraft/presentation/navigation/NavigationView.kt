@@ -180,7 +180,7 @@ fun NavigationView() {
                 onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
                 onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
                 onNavigateToSettings = { rootNavController.navigate(Route.SettingsRoot) },
-                onNavigateToCrafting = { rootNavController.navigate(Route.Crafting) },
+                onNavigateToCrafting = { rootNavController.navigate(Route.Crafting()) },
                 onNavigateToCampaignMap = { rootNavController.navigate(Route.CampaignMap) },
                 onNavigateToCategory = { categoryId -> rootNavController.navigate(Route.LibraryDetail(categoryId)) },
                 onNavigateToPlaylist = { playlistId -> rootNavController.navigate(Route.LibraryDetail(playlistId)) },
@@ -234,7 +234,13 @@ fun NavigationView() {
             )
         }
 
-        composable<Route.Crafting> { CraftingScreen() }
+        composable<Route.Crafting> { entry ->
+            CraftingScreen(
+                onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
+                draftId = entry.toRoute<Route.Crafting>().draftId,
+            )
+        }
 
         composable<Route.CampaignMap> {
             CampaignMapScreen(
