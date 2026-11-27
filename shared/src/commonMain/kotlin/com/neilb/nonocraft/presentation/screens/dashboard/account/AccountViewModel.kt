@@ -59,7 +59,8 @@ class AccountViewModel(
         }
 
     val uiState: StateFlow<AccountUiState> = combine(sessionManager.userProfile, observeEntitlement.isPro, avatar) { profile, isPro, avatar ->
-            if (profile != null) {
+            // A silent guest account (D§12) still shows the guest card with the link-account prompt.
+            if (profile != null && !profile.isAnonymous) {
                 AccountUiState(
                     isGuest = false,
                     userId = profile.id,

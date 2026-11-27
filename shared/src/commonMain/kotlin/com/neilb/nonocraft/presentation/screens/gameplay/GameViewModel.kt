@@ -270,8 +270,8 @@ class GameViewModel(
         val level = CampaignProgress.levelOf(id)
         _state.update { it.copy(campaignLevel = level, nextLevelId = null) }
         viewModelScope.launch {
-            // Levels after the current one stay locked (D§8). Guests have no server progress yet.
-            if (level != null && tokenManager.isLoggedIn && !tokenManager.isGuest) {
+            // Levels after the current one stay locked (D§8). Without any account (offline first launch) there is no server progress.
+            if (level != null && tokenManager.isLoggedIn) {
                 val progress = observeCampaignProgress().value ?: getCampaignProgress().data
                 if (progress != null && !progress.isUnlocked(level)) {
                     _state.update { it.copy(phase = GamePhase.ERROR, error = ErrorCode.LEVEL_LOCKED) }
@@ -284,7 +284,7 @@ class GameViewModel(
                 is Resource.Success -> {
                     val puzzle = result.data!!
                     val draft = restorableDraft(id, puzzle)
-                    if (!tokenManager.isLoggedIn || tokenManager.isGuest) startOffline(puzzle, draft) else startOnline(puzzle, draft)
+                    if (!tokenManager.isLoggedIn) startOffline(puzzle, draft) else startOnline(puzzle, draft)
                 }
                 is Resource.Error -> _state.update { it.copy(phase = GamePhase.ERROR, error = result.error.code) }
                 is Resource.Loading -> Unit

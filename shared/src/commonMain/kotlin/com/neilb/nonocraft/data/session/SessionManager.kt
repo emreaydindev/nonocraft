@@ -3,6 +3,7 @@ package com.neilb.nonocraft.data.session
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.domain.model.User
+import com.neilb.nonocraft.domain.repository.AuthRepository
 import com.neilb.nonocraft.domain.repository.CampaignRepository
 import com.neilb.nonocraft.domain.repository.EconomyRepository
 import com.neilb.nonocraft.domain.repository.GameDraftRepository
@@ -20,9 +21,14 @@ class SessionManager(
     private val campaignRepository: CampaignRepository,
     private val gameDraftRepository: GameDraftRepository,
     private val playlistRepository: PlaylistRepository,
+    private val authRepository: AuthRepository,
 ) {
     private val _userProfile = MutableStateFlow<User?>(null)
     val userProfile: StateFlow<User?> = _userProfile.asStateFlow()
+
+    private val _linkAccountPrompt = MutableStateFlow(tokenManager.pendingLinkAccountPrompt && tokenManager.isGuest)
+    /** A guest bought Pro: gently offer to link an account so Pro survives a device change (D§12). */
+    val linkAccountPrompt: StateFlow<Boolean> = _linkAccountPrompt.asStateFlow()
 
     suspend fun refreshSession(): Boolean {
         if (!tokenManager.isLoggedIn) {
@@ -32,6 +38,8 @@ class SessionManager(
         return when (val result = getCurrentUser()) {
             is Resource.Success -> {
                 _userProfile.value = result.data
+                result.data?.let { tokenManager.isAnonymous = it.isAnonymous }
+                if (tokenManager.isRegistered) dismissLinkAccountPrompt()
                 true
             }
             is Resource.Error -> {
@@ -41,6 +49,28 @@ class SessionManager(
             }
             is Resource.Loading -> false
         }
+    }
+
+    /**
+     * Makes sure there is a server account (D§12): with none, signs into this install's silent guest
+     * account (the same one every time on this device). False when offline; the app then plays as
+     * an offline guest and tries again on the next launch.
+     */
+    suspend fun ensureGuestSession(): Boolean {
+        if (tokenManager.isLoggedIn) return true
+        if (authRepository.signInAsGuest() !is Resource.Success) return false
+        return refreshSession()
+    }
+
+    fun requestLinkAccountPrompt() {
+        if (!tokenManager.isGuest) return
+        tokenManager.pendingLinkAccountPrompt = true
+        _linkAccountPrompt.value = true
+    }
+
+    fun dismissLinkAccountPrompt() {
+        tokenManager.pendingLinkAccountPrompt = false
+        _linkAccountPrompt.value = false
     }
 
     fun clearSession() {

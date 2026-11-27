@@ -6,21 +6,33 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class LoginRequest(
     val email: String,
-    val password: String
+    val password: String,
+    /** A guest signing in: its refresh token, so the server can merge it even after the access token expired (D§12). */
+    val guestRefreshToken: String? = null,
 )
 
 @Serializable
 data class RegisterRequest(
     val email: String,
     val username: String,
-    val password: String
+    val password: String,
+    /** A guest signing up: the server upgrades that same account in place (D§12). */
+    val guestRefreshToken: String? = null,
+)
+
+/** `POST /auth/anonymous`: the silent guest account of this install (D§12). */
+@Serializable
+data class AnonymousLoginRequest(
+    val deviceSecret: String,
 )
 
 @Serializable
 data class LoginResponse(
     val accessToken: String,
     val refreshToken: String,
-    val user: UserDto?
+    val user: UserDto?,
+    /** What happened to the caller's guest account: `upgraded`, `merged` or null. */
+    val guest: String? = null,
 )
 
 @Serializable
@@ -32,6 +44,7 @@ data class UserDto(
     val avatarPuzzleId: String? = null,
     val isPremium: Boolean,
     val emailVerified: Boolean,
+    val isAnonymous: Boolean = false,
     val stars: Int,
     val streakCount: Int,
     val solvedPuzzles: Int = 0,
@@ -66,5 +79,6 @@ data class VerifyEmailRequest(
 @Serializable
 data class GoogleLoginRequest(
     val idToken: String,
-    val deviceInfo: String? = null
+    val deviceInfo: String? = null,
+    val guestRefreshToken: String? = null,
 )

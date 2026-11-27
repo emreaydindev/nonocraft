@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.premium
 
+import com.neilb.nonocraft.data.session.SessionManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
@@ -66,6 +67,7 @@ class PremiumViewModel(
     private val purchaseProduct: PurchaseProduct,
     private val restorePurchases: RestorePurchases,
     private val observeEntitlement: ObserveEntitlement,
+    private val sessionManager: SessionManager,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PremiumUiState())
@@ -125,7 +127,11 @@ class PremiumViewModel(
                     val r = result.data!!
                     _uiEvent.emit(
                         when (r.outcome) {
-                            PurchaseOutcome.PURCHASED -> PremiumUiEvent.PurchaseSuccess(r.kind, r.serverConfirmed)
+                            PurchaseOutcome.PURCHASED -> {
+                                // D§12: a guest's Pro lives on a guest account; offer to link one afterwards.
+                                if (r.kind?.isPro == true) sessionManager.requestLinkAccountPrompt()
+                                PremiumUiEvent.PurchaseSuccess(r.kind, r.serverConfirmed)
+                            }
                             PurchaseOutcome.PENDING -> PremiumUiEvent.PurchasePending
                             PurchaseOutcome.CANCELLED -> PremiumUiEvent.PurchaseCancelled
                         }

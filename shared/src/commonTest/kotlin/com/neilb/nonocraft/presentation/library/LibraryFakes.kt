@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.library
 
+import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.TimeProvider
@@ -44,7 +45,7 @@ suspend fun testSession(loggedIn: Boolean): SessionManager {
         tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
         EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
         CampaignRepositoryImpl(CampaignApiService(client)),
-        GameDraftStore(MapSettings()), FakePlaylistRepository(),
+        GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth,
     ).apply { if (loggedIn) refreshSession() }
 }
 

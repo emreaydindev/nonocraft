@@ -16,6 +16,7 @@ fun UserDto.toUser(): User {
         likesCount = likesCount,
         isPremium = isPremium,
         emailVerified = emailVerified,
+        isAnonymous = isAnonymous,
         stars = stars,
         streakCount = streakCount,
         solvedPuzzles = solvedPuzzles,
@@ -27,6 +28,7 @@ fun LoginResponse.toAuthResult(): AuthResult {
     return AuthResult(
         accessToken = accessToken,
         refreshToken = refreshToken,
-        user = user?.toUser()
+        user = user?.toUser(),
+        guestOutcome = GuestOutcome.from(guest),
     )
 }

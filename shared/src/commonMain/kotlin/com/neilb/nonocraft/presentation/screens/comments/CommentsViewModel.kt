@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.comments
 
+import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -65,7 +66,7 @@ class CommentsViewModel(
 
     private val puzzleId: String = savedStateHandle[PUZZLE_ID_KEY] ?: ""
 
-    private val _uiState = MutableStateFlow(CommentsUiState(isSignedIn = sessionManager.userProfile.value != null))
+    private val _uiState = MutableStateFlow(CommentsUiState(isSignedIn = sessionManager.userProfile.value?.registeredId() != null))
     val uiState: StateFlow<CommentsUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
@@ -74,7 +75,7 @@ class CommentsViewModel(
     init {
         refresh()
         viewModelScope.launch {
-            sessionManager.userProfile.collect { user -> _uiState.update { it.copy(isSignedIn = user != null) } }
+            sessionManager.userProfile.collect { user -> _uiState.update { it.copy(isSignedIn = user?.registeredId() != null) } }
         }
         viewModelScope.launch {
             // A block from here or another screen drops that user's comments at once.

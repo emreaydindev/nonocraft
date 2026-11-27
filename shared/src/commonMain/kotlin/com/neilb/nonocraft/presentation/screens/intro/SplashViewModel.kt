@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface SplashDestination {
     data object Loading : SplashDestination
@@ -29,19 +30,43 @@ class SplashViewModel(
         viewModelScope.launch {
             val hasSeenTutorial = tokenManager.hasSeenTutorial
             _destination.value = when {
-                !tokenManager.hasCompletedOnboarding -> SplashDestination.Onboarding
-
-                tokenManager.isLoggedIn -> {
-                    val sessionValid = sessionManager.refreshSession()
-                    if (!hasSeenTutorial) SplashDestination.Tutorial else if (sessionValid) SplashDestination.Dashboard else SplashDestination.AuthGateway
+                // First launch: the silent guest account is made now (D§12), so a guest plays on the server.
+                !tokenManager.hasCompletedOnboarding -> {
+                    ensureGuest()
+                    SplashDestination.Onboarding
                 }
 
-                tokenManager.isGuest -> {
+                tokenManager.isLoggedIn -> {
+                    val wasGuest = tokenManager.isAnonymous || tokenManager.hasChosenGuestMode
+                    val sessionValid = sessionManager.refreshSession() || (wasGuest && ensureGuest())
+                    when {
+                        !hasSeenTutorial -> SplashDestination.Tutorial
+                        sessionValid || wasGuest -> SplashDestination.Dashboard
+                        else -> {
+                            ensureGuest()
+                            SplashDestination.AuthGateway
+                        }
+                    }
+                }
+
+                tokenManager.hasChosenGuestMode -> {
+                    ensureGuest()
                     if (!hasSeenTutorial) SplashDestination.Tutorial else SplashDestination.Dashboard
                 }
 
-                else -> SplashDestination.AuthGateway
+                else -> {
+                    ensureGuest()
+                    SplashDestination.AuthGateway
+                }
             }
         }
+    }
+
+    /** Bounded so an offline launch doesn't hang on the splash; that guest plays offline and retries next launch. */
+    private suspend fun ensureGuest(): Boolean =
+        withTimeoutOrNull(GUEST_TIMEOUT_MS) { sessionManager.ensureGuestSession() } ?: false
+
+    private companion object {
+        const val GUEST_TIMEOUT_MS = 6_000L
     }
 }

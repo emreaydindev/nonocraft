@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
+import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
@@ -103,7 +104,7 @@ class FeedViewModel(
 ) : ViewModel() {
 
     // Start with the signed-in id so the profile collector's first value doesn't load the feed twice.
-    private val _uiState = MutableStateFlow(FeedUiState(myUserId = sessionManager.userProfile.value?.id))
+    private val _uiState = MutableStateFlow(FeedUiState(myUserId = sessionManager.userProfile.value?.registeredId()))
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
 
     /** The first-page or next-page request in flight; a new tab or range cancels it. */
@@ -128,8 +129,8 @@ class FeedViewModel(
         }
         viewModelScope.launch {
             sessionManager.userProfile.collect { user ->
-                val changed = _uiState.value.myUserId != user?.id
-                _uiState.update { it.copy(myUserId = user?.id) }
+                val changed = _uiState.value.myUserId != user?.registeredId()
+                _uiState.update { it.copy(myUserId = user?.registeredId()) }
                 // Signing in or out changes every isLiked / isFollowing (and Following itself).
                 if (changed && _uiState.value.posts.isNotEmpty()) reload(LoadKind.REFRESH)
             }

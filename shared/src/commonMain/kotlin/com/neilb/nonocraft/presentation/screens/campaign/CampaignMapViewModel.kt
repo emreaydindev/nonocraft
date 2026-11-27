@@ -26,7 +26,7 @@ class CampaignMapViewModel(
     private val _uiState = MutableStateFlow(CampaignMapUiState())
     val uiState: StateFlow<CampaignMapUiState> = _uiState.asStateFlow()
 
-    private val isGuest: Boolean get() = tokenManager.isGuest || !tokenManager.isLoggedIn
+    private val isGuest: Boolean get() = !tokenManager.isLoggedIn
 
     init {
         if (isGuest) {

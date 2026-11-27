@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.di
 
 import android.content.Context
+import com.neilb.nonocraft.data.local.DeviceSecretStore
 import com.neilb.nonocraft.data.local.TokenManager
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
@@ -15,6 +16,11 @@ actual val platformModule: Module = module {
     single<Settings> {
         SharedPreferencesSettings(
             androidContext().getSharedPreferences(TokenManager.STORE_NAME, Context.MODE_PRIVATE)
+        )
+    }
+    single {
+        DeviceSecretStore(
+            SharedPreferencesSettings(androidContext().getSharedPreferences(DeviceSecretStore.STORE_NAME, Context.MODE_PRIVATE))
         )
     }
 }

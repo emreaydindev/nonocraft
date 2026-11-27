@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -331,7 +332,7 @@ class LibraryDetailViewModel(
     private fun toggleLike(postId: String) {
         if (category == LibraryCategory.DRAFTS || category == LibraryCategory.DAILIES) return
         val post = _uiState.value.posts.firstOrNull { it.id == postId } ?: return
-        if (sessionManager.userProfile.value == null || postId in pendingLikes) return
+        if (sessionManager.userProfile.value?.registeredId() == null || postId in pendingLikes) return
         pendingLikes += postId
         val liked = !post.isLiked
         updatePost(postId) { it.copy(isLiked = liked, likes = (it.likes + if (liked) 1 else -1).coerceAtLeast(0)) }

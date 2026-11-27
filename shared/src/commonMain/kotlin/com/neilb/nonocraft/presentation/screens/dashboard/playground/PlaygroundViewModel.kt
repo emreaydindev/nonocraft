@@ -77,7 +77,7 @@ class PlaygroundViewModel(
 
     private fun refresh() {
         loadDaily()
-        if (tokenManager.isGuest) return
+        if (!tokenManager.isLoggedIn) return
         loadWallet()
         loadCampaign()
         viewModelScope.launch {
@@ -88,13 +88,13 @@ class PlaygroundViewModel(
     }
 
     private fun loadWallet() {
-        if (tokenManager.isGuest || !tokenManager.isLoggedIn) return
+        if (!tokenManager.isLoggedIn) return
         viewModelScope.launch { getWallet() }
     }
 
-    /** Guests have no server progress yet (anonymous accounts come later): they start on level 1. */
+    /** Without any account (offline first launch) there is no server progress: level 1. */
     private fun loadCampaign() {
-        if (tokenManager.isGuest || !tokenManager.isLoggedIn) {
+        if (!tokenManager.isLoggedIn) {
             _uiState.update { it.copy(currentLevelNumber = 1, currentLevelSize = null, isCampaignFinished = false) }
             return
         }
@@ -103,7 +103,7 @@ class PlaygroundViewModel(
 
     /** A win reloads the shared progress, so home moves on without its own request. */
     private fun observeCampaign() {
-        if (tokenManager.isGuest || !tokenManager.isLoggedIn) return
+        if (!tokenManager.isLoggedIn) return
         viewModelScope.launch {
             observeCampaignProgress().collect { progress ->
                 if (progress == null) return@collect

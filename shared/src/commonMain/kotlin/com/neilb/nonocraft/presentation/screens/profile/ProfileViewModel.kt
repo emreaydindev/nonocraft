@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -79,7 +80,7 @@ class ProfileViewModel(
 
     private val userId: String = savedStateHandle.get<String>(USER_ID_KEY).orEmpty()
 
-    private val _uiState = MutableStateFlow(ProfileUiState(userId = userId, myUserId = sessionManager.userProfile.value?.id))
+    private val _uiState = MutableStateFlow(ProfileUiState(userId = userId, myUserId = sessionManager.userProfile.value?.registeredId()))
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
@@ -88,7 +89,7 @@ class ProfileViewModel(
     init {
         reload(refresh = false)
         viewModelScope.launch {
-            sessionManager.userProfile.collect { user -> _uiState.update { it.copy(myUserId = user?.id) } }
+            sessionManager.userProfile.collect { user -> _uiState.update { it.copy(myUserId = user?.registeredId()) } }
         }
         viewModelScope.launch {
             // A block from a comments sheet on this screen hides the user's puzzles at once.

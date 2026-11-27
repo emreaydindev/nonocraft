@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.social
 
+import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
 import com.neilb.nonocraft.presentation.playlist.FakePlaylistRepository
 import androidx.lifecycle.SavedStateHandle
 import com.neilb.nonocraft.common.ErrorCode
@@ -70,7 +71,7 @@ class CommentsViewModelTest {
             tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
             EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
             CampaignRepositoryImpl(CampaignApiService(client)),
-            GameDraftStore(MapSettings()), FakePlaylistRepository(),
+            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth,
         )
         if (loggedIn) session.refreshSession()
         val vm = CommentsViewModel(

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile.follow
 
+import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -55,7 +56,7 @@ class FollowListViewModel(
     private val userId: String = savedStateHandle.get<String>(USER_ID_KEY).orEmpty()
     private val kind = FollowListKind.fromName(savedStateHandle.get<String>(KIND_KEY))
 
-    private val _uiState = MutableStateFlow(FollowListUiState(kind = kind, myUserId = sessionManager.userProfile.value?.id))
+    private val _uiState = MutableStateFlow(FollowListUiState(kind = kind, myUserId = sessionManager.userProfile.value?.registeredId()))
     val uiState: StateFlow<FollowListUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
@@ -64,7 +65,7 @@ class FollowListViewModel(
     init {
         reload(refresh = false)
         viewModelScope.launch {
-            sessionManager.userProfile.collect { user -> _uiState.update { it.copy(myUserId = user?.id) } }
+            sessionManager.userProfile.collect { user -> _uiState.update { it.copy(myUserId = user?.registeredId()) } }
         }
     }
 

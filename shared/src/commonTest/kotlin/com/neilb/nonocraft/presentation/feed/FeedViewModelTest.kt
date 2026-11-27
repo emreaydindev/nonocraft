@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.feed
 
+import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
 import com.neilb.nonocraft.presentation.playlist.FakePlaylistRepository
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.AppError
@@ -134,7 +135,7 @@ class FeedViewModelTest {
             tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
             EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
             CampaignRepositoryImpl(CampaignApiService(client)),
-            GameDraftStore(MapSettings()), FakePlaylistRepository(),
+            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth,
         )
         if (loggedIn) session.refreshSession()
         val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social)

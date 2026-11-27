@@ -14,6 +14,9 @@ import io.ktor.client.request.setBody
 
 class AuthApiService(private val client: HttpClient) {
 
+    suspend fun anonymous(request: AnonymousLoginRequest): ApiResponse<LoginResponse> =
+        client.post("auth/anonymous") { setBody(request) }.body()
+
     suspend fun login(request: LoginRequest): ApiResponse<LoginResponse> =
         client.post("auth/login") { setBody(request) }.body()
 

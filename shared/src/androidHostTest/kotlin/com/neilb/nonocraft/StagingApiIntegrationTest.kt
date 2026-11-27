@@ -1,5 +1,7 @@
 package com.neilb.nonocraft
 
+import com.neilb.nonocraft.domain.model.GuestOutcome
+import com.neilb.nonocraft.data.local.DeviceSecretStore
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.TokenManager
@@ -46,7 +48,7 @@ class StagingApiIntegrationTest {
 
     private val tokenManager = TokenManager(MapSettings())
     private val client = createHttpClient(OkHttp.create(), createJson(), tokenManager)
-    private val auth = AuthRepositoryImpl(AuthApiService(client), tokenManager)
+    private val auth = AuthRepositoryImpl(AuthApiService(client), tokenManager, DeviceSecretStore(MapSettings()))
     private val users = UserRepositoryImpl(UserApiService(client))
     private val puzzles = PuzzleRepositoryImpl(PuzzleApiService(client))
     private val feed = FeedRepositoryImpl(FeedApiService(client))
@@ -67,6 +69,50 @@ class StagingApiIntegrationTest {
 
     private fun <T> Resource<T>.describe(): String =
         if (this is Resource.Success) "Success" else "Error(${error})"
+
+    /** D§12: a silent guest plays on the server, signing up keeps the same account, logging in merges it. */
+    @Test
+    fun guestAccounts() = runBlocking {
+        if (!enabled) return@runBlocking
+        fun device(): Triple<TokenManager, AuthRepositoryImpl, Pair<PuzzleRepositoryImpl, com.neilb.nonocraft.data.repository.CampaignRepositoryImpl>> {
+            val tokens = TokenManager(MapSettings())
+            val http = createHttpClient(OkHttp.create(), createJson(), tokens)
+            val repo = AuthRepositoryImpl(AuthApiService(http), tokens, DeviceSecretStore(MapSettings()))
+            return Triple(tokens, repo, PuzzleRepositoryImpl(PuzzleApiService(http)) to
+                com.neilb.nonocraft.data.repository.CampaignRepositoryImpl(com.neilb.nonocraft.data.remote.service.CampaignApiService(http)))
+        }
+
+        // Upgrade in place: same user id after sign-up, progress kept.
+        val (tokensA, authA, apisA) = device()
+        val guestA = authA.signInAsGuest()
+        assertIs<Resource.Success<*>>(guestA, guestA.describe())
+        assertTrue(tokensA.isAnonymous && tokensA.isLoggedIn && !tokensA.isRegistered)
+        assertEquals(guestA.data?.user?.id, authA.signInAsGuest().data?.user?.id, "same device secret, same guest")
+        apisA.first.playPuzzle("level-001")
+        apisA.first.completePuzzle("level-001")
+        val nameA = "kmpga${Random.nextInt(100_000, 999_999)}"
+        val upgraded = authA.register("$nameA@example.com", nameA, "password123")
+        assertIs<Resource.Success<*>>(upgraded, upgraded.describe())
+        assertEquals(guestA.data?.user?.id, upgraded.data?.user?.id)
+        assertEquals(GuestOutcome.UPGRADED, upgraded.data?.guestOutcome)
+        assertTrue(tokensA.isRegistered)
+        assertEquals(2, apisA.second.refresh().data?.currentLevel)
+
+        // Merge: a second guest solves level 1, then logs into a fresh account that has nothing.
+        val (_, authB, apisB) = device()
+        val nameB = "kmpgb${Random.nextInt(100_000, 999_999)}"
+        assertIs<Resource.Success<*>>(authB.register("$nameB@example.com", nameB, "password123"))
+        val (tokensC, authC, apisC) = device()
+        assertIs<Resource.Success<*>>(authC.signInAsGuest())
+        apisC.first.playPuzzle("level-001")
+        apisC.first.completePuzzle("level-001")
+        val merged = authC.login(nameB, "password123")
+        assertIs<Resource.Success<*>>(merged, merged.describe())
+        assertEquals(GuestOutcome.MERGED, merged.data?.guestOutcome)
+        assertTrue(tokensC.isRegistered)
+        assertEquals(2, apisC.second.refresh().data?.currentLevel, "guest's level 1 moved into the account")
+        assertEquals(2, apisB.second.refresh().data?.currentLevel)
+    }
 
     @Test
     fun authenticatedFlow() = runBlocking {

@@ -100,7 +100,7 @@ class CraftingViewModel(
         }
     }
 
-    private fun signedIn(): Boolean = tokenManager.isLoggedIn && !tokenManager.isGuest
+    private fun signedIn(): Boolean = tokenManager.isRegistered
 
     private fun publish() {
         val s = _uiState.value
