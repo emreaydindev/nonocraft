@@ -39,6 +39,8 @@ import kotlinx.serialization.Serializable
     @Serializable data object SettingsNotifications : Route
 
     @Serializable data class Profile(val userId: String) : Route
+    /** [kind]: a FollowListKind name (`FOLLOWERS` / `FOLLOWING`). */
+    @Serializable data class FollowList(val userId: String, val kind: String) : Route
 
     @Serializable data class LibraryDetail(val categoryId: String) : Route
 }

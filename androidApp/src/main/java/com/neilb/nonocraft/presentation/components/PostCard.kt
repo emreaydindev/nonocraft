@@ -79,7 +79,7 @@ fun PostCard(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.rippleClickable { post.author?.let { onAction(PostAction.ProfileClick(it)) } }
+                    modifier = Modifier.rippleClickable { post.authorId?.let { onAction(PostAction.ProfileClick(it)) } }
                 ) {
                     Box(
                         modifier = Modifier

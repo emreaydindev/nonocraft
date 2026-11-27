@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 fun DashboardScreen(
     onNavigateToGame: (String) -> Unit,
     onNavigateToProfile: (String) -> Unit,
+    onNavigateToFollowList: (userId: String, kind: com.neilb.nonocraft.domain.model.FollowListKind) -> Unit,
     onNavigateToTutorial: () -> Unit,
     onNavigateToPremium: () -> Unit,
     onNavigateToSettings: () -> Unit,
@@ -137,7 +138,9 @@ fun DashboardScreen(
                         onNavigateToPremium = onNavigateToPremium,
                         onNavigateToSettings = onNavigateToSettings,
                         onNavigateToCrafting = onNavigateToCrafting,
-                        onNavigateToAuthGateway = onNavigateToAuthGateway
+                        onNavigateToAuthGateway = onNavigateToAuthGateway,
+                        onNavigateToProfile = onNavigateToProfile,
+                        onNavigateToFollowList = onNavigateToFollowList,
                     )
                 }
             }

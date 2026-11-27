@@ -35,6 +35,7 @@ import com.neilb.nonocraft.presentation.screens.intro.SplashScreen
 import com.neilb.nonocraft.presentation.screens.intro.TutorialScreen
 import com.neilb.nonocraft.presentation.screens.premium.PremiumScreen
 import com.neilb.nonocraft.presentation.screens.profile.ProfileScreen
+import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListScreen
 import com.neilb.nonocraft.presentation.screens.settings.SettingsScreen
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.ChangePasswordScreen
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.EditProfileScreen
@@ -178,6 +179,7 @@ fun NavigationView() {
             DashboardScreen(
                 onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) },
                 onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
+                onNavigateToFollowList = { userId, kind -> rootNavController.navigate(Route.FollowList(userId, kind.name)) },
                 onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
                 onNavigateToSettings = { rootNavController.navigate(Route.SettingsRoot) },
                 onNavigateToCrafting = { rootNavController.navigate(Route.Crafting()) },
@@ -307,12 +309,23 @@ fun NavigationView() {
             }
         }
 
-        composable<Route.Profile> { backStackEntry ->
-            val args = backStackEntry.toRoute<Route.Profile>()
+        composable<Route.Profile> {
             ProfileScreen(
-                userId = args.userId,
-                onNavigateBack = { rootNavController.popBackStack() },
-                onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) }
+                onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToFollowList = { userId, kind -> rootNavController.navigate(Route.FollowList(userId, kind.name)) },
+                onNavigateToSignIn = {
+                    rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } }
+                },
+            )
+        }
+
+        composable<Route.FollowList> {
+            FollowListScreen(
+                onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
+                onNavigateToSignIn = {
+                    rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } }
+                },
             )
         }
 

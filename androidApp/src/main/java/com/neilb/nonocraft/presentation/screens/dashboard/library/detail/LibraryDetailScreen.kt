@@ -211,7 +211,7 @@ fun LibraryDetailScreen(
                                     is PostAction.PlayClick ->
                                         if (uiState.isDrafts) onNavigateToDraft(action.postId)
                                         else gameLauncher.choose(action.postId, uiState.posts.find { it.id == action.postId }?.pattern)
-                                    is PostAction.ProfileClick -> onNavigateToProfile(action.author)
+                                    is PostAction.ProfileClick -> onNavigateToProfile(action.userId)
                                     else -> viewModel.handlePostAction(action)
                                 }
                             }
@@ -269,7 +269,7 @@ fun LibraryDetailScreen(
                         onAddToPlaylist = { viewModel.openPlaylistDialog() },
                         onGoToProfile = {
                             viewModel.closeMenu()
-                            activePost.author?.let(onNavigateToProfile)
+                            activePost.authorId?.let(onNavigateToProfile)
                         },
                         onReport = { viewModel.closeMenu() },
                         onDownload = { viewModel.downloadPuzzle(activePost.id) },

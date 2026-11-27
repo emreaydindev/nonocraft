@@ -24,11 +24,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.neilb.nonocraft.domain.model.FollowListKind
+import com.neilb.nonocraft.presentation.components.ProfileStat
+import com.neilb.nonocraft.presentation.components.ProfileStatsRow
+import com.neilb.nonocraft.presentation.components.PuzzleAvatar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -63,10 +69,14 @@ fun AccountScreen(
     onNavigateToCrafting: () -> Unit,
     hasGoldHighlight: Boolean = true,
     onNavigateToAuthGateway: () -> Unit,
+    onNavigateToProfile: (String) -> Unit = {},
+    onNavigateToFollowList: (userId: String, kind: FollowListKind) -> Unit = { _, _ -> },
     viewModel: AccountViewModel = koinViewModel()
 ) {
 
     val uiState by viewModel.uiState.collectAsState()
+    // Follows and likes elsewhere change the numbers: fetch fresh ones each time the tab shows.
+    LaunchedEffect(Unit) { viewModel.refresh() }
 
     Box(
         modifier = Modifier
@@ -100,12 +110,22 @@ fun AccountScreen(
                 ProfileHeader(
                     uiState = uiState,
                     onNavigateToAuthGateway = onNavigateToAuthGateway,
-                    onNavigateToCrafting = onNavigateToCrafting
+                    onNavigateToCrafting = onNavigateToCrafting,
+                    onFollowList = { kind -> uiState.userId?.let { onNavigateToFollowList(it, kind) } },
                 )
             }
 
             Spacer(Modifier.height(24.dp))
 
+            uiState.userId?.let { myId ->
+                MenuRow(
+                    icon = Icons.Rounded.Person,
+                    iconColor = NeonCyan,
+                    label = stringResource(R.string.account_view_public_profile),
+                    onClick = { onNavigateToProfile(myId) },
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             MenuRow(
                 icon = Icons.Rounded.WorkspacePremium,
                 iconColor = GameGold,
@@ -128,6 +148,7 @@ private fun ProfileHeader(
     uiState: AccountUiState,
     onNavigateToCrafting: () -> Unit,
     onNavigateToAuthGateway: () -> Unit,
+    onFollowList: (FollowListKind) -> Unit,
 ) {
     val editAvatarLabel = stringResource(R.string.account_edit_avatar)
     Column(
@@ -136,24 +157,16 @@ private fun ProfileHeader(
     ) {
         Box(
             modifier = Modifier
-                .size(80.dp)
                 .clip(CircleShape)
-                .background(SurfaceVariantDark)
                 .rippleClickable(onNavigateToCrafting)
                 .clearAndSetSemantics { contentDescription = editAvatarLabel },
-            contentAlignment = Alignment.Center,
         ) {
-            if (uiState.avatarUrl != null) {
-                // AsyncImage(model = uiState.avatarUrl, ...) -- coil eklenmeli TODO
-            } else {
-                Text(
-                    text = if (uiState.isGuest) "?" else uiState.username.getOrNull(1)?.toString()?.uppercaseForDisplay() ?: "N",
-                    color = NeonCyan,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = AppFont
-                )
-            }
+            PuzzleAvatar(
+                avatar = uiState.avatar,
+                name = if (uiState.isGuest) "?" else uiState.username.removePrefix("@").ifEmpty { "N" },
+                size = 80.dp,
+                accent = if (uiState.isPro) GameGold else NeonCyan,
+            )
         }
 
         Spacer(Modifier.height(12.dp))
@@ -168,19 +181,21 @@ private fun ProfileHeader(
             Text(uiState.username, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
             Spacer(Modifier.height(4.dp))
             Text(uiState.bio ?: stringResource(R.string.common_bio_placeholder), color = TextMuted, fontSize = 14.sp, fontFamily = AppFont)
-            Spacer(Modifier.height(20.dp))
-            // İstatistik satırı -> gerçek veri gelene kadar TODO
+            uiState.stats?.let { stats ->
+                ProfileStatsRow(
+                    modifier = Modifier.padding(top = 20.dp),
+                    stats = listOf(
+                        ProfileStat(stats.puzzles, stringResource(R.string.profile_stat_puzzles)),
+                        ProfileStat(stats.likes, stringResource(R.string.profile_stat_likes)),
+                        ProfileStat(stats.followers, stringResource(R.string.profile_stat_followers)) { onFollowList(FollowListKind.FOLLOWERS) },
+                        ProfileStat(stats.following, stringResource(R.string.profile_stat_following)) { onFollowList(FollowListKind.FOLLOWING) },
+                    ),
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun StatColumn(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
-        Text(label, color = TextMuted, fontSize = 12.sp, fontFamily = AppFont)
-    }
-}
 
 @Composable
 private fun MenuRow(

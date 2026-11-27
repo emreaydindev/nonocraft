@@ -1,0 +1,83 @@
+package com.neilb.nonocraft.presentation.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.neilb.nonocraft.domain.model.Avatar
+import com.neilb.nonocraft.presentation.text.uppercaseForDisplay
+import com.neilb.nonocraft.presentation.theme.AppFont
+import com.neilb.nonocraft.presentation.theme.NeonCyan
+import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
+
+/**
+ * A player's avatar: their chosen puzzle drawn as pixels inside a circle, or the first letter of [name]
+ * while it loads or when they have none. Decorative for accessibility (the name is read next to it).
+ */
+@Composable
+fun PuzzleAvatar(
+    avatar: Avatar?,
+    name: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    accent: Color = NeonCyan,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clearAndSetSemantics { }
+            .clip(CircleShape)
+            .background(SurfaceVariantDark)
+            .border((size.value / 40f).coerceAtLeast(1f).dp, accent.copy(alpha = 0.5f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (avatar != null && avatar.cells.isNotEmpty()) {
+            // Inset so the corners of the square board stay inside the circle.
+            Canvas(modifier = Modifier.fillMaxSize().padding(size * 0.15f)) {
+                val rows = avatar.cells.size
+                val cols = avatar.cells.maxOf { it.size }.coerceAtLeast(1)
+                val cell = minOf(this.size.width / cols, this.size.height / rows)
+                val left = (this.size.width - cell * cols) / 2
+                val top = (this.size.height - cell * rows) / 2
+                avatar.cells.forEachIndexed { r, row ->
+                    row.forEachIndexed { c, value ->
+                        if (value > 0) {
+                            val argb = avatar.colors.getOrElse(value - 1) { avatar.colors.first() }
+                            drawRect(
+                                color = Color(argb),
+                                topLeft = Offset(left + c * cell, top + r * cell),
+                                // A hair wider so neighbouring cells don't show seams.
+                                size = Size(cell + 0.5f, cell + 0.5f),
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(
+                text = name.take(1).uppercaseForDisplay(),
+                color = accent,
+                fontSize = (size.value * 0.4f).sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = AppFont,
+            )
+        }
+    }
+}
