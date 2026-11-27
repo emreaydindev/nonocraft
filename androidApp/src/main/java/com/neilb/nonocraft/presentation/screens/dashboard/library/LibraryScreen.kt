@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library
 
+import com.neilb.nonocraft.domain.model.Playlist
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.pluralStringResource
 import com.neilb.nonocraft.R
@@ -110,6 +113,7 @@ fun LibraryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     // Tablets, unfolded foldables and wide windows show the picked section next to the list instead of
     // opening its own page.
@@ -125,6 +129,7 @@ fun LibraryScreen(
                 is LibraryUiEvent.NavigateToPlaylist ->
                     if (isTwoPaneState) selectedId = event.playlistId else onNavigateToPlaylist(event.playlistId)
                 is LibraryUiEvent.ShowCreatePlaylistDialog -> showCreatePlaylistDialog = true
+                is LibraryUiEvent.CreatePlaylistFailed -> Toast.makeText(context, R.string.action_failed, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -158,7 +163,8 @@ fun LibraryScreen(
             viewModel.handleAction(LibraryAction.OnCategoryClick("dailies"))
         },
     )
-    val onCreatePlaylist = { viewModel.handleAction(LibraryAction.OnCreatePlaylist) }
+    // Guests have no playlists (they need an account); the "New list" tile is hidden for them.
+    val onCreatePlaylist: (() -> Unit)? = if (uiState.isSignedIn) ({ viewModel.handleAction(LibraryAction.OnCreatePlaylist) }) else null
     val onPlaylistClick = { id: String -> viewModel.handleAction(LibraryAction.OnPlaylistClick(id)) }
 
     Box(
@@ -190,6 +196,8 @@ fun LibraryScreen(
                         LibraryDetailScreen(
                             viewModel = libraryDetailViewModel(selectedId),
                             onNavigateBack = null,
+                            // A deleted playlist leaves the pane: back to the first section.
+                            onPlaylistGone = { selectedId = "liked" },
                             onNavigateToGame = onNavigateToGame,
                             onNavigateToProfile = onNavigateToProfile
                         )
@@ -224,7 +232,8 @@ fun LibraryScreen(
             onCreatePlaylist = { playlistName ->
                 viewModel.handleAction(LibraryAction.OnCreatePlaylistSubmit(playlistName))
                 showCreatePlaylistDialog = false
-            }
+            },
+            startWithInput = true,
         )
     }
 }
@@ -252,8 +261,8 @@ private fun libraryDetailViewModel(categoryId: String): LibraryDetailViewModel {
 @Composable
 private fun LibraryCardGrid(
     sections: List<LibrarySection>,
-    playlists: List<PlaylistItem>,
-    onCreatePlaylist: () -> Unit,
+    playlists: List<Playlist>,
+    onCreatePlaylist: (() -> Unit)?,
     onPlaylistClick: (String) -> Unit
 ) {
     LazyVerticalGrid(
@@ -282,7 +291,7 @@ private fun LibraryCardGrid(
             PlaylistsTitle(modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
         }
 
-        item {
+        if (onCreatePlaylist != null) item {
             DashboardCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -339,9 +348,9 @@ private fun LibraryCardGrid(
 @Composable
 private fun LibraryRowList(
     sections: List<LibrarySection>,
-    playlists: List<PlaylistItem>,
+    playlists: List<Playlist>,
     selectedId: String?,
-    onCreatePlaylist: () -> Unit,
+    onCreatePlaylist: (() -> Unit)?,
     onPlaylistClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -364,7 +373,7 @@ private fun LibraryRowList(
             )
         }
         item { PlaylistsTitle(modifier = Modifier.padding(top = 20.dp)) }
-        item {
+        if (onCreatePlaylist != null) item {
             LibraryRow(
                 title = stringResource(R.string.playlist_new),
                 subtitle = null,
@@ -567,7 +576,7 @@ private fun LibraryGridCard(
 
 @Composable
 private fun PlaylistGridCard(
-    playlist: PlaylistItem,
+    playlist: Playlist,
     onClick: () -> Unit
 ) {
     DashboardCard(

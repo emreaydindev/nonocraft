@@ -36,6 +36,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.PlaylistRemove
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -69,7 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
-import com.neilb.nonocraft.presentation.screens.dashboard.feed.Playlist
+import com.neilb.nonocraft.domain.model.Playlist
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
@@ -92,6 +98,8 @@ fun PostMenuSheetContent(
     onReport: () -> Unit,
     /** Null hides the row (own posts, demo posts). */
     onBlock: (() -> Unit)? = null,
+    /** Set inside one of your playlists. */
+    onRemoveFromPlaylist: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -101,6 +109,9 @@ fun PostMenuSheetContent(
         MenuRowItem(icon = Icons.Rounded.PlayArrow, text = stringResource(R.string.post_menu_play_now), onClick = onPlay)
         MenuRowItem(icon = Icons.Rounded.BookmarkBorder, text = stringResource(R.string.post_menu_save), onClick = onSave)
         MenuRowItem(icon = Icons.AutoMirrored.Rounded.PlaylistAdd, text = stringResource(R.string.post_menu_add_to_playlist), onClick = onAddToPlaylist)
+        if (onRemoveFromPlaylist != null) {
+            MenuRowItem(icon = Icons.Rounded.PlaylistRemove, text = stringResource(R.string.post_menu_remove_from_playlist), onClick = onRemoveFromPlaylist)
+        }
 
         MenuRowItem(
             icon = Icons.Rounded.Download,
@@ -120,15 +131,32 @@ fun PostMenuSheetContent(
     }
 }
 
+/**
+ * Playlist picker: each row toggles (check mark = [Playlist.containsPuzzle]) and the dialog stays open;
+ * "Create new list" makes one. With [showChecks] false (Library's "New list") it is create-only.
+ * [clearInputKey] changes after a create so the field empties.
+ */
 @Composable
 fun PlaylistSelectionDialog(
     playlists: List<Playlist>,
     onDismiss: () -> Unit,
     onSelectPlaylist: (String) -> Unit,
-    onCreatePlaylist: (String) -> Unit
+    onCreatePlaylist: (String) -> Unit,
+    showChecks: Boolean = false,
+    isLoading: Boolean = false,
+    pendingIds: Set<String> = emptySet(),
+    isCreating: Boolean = false,
+    clearInputKey: Int = 0,
+    startWithInput: Boolean = false,
 ) {
-    var showCreateInput by remember { mutableStateOf(false) }
+    var showCreateInput by remember { mutableStateOf(startWithInput) }
     var newPlaylistName by remember { mutableStateOf("") }
+    LaunchedEffect(clearInputKey) {
+        if (clearInputKey > 0) {
+            newPlaylistName = ""
+            showCreateInput = false
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -149,7 +177,7 @@ fun PlaylistSelectionDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.playlist_add_to_list),
+                        text = stringResource(if (showChecks) R.string.playlist_add_to_list else R.string.playlist_new),
                         color = TextPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
@@ -169,17 +197,34 @@ fun PlaylistSelectionDialog(
                     )
                 }
 
+                if (isLoading) {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = PurpleAccent, modifier = Modifier.size(28.dp))
+                    }
+                } else if (showChecks && playlists.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.playlist_none_yet),
+                        color = TextMuted,
+                        fontSize = 13.sp,
+                        fontFamily = AppFont
+                    )
+                }
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(playlists) { playlist ->
+                    items(playlists, key = { it.id }) { playlist ->
+                        val inList = stringResource(R.string.playlist_in_list)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(SurfaceVariantDark)
-                                .rippleClickable { onSelectPlaylist(playlist.id) }
+                                .rippleClickable { if (playlist.id !in pendingIds) onSelectPlaylist(playlist.id) }
+                                .semantics {
+                                    role = Role.Checkbox
+                                    if (showChecks && playlist.containsPuzzle) stateDescription = inList
+                                }
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -190,7 +235,7 @@ fun PlaylistSelectionDialog(
                                 tint = PurpleAccent,
                                 modifier = Modifier.size(20.dp)
                             )
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = playlist.name,
                                     color = TextPrimary,
@@ -205,6 +250,14 @@ fun PlaylistSelectionDialog(
                                     fontFamily = AppFont
                                 )
                             }
+                            if (showChecks && playlist.containsPuzzle) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = NeonCyan,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -217,7 +270,7 @@ fun PlaylistSelectionDialog(
                     ) {
                         OutlinedTextField(
                             value = newPlaylistName,
-                            onValueChange = { newPlaylistName = it },
+                            onValueChange = { newPlaylistName = it.take(Playlist.MAX_NAME_LENGTH) },
                             modifier = Modifier.weight(1f),
                             placeholder = {
                                 Text(
@@ -242,14 +295,14 @@ fun PlaylistSelectionDialog(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(PurpleAccent)
                                 .rippleClickable {
-                                    if (newPlaylistName.isNotBlank()) {
+                                    if (newPlaylistName.isNotBlank() && !isCreating) {
                                         onCreatePlaylist(newPlaylistName)
                                     }
                                 }
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.common_add),
+                                text = stringResource(if (showChecks) R.string.common_add else R.string.common_create),
                                 color = BackgroundDark,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,

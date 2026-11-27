@@ -93,6 +93,17 @@
     <string name="playlist_name_hint">List name…</string>
     <string name="playlist_create_new">Create new list</string>
     <string name="playlist_new">New list</string>
+    <string name="post_menu_remove_from_playlist">Remove from this list</string>
+    <string name="playlist_options">List options</string>
+    <string name="playlist_rename">Rename list</string>
+    <string name="playlist_delete">Delete list</string>
+    <string name="playlist_delete_title">Delete “%1$s”?</string>
+    <string name="playlist_delete_body">The puzzles in it stay where they are.</string>
+    <string name="playlist_in_list">In this list</string>
+    <string name="playlist_none_yet">No lists yet.</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_done">Done</string>
     <string name="feed_empty">No puzzles found yet.</string>
     <string name="feed_sign_in_title">Sign in to join in</string>
     <string name="feed_sign_in_message">Likes and follows are saved to your account.</string>

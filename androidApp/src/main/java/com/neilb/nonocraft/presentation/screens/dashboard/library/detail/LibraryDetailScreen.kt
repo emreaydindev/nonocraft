@@ -1,6 +1,28 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+import android.widget.Toast
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.neilb.nonocraft.domain.model.Playlist
+import com.neilb.nonocraft.presentation.text.toMessage
+import com.neilb.nonocraft.presentation.theme.DangerRed
 
 import androidx.compose.ui.semantics.heading
 import com.neilb.nonocraft.R
@@ -47,7 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.androidx.compose.koinViewModel
 import com.neilb.nonocraft.presentation.components.CommentsSheetContent
-import com.neilb.nonocraft.presentation.components.PlaylistSelectionDialog
+import com.neilb.nonocraft.presentation.components.AddToPlaylistDialog
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.components.PostCard
 import com.neilb.nonocraft.presentation.components.PostMenuSheetContent
@@ -65,12 +87,33 @@ fun LibraryDetailScreen(
     viewModel: LibraryDetailViewModel = koinViewModel(),
     /** Null when the screen is the content pane of the two-pane Library: no back button, no system bar padding. */
     onNavigateBack: (() -> Unit)?,
+    /** The playlist was deleted; defaults to [onNavigateBack]. */
+    onPlaylistGone: (() -> Unit)? = onNavigateBack,
     onNavigateToGame: (String) -> Unit,
     onNavigateToProfile: (String) -> Unit
 ) {
     val gameLauncher = LocalGameLauncher.current
     val uiState by viewModel.uiState.collectAsState()
     val isEmbedded = onNavigateBack == null
+    val context = LocalContext.current
+    val listState = rememberLazyListState()
+    var showOptions by remember { mutableStateOf(false) }
+    // The old name, selected so typing replaces it.
+    var renaming by remember { mutableStateOf<TextFieldValue?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.isPlaylistGone) { if (uiState.isPlaylistGone) onPlaylistGone?.invoke() }
+    LaunchedEffect(uiState.playlistActionFailed) {
+        if (uiState.playlistActionFailed) {
+            Toast.makeText(context, R.string.action_failed, Toast.LENGTH_SHORT).show()
+            viewModel.dismissPlaylistActionFailed()
+        }
+    }
+    // Next page when the end of the list comes into view.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index to listState.layoutInfo.totalItemsCount }
+            .collect { (last, total) -> if (last != null && total > 0 && last >= total - 3) viewModel.loadMore() }
+    }
 
     Box(
         modifier = Modifier
@@ -102,8 +145,33 @@ fun LibraryDetailScreen(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont,
-                    modifier = Modifier.semantics { heading() }
+                    modifier = Modifier.weight(1f).semantics { heading() }
                 )
+                if (uiState.isPlaylist && uiState.playlistName != null) {
+                    Box {
+                        IconButton(onClick = { showOptions = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.playlist_options),
+                                tint = TextPrimary
+                            )
+                        }
+                        DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.playlist_rename), fontFamily = AppFont) },
+                                onClick = {
+                                    showOptions = false
+                                    val name = uiState.playlistName.orEmpty()
+                                    renaming = TextFieldValue(name, selection = TextRange(0, name.length))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.playlist_delete), color = DangerRed, fontFamily = AppFont) },
+                                onClick = { showOptions = false; confirmDelete = true }
+                            )
+                        }
+                    }
+                }
             }
 
             if (uiState.isLoading) {
@@ -113,7 +181,7 @@ fun LibraryDetailScreen(
             } else if (uiState.posts.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = stringResource(R.string.library_empty),
+                        text = uiState.error?.let { it.toMessage(context) } ?: stringResource(R.string.library_empty),
                         color = TextMuted,
                         fontFamily = AppFont,
                         fontSize = 15.sp
@@ -121,6 +189,7 @@ fun LibraryDetailScreen(
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize().wrapContentWidth().widthIn(max = ReadableWidth),
                     contentPadding = PaddingValues(
                         start = 18.dp,
@@ -130,7 +199,7 @@ fun LibraryDetailScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    items(uiState.posts) { post ->
+                    items(uiState.posts, key = { it.id }) { post ->
                         PostCard(
                             post = post,
                             showFollowButton = false,
@@ -198,18 +267,54 @@ fun LibraryDetailScreen(
                             activePost.author?.let(onNavigateToProfile)
                         },
                         onReport = { viewModel.closeMenu() },
-                        onDownload = { viewModel.downloadPuzzle(activePost.id) }
+                        onDownload = { viewModel.downloadPuzzle(activePost.id) },
+                        onRemoveFromPlaylist = if (uiState.isPlaylist) ({ viewModel.removeFromPlaylist(activePost.id) }) else null,
                     )
                 }
             }
         }
 
-        if (uiState.activePlaylistPostId != null) {
-            PlaylistSelectionDialog(
-                playlists = uiState.playlists,
-                onDismiss = { viewModel.closePlaylistDialog() },
-                onSelectPlaylist = { viewModel.addToPlaylist(it) },
-                onCreatePlaylist = { viewModel.createAndAddToPlaylist(it) }
+        uiState.activePlaylistPostId?.let { puzzleId ->
+            AddToPlaylistDialog(puzzleId = puzzleId, onDismiss = { viewModel.closePlaylistDialog() })
+        }
+
+        renaming?.let { field ->
+            AlertDialog(
+                onDismissRequest = { renaming = null },
+                title = { Text(stringResource(R.string.playlist_rename), fontFamily = AppFont) },
+                text = {
+                    OutlinedTextField(
+                        value = field,
+                        onValueChange = { renaming = if (it.text.length <= Playlist.MAX_NAME_LENGTH) it else field },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.playlist_name_hint)) }
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = field.text.isNotBlank(),
+                        onClick = { viewModel.renamePlaylist(field.text); renaming = null }
+                    ) { Text(stringResource(R.string.common_save)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.common_cancel)) }
+                }
+            )
+        }
+
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text(stringResource(R.string.playlist_delete_title, uiState.playlistName.orEmpty()), fontFamily = AppFont) },
+                text = { Text(stringResource(R.string.playlist_delete_body), fontFamily = AppFont) },
+                confirmButton = {
+                    TextButton(onClick = { confirmDelete = false; viewModel.deletePlaylist() }) {
+                        Text(stringResource(R.string.common_delete), color = DangerRed)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) }
+                }
             )
         }
     }

@@ -89,7 +89,7 @@ import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
 import com.neilb.nonocraft.presentation.text.authorName
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
-import com.neilb.nonocraft.presentation.components.PlaylistSelectionDialog
+import com.neilb.nonocraft.presentation.components.AddToPlaylistDialog
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.components.PostCard
 import com.neilb.nonocraft.presentation.components.PostMenuSheetContent
@@ -392,13 +392,8 @@ fun FeedScreen(
             )
         }
 
-        if (uiState.activePlaylistPostId != null) {
-            PlaylistSelectionDialog(
-                playlists = uiState.playlists,
-                onDismiss = { viewModel.closePlaylistDialog() },
-                onSelectPlaylist = { viewModel.addToPlaylist(it) },
-                onCreatePlaylist = { viewModel.createAndAddToPlaylist(it) }
-            )
+        uiState.activePlaylistPostId?.let { puzzleId ->
+            AddToPlaylistDialog(puzzleId = puzzleId, onDismiss = { viewModel.closePlaylistDialog() })
         }
     }
 }

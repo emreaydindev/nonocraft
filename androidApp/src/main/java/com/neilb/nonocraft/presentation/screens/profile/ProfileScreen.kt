@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.neilb.nonocraft.presentation.components.CommentsSheetContent
-import com.neilb.nonocraft.presentation.components.PlaylistSelectionDialog
+import com.neilb.nonocraft.presentation.components.AddToPlaylistDialog
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.components.PostCard
 import com.neilb.nonocraft.presentation.components.PostMenuSheetContent
@@ -248,13 +248,8 @@ fun ProfileScreen(
             }
         }
 
-        if (uiState.activePlaylistPostId != null) {
-            PlaylistSelectionDialog(
-                playlists = uiState.playlists,
-                onDismiss = { viewModel.closePlaylistDialog() },
-                onSelectPlaylist = { viewModel.addToPlaylist(it) },
-                onCreatePlaylist = { viewModel.createAndAddToPlaylist(it) }
-            )
+        uiState.activePlaylistPostId?.let { puzzleId ->
+            AddToPlaylistDialog(puzzleId = puzzleId, onDismiss = { viewModel.closePlaylistDialog() })
         }
     }
 }
