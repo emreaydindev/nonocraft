@@ -59,7 +59,9 @@ struct DashboardScreen: View {
                         onNavigateToPremium: { push(.premium) },
                         onNavigateToSettings: { push(.settings) },
                         onNavigateToCrafting: { push(.crafting()) },
-                        onNavigateToAuthGateway: onNavigateToAuthGateway
+                        onNavigateToAuthGateway: onNavigateToAuthGateway,
+                        onNavigateToProfile: { push(.profile(userId: $0)) },
+                        onNavigateToFollowList: { push(.followList(userId: $0, kind: $1.name)) }
                     )
                 }
             }
@@ -155,7 +157,19 @@ struct DashboardScreen: View {
                 onNavigateToDraft: { push(.crafting(draftId: $0)) }
             )
         case .profile(let userId):
-            ProfileScreen(userId: userId, onNavigateToGame: { push(.game(id: $0)) })
+            ProfileScreen(
+                userId: userId,
+                onNavigateToFollowList: { push(.followList(userId: $0, kind: $1.name)) },
+                onNavigateToSignIn: onNavigateToAuthGateway
+            )
+            .id(userId)
+        case .followList(let userId, let kind):
+            FollowListScreen(
+                userId: userId,
+                kind: kind,
+                onNavigateToProfile: { push(.profile(userId: $0)) },
+                onNavigateToSignIn: onNavigateToAuthGateway
+            )
         case .crafting(let draftId):
             CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium) }, onNavigateToSignIn: onNavigateToAuthGateway)
         case .campaignMap:

@@ -22,4 +22,6 @@ enum AppRoute: Hashable {
     case game(id: String, mode: String = "classic", resume: Bool = false)
     case libraryDetail(id: String)
     case profile(userId: String)
+    /// `kind`: `followers` or `following` (a FollowListKind name).
+    case followList(userId: String, kind: String)
 }

@@ -80,7 +80,7 @@ struct LibraryDetailContent: View {
                         switch action {
                         case .play:
                             if uiState.isDrafts { onNavigateToDraft(post.id) } else { gameLauncher.choose(post.id, pattern: post.pattern) }
-                        case .profile: if let author = post.author { onNavigateToProfile(author) }
+                        case .profile: if let authorId = post.authorId { onNavigateToProfile(authorId) }
                         case .like: viewModel.handlePostAction(action: PostActionLikeClick(postId: post.id))
                         case .comment: viewModel.openComments(postId: post.id)
                         case .more: viewModel.openMenu(postId: post.id)
@@ -162,7 +162,7 @@ struct LibraryDetailContent: View {
             onAddToPlaylist: { viewModel.openPlaylistDialog() },
             onGoToProfile: {
                 viewModel.closeMenu()
-                if let author = menuPost?.author { onNavigateToProfile(author) }
+                if let authorId = menuPost?.authorId { onNavigateToProfile(authorId) }
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
             onRemoveFromPlaylist: uiState.isPlaylist ? { if let menuPost { viewModel.removeFromPlaylist(postId: menuPost.id) } } : nil

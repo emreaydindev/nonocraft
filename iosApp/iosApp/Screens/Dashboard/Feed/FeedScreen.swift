@@ -236,7 +236,7 @@ struct FeedScreen: View {
     private func handle(_ action: PostCardAction, for post: PostItem) {
         switch action {
         case .play: gameLauncher.choose(post.id, pattern: post.pattern)
-        case .profile: if let author = post.author { onNavigateToProfile(author) }
+        case .profile: if let authorId = post.authorId { onNavigateToProfile(authorId) }
         case .like: viewModel.toggleLike(postId: post.id)
         case .comment: viewModel.openComments(postId: post.id)
         case .more: viewModel.openMenu(postId: post.id)
@@ -260,7 +260,7 @@ struct FeedScreen: View {
             onAddToPlaylist: { viewModel.openPlaylistDialog() },
             onGoToProfile: {
                 viewModel.closeMenu()
-                if let author = menuPost?.author { onNavigateToProfile(author) }
+                if let authorId = menuPost?.authorId { onNavigateToProfile(authorId) }
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
             onReport: { reason in if let menuPost { viewModel.reportPost(postId: menuPost.id, reason: reason) } },

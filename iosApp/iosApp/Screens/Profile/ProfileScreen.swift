@@ -1,83 +1,172 @@
 import Shared
 import SwiftUI
 
+/// A player's public profile: header with stats and follow state, their published puzzles.
 struct ProfileScreen: View {
     let userId: String
-    let onNavigateToGame: (String) -> Void
+    let onNavigateToFollowList: (String, FollowListKind) -> Void
+    var onNavigateToSignIn: () -> Void = {}
     @Environment(\.gameLauncher) private var gameLauncher
 
-    @StateObject private var model = ObservedViewModel({ $0.profileViewModel() }, state: \.uiState)
+    @StateObject private var model: ObservedViewModel<ProfileViewModel, ProfileUiState>
+    @State private var isConfirmingBlock = false
 
-    private var uiState: FeedUiState { model.state }
+    init(userId: String, onNavigateToFollowList: @escaping (String, FollowListKind) -> Void, onNavigateToSignIn: @escaping () -> Void = {}) {
+        self.userId = userId
+        self.onNavigateToFollowList = onNavigateToFollowList
+        self.onNavigateToSignIn = onNavigateToSignIn
+        _model = StateObject(wrappedValue: ObservedViewModel({ $0.profileViewModel(userId: userId) }, state: \.uiState))
+    }
+
+    private var uiState: ProfileUiState { model.state }
     private var viewModel: ProfileViewModel { model.viewModel }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 20) {
-                header
-                ForEach(uiState.posts, id: \.id) { post in
-                    PostCard(post: post, showFollowButton: false) { action in
-                        switch action {
-                        case .play: gameLauncher.choose(post.id, pattern: post.pattern)
-                        case .like: viewModel.handlePostAction(action: PostActionLikeClick(postId: post.id))
-                        case .comment: viewModel.openComments(postId: post.id)
-                        case .more: viewModel.openMenu(postId: post.id)
-                        case .follow: viewModel.handlePostAction(action: PostActionFollowClick(postId: post.id))
-                        case .profile: break
+        content
+            .background { ScreenBackground { EmptyView() } }
+            .navigationTitle(uiState.profile.map { "@\($0.username)" } ?? L10n.string("profile_title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .postSheets(sheets)
+            .blockConfirmation(isPresented: $isConfirmingBlock, username: uiState.profile?.username ?? "") { viewModel.blockUser() }
+            .noticeToast(noticeText) { viewModel.dismissNotice() }
+            .alert(L10n.string("feed_sign_in_title"), isPresented: signInPrompt) {
+                Button(L10n.string("crafting_publish_sign_in_button")) {
+                    viewModel.dismissSignInPrompt()
+                    onNavigateToSignIn()
+                }
+                Button(L10n.string("common_not_now"), role: .cancel) { viewModel.dismissSignInPrompt() }
+            } message: {
+                Text(L10n.string("feed_sign_in_message"))
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if uiState.isLoading {
+            ProgressView().tint(.neonCyan).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if uiState.profile == nil {
+            ContentUnavailableView {
+                Label((uiState.error ?? .unknown).message(.general), systemImage: "person.crop.circle.badge.exclamationmark")
+                    .foregroundStyle(Color.dangerRed)
+            } actions: {
+                Button(L10n.string("common_retry_short")) { viewModel.retry() }.tint(.neonCyan)
+            }
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 20) {
+                    header
+                    if uiState.isBlocked {
+                        note(L10n.string("profile_blocked"))
+                    } else if uiState.posts.isEmpty {
+                        note(L10n.string("profile_empty_puzzles"))
+                    }
+                    ForEach(uiState.posts, id: \.id) { post in
+                        PostCard(post: post, showFollowButton: false) { action in
+                            switch action {
+                            case .play: gameLauncher.choose(post.id, pattern: post.pattern)
+                            case .like: viewModel.toggleLike(postId: post.id)
+                            case .comment: viewModel.openComments(postId: post.id)
+                            case .more: viewModel.openMenu(postId: post.id)
+                            case .follow: viewModel.toggleFollow()
+                            case .profile: break // already here
+                            }
                         }
                     }
+                    if uiState.isLoadingMore {
+                        ProgressView().tint(.neonCyan).padding(16)
+                    } else if uiState.canLoadMore {
+                        Color.clear.frame(height: 1).onAppear { viewModel.loadMore() }
+                    }
                 }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+                .readableWidth(640)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .frame(maxWidth: 640)
-            .frame(maxWidth: .infinity)
+            .refreshable { await refresh() }
         }
-        .background { ScreenBackground { EmptyView() } }
-        .navigationTitle("@\(userId)")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { viewModel.loadUserPosts(userId: userId) }
-        .postSheets(sheets)
     }
 
+    private func refresh() async {
+        viewModel.refresh()
+        while model.state.isRefreshing {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    @ViewBuilder
     private var header: some View {
-        DashboardCard(cornerRadius: 24) {
-            VStack(spacing: 0) {
-                Text(userId.prefix(1).uppercased(with: .current))
-                    .font(.app(32, .bold))
-                    .foregroundColor(.neonCyan)
-                    .frame(width: 80, height: 80)
-                    .background(Color.surfaceVariantDark)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(Color.neonCyan.opacity(0.5), lineWidth: 2))
-                Text("@\(userId)")
-                    .font(.app(20, .bold))
-                    .foregroundColor(.textPrimary)
-                    .padding(.top, 12)
-                Text(L10n.string("common_bio_placeholder"))
-                    .font(.subheadline)
-                    .foregroundColor(.textMuted)
-                    .padding(.top, 4)
-                // Demo numbers, same as Android, until user stats come from the API.
-                HStack {
-                    stat("28", L10n.string("profile_stat_puzzles"))
-                    stat("156", L10n.string("profile_stat_likes"))
-                    stat("12", L10n.string("profile_stat_lists"))
+        if let profile = uiState.profile {
+            let accent: Color = profile.isPremium ? .gameGold : .neonCyan
+            DashboardCard(cornerRadius: 24) {
+                VStack(spacing: 0) {
+                    // Pro players get the gold highlight.
+                    PuzzleAvatar(avatar: uiState.avatar, name: profile.username, size: 80, accent: accent)
+                    Text("@\(profile.username)")
+                        .font(.app(20, .bold))
+                        .foregroundColor(profile.isPremium ? .gameGold : .textPrimary)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 12)
+                    Text(profile.bio ?? L10n.string("common_bio_placeholder"))
+                        .font(.subheadline)
+                        .foregroundColor(.textMuted)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 4)
+                    ProfileStatsRow(stats: [
+                        ProfileStat(value: Int(profile.postsCount), label: L10n.string("profile_stat_puzzles")),
+                        ProfileStat(value: Int(profile.likesCount), label: L10n.string("profile_stat_likes")),
+                        ProfileStat(value: Int(profile.followersCount), label: L10n.string("profile_stat_followers")) {
+                            onNavigateToFollowList(uiState.userId, .followers)
+                        },
+                        ProfileStat(value: Int(profile.followingCount), label: L10n.string("profile_stat_following")) {
+                            onNavigateToFollowList(uiState.userId, .following)
+                        },
+                    ])
+                    .padding(.top, 20)
+                    if uiState.isBlocked {
+                        Button(L10n.string("profile_unblock")) { viewModel.unblock() }
+                            .buttonStyle(.appGlass)
+                            .padding(.top, 20)
+                    } else if uiState.showsFollowButton {
+                        followButton(isFollowing: profile.isFollowing)
+                            .padding(.top, 20)
+                    }
                 }
-                .padding(.top, 20)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 28)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 28)
         }
     }
 
-    private func stat(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 0) {
-            Text(value).font(.app(22, .bold)).foregroundColor(.textPrimary)
-            Text(label).font(.footnote).foregroundStyle(Color.textSecondary)
+    private func followButton(isFollowing: Bool) -> some View {
+        Button { viewModel.toggleFollow() } label: {
+            Text(L10n.string(isFollowing ? "post_following" : "post_follow")).frame(minWidth: 120)
         }
-        .frame(maxWidth: .infinity)
+        .font(.subheadline.weight(.bold))
+        .buttonStyle(isFollowing ? AppGlassButtonStyle.appGlass : .appGlassProminent)
+        .tint(.neonCyan)
+        .disabled(uiState.isFollowPending)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundColor(.textMuted)
+            .multilineTextAlignment(.center)
+            .padding(24)
+    }
+
+    private var noticeText: String? {
+        switch uiState.notice {
+        case .reported: L10n.string("report_done")
+        case .blocked: L10n.string("block_done")
+        case .failed: L10n.string("action_failed")
+        case nil: nil
+        }
+    }
+
+    private var signInPrompt: Binding<Bool> {
+        Binding(get: { uiState.showSignInPrompt }, set: { if !$0 { viewModel.dismissSignInPrompt() } })
     }
 
     private var sheets: PostSheetsModel {
@@ -95,7 +184,13 @@ struct ProfileScreen: View {
             },
             onAddToPlaylist: { viewModel.openPlaylistDialog() },
             onGoToProfile: { viewModel.closeMenu() },
-            onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } }
+            onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
+            onReport: { reason in if let menuPost { viewModel.reportPost(postId: menuPost.id, reason: reason) } },
+            onBlock: uiState.isOwnProfile ? nil : { viewModel.blockUser() },
+            onSignIn: {
+                viewModel.closeComments()
+                onNavigateToSignIn()
+            }
         )
     }
 }

@@ -6,6 +6,8 @@ struct AccountScreen: View {
     let onNavigateToSettings: () -> Void
     let onNavigateToCrafting: () -> Void
     let onNavigateToAuthGateway: () -> Void
+    var onNavigateToProfile: (String) -> Void = { _ in }
+    var onNavigateToFollowList: (String, FollowListKind) -> Void = { _, _ in }
 
     @StateObject private var model = ObservedViewModel({ $0.accountViewModel() }, state: \.uiState)
 
@@ -16,8 +18,24 @@ struct AccountScreen: View {
                     ProfileHeader(
                         uiState: model.state,
                         onNavigateToCrafting: onNavigateToCrafting,
-                        onNavigateToAuthGateway: onNavigateToAuthGateway
+                        onNavigateToAuthGateway: onNavigateToAuthGateway,
+                        onFollowList: { kind in if let id = model.state.userId { onNavigateToFollowList(id, kind) } }
                     )
+                }
+                if let myId = model.state.userId {
+                    Button { onNavigateToProfile(myId) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.crop.circle").foregroundStyle(Color.neonCyan)
+                            Text(L10n.string("account_view_public_profile")).foregroundStyle(Color.textPrimary)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                        }
+                        .font(.body.weight(.medium))
+                        .padding(16)
+                        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .appGlass(.regular.interactive(), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 PremiumBanner(isPro: model.state.isPro, action: onNavigateToPremium)
             }
@@ -28,6 +46,8 @@ struct AccountScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background { ScreenBackground { EmptyView() } }
+        // Follows and likes elsewhere change the numbers: fetch fresh ones each time the tab shows.
+        .onAppear { model.viewModel.refresh() }
         .navigationTitle(L10n.string("account_title"))
         // Large title on the same row as the toolbar button instead of a row below it.
         .toolbarTitleDisplayMode(.inlineLarge)
@@ -78,22 +98,19 @@ private struct ProfileHeader: View {
     let uiState: AccountUiState
     let onNavigateToCrafting: () -> Void
     let onNavigateToAuthGateway: () -> Void
+    let onFollowList: (FollowListKind) -> Void
 
-    /// The username is shown as "@name", so the initial is its second character.
-    private var initial: String {
+    /// The username is shown as "@name"; the avatar's fallback letter is its second character.
+    private var avatarName: String {
         if uiState.isGuest { return "?" }
-        return uiState.username.dropFirst().first.map { String($0).uppercased(with: .current) } ?? "N"
+        let name = String(uiState.username.dropFirst())
+        return name.isEmpty ? "N" : name
     }
 
     var body: some View {
         VStack(spacing: 0) {
             Button(action: onNavigateToCrafting) {
-                Text(initial)
-                    .font(.app(32, .bold))
-                    .foregroundColor(.neonCyan)
-                    .frame(width: 80, height: 80)
-                    .background(Color.surfaceVariantDark)
-                    .clipShape(Circle())
+                PuzzleAvatar(avatar: uiState.avatar, name: avatarName, size: 80, accent: uiState.isPro ? .gameGold : .neonCyan)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.string("account_edit_avatar"))
@@ -119,7 +136,15 @@ private struct ProfileHeader: View {
                     .foregroundColor(.textMuted)
                     .multilineTextAlignment(.center)
                     .padding(.top, 4)
-                    .padding(.bottom, 20)
+                if let stats = uiState.stats {
+                    ProfileStatsRow(stats: [
+                        ProfileStat(value: Int(stats.puzzles), label: L10n.string("profile_stat_puzzles")),
+                        ProfileStat(value: Int(stats.likes), label: L10n.string("profile_stat_likes")),
+                        ProfileStat(value: Int(stats.followers), label: L10n.string("profile_stat_followers")) { onFollowList(.followers) },
+                        ProfileStat(value: Int(stats.following), label: L10n.string("profile_stat_following")) { onFollowList(.following) },
+                    ])
+                    .padding(.top, 20)
+                }
             }
         }
         .frame(maxWidth: .infinity)
