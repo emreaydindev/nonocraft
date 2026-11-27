@@ -181,6 +181,7 @@ fun NavigationView() {
                 onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
                 onNavigateToSettings = { rootNavController.navigate(Route.SettingsRoot) },
                 onNavigateToCrafting = { rootNavController.navigate(Route.Crafting()) },
+                onNavigateToDraft = { draftId -> rootNavController.navigate(Route.Crafting(draftId)) },
                 onNavigateToCampaignMap = { rootNavController.navigate(Route.CampaignMap) },
                 onNavigateToCategory = { categoryId -> rootNavController.navigate(Route.LibraryDetail(categoryId)) },
                 onNavigateToPlaylist = { playlistId -> rootNavController.navigate(Route.LibraryDetail(playlistId)) },
@@ -319,7 +320,8 @@ fun NavigationView() {
             LibraryDetailScreen(
                 onNavigateBack = { rootNavController.popBackStack() },
                 onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) },
-                onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) }
+                onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
+                onNavigateToDraft = { draftId -> rootNavController.navigate(Route.Crafting(draftId)) }
             )
         }
     }

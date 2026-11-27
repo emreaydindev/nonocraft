@@ -59,6 +59,8 @@ import com.neilb.nonocraft.presentation.theme.TextPrimary
 fun PostCard(
     post: PostItem,
     showFollowButton: Boolean = true,
+    /** Like, comment and the post menu; off for local drafts, which aren't posts yet. */
+    showSocialActions: Boolean = true,
     onAction: (PostAction) -> Unit
 ) {
     val moreOptionsLabel = stringResource(R.string.post_more_options)
@@ -134,7 +136,7 @@ fun PostCard(
                             )
                         }
                     }
-                    Icon(
+                    if (showSocialActions) Icon(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = null,
                         tint = TextMuted,
@@ -181,7 +183,7 @@ fun PostCard(
                 }
             }
 
-            Row(
+            if (showSocialActions) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically

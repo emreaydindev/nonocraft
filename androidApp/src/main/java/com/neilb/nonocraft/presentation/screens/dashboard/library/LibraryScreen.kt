@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.core.os.bundleOf
 import androidx.lifecycle.DEFAULT_ARGS_KEY
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
@@ -109,9 +110,16 @@ fun LibraryScreen(
     onNavigateToCategory: (categoryId: String) -> Unit,
     onNavigateToPlaylist: (playlistId: String) -> Unit,
     onNavigateToGame: (String) -> Unit,
-    onNavigateToProfile: (String) -> Unit
+    onNavigateToProfile: (String) -> Unit,
+    /** Opens a local crafting draft in the editor. */
+    onNavigateToDraft: (draftId: String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    // Counts again when the tab comes back (a like, solve or publish elsewhere changes them).
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -150,7 +158,6 @@ fun LibraryScreen(
         },
         LibrarySection("drafts", stringResource(R.string.library_drafts), pluralStringResource(R.plurals.library_saved_count, uiState.draftArtsCount, uiState.draftArtsCount), Icons.Rounded.Edit, TextMuted) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("drafts"))
-            onNavigateToCrafting()
         },
         LibrarySection(
             "completed", stringResource(R.string.library_completed), pluralStringResource(R.plurals.library_level_count, uiState.completedLevelsCount, uiState.completedLevelsCount), Icons.Rounded.CheckCircle, Color(0xFF4CAF50)
@@ -199,7 +206,8 @@ fun LibraryScreen(
                             // A deleted playlist leaves the pane: back to the first section.
                             onPlaylistGone = { selectedId = "liked" },
                             onNavigateToGame = onNavigateToGame,
-                            onNavigateToProfile = onNavigateToProfile
+                            onNavigateToProfile = onNavigateToProfile,
+                            onNavigateToDraft = onNavigateToDraft
                         )
                     }
                 }

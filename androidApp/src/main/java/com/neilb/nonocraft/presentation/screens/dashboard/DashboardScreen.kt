@@ -41,6 +41,7 @@ fun DashboardScreen(
     onNavigateToPremium: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToCrafting: () -> Unit,
+    onNavigateToDraft: (draftId: String) -> Unit,
     onNavigateToCampaignMap: () -> Unit,
     onNavigateToCategory: (String) -> Unit,
     onNavigateToPlaylist: (String) -> Unit,
@@ -128,7 +129,8 @@ fun DashboardScreen(
                         onNavigateToCategory = onNavigateToCategory,
                         onNavigateToPlaylist = onNavigateToPlaylist,
                         onNavigateToGame = onNavigateToGame,
-                        onNavigateToProfile = onNavigateToProfile
+                        onNavigateToProfile = onNavigateToProfile,
+                        onNavigateToDraft = onNavigateToDraft
                     )
 
                     DashboardTab.ACCOUNT -> AccountScreen(

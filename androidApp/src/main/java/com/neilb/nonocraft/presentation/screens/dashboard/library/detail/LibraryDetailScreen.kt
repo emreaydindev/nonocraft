@@ -90,7 +90,9 @@ fun LibraryDetailScreen(
     /** The playlist was deleted; defaults to [onNavigateBack]. */
     onPlaylistGone: (() -> Unit)? = onNavigateBack,
     onNavigateToGame: (String) -> Unit,
-    onNavigateToProfile: (String) -> Unit
+    onNavigateToProfile: (String) -> Unit,
+    /** Opens a local crafting draft in the editor (Library › Drafts). */
+    onNavigateToDraft: (draftId: String) -> Unit
 ) {
     val gameLauncher = LocalGameLauncher.current
     val uiState by viewModel.uiState.collectAsState()
@@ -203,9 +205,12 @@ fun LibraryDetailScreen(
                         PostCard(
                             post = post,
                             showFollowButton = false,
+                            showSocialActions = !uiState.isDrafts,
                             onAction = { action ->
                                 when (action) {
-                                    is PostAction.PlayClick -> gameLauncher.choose(action.postId, uiState.posts.find { it.id == action.postId }?.pattern)
+                                    is PostAction.PlayClick ->
+                                        if (uiState.isDrafts) onNavigateToDraft(action.postId)
+                                        else gameLauncher.choose(action.postId, uiState.posts.find { it.id == action.postId }?.pattern)
                                     is PostAction.ProfileClick -> onNavigateToProfile(action.author)
                                     else -> viewModel.handlePostAction(action)
                                 }
