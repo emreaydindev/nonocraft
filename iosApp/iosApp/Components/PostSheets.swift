@@ -1,12 +1,5 @@
+import Shared
 import SwiftUI
-
-struct CommentRowData: Identifiable {
-    let id: String
-    let author: String
-    let content: String
-    let timeAgo: String
-    let isLiked: Bool
-}
 
 struct PlaylistRowData: Identifiable {
     let id: String
@@ -16,9 +9,9 @@ struct PlaylistRowData: Identifiable {
 
 /// What the feed-style screens (feed, profile, library detail) share: the three sheets opened from a post card.
 struct PostSheetsModel {
-    var comments: [CommentRowData]
+    /// Puzzle whose comments sheet is open; the sheet loads them through its own `CommentsViewModel`.
+    var commentsPuzzleId: String?
     var playlists: [PlaylistRowData]
-    var isCommentsOpen: Bool
     /// Author of the post whose menu is open, or nil when the menu is closed.
     var menuPostAuthor: String?
     var isPlaylistPickerOpen: Bool
@@ -32,6 +25,12 @@ struct PostSheetsModel {
     var onDownload: () -> Void
     var onSelectPlaylist: (String) -> Void
     var onCreatePlaylist: (String) -> Void
+    /// Report the post whose menu is open; nil only closes the menu.
+    var onReport: ((ReportReason) -> Void)? = nil
+    /// Block the post's creator; nil hides the row (own posts, demo posts).
+    var onBlock: (() -> Void)? = nil
+    /// Guests who try to comment, like, report or block get a sign-in alert; nil leaves only "Not now".
+    var onSignIn: (() -> Void)? = nil
 }
 
 extension View {
@@ -39,10 +38,12 @@ extension View {
     /// background, so they get the system Liquid Glass sheet on iOS 26.
     func postSheets(_ model: PostSheetsModel) -> some View {
         self
-            .sheet(isPresented: .init(get: { model.isCommentsOpen }, set: { if !$0 { model.closeComments() } })) {
-                CommentsSheetContent(comments: model.comments, onClose: model.closeComments)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
+            .sheet(isPresented: .init(get: { model.commentsPuzzleId != nil }, set: { if !$0 { model.closeComments() } })) {
+                if let puzzleId = model.commentsPuzzleId {
+                    CommentsSheet(puzzleId: puzzleId, onClose: model.closeComments, onSignIn: model.onSignIn)
+                        .presentationDetents([.medium, .large])
+                        .presentationDragIndicator(.visible)
+                }
             }
             .sheet(isPresented: .init(get: { model.menuPostAuthor != nil }, set: { if !$0 { model.closeMenu() } })) {
                 PostMenuSheetContent(author: model.menuPostAuthor ?? "", model: model)
@@ -56,97 +57,11 @@ extension View {
     }
 }
 
-private struct CommentsSheetContent: View {
-    let comments: [CommentRowData]
-    let onClose: () -> Void
-    @State private var draft = ""
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(comments) { comment in
-                    HStack(alignment: .top, spacing: 12) {
-                        Text(comment.author.prefix(1).uppercased(with: .current))
-                            .font(.app(14, .bold))
-                            .foregroundStyle(Color.neonCyan)
-                            .frame(width: 36, height: 36)
-                            .background(Color.surfaceVariantDark, in: Circle())
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Text("@\(comment.author)")
-                                    .font(.subheadline.weight(.bold))
-                                Text(comment.timeAgo)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Text(comment.content)
-                                .font(.body)
-                        }
-                        Spacer(minLength: 8)
-                        Image(systemName: comment.isLiked ? "heart.fill" : "heart")
-                            .foregroundStyle(comment.isLiked ? Color.dangerRed : Color.textSecondary)
-                            .accessibilityLabel(L10n.string("post_you_liked"))
-                            .accessibilityHidden(!comment.isLiked)
-                    }
-                    // One VoiceOver stop per comment; "Şikayet Et" comes from the swipe action.
-                    .accessibilityElement(children: .combine)
-                    .listRowBackground(Color.clear)
-                    .swipeActions {
-                        Button(L10n.string("common_report"), systemImage: "exclamationmark.bubble") {}
-                            .tint(.dangerRed)
-                    }
-                    .contextMenu {
-                        Button(role: .destructive) {} label: { Label(L10n.string("common_report"), systemImage: "exclamationmark.bubble") }
-                    }
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .overlay {
-                if comments.isEmpty {
-                    ContentUnavailableView(L10n.string("post_no_comments"), systemImage: "bubble.left.and.bubble.right")
-                }
-            }
-            .safeAreaInset(edge: .bottom) { composer }
-            .navigationTitle(L10n.string("post_comments_title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common_close"), systemImage: "xmark", action: onClose)
-                }
-            }
-        }
-    }
-
-    private var composer: some View {
-        HStack(spacing: 10) {
-            TextField(L10n.string("post_add_comment"), text: $draft, axis: .vertical)
-                .lineLimit(1...4)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .appGlass(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-
-            // Posting comments is not connected to the API yet (same as Android).
-            Button { draft = "" } label: {
-                Image(systemName: "arrow.up")
-                    .fontWeight(.bold)
-                    .foregroundStyle(Color.onNeon)
-            }
-            .buttonStyle(.appGlassProminent)
-            .tint(.neonCyan)
-            .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
-            .accessibilityLabel(L10n.string("common_send"))
-        }
-        .tint(.neonCyan)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-    }
-}
-
 private struct PostMenuSheetContent: View {
     let author: String
     let model: PostSheetsModel
+    @State private var isReporting = false
+    @State private var isBlocking = false
 
     var body: some View {
         List {
@@ -164,12 +79,22 @@ private struct PostMenuSheetContent: View {
                 row(L10n.format("post_menu_go_to_profile", author), systemImage: "person.fill", action: model.onGoToProfile)
             }
             Section {
-                Button(role: .destructive, action: model.closeMenu) {
+                Button(role: .destructive) {
+                    if model.onReport != nil { isReporting = true } else { model.closeMenu() }
+                } label: {
                     Label(L10n.string("common_report"), systemImage: "exclamationmark.bubble.fill")
                 }
                 .foregroundStyle(Color.dangerRed)
+                if model.onBlock != nil {
+                    Button(role: .destructive) { isBlocking = true } label: {
+                        Label(L10n.format("block_user", author), systemImage: "nosign")
+                    }
+                    .foregroundStyle(Color.dangerRed)
+                }
             }
         }
+        .reportReasonDialog(isPresented: $isReporting) { model.onReport?($0) }
+        .blockConfirmation(isPresented: $isBlocking, username: author) { model.onBlock?() }
         .foregroundStyle(Color.textPrimary)
         .scrollContentBackground(.hidden)
         .scrollBounceBehavior(.basedOnSize)

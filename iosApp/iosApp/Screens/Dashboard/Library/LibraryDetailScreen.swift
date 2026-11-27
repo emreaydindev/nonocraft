@@ -89,11 +89,8 @@ struct LibraryDetailContent: View {
     private var sheets: PostSheetsModel {
         let menuPost = uiState.posts.first { $0.id == uiState.activeMenuPostId }
         return PostSheetsModel(
-            comments: uiState.commentsForActivePost.map {
-                CommentRowData(id: $0.id, author: $0.author, content: $0.content, timeAgo: DisplayText.relativeTime($0.createdAtEpochMillis), isLiked: $0.isLiked)
-            },
+            commentsPuzzleId: uiState.activeCommentPostId,
             playlists: uiState.playlists.map { PlaylistRowData(id: $0.id, name: $0.name, postCount: Int($0.postCount)) },
-            isCommentsOpen: uiState.activeCommentPostId != nil,
             menuPostAuthor: menuPost?.author,
             isPlaylistPickerOpen: uiState.activePlaylistPostId != nil,
             closeComments: { viewModel.closeComments() },

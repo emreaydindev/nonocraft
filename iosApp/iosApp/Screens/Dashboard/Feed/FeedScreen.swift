@@ -35,6 +35,7 @@ struct FeedScreen: View {
             }
         }
         .postSheets(sheets)
+        .noticeToast(feedNoticeText) { viewModel.dismissNotice() }
         .alert(L10n.string("feed_sign_in_title"), isPresented: signInPrompt) {
             Button(L10n.string("crafting_publish_sign_in_button")) {
                 viewModel.dismissSignInPrompt()
@@ -43,6 +44,15 @@ struct FeedScreen: View {
             Button(L10n.string("common_not_now"), role: .cancel) { viewModel.dismissSignInPrompt() }
         } message: {
             Text(L10n.string("feed_sign_in_message"))
+        }
+    }
+
+    private var feedNoticeText: String? {
+        switch uiState.notice {
+        case .reported: L10n.string("report_done")
+        case .blocked: L10n.string("block_done")
+        case .failed: L10n.string("action_failed")
+        case nil: nil
         }
     }
 
@@ -237,11 +247,8 @@ struct FeedScreen: View {
     private var sheets: PostSheetsModel {
         let menuPost = uiState.posts.first { $0.id == uiState.activeMenuPostId }
         return PostSheetsModel(
-            comments: uiState.commentsForActivePost.map {
-                CommentRowData(id: $0.id, author: $0.author, content: $0.content, timeAgo: DisplayText.relativeTime($0.createdAtEpochMillis), isLiked: $0.isLiked)
-            },
+            commentsPuzzleId: uiState.activeCommentPostId,
             playlists: uiState.playlists.map { PlaylistRowData(id: $0.id, name: $0.name, postCount: Int($0.postCount)) },
-            isCommentsOpen: uiState.activeCommentPostId != nil,
             menuPostAuthor: menuPost?.author,
             isPlaylistPickerOpen: uiState.activePlaylistPostId != nil,
             closeComments: { viewModel.closeComments() },
@@ -258,7 +265,16 @@ struct FeedScreen: View {
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
             onSelectPlaylist: { viewModel.addToPlaylist(playlistId: $0) },
-            onCreatePlaylist: { viewModel.createAndAddToPlaylist(name: $0) }
+            onCreatePlaylist: { viewModel.createAndAddToPlaylist(name: $0) },
+            onReport: { reason in if let menuPost { viewModel.reportPost(postId: menuPost.id, reason: reason) } },
+            onBlock: menuPost.flatMap { post in
+                guard let authorId = post.authorId, authorId != uiState.myUserId, post.author != nil else { return nil }
+                return { viewModel.blockAuthor(postId: post.id) }
+            },
+            onSignIn: {
+                viewModel.closeComments()
+                onNavigateToSignIn()
+            }
         )
     }
 }
