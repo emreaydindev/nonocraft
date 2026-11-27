@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.model.Playlist
+import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.repository.PlaylistRepository
+import com.neilb.nonocraft.domain.use_case.library.GetLibraryCounts
 import com.neilb.nonocraft.domain.use_case.playlist.CreatePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylists
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,8 +22,10 @@ import kotlinx.coroutines.launch
 
 data class LibraryUiState(
     val likedArtsCount: Int = 0,
+    /** Always 0 until offline downloads land. */
     val downloadedLevelsCount: Int = 0,
     val sharedArtsCount: Int = 0,
+    /** Local crafting drafts on this device. */
     val draftArtsCount: Int = 0,
     val completedLevelsCount: Int = 0,
     val completedDailiesCount: Int = 0,
@@ -49,8 +53,10 @@ sealed interface LibraryUiEvent {
 class LibraryViewModel(
     private val getPlaylists: GetPlaylists,
     private val createPlaylist: CreatePlaylist,
+    private val getLibraryCounts: GetLibraryCounts,
     playlistRepository: PlaylistRepository,
-    sessionManager: SessionManager,
+    craftDraftRepository: CraftDraftRepository,
+    private val sessionManager: SessionManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LibraryUiState(isSignedIn = sessionManager.userProfile.value != null))
@@ -60,7 +66,9 @@ class LibraryViewModel(
     val uiEvent = _uiEvent.receiveAsFlow()
 
     init {
-        loadLibraryData()
+        viewModelScope.launch {
+            craftDraftRepository.drafts.collect { drafts -> _uiState.update { it.copy(draftArtsCount = drafts.size) } }
+        }
         viewModelScope.launch {
             playlistRepository.playlists.collect { list -> _uiState.update { it.copy(playlists = list.orEmpty()) } }
         }
@@ -69,19 +77,29 @@ class LibraryViewModel(
             sessionManager.userProfile.map { it?.id }.distinctUntilChanged().collect { userId ->
                 _uiState.update { it.copy(isSignedIn = userId != null) }
                 if (userId != null) getPlaylists()
+                loadCounts()
             }
         }
     }
 
-    private fun loadLibraryData() {
+    /** Server counts again (back on the screen after liking, solving or publishing elsewhere). */
+    fun refresh() {
+        viewModelScope.launch { loadCounts() }
+    }
+
+    /** Liked, solved, shared and dailies from the server; guests have none. Downloads stay 0 until offline downloads. */
+    private suspend fun loadCounts() {
+        if (sessionManager.userProfile.value == null) {
+            _uiState.update { it.copy(likedArtsCount = 0, sharedArtsCount = 0, completedLevelsCount = 0, completedDailiesCount = 0) }
+            return
+        }
+        val counts = (getLibraryCounts() as? Resource.Success)?.data ?: return
         _uiState.update {
             it.copy(
-                likedArtsCount = 156,
-                downloadedLevelsCount = 12,
-                sharedArtsCount = 8,
-                draftArtsCount = 3,
-                completedLevelsCount = 42,
-                completedDailiesCount = 18
+                likedArtsCount = counts.liked,
+                sharedArtsCount = counts.shared,
+                completedLevelsCount = counts.solved,
+                completedDailiesCount = counts.dailies,
             )
         }
     }

@@ -18,6 +18,13 @@ import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryCategory
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailViewModel
 import com.neilb.nonocraft.presentation.screens.playlist.AddToPlaylistViewModel
+import com.neilb.nonocraft.data.local.CraftDraftStore
+import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
+import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
+import com.neilb.nonocraft.presentation.library.FakeLibraryRepository
+import com.neilb.nonocraft.presentation.library.FakePuzzleRepository
+import com.neilb.nonocraft.presentation.library.testSession
+import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -61,9 +68,11 @@ class PlaylistViewModelsTest {
         GetPlaylists(repo), CreatePlaylist(repo), SetPuzzleInPlaylist(repo),
     )
 
-    private fun detail(id: String = "a") = LibraryDetailViewModel(
+    private suspend fun detail(id: String = "a") = LibraryDetailViewModel(
         SavedStateHandle(mapOf("categoryId" to id)), GetDailyDays(NoDaily),
         GetPlaylist(repo), GetPlaylistPuzzles(repo), RenamePlaylist(repo), DeletePlaylist(repo), SetPuzzleInPlaylist(repo), repo,
+        GetLibraryPage(FakeLibraryRepository()), ToggleLike(FakePuzzleRepository { error("unused") }),
+        CraftDraftStore(MapSettings()), testSession(loggedIn = true),
     )
 
     @Test

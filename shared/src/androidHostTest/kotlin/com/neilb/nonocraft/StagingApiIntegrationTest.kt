@@ -56,6 +56,7 @@ class StagingApiIntegrationTest {
     private val economy = EconomyRepositoryImpl(EconomyApiService(client), TimeProvider.System)
     private val playlists = com.neilb.nonocraft.data.repository.PlaylistRepositoryImpl(com.neilb.nonocraft.data.remote.service.PlaylistApiService(client))
     private val campaign = com.neilb.nonocraft.data.repository.CampaignRepositoryImpl(com.neilb.nonocraft.data.remote.service.CampaignApiService(client))
+    private val library = com.neilb.nonocraft.data.repository.LibraryRepositoryImpl(com.neilb.nonocraft.data.remote.service.LibraryApiService(client))
 
     private fun <T> Resource<T>.describe(): String =
         if (this is Resource.Success) "Success" else "Error(${error})"
@@ -253,6 +254,24 @@ class StagingApiIntegrationTest {
         assertEquals(0, playlists.getPuzzles(plId, 20, 0).data?.size)
         results["delete playlist"] = playlists.delete(plId)
         assertTrue(playlists.refresh().data.orEmpty().none { it.id == plId }, "playlist gone")
+
+        // Library: liking the published puzzle puts it in Liked; it is in Shared with the creator's name.
+        val meProfile = users.getMyProfile().data!!
+        assertEquals(true, puzzles.likePuzzle(published.data!!).data?.isLiked)
+        val likedPage = library.getPage(com.neilb.nonocraft.domain.model.LibraryList.LIKED, meProfile.id, 20, 0)
+        results["library liked"] = likedPage
+        assertEquals(published.data, likedPage.data?.puzzles?.firstOrNull()?.id, likedPage.describe())
+        assertEquals(true, likedPage.data?.puzzles?.first()?.isLiked)
+        val sharedPage = library.getPage(com.neilb.nonocraft.domain.model.LibraryList.SHARED, meProfile.id, 20, 0)
+        results["library shared"] = sharedPage
+        assertEquals(meProfile.username, sharedPage.data?.puzzles?.firstOrNull { it.id == published.data }?.username, sharedPage.describe())
+        val solvedPage = library.getPage(com.neilb.nonocraft.domain.model.LibraryList.SOLVED, meProfile.id, 20, 0)
+        results["library solved"] = solvedPage
+        val counts = library.getCounts()
+        results["library counts"] = counts
+        assertEquals(likedPage.data?.puzzles?.size, counts.data?.liked, counts.describe())
+        assertEquals(sharedPage.data?.puzzles?.size, counts.data?.shared, counts.describe())
+        assertEquals(solvedPage.data?.puzzles?.size, counts.data?.solved, counts.describe())
 
         results["delete puzzle"] = puzzles.deletePuzzle(published.data!!)
 

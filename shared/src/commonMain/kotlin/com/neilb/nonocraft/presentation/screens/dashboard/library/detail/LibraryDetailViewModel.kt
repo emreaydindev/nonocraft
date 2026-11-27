@@ -1,33 +1,36 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
 import androidx.lifecycle.SavedStateHandle
-import com.neilb.nonocraft.presentation.model.epochMillisAgo
-import com.neilb.nonocraft.presentation.model.Difficulty
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
-import kotlinx.coroutines.launch
-import com.neilb.nonocraft.presentation.components.PostAction
-import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.model.CraftDraft
+import com.neilb.nonocraft.domain.model.LibraryList
+import com.neilb.nonocraft.domain.model.LibraryPage
+import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.repository.PlaylistRepository
+import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
+import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
 import com.neilb.nonocraft.domain.use_case.playlist.DeletePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylistPuzzles
 import com.neilb.nonocraft.domain.use_case.playlist.RenamePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
+import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
+import com.neilb.nonocraft.presentation.components.PostAction
+import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import com.neilb.nonocraft.presentation.mapper.toPostItem
+import com.neilb.nonocraft.presentation.model.Difficulty
+import com.neilb.nonocraft.presentation.model.PostItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** Which library list this is; the UI shows the localized title. */
 enum class LibraryCategory { LIKED, DOWNLOADED, SHARED, DRAFTS, COMPLETED, DAILIES, PLAYLIST }
@@ -40,7 +43,7 @@ data class LibraryDetailUiState(
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,
     val canLoadMore: Boolean = false,
-    /** The first page failed. */
+    /** The first page failed (or [ErrorCode.UNAUTHORIZED] for a guest on a list that needs an account). */
     val error: ErrorCode? = null,
     val activeCommentPostId: String? = null,
     val activeMenuPostId: String? = null,
@@ -52,8 +55,15 @@ data class LibraryDetailUiState(
 ) {
     /** One of the player's playlists: rename, delete and "Remove from playlist" apply. */
     val isPlaylist: Boolean get() = category == LibraryCategory.PLAYLIST
+    /** Local crafting drafts: a post opens the editor (`Route.Crafting(draftId)`), not the game. */
+    val isDrafts: Boolean get() = category == LibraryCategory.DRAFTS
 }
 
+/**
+ * One Library section or playlist (mobile Core MVP #10). Liked, Solved and Shared page from the server,
+ * Drafts are this device's crafting drafts, Daily Journey the last 30 dailies, Downloaded stays empty
+ * until offline downloads land.
+ */
 class LibraryDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val getDailyDays: GetDailyDays,
@@ -63,46 +73,143 @@ class LibraryDetailViewModel(
     private val deletePlaylistUseCase: DeletePlaylist,
     private val setPuzzleInPlaylist: SetPuzzleInPlaylist,
     private val playlistRepository: PlaylistRepository,
+    private val getLibraryPage: GetLibraryPage,
+    private val toggleLikeUseCase: ToggleLike,
+    private val craftDraftRepository: CraftDraftRepository,
+    private val sessionManager: SessionManager,
 ) : ViewModel() {
 
     // Same key as the `categoryId` property of the navigation route.
     private val categoryId: String = savedStateHandle["categoryId"] ?: ""
 
-    private val _uiState = MutableStateFlow(LibraryDetailUiState())
-    val uiState: StateFlow<LibraryDetailUiState> = _uiState.asStateFlow()
-
-    init {
-        loadCategoryData()
+    private val category: LibraryCategory = when (categoryId) {
+        "liked" -> LibraryCategory.LIKED
+        "downloaded" -> LibraryCategory.DOWNLOADED
+        "shared" -> LibraryCategory.SHARED
+        "drafts" -> LibraryCategory.DRAFTS
+        "completed" -> LibraryCategory.COMPLETED
+        "dailies" -> LibraryCategory.DAILIES
+        else -> LibraryCategory.PLAYLIST
     }
 
-    private fun loadCategoryData() {
-        val (category, mockPosts) = when (categoryId) {
-            "liked" -> LibraryCategory.LIKED to getMockLikedPosts()
-            "downloaded" -> LibraryCategory.DOWNLOADED to getMockDownloadedPosts()
-            "shared" -> LibraryCategory.SHARED to getMockSharedPosts()
-            "drafts" -> LibraryCategory.DRAFTS to getMockDraftPosts()
-            "completed" -> LibraryCategory.COMPLETED to getMockCompletedPosts()
-            "dailies" -> LibraryCategory.DAILIES to emptyList()
-            else -> LibraryCategory.PLAYLIST to emptyList()
-        }
+    /** The server list behind [category]; null for the local and daily ones. */
+    private val serverList: LibraryList? = when (category) {
+        LibraryCategory.LIKED -> LibraryList.LIKED
+        LibraryCategory.COMPLETED -> LibraryList.SOLVED
+        LibraryCategory.SHARED -> LibraryList.SHARED
+        else -> null
+    }
 
-        _uiState.update {
-            it.copy(
-                category = category,
-                posts = mockPosts,
-                isLoading = category == LibraryCategory.DAILIES || category == LibraryCategory.PLAYLIST
-            )
-        }
+    private val _uiState = MutableStateFlow(LibraryDetailUiState(category = category))
+    val uiState: StateFlow<LibraryDetailUiState> = _uiState.asStateFlow()
+
+    private var pageJob: Job? = null
+    private val pendingLikes = mutableSetOf<String>()
+
+    init {
         when (category) {
             LibraryCategory.DAILIES -> loadDailies()
             LibraryCategory.PLAYLIST -> startPlaylist()
-            else -> {}
+            LibraryCategory.DRAFTS -> observeDrafts()
+            LibraryCategory.DOWNLOADED -> _uiState.update { it.copy(isLoading = false) }
+            else -> refresh()
         }
     }
 
-    // region Playlist: categoryId is the playlist id.
+    /** First page again (pull to refresh, back on screen). Drafts and dailies follow their own sources. */
+    fun refresh() {
+        if (category != LibraryCategory.PLAYLIST && serverList == null) return
+        pageJob?.cancel()
+        _uiState.update { it.copy(isLoading = it.posts.isEmpty(), isLoadingMore = false, error = null) }
+        pageJob = viewModelScope.launch {
+            val result = loadPage(offset = 0)
+            ensureActive()
+            _uiState.update {
+                when (result) {
+                    is Resource.Success -> {
+                        val page = result.data!!
+                        it.copy(isLoading = false, posts = page.puzzles.map { p -> p.toPostItem() }, canLoadMore = page.hasMore)
+                    }
+                    is Resource.Error -> it.copy(
+                        isLoading = false,
+                        posts = if (result.error.code == ErrorCode.UNAUTHORIZED) emptyList() else it.posts,
+                        error = if (it.posts.isEmpty() || result.error.code == ErrorCode.UNAUTHORIZED) result.error.code else null,
+                        canLoadMore = false,
+                    )
+                    is Resource.Loading -> it
+                }
+            }
+        }
+    }
 
-    private var playlistJob: Job? = null
+    fun loadMore() {
+        val state = _uiState.value
+        if (!state.canLoadMore || state.isLoading || state.isLoadingMore) return
+        _uiState.update { it.copy(isLoadingMore = true) }
+        pageJob = viewModelScope.launch {
+            val result = loadPage(offset = state.posts.size)
+            ensureActive()
+            _uiState.update {
+                when (result) {
+                    is Resource.Success -> {
+                        val page = result.data!!
+                        val known = it.posts.map { p -> p.id }.toSet()
+                        val more = page.puzzles.map { p -> p.toPostItem() }.filterNot { p -> p.id in known }
+                        it.copy(isLoadingMore = false, posts = it.posts + more, canLoadMore = page.hasMore)
+                    }
+                    is Resource.Error -> it.copy(isLoadingMore = false, canLoadMore = false)
+                    is Resource.Loading -> it
+                }
+            }
+        }
+    }
+
+    private suspend fun loadPage(offset: Int): Resource<LibraryPage> {
+        if (category == LibraryCategory.PLAYLIST) {
+            return when (val result = getPlaylistPuzzles(categoryId, offset)) {
+                is Resource.Success -> {
+                    val page = result.data.orEmpty()
+                    Resource.Success(LibraryPage(page, hasMore = page.size >= GetPlaylistPuzzles.PAGE_SIZE))
+                }
+                is Resource.Error -> Resource.Error(result.error)
+                is Resource.Loading -> Resource.Loading()
+            }
+        }
+        val list = serverList ?: return Resource.Success(LibraryPage(emptyList(), hasMore = false))
+        val me = sessionManager.userProfile.value?.id ?: return Resource.Error(ErrorCode.UNAUTHORIZED)
+        return getLibraryPage(list, me, offset)
+    }
+
+    // region Drafts: this device's crafting drafts, newest first.
+
+    private fun observeDrafts() {
+        viewModelScope.launch {
+            craftDraftRepository.drafts.collect { drafts ->
+                val author = sessionManager.userProfile.value?.username
+                _uiState.update { it.copy(isLoading = false, posts = drafts.map { d -> d.toPostItem(author) }) }
+            }
+        }
+    }
+
+    private fun CraftDraft.toPostItem(author: String?) = PostItem(
+        id = id,
+        title = title,
+        author = author,
+        createdAtEpochMillis = updatedAt,
+        likes = 0,
+        comments = 0,
+        isLiked = false,
+        difficulty = null,
+        size = size,
+        // Mono drafts draw in black on the paper editor, which would vanish on the dark card; colour
+        // drafts show their first ink colour (palette[0] is the background).
+        accentColor = if (isColored) palette.getOrNull(1)?.hexToArgb() ?: DRAFT_ACCENT else DRAFT_ACCENT,
+        pattern = cells,
+    )
+
+    // endregion
+
+    // region Playlist: categoryId is the playlist id.
 
     private fun startPlaylist() {
         val playlistId = categoryId
@@ -118,7 +225,7 @@ class LibraryDetailViewModel(
         }
         viewModelScope.launch {
             // Added or removed from a picker on this or another screen.
-            playlistRepository.contentChanges.collect { id -> if (id == playlistId) refreshPlaylist() }
+            playlistRepository.contentChanges.collect { id -> if (id == playlistId) refresh() }
         }
         viewModelScope.launch {
             val result = getPlaylist(playlistId)
@@ -128,49 +235,7 @@ class LibraryDetailViewModel(
                 _uiState.update { it.copy(playlistName = result.data!!.name) }
             }
         }
-        refreshPlaylist()
-    }
-
-    /** First page of the playlist's puzzles again. */
-    fun refreshPlaylist() {
-        if (!_uiState.value.isPlaylist) return
-        playlistJob?.cancel()
-        _uiState.update { it.copy(isLoading = it.posts.isEmpty(), isLoadingMore = false, error = null) }
-        playlistJob = viewModelScope.launch {
-            val result = getPlaylistPuzzles(categoryId, offset = 0)
-            ensureActive()
-            _uiState.update {
-                when (result) {
-                    is Resource.Success -> {
-                        val page = result.data.orEmpty()
-                        it.copy(isLoading = false, posts = page.map { p -> p.toPostItem() }, canLoadMore = page.size >= GetPlaylistPuzzles.PAGE_SIZE)
-                    }
-                    is Resource.Error -> it.copy(isLoading = false, error = if (it.posts.isEmpty()) result.error.code else null, canLoadMore = false)
-                    is Resource.Loading -> it
-                }
-            }
-        }
-    }
-
-    fun loadMore() {
-        val state = _uiState.value
-        if (!state.isPlaylist || !state.canLoadMore || state.isLoading || state.isLoadingMore) return
-        _uiState.update { it.copy(isLoadingMore = true) }
-        playlistJob = viewModelScope.launch {
-            val result = getPlaylistPuzzles(categoryId, offset = state.posts.size)
-            ensureActive()
-            _uiState.update {
-                when (result) {
-                    is Resource.Success -> {
-                        val page = result.data.orEmpty().map { p -> p.toPostItem() }
-                        val known = it.posts.map { p -> p.id }.toSet()
-                        it.copy(isLoadingMore = false, posts = it.posts + page.filterNot { p -> p.id in known }, canLoadMore = page.size >= GetPlaylistPuzzles.PAGE_SIZE)
-                    }
-                    is Resource.Error -> it.copy(isLoadingMore = false, canLoadMore = false)
-                    is Resource.Loading -> it
-                }
-            }
-        }
+        refresh()
     }
 
     fun renamePlaylist(name: String) {
@@ -248,40 +313,41 @@ class LibraryDetailViewModel(
         const val DAILY_AUTHOR = "nonocraft"
         const val SOLVED_ACCENT = 0xFF22D3EE
         const val OPEN_ACCENT = 0xFF8B5CF6
+        const val DRAFT_ACCENT = 0xFF4CAF50
     }
 
     fun handlePostAction(action: PostAction) {
+        // A local draft has no likes, comments or post menu yet; it only opens in the editor.
+        if (category == LibraryCategory.DRAFTS) return
         when (action) {
             is PostAction.LikeClick -> toggleLike(action.postId)
             is PostAction.CommentClick -> openComments(action.postId)
             is PostAction.MoreClick -> openMenu(action.postId)
-            is PostAction.FollowClick -> toggleFollow(action.postId)
             else -> {}
         }
     }
 
-    private fun toggleFollow(postId: String) {
-        _uiState.update { state ->
-            val updatedPosts = state.posts.map { post ->
-                if (post.id == postId) post.copy(isFollowed = !post.isFollowed) else post
+    /** Likes or unlikes at once; the server's answer wins, a failure puts it back. Drafts and dailies can't be liked. */
+    private fun toggleLike(postId: String) {
+        if (category == LibraryCategory.DRAFTS || category == LibraryCategory.DAILIES) return
+        val post = _uiState.value.posts.firstOrNull { it.id == postId } ?: return
+        if (sessionManager.userProfile.value == null || postId in pendingLikes) return
+        pendingLikes += postId
+        val liked = !post.isLiked
+        updatePost(postId) { it.copy(isLiked = liked, likes = (it.likes + if (liked) 1 else -1).coerceAtLeast(0)) }
+        viewModelScope.launch {
+            val result = toggleLikeUseCase(postId)
+            pendingLikes -= postId
+            when (result) {
+                is Resource.Success -> result.data?.let { r -> updatePost(postId) { it.copy(isLiked = r.isLiked, likes = r.likeCount) } }
+                is Resource.Error -> updatePost(postId) { it.copy(isLiked = post.isLiked, likes = post.likes) }
+                is Resource.Loading -> {}
             }
-            state.copy(posts = updatedPosts)
         }
     }
 
-    private fun toggleLike(postId: String) {
-        _uiState.update { state ->
-            val updatedPosts = state.posts.map { post ->
-                if (post.id == postId) {
-                    val newLikeStatus = !post.isLiked
-                    val newLikeCount = if (newLikeStatus) post.likes + 1 else post.likes - 1
-                    post.copy(isLiked = newLikeStatus, likes = newLikeCount)
-                } else {
-                    post
-                }
-            }
-            state.copy(posts = updatedPosts)
-        }
+    private fun updatePost(postId: String, change: (PostItem) -> PostItem) {
+        _uiState.update { state -> state.copy(posts = state.posts.map { if (it.id == postId) change(it) else it }) }
     }
 
     fun openComments(postId: String) {
@@ -314,69 +380,4 @@ class LibraryDetailViewModel(
     fun downloadPuzzle(postId: String) {
         closeMenu()
     }
-
-    private fun getMockLikedPosts(): List<PostItem> = listOf(
-        PostItem(
-            id = "liked_1", title = "Heart", author = "ali", createdAtEpochMillis = epochMillisAgo(5.hours), likes = 88, comments = 4,
-            isLiked = true, difficulty = Difficulty.EASY, size = 5, accentColor = 0xFFFF4444,
-            pattern = listOf(
-                listOf(0, 1, 0, 1, 0), listOf(1, 1, 1, 1, 1), listOf(1, 1, 1, 1, 1),
-                listOf(0, 1, 1, 1, 0), listOf(0, 0, 1, 0, 0)
-            )
-        ),
-        PostItem(
-            id = "liked_2", title = "Star", author = "zeynep", createdAtEpochMillis = epochMillisAgo(1.days), likes = 150, comments = 22,
-            isLiked = true, difficulty = Difficulty.MEDIUM, size = 5, accentColor = 0xFFFFD700,
-            pattern = listOf(
-                listOf(0, 0, 1, 0, 0), listOf(0, 1, 1, 1, 0), listOf(1, 1, 1, 1, 1),
-                listOf(0, 1, 1, 1, 0), listOf(0, 0, 1, 0, 0)
-            )
-        )
-    )
-
-    private fun getMockDownloadedPosts(): List<PostItem> = listOf(
-        PostItem(
-            id = "dl_1", title = "Night Skyline", author = "neilb", createdAtEpochMillis = epochMillisAgo(3.days), likes = 45, comments = 7,
-            isLiked = false, difficulty = Difficulty.HARD, size = 8, accentColor = 0xFF00FFCC,
-            pattern = listOf(
-                listOf(1, 1, 1, 1, 1, 1, 1, 1), listOf(1, 0, 0, 0, 0, 0, 0, 1),
-                listOf(1, 0, 1, 1, 1, 1, 0, 1), listOf(1, 0, 1, 0, 0, 1, 0, 1),
-                listOf(1, 0, 1, 0, 0, 1, 0, 1), listOf(1, 0, 1, 1, 1, 1, 0, 1),
-                listOf(1, 0, 0, 0, 0, 0, 0, 1), listOf(1, 1, 1, 1, 1, 1, 1, 1)
-            )
-        )
-    )
-
-    private fun getMockSharedPosts(): List<PostItem> = listOf(
-        PostItem(
-            id = "shared_1", title = "Sword", author = "your_username", createdAtEpochMillis = epochMillisAgo(7.days), likes = 12, comments = 1,
-            isLiked = false, difficulty = Difficulty.EASY, size = 5, accentColor = 0xFFAAAAAA,
-            pattern = listOf(
-                listOf(0, 0, 0, 0, 1), listOf(0, 0, 0, 1, 0), listOf(0, 0, 1, 0, 0),
-                listOf(0, 1, 0, 0, 0), listOf(1, 0, 0, 0, 0)
-            )
-        )
-    )
-
-    private fun getMockDraftPosts(): List<PostItem> = listOf(
-        PostItem(
-            id = "draft_1", title = "Mushroom (draft)", author = "your_username", createdAtEpochMillis = epochMillisAgo(Duration.ZERO), likes = 0, comments = 0,
-            isLiked = false, difficulty = null, size = 6, accentColor = 0xFF4CAF50,
-            pattern = listOf(
-                listOf(0, 1, 1, 1, 1, 0), listOf(1, 1, 1, 1, 1, 1), listOf(1, 0, 1, 1, 0, 1),
-                listOf(1, 1, 1, 1, 1, 1), listOf(0, 0, 1, 1, 0, 0), listOf(0, 0, 1, 1, 0, 0)
-            )
-        )
-    )
-
-    private fun getMockCompletedPosts(): List<PostItem> = listOf(
-        PostItem(
-            id = "comp_1", title = "Cat", author = "system", createdAtEpochMillis = epochMillisAgo(30.days), likes = 890, comments = 120,
-            isLiked = true, difficulty = Difficulty.MEDIUM, size = 5, accentColor = 0xFFFF9800,
-            pattern = listOf(
-                listOf(1, 0, 0, 0, 1), listOf(1, 1, 0, 1, 1), listOf(1, 1, 1, 1, 1),
-                listOf(0, 1, 1, 1, 0), listOf(0, 1, 0, 1, 0)
-            )
-        )
-    )
 }
