@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.screens.auth.login
 
+import com.neilb.nonocraft.presentation.theme.TextMuted
+import com.neilb.nonocraft.presentation.theme.SurfaceDark
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.semantics.heading
 import com.neilb.nonocraft.presentation.text.toMessage
 import com.neilb.nonocraft.common.ErrorCode
@@ -94,6 +98,25 @@ fun LoginScreen(
         }
     }
 
+    if (state.confirmMerge) {
+        AlertDialog(
+            onDismissRequest = viewModel::cancelMerge,
+            containerColor = SurfaceDark,
+            title = { Text(stringResource(R.string.auth_guest_merge_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.auth_guest_merge_message), color = TextMuted, fontFamily = AppFont) },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmMerge) {
+                    Text(stringResource(R.string.auth_guest_merge_confirm), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelMerge) {
+                    Text(stringResource(R.string.common_cancel), color = TextMuted, fontFamily = AppFont)
+                }
+            },
+        )
+    }
+
     val credentialManager = remember { CredentialManager.create(context) }
     val request = remember { buildGoogleCredentialRequest() }
 
@@ -137,6 +160,16 @@ fun LoginScreen(
                     fontSize = 15.sp,
                     fontFamily = AppFont,
                 )
+                if (state.guestHasProgress) {
+                    // D§12: logging in from a guest adds its progress to that account.
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.auth_guest_merge_note),
+                        color = NeonCyan,
+                        fontSize = 14.sp,
+                        fontFamily = AppFont,
+                    )
+                }
                 Spacer(Modifier.height(32.dp))
 
                 GoogleSignInButton(

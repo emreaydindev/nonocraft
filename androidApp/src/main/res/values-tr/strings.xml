@@ -643,4 +643,11 @@
     <string name="report_done">Teşekkürler, inceleyeceğiz.</string>
     <string name="action_failed">Bir şeyler ters gitti. Tekrar dene.</string>
     <string name="error_user_blocked">Mümkün değil: biriniz diğerini engellemiş.</string>
+    <string name="auth_guest_merge_note">Misafir ilerlemen giriş yaptığın hesaba eklenecek.</string>
+    <string name="auth_guest_merge_title">Misafir ilerlemen eklensin mi?</string>
+    <string name="auth_guest_merge_message">Bölümlerin, yıldızların, ipuçların ve Pro bu hesaba taşınır. Ardından misafir profilin silinir.</string>
+    <string name="auth_guest_merge_confirm">Giriş yap ve ekle</string>
+    <string name="link_account_title">Pro tüm cihazlarında kalsın</string>
+    <string name="link_account_message">Misafir olarak oynuyorsun. Pro ve ilerlemenin yeni telefonuna da gelmesi için hesap oluştur ya da giriş yap.</string>
+    <string name="link_account_button">Hesap bağla</string>
 </resources>

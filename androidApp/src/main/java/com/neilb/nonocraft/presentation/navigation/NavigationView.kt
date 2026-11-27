@@ -1,5 +1,17 @@
 package com.neilb.nonocraft.presentation.navigation
 
+import com.neilb.nonocraft.presentation.theme.TextPrimary
+import com.neilb.nonocraft.presentation.theme.TextMuted
+import com.neilb.nonocraft.presentation.theme.SurfaceDark
+import com.neilb.nonocraft.presentation.theme.NeonCyan
+import com.neilb.nonocraft.presentation.theme.AppFont
+import com.neilb.nonocraft.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -201,6 +213,17 @@ fun NavigationView() {
                     }
                 }
             )
+            // D§12: a guest just bought Pro; offer once to link an account so Pro survives a new phone.
+            val linkPrompt by launchViewModel.linkAccountPrompt.collectAsStateWithLifecycle()
+            if (linkPrompt) {
+                LinkAccountDialog(
+                    onLink = {
+                        launchViewModel.dismissLinkAccountPrompt()
+                        rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } }
+                    },
+                    onDismiss = launchViewModel::dismissLinkAccountPrompt,
+                )
+            }
         }
 
         composable<Route.Game> {
@@ -355,4 +378,24 @@ private fun navigateAfterAuth(
             popUpTo(popUpToRoute) { inclusive = true }
         }
     }
+}
+
+@Composable
+private fun LinkAccountDialog(onLink: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceDark,
+        title = { Text(stringResource(R.string.link_account_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(R.string.link_account_message), color = TextMuted, fontFamily = AppFont) },
+        confirmButton = {
+            TextButton(onClick = onLink) {
+                Text(stringResource(R.string.link_account_button), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_not_now), color = TextMuted, fontFamily = AppFont)
+            }
+        },
+    )
 }

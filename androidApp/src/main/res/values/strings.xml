@@ -644,4 +644,11 @@
     <string name="report_done">Thanks, we\'ll take a look.</string>
     <string name="action_failed">Something went wrong. Try again.</string>
     <string name="error_user_blocked">Not possible: one of you blocked the other.</string>
+    <string name="auth_guest_merge_note">Your guest progress will be added to the account you sign in to.</string>
+    <string name="auth_guest_merge_title">Add your guest progress?</string>
+    <string name="auth_guest_merge_message">Your levels, stars, hints and Pro move into this account. Your guest profile is then removed.</string>
+    <string name="auth_guest_merge_confirm">Sign in and add</string>
+    <string name="link_account_title">Keep Pro on every device</string>
+    <string name="link_account_message">You’re playing as a guest. Create an account or sign in so your Pro and progress come with you to a new phone.</string>
+    <string name="link_account_button">Link account</string>
 </resources>
