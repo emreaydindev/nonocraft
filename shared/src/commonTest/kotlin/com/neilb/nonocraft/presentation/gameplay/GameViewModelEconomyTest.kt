@@ -80,6 +80,8 @@ import com.neilb.nonocraft.presentation.screens.gameplay.GameViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.playground.PlaygroundViewModel
 import kotlinx.coroutines.test.advanceTimeBy
 import com.russhwolf.settings.MapSettings
+import com.neilb.nonocraft.data.local.PreferencesStore
+import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import io.ktor.client.engine.mock.MockEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -223,6 +225,7 @@ class GameViewModelEconomyTest {
     private val daily = FakeDaily()
     private var campaign = FakeCampaign()
     private var drafts = GameDraftStore(MapSettings())
+    private var prefs = PreferencesStore(MapSettings())
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 
     /** Runs a test and then cancels every ViewModel's scope (the game timer loops while playing). */
@@ -278,6 +281,7 @@ class GameViewModelEconomyTest {
             getCampaignProgress = GetCampaignProgress(campaign),
             observeCampaignProgress = ObserveCampaignProgress(campaign),
             gameDrafts = drafts,
+            observePreferences = ObservePreferences(prefs),
         )
         created += vm
         runCurrent()
@@ -386,6 +390,33 @@ class GameViewModelEconomyTest {
 
     /** Places a wrong fill on the empty bottom row. */
     private fun GameViewModel.mistake(col: Int) { selectColor(1); onCellClicked(1, col) }
+
+    @Test
+    fun aMistakeFlashesBuzzesAndSoundsWithTheDefaultSettings() = test {
+        val vm = vm("p1")
+        val events = mutableListOf<GameEvent>()
+        backgroundScope.launch { vm.event.collect { events += it } }
+        runCurrent()
+        vm.mistake(0)
+        runCurrent()
+        assertTrue(GameEvent.MistakeFlash(1, 0) in events)
+        assertTrue(GameEvent.TriggerErrorHaptic in events)
+        assertTrue(GameEvent.PlayErrorSound in events)
+    }
+
+    @Test
+    fun switchedOffSettingsSilenceTheFlashHapticsAndSoundsButMistakesStillCost() = test {
+        prefs.update { it.copy(wrongMoveWarning = false, vibration = false, soundEffects = false) }
+        val vm = vm("p1")
+        val events = mutableListOf<GameEvent>()
+        backgroundScope.launch { vm.event.collect { events += it } }
+        runCurrent()
+        vm.mistake(0)
+        vm.moveCursor(0, 1)
+        runCurrent()
+        assertEquals(1, vm.state.value.mistakes)
+        assertTrue(events.none { it is GameEvent.MistakeFlash || it == GameEvent.TriggerErrorHaptic || it == GameEvent.TriggerTickHaptic || it == GameEvent.PlayErrorSound }, "$events")
+    }
 
     @Test
     fun onlineHeartsComeFromTheSession() = test {

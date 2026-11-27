@@ -42,6 +42,10 @@ import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryCounts
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
 import com.neilb.nonocraft.domain.use_case.profile.GetAvatar
+import com.neilb.nonocraft.domain.use_case.notification.GetNotificationPreferences
+import com.neilb.nonocraft.domain.use_case.notification.UpdateNotificationPreferences
+import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
+import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
 import com.neilb.nonocraft.domain.use_case.profile.GetFollowList
 import com.neilb.nonocraft.domain.use_case.profile.GetUserProfile
 import com.neilb.nonocraft.domain.use_case.profile.GetUserPuzzles
@@ -87,6 +91,10 @@ val useCaseModule = module {
     factoryOf(::GetLibraryCounts)
     factoryOf(::GetLibraryPage)
     factoryOf(::GetUserProfile)
+    factoryOf(::GetNotificationPreferences)
+    factoryOf(::UpdateNotificationPreferences)
+    factoryOf(::ObservePreferences)
+    factoryOf(::UpdatePreferences)
     factoryOf(::GetUserPuzzles)
     factoryOf(::GetFollowList)
     factoryOf(::GetAvatar)

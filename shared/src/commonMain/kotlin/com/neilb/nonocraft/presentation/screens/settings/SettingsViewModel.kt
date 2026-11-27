@@ -7,7 +7,11 @@ import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
+import com.neilb.nonocraft.domain.model.AppPreferences
+import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
+import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
@@ -15,7 +19,18 @@ class SettingsViewModel(
     private val sessionManager: SessionManager,
     private val deleteAccountUseCase: DeleteAccount,
     private val startAds: StartAds,
+    observePreferences: ObservePreferences,
+    private val updatePreferences: UpdatePreferences,
 ) : ViewModel() {
+    /** The on-device switches (neon, vibration, sound, music, wrong-move warning); saved as they change. */
+    val preferences: StateFlow<AppPreferences> = observePreferences()
+
+    fun setNeonEffects(enabled: Boolean) = updatePreferences { it.copy(neonEffects = enabled) }
+    fun setVibration(enabled: Boolean) = updatePreferences { it.copy(vibration = enabled) }
+    fun setSoundEffects(enabled: Boolean) = updatePreferences { it.copy(soundEffects = enabled) }
+    fun setMusic(enabled: Boolean) = updatePreferences { it.copy(music = enabled) }
+    fun setWrongMoveWarning(enabled: Boolean) = updatePreferences { it.copy(wrongMoveWarning = enabled) }
+
     private val _uiEvent = MutableSharedFlow<SettingsUiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
 

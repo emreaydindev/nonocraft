@@ -61,6 +61,10 @@ class StagingApiIntegrationTest {
         com.neilb.nonocraft.data.remote.service.ProfileApiService(client), PuzzleApiService(client),
     )
 
+    private val notifications = com.neilb.nonocraft.data.repository.NotificationRepositoryImpl(
+        com.neilb.nonocraft.data.remote.service.NotificationApiService(client),
+    )
+
     private fun <T> Resource<T>.describe(): String =
         if (this is Resource.Success) "Success" else "Error(${error})"
 
@@ -303,6 +307,18 @@ class StagingApiIntegrationTest {
             assertEquals(true, following.data?.users?.firstOrNull { it.id == creator }?.isFollowing, following.describe())
             results["unfollow for profile"] = users.unfollowUser(creator)
         }
+
+        // Notification switches (S13): defaults, then a full save that comes back as sent.
+        val notifDefaults = notifications.getPreferences()
+        results["notif prefs"] = notifDefaults
+        assertEquals(com.neilb.nonocraft.domain.model.NotificationPreferences(), notifDefaults.data, notifDefaults.describe())
+        val wanted = com.neilb.nonocraft.domain.model.NotificationPreferences(
+            dailyReminder = false, newFollowers = true, likesAndComments = false, announcements = true,
+        )
+        val saved = notifications.updatePreferences(wanted)
+        results["notif prefs put"] = saved
+        assertEquals(wanted, saved.data, saved.describe())
+        assertEquals(wanted, notifications.getPreferences().data)
 
         results["delete puzzle"] = puzzles.deletePuzzle(published.data!!)
 

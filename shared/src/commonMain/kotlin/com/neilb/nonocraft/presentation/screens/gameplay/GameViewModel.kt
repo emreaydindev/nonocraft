@@ -47,6 +47,7 @@ import com.neilb.nonocraft.domain.use_case.economy.GetPlaySession
 import com.neilb.nonocraft.domain.repository.GameDraftRepository
 import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
 import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
+import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -56,6 +57,9 @@ sealed class GameEvent {
     data object PlayVictoryAnimation : GameEvent()
     data object TriggerErrorHaptic : GameEvent()
     data object TriggerTickHaptic : GameEvent()
+
+    /** Wrong-move warning (D§2, on by default): flash this cell red. Only sent while the setting is on. */
+    data class MistakeFlash(val row: Int, val col: Int) : GameEvent()
 
     /** A heart came back; announce it. */
     data object Revived : GameEvent()
@@ -181,6 +185,7 @@ class GameViewModel(
     private val getCampaignProgress: GetCampaignProgress,
     private val observeCampaignProgress: ObserveCampaignProgress,
     private val gameDrafts: GameDraftRepository,
+    private val observePreferences: ObservePreferences,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GameUiState())
@@ -558,6 +563,7 @@ class GameViewModel(
         settledEmpty += row to col
         val mistakes = cs.mistakes + 1
         _state.update { it.copy(userGrid = currentGrid, mistakes = mistakes) }
+        emit(GameEvent.MistakeFlash(row, col))
         emit(GameEvent.TriggerErrorHaptic)
         emit(GameEvent.PlayErrorSound)
         saveDraft()
@@ -831,8 +837,16 @@ class GameViewModel(
         savedStateHandle[RESUME_KEY] = true
     }
 
+    /** Haptics, sounds and the mistake flash go out only while their setting is on. */
     private fun emit(event: GameEvent) {
-        _event.tryEmit(event)
+        val prefs = observePreferences().value
+        val allowed = when (event) {
+            GameEvent.TriggerErrorHaptic, GameEvent.TriggerTickHaptic -> prefs.vibration
+            GameEvent.PlayCorrectSound, GameEvent.PlayErrorSound -> prefs.soundEffects
+            is GameEvent.MistakeFlash -> prefs.wrongMoveWarning
+            else -> true
+        }
+        if (allowed) _event.tryEmit(event)
     }
 
     companion object {
