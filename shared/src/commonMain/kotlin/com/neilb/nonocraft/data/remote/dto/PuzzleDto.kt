@@ -25,7 +25,10 @@ data class PuzzleDto(
     @SerialName("commentsCount") val commentCount: Int? = null,
     @SerialName("playsCount") val playCount: Int? = null,
     val isLiked: Boolean? = null,
-    val isCompleted: Boolean? = null,
+    /** The caller follows the creator (feed items). */
+    val isFollowing: Boolean? = null,
+    /** `isSolved` on feed items. */
+    @JsonNames("isSolved") val isCompleted: Boolean? = null,
     val createdAt: String? = null,
     @JsonNames("daily_date") val dailyDate: String? = null,
     val timeLimitSeconds: Long? = null,

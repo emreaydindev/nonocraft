@@ -1,11 +1,10 @@
 package com.neilb.nonocraft.domain.repository
 
 import com.neilb.nonocraft.common.Resource
-import com.neilb.nonocraft.data.remote.dto.FeedListResponse
+import com.neilb.nonocraft.domain.model.FeedKind
+import com.neilb.nonocraft.domain.model.FeedRange
+import com.neilb.nonocraft.domain.model.Puzzle
 
 interface FeedRepository {
-    suspend fun getLatest(limit: Int?, offset: Int?): Resource<FeedListResponse>
-    suspend fun getMostLiked(limit: Int?, offset: Int?): Resource<FeedListResponse>
-    suspend fun getFollowing(limit: Int?, offset: Int?): Resource<FeedListResponse>
-    suspend fun getFeatured(limit: Int?, offset: Int?): Resource<FeedListResponse>
+    suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int): Resource<List<Puzzle>>
 }

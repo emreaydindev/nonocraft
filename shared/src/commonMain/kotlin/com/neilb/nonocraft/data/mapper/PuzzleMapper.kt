@@ -21,6 +21,7 @@ fun PuzzleDto.toPuzzle(): Puzzle {
         playCount = playCount ?: 0,
         isLiked = isLiked ?: false,
         isCompleted = isCompleted ?: false,
+        isFollowing = isFollowing ?: false,
         createdAt = createdAt,
         dailyDate = dailyDate,
         timeLimitSeconds = timeLimitSeconds,

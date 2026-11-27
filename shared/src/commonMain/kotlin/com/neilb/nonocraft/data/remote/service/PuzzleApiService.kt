@@ -40,11 +40,10 @@ class PuzzleApiService(private val client: HttpClient) {
     suspend fun deletePuzzle(puzzleId: String): ApiResponse<Unit> =
         client.delete("puzzles/$puzzleId").unitBody()
 
+    /** Toggles: likes when not liked, unlikes when liked. */
     suspend fun likePuzzle(puzzleId: String): ApiResponse<LikeResponse> =
         client.post("puzzles/$puzzleId/like").body()
 
-    suspend fun unlikePuzzle(puzzleId: String): ApiResponse<LikeResponse> =
-        client.delete("puzzles/$puzzleId/like").body()
 
     suspend fun completePuzzle(puzzleId: String): ApiResponse<CompleteResponse> =
         client.post("puzzles/$puzzleId/complete").body()

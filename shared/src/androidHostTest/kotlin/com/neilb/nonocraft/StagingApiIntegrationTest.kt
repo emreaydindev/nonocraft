@@ -14,6 +14,8 @@ import com.neilb.nonocraft.data.remote.service.UserApiService
 import com.neilb.nonocraft.data.repository.AuthRepositoryImpl
 import com.neilb.nonocraft.data.repository.DailyRepositoryImpl
 import com.neilb.nonocraft.data.repository.FeedRepositoryImpl
+import com.neilb.nonocraft.domain.model.FeedKind
+import com.neilb.nonocraft.domain.model.FeedRange
 import com.neilb.nonocraft.data.repository.PuzzleRepositoryImpl
 import com.neilb.nonocraft.data.repository.RankingRepositoryImpl
 import com.neilb.nonocraft.data.repository.UserRepositoryImpl
@@ -94,8 +96,34 @@ class StagingApiIntegrationTest {
         results["complete"] = puzzles.completePuzzle("level-001")
         results["like"] = puzzles.likePuzzle("level-001")
         results["comments"] = puzzles.getComments("level-001")
-        results["feed/latest"] = feed.getLatest(5, 0)
-        results["feed/most-liked"] = feed.getMostLiked(5, 0)
+        // Explore (D§10): community only, every tab and range, creator and caller state on items.
+        val latest = feed.getFeed(FeedKind.LATEST, FeedRange.ALL, 5, 0)
+        results["feed/latest"] = latest
+        assertTrue(latest.data.orEmpty().all { it.type == "community" }, "feed is community-only")
+        results["feed/latest week"] = feed.getFeed(FeedKind.LATEST, FeedRange.WEEK, 5, 0)
+        results["feed/most-liked month"] = feed.getFeed(FeedKind.MOST_LIKED, FeedRange.MONTH, 5, 0)
+        results["feed/featured"] = feed.getFeed(FeedKind.FEATURED, FeedRange.ALL, 5, 0)
+        val post = latest.data?.firstOrNull { it.userId.isNotBlank() }
+        if (post != null) {
+            assertTrue(!post.username.isNullOrBlank(), "feed item has creatorUsername")
+            assertTrue(post.grid.isNotEmpty(), "feed item has the grid")
+            val liked = puzzles.likePuzzle(post.id)
+            results["like feed post"] = liked
+            assertEquals(true, liked.data?.isLiked, liked.describe())
+            val follow = users.followUser(post.userId)
+            results["follow creator"] = follow
+            val following = feed.getFeed(FeedKind.FOLLOWING, FeedRange.ALL, 50, 0)
+            results["feed/following"] = following
+            val seen = following.data?.firstOrNull { it.id == post.id }
+            assertEquals(true, seen?.isLiked, following.describe())
+            assertEquals(true, seen?.isFollowing, following.describe())
+            // Like toggles back; unfollow clears it.
+            assertEquals(false, puzzles.likePuzzle(post.id).data?.isLiked)
+            results["unfollow creator"] = users.unfollowUser(post.userId)
+            val after = feed.getFeed(FeedKind.LATEST, FeedRange.ALL, 5, 0).data?.firstOrNull { it.id == post.id }
+            assertEquals(false, after?.isLiked)
+            assertEquals(false, after?.isFollowing)
+        }
         val today = daily.getToday()
         results["daily/today"] = today
         assertTrue(today.data?.grid?.isNotEmpty() == true, "daily grid")

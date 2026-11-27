@@ -57,15 +57,6 @@ class PuzzleRepositoryImpl(
             }
         }
 
-    override suspend fun unlikePuzzle(id: String): Resource<LikeResult> =
-        safeApiCall { api.unlikePuzzle(id) }.let { resource ->
-            when (resource) {
-                is Resource.Success -> Resource.Success(resource.data!!.toLikeResult())
-                is Resource.Error -> Resource.Error(resource.error)
-                is Resource.Loading -> Resource.Loading()
-            }
-        }
-
     override suspend fun completePuzzle(id: String): Resource<CompletionResult> =
         safeApiCall { api.completePuzzle(id) }.let { resource ->
             when (resource) {

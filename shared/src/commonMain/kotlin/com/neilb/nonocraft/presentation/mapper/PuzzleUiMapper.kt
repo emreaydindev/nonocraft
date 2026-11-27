@@ -16,7 +16,9 @@ fun Puzzle.toPostItem(): PostItem {
         likes = likeCount,
         comments = commentCount,
         isLiked = isLiked,
-        isFollowed = false, // Not directly in Puzzle model, usually handled via separate state
+        isFollowed = isFollowing,
+        authorId = userId.takeIf { it.isNotBlank() },
+        isSolved = isCompleted,
         difficulty = Difficulty.fromApi(difficulty),
         size = size,
         accentColor = paletteHex.firstOrNull()?.hexToArgb() ?: FALLBACK_ACCENT,

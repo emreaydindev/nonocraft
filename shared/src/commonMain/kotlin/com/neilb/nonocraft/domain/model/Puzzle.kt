@@ -23,6 +23,8 @@ data class Puzzle(
     val playCount: Int,
     val isLiked: Boolean,
     val isCompleted: Boolean,
+    /** The caller follows the creator; only feed items carry it. */
+    val isFollowing: Boolean = false,
     val createdAt: String?,
     val dailyDate: String?,
     val timeLimitSeconds: Long? = null,

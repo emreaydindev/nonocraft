@@ -62,7 +62,6 @@ private class FakePuzzles : PuzzleRepository {
     override suspend fun getPuzzles(limit: Int?, offset: Int?, type: String?, difficulty: String?): Resource<List<Puzzle>> = error("unused")
     override suspend fun deletePuzzle(id: String): Resource<Unit> = error("unused")
     override suspend fun likePuzzle(id: String): Resource<LikeResult> = error("unused")
-    override suspend fun unlikePuzzle(id: String): Resource<LikeResult> = error("unused")
     override suspend fun completePuzzle(id: String): Resource<CompletionResult> = error("unused")
     override suspend fun playPuzzle(id: String): Resource<Unit> = error("unused")
     override suspend fun getComments(puzzleId: String): Resource<List<Comment>> = error("unused")

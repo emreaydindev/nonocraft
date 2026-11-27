@@ -9,7 +9,13 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.domain.model.AdFrequency
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
-import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzles
+import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.model.FeedKind
+import com.neilb.nonocraft.domain.model.FeedRange
+import com.neilb.nonocraft.domain.use_case.feed.GetFeed
+import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
+import com.neilb.nonocraft.domain.use_case.user.SetFollowing
+import kotlinx.coroutines.Job
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.mapper.toPostItem
 import com.neilb.nonocraft.presentation.model.PostItem
@@ -24,7 +30,14 @@ data class FeedUiState(
     val selectedTab: FeedTab = FeedTab.FEATURED,
     val selectedTimeRange: TimeRange = TimeRange.ALL_TIME,
     val showTimeRangeDropdown: Boolean = false,
+    /** First page of the tab/range is loading (full-screen spinner). */
     val isLoading: Boolean = false,
+    /** Pull to refresh is running; the list stays visible. */
+    val isRefreshing: Boolean = false,
+    /** The next page is loading (spinner at the end of the list). */
+    val isLoadingMore: Boolean = false,
+    /** The last page was full, so there may be more. */
+    val canLoadMore: Boolean = false,
     val error: ErrorCode? = null,
     val posts: List<PostItem> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
@@ -34,7 +47,15 @@ data class FeedUiState(
     val activePlaylistPostId: String? = null,
     /** Native ads in the list (D§11): free players only. */
     val showsNativeAds: Boolean = false,
+    /** Signed-in player's id; their own posts get no follow button. */
+    val myUserId: String? = null,
+    /** A guest tried to like or follow: show the sign-in prompt. */
+    val showSignInPrompt: Boolean = false,
 ) {
+    /** Follow button on [post]: not in Following, not on your own posts, not on posts without a creator id. */
+    fun showsFollow(post: PostItem): Boolean =
+        selectedTab != FeedTab.FOLLOWING && post.authorId != null && post.authorId != myUserId
+
     /** Posts with a native ad slot after every 8th post (none for Pro); the lists render these. */
     val entries: List<FeedEntry>
         get() {
@@ -80,44 +101,114 @@ data class Playlist(
     val postCount: Int
 )
 
-private const val COMMUNITY_TYPE = "community"
-
 class FeedViewModel(
-    private val getPuzzles: GetPuzzles,
+    private val getFeed: GetFeed,
+    private val toggleLikeUseCase: ToggleLike,
+    private val setFollowing: SetFollowing,
+    private val sessionManager: SessionManager,
     private val observeEntitlement: ObserveEntitlement,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(FeedUiState())
+    // Start with the signed-in id so the profile collector's first value doesn't load the feed twice.
+    private val _uiState = MutableStateFlow(FeedUiState(myUserId = sessionManager.userProfile.value?.id))
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
 
+    /** The first-page or next-page request in flight; a new tab or range cancels it. */
+    private var loadJob: Job? = null
+    /** Posts with a like request in flight; taps on them wait for the answer. */
+    private val pendingLikes = mutableSetOf<String>()
+    /** Creators with a follow request in flight. */
+    private val pendingFollows = mutableSetOf<String>()
+
     init {
-        loadData()
+        reload(LoadKind.INITIAL)
+        // Still mock until playlists land (S10).
+        _uiState.update { it.copy(playlists = getPlaylistsMock()) }
         viewModelScope.launch {
             observeEntitlement.isPro.collect { isPro ->
                 _uiState.update { it.copy(showsNativeAds = !isPro) }
             }
         }
+        viewModelScope.launch {
+            sessionManager.userProfile.collect { user ->
+                val changed = _uiState.value.myUserId != user?.id
+                _uiState.update { it.copy(myUserId = user?.id) }
+                // Signing in or out changes every isLiked / isFollowing (and Following itself).
+                if (changed && _uiState.value.posts.isNotEmpty()) reload(LoadKind.REFRESH)
+            }
+        }
     }
 
-    private fun loadData() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-            
-            // TODO: every tab shows the newest community puzzles for now. The dedicated /feed
-            // endpoints do not return the grid that the card preview needs.
-            when (val result = getPuzzles(type = COMMUNITY_TYPE)) {
-                is Resource.Success -> {
-                    val postItems = result.data?.map { it.toPostItem() } ?: emptyList()
-                    _uiState.update { it.copy(isLoading = false, posts = postItems) }
+    private enum class LoadKind { INITIAL, REFRESH }
+
+    /** Loads the first page of the selected tab and range. */
+    private fun reload(kind: LoadKind) {
+        loadJob?.cancel()
+        _uiState.update {
+            it.copy(
+                isLoading = kind == LoadKind.INITIAL,
+                isRefreshing = kind == LoadKind.REFRESH,
+                isLoadingMore = false,
+                error = null,
+                posts = if (kind == LoadKind.INITIAL) emptyList() else it.posts,
+            )
+        }
+        val state = _uiState.value
+        loadJob = viewModelScope.launch {
+            val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = 0)
+            _uiState.update {
+                when (result) {
+                    is Resource.Success -> {
+                        val page = result.data.orEmpty()
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            posts = page.map { p -> p.toPostItem() }.distinctBy { p -> p.id },
+                            canLoadMore = page.size >= GetFeed.PAGE_SIZE,
+                        )
+                    }
+                    // A failed refresh keeps the list; a failed first load shows the error.
+                    is Resource.Error -> it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = if (kind == LoadKind.INITIAL || it.posts.isEmpty()) result.error.code else null,
+                        canLoadMore = false,
+                    )
+                    is Resource.Loading -> it
                 }
-                is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, error = result.error.code) }
-                }
-                is Resource.Loading -> { /* already handled */ }
             }
-            
-            // Still using mock for playlists for now as we don't have UseCase yet
-            _uiState.update { it.copy(playlists = getPlaylistsMock()) }
+        }
+    }
+
+    /** Pull to refresh. */
+    fun refresh() {
+        if (_uiState.value.isRefreshing) return
+        reload(LoadKind.REFRESH)
+    }
+
+    /** Next page; the lists call this when the last posts come on screen. */
+    fun loadMore() {
+        val state = _uiState.value
+        if (!state.canLoadMore || state.isLoading || state.isRefreshing || state.isLoadingMore) return
+        _uiState.update { it.copy(isLoadingMore = true) }
+        loadJob = viewModelScope.launch {
+            val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = state.posts.size)
+            _uiState.update {
+                when (result) {
+                    is Resource.Success -> {
+                        val page = result.data.orEmpty()
+                        it.copy(
+                            isLoadingMore = false,
+                            // A post can move a page down between requests; keep one copy.
+                            posts = (it.posts + page.map { p -> p.toPostItem() }).distinctBy { p -> p.id },
+                            canLoadMore = page.size >= GetFeed.PAGE_SIZE,
+                        )
+                    }
+                    // Stop paging until the next refresh instead of retrying in a loop.
+                    is Resource.Error -> it.copy(isLoadingMore = false, canLoadMore = false)
+                    is Resource.Loading -> it
+                }
+            }
         }
     }
 
@@ -144,43 +235,80 @@ class FeedViewModel(
         val supportsTimeRange = tab == FeedTab.LATEST || tab == FeedTab.MOST_LIKED
         if (tab == currentState.selectedTab && supportsTimeRange) {
             _uiState.update { it.copy(showTimeRangeDropdown = !it.showTimeRangeDropdown) }
-        } else {
+        } else if (tab != currentState.selectedTab) {
             _uiState.update { it.copy(selectedTab = tab, showTimeRangeDropdown = false) }
-            loadData() // Reload on tab change
+            reload(LoadKind.INITIAL)
         }
     }
 
     fun selectTimeRange(range: TimeRange) {
+        val changed = range != _uiState.value.selectedTimeRange
         _uiState.update { it.copy(selectedTimeRange = range, showTimeRangeDropdown = false) }
-        loadData() // Reload on time range change
+        if (changed) reload(LoadKind.INITIAL)
     }
 
     fun dismissTimeRangeDropdown() {
         _uiState.update { it.copy(showTimeRangeDropdown = false) }
     }
 
+    fun dismissSignInPrompt() {
+        _uiState.update { it.copy(showSignInPrompt = false) }
+    }
+
+    /** Follows or unfollows the post's creator: every post of theirs flips at once, back again if the server refuses. */
     fun toggleFollow(postId: String) {
-        _uiState.update { state ->
-            val updatedPosts = state.posts.map { post ->
-                if (post.id == postId) post.copy(isFollowed = !post.isFollowed) else post
+        val post = _uiState.value.posts.firstOrNull { it.id == postId } ?: return
+        val authorId = post.authorId ?: return
+        if (!signedIn() || authorId in pendingFollows) return
+        val follow = !post.isFollowed
+        pendingFollows += authorId
+        setFollowed(authorId, follow)
+        viewModelScope.launch {
+            val result = setFollowing(authorId, follow)
+            pendingFollows -= authorId
+            if (result is Resource.Error) {
+                setFollowed(authorId, !follow)
+                if (result.error.code == ErrorCode.UNAUTHORIZED) _uiState.update { it.copy(showSignInPrompt = true) }
             }
-            state.copy(posts = updatedPosts)
         }
     }
 
-    fun toggleLike(postId: String) {
+    private fun setFollowed(authorId: String, followed: Boolean) {
         _uiState.update { state ->
-            val updatedPosts = state.posts.map { post ->
-                if (post.id == postId) {
-                    val newLikeStatus = !post.isLiked
-                    val newLikeCount = if (newLikeStatus) post.likes + 1 else post.likes - 1
-                    post.copy(isLiked = newLikeStatus, likes = newLikeCount)
-                } else {
-                    post
-                }
-            }
-            state.copy(posts = updatedPosts)
+            state.copy(posts = state.posts.map { if (it.authorId == authorId) it.copy(isFollowed = followed) else it })
         }
+    }
+
+    /** Likes or unlikes at once; the server's answer (state and count) wins, a failure puts it back. */
+    fun toggleLike(postId: String) {
+        val post = _uiState.value.posts.firstOrNull { it.id == postId } ?: return
+        if (!signedIn() || postId in pendingLikes) return
+        pendingLikes += postId
+        val liked = !post.isLiked
+        updatePost(postId) { it.copy(isLiked = liked, likes = (it.likes + if (liked) 1 else -1).coerceAtLeast(0)) }
+        viewModelScope.launch {
+            val result = toggleLikeUseCase(postId)
+            pendingLikes -= postId
+            when (result) {
+                is Resource.Success -> result.data?.let { r -> updatePost(postId) { it.copy(isLiked = r.isLiked, likes = r.likeCount) } }
+                is Resource.Error -> {
+                    updatePost(postId) { it.copy(isLiked = post.isLiked, likes = post.likes) }
+                    if (result.error.code == ErrorCode.UNAUTHORIZED) _uiState.update { it.copy(showSignInPrompt = true) }
+                }
+                is Resource.Loading -> {}
+            }
+        }
+    }
+
+    private fun updatePost(postId: String, change: (PostItem) -> PostItem) {
+        _uiState.update { state -> state.copy(posts = state.posts.map { if (it.id == postId) change(it) else it }) }
+    }
+
+    /** Guests can't like or follow: prompt to sign in instead. */
+    private fun signedIn(): Boolean {
+        if (_uiState.value.myUserId != null) return true
+        _uiState.update { it.copy(showSignInPrompt = true) }
+        return false
     }
 
     fun openComments(postId: String) {
@@ -232,4 +360,18 @@ class FeedViewModel(
         //TODO: download puzzle
     }
 
+}
+
+private fun FeedTab.toKind(): FeedKind = when (this) {
+    FeedTab.FEATURED -> FeedKind.FEATURED
+    FeedTab.LATEST -> FeedKind.LATEST
+    FeedTab.FOLLOWING -> FeedKind.FOLLOWING
+    FeedTab.MOST_LIKED -> FeedKind.MOST_LIKED
+}
+
+private fun TimeRange.toRange(): FeedRange = when (this) {
+    TimeRange.TODAY -> FeedRange.TODAY
+    TimeRange.WEEK -> FeedRange.WEEK
+    TimeRange.MONTH -> FeedRange.MONTH
+    TimeRange.ALL_TIME -> FeedRange.ALL
 }

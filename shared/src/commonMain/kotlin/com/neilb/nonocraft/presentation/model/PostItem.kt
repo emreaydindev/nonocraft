@@ -14,6 +14,10 @@ data class PostItem(
     val comments: Int,
     val isLiked: Boolean,
     val isFollowed: Boolean = false,
+    /** Creator's user id; null for demo data. Follows go to this id. */
+    val authorId: String? = null,
+    /** The caller has solved it. */
+    val isSolved: Boolean = false,
     val difficulty: Difficulty?,
     /** Board side length; the UI formats it (e.g. "5×5"). */
     val size: Int,

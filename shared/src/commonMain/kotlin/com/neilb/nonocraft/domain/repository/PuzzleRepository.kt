@@ -11,8 +11,8 @@ interface PuzzleRepository {
     /** Returns the new puzzle's id. */
     suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<String>
     suspend fun deletePuzzle(id: String): Resource<Unit>
+    /** `POST /puzzles/:id/like` toggles the like; the result is the new state. */
     suspend fun likePuzzle(id: String): Resource<LikeResult>
-    suspend fun unlikePuzzle(id: String): Resource<LikeResult>
     suspend fun completePuzzle(id: String): Resource<CompletionResult>
     suspend fun playPuzzle(id: String): Resource<Unit>
     suspend fun getComments(puzzleId: String): Resource<List<Comment>>
