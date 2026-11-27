@@ -8,6 +8,8 @@ import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.model.GuestOutcome
 import com.neilb.nonocraft.domain.model.User
 import com.neilb.nonocraft.domain.use_case.auth.Login
+import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,11 +30,24 @@ data class LoginUiState(
 
 class LoginViewModel(
     private val loginUseCase: Login,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    observeEntitlement: ObserveEntitlement,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(LoginUiState(guestHasProgress = sessionManager.userProfile.value.hasGuestProgress()))
+    private val _state = MutableStateFlow(
+        LoginUiState(guestHasProgress = sessionManager.userProfile.value.hasGuestProgress(observeEntitlement.isPro.value))
+    )
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
+
+    init {
+        // A guest's profile may predate a purchase or a win (it loads at launch): Pro counts at once,
+        // and a fresh profile brings the solved counts.
+        viewModelScope.launch {
+            combine(sessionManager.userProfile, observeEntitlement.isPro) { user, pro -> user.hasGuestProgress(pro) }
+                .collect { has -> _state.update { it.copy(guestHasProgress = has) } }
+        }
+        if (sessionManager.userProfile.value?.isAnonymous == true) viewModelScope.launch { sessionManager.refreshSession() }
+    }
 
     private var pending: Pair<String, String>? = null
 
@@ -76,6 +91,6 @@ class LoginViewModel(
     }
 }
 
-/** A guest account that has something to lose: solved puzzles or dailies, or Pro. */
-internal fun User?.hasGuestProgress(): Boolean =
-    this != null && isAnonymous && (solvedPuzzles + solvedDailies > 0 || isPremium)
+/** A guest account that has something to lose: solved puzzles or dailies, or Pro ([isPro]: the store entitlement). */
+internal fun User?.hasGuestProgress(isPro: Boolean = false): Boolean =
+    this != null && isAnonymous && (solvedPuzzles + solvedDailies > 0 || isPremium || isPro)
