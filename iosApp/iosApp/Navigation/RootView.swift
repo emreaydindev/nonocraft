@@ -7,6 +7,8 @@ struct RootView: View {
     }
 
     @StateObject private var store = ViewModelStore()
+    /// Settings apply app-wide at once (neon backgrounds, vibration, the game's flash).
+    @StateObject private var preferences = ObservedViewModel({ $0.appViewModel() }, state: \.preferences)
     @State private var phase: Phase = .splash
     @State private var authPath: [AuthRoute] = []
     @State private var showGoogleUnavailable = false
@@ -37,6 +39,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: phase)
+        .environment(\.appPreferences, preferences.state)
         // UMP consent on first launch (it shows only where it's required), then the ad SDK starts.
         .task { appViewModel.onAppStarted() }
         .alert(L10n.string("auth_password_updated"), isPresented: $showPasswordUpdated) {

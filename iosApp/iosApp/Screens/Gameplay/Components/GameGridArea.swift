@@ -18,6 +18,11 @@ struct GameGridArea: View {
     let onCellTouched: (Int, Int) -> Void
     var cellActions: BoardCellActions? = nil
     var showColorPatterns = false
+    /// Settings › Neon effects: a soft glow around filled cells and the board.
+    var neonGlow = false
+    /// Wrong-move warning: this cell is painted red at `flashOpacity` (the caller animates it out).
+    var flashCell: (row: Int, col: Int)? = nil
+    var flashOpacity: Double = 0
 
     @State private var lastTouched: (Int, Int)?
 
@@ -56,6 +61,17 @@ struct GameGridArea: View {
             let layout = layout(in: proxy.size)
             Canvas { context, _ in
                 draw(in: &context, layout: layout)
+            }
+            .overlay(alignment: .topLeading) {
+                if let flashCell {
+                    Rectangle()
+                        .fill(Color.dangerRed)
+                        .frame(width: layout.cell, height: layout.cell)
+                        .offset(x: layout.origin.x + CGFloat(flashCell.col) * layout.cell, y: layout.origin.y + CGFloat(flashCell.row) * layout.cell)
+                        .opacity(flashOpacity)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             .contentShape(Rectangle())
             .gesture(
@@ -146,7 +162,28 @@ struct GameGridArea: View {
         let origin = layout.origin
         let board = CGFloat(size) * cell
 
-        context.fill(Path(CGRect(x: origin.x, y: origin.y, width: board, height: board)), with: .color(.surfaceDark))
+        let boardRect = CGRect(x: origin.x, y: origin.y, width: board, height: board)
+        if neonGlow {
+            // Halo around the board.
+            context.drawLayer { halo in
+                halo.addFilter(.blur(radius: 5))
+                halo.stroke(Path(boardRect.insetBy(dx: -2, dy: -2)), with: .color(.neonCyan.opacity(0.3)), lineWidth: 4)
+            }
+        }
+        context.fill(Path(boardRect), with: .color(.surfaceDark))
+        if neonGlow {
+            // Each filled cell's colour bleeds softly into its neighbours, kept inside the board.
+            context.drawLayer { bloom in
+                bloom.clip(to: Path(boardRect))
+                bloom.addFilter(.blur(radius: cell * 0.25))
+                for (row, values) in userGrid.enumerated() {
+                    for (col, value) in values.enumerated() where value > 0 {
+                        let rect = CGRect(x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell)
+                        bloom.fill(Path(rect), with: .color((palette[safe: value - 1] ?? .neonCyan).opacity(0.45)))
+                    }
+                }
+            }
+        }
         // Shapes only tell colours apart, so a one-colour puzzle needs none.
         let patterns = showColorPatterns && palette.count > 1
 

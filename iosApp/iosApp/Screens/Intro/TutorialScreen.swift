@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Four-step interactive tutorial: drag to fill, mark an empty cell, fill coloured groups, done.
@@ -17,6 +18,7 @@ struct TutorialScreen: View {
     private let descriptions: [LocalizedStringResource] = (1...4).map { L10n.resource("tutorial_\($0)_body") }
     private let successGreen = Color(hex: 0x4CAF50)
     private let wrongToolHaptic = UINotificationFeedbackGenerator()
+    @Environment(\.appPreferences) private var preferences
 
     var body: some View {
         ScreenBackground {
@@ -196,14 +198,14 @@ struct TutorialScreen: View {
     // MARK: - Step logic (same rules as Android)
 
     private func fillStep1() {
-        guard selectedTool == .fill else { return wrongToolHaptic.notificationOccurred(.error) }
+        guard selectedTool == .fill else { return wrongToolError() }
         guard let next = grid1.firstIndex(of: .empty) else { return }
         grid1[next] = .cyan
         if !grid1.contains(.empty) { advance(to: 1, after: 0.6) }
     }
 
     private func crossStep2(_ index: Int) {
-        guard selectedTool == .cross, index == 1 else { return wrongToolHaptic.notificationOccurred(.error) }
+        guard selectedTool == .cross, index == 1 else { return wrongToolError() }
         grid2[1] = .cross
         advance(to: 2, after: 0.8)
     }
@@ -211,9 +213,14 @@ struct TutorialScreen: View {
     private func fillStep3() {
         guard let next = grid3.firstIndex(of: .empty) else { return }
         let required: Tool = next < 3 ? .purple : .gold
-        guard selectedTool == required else { return wrongToolHaptic.notificationOccurred(.error) }
+        guard selectedTool == required else { return wrongToolError() }
         grid3[next] = required == .purple ? .purple : .gold
         if !grid3.contains(.empty) { advance(to: 3, after: 0.6) }
+    }
+
+    /// Settings › Vibration switches this off too.
+    private func wrongToolError() {
+        if preferences.vibration { wrongToolHaptic.notificationOccurred(.error) }
     }
 
     private func advance(to nextPage: Int, after delay: Double) {

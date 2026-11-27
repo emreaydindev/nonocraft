@@ -62,6 +62,10 @@ struct GameScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The game is the visible page (not covered by a pushed page or popped).
     @State private var isOnScreen = false
+    @Environment(\.appPreferences) private var preferences
+    /// Wrong-move warning: the cell that flashes red and how much of the flash is left.
+    @State private var flashCell: (row: Int, col: Int)?
+    @State private var flashOpacity: Double = 0
     private let colorPatterns = ColorPatternsReader()
 
     var body: some View {
@@ -279,6 +283,12 @@ struct GameScreen: View {
                 switch onEnum(of: event) {
                 case .triggerErrorHaptic: heavy.impactOccurred()
                 case .triggerTickHaptic: tick.selectionChanged()
+                // Sent only while the wrong-move warning is on.
+                case .mistakeFlash(let flash):
+                    flashCell = (Int(flash.row), Int(flash.col))
+                    flashOpacity = 0.75
+                    // Next turn of the run loop, so the full flash renders before it fades.
+                    DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.5)) { flashOpacity = 0 } }
                 // Sounds and the victory animation are not implemented on Android either.
                 case .playErrorSound, .playCorrectSound, .playVictoryAnimation: break
                 case .revived:
@@ -340,7 +350,10 @@ struct GameScreen: View {
                     cursor: state.isCursorVisible ? (Int(state.cursorRow), Int(state.cursorCol)) : nil,
                     onCellTouched: { row, col in viewModel.onCellClicked(row: Int32(row), col: Int32(col)) },
                     cellActions: cellActions,
-                    showColorPatterns: colorPatterns.isEnabled
+                    showColorPatterns: colorPatterns.isEnabled,
+                    neonGlow: preferences.neonEffects,
+                    flashCell: flashCell,
+                    flashOpacity: flashOpacity
                 )
                 // Less margin on small screens (iPhone Duo outer screen) so the clues get the room.
                 .padding(min(proxy.size.width, proxy.size.height) < 420 ? 8 : 16)

@@ -4,14 +4,9 @@ import SwiftUI
 struct SettingsScreen: View {
     let onLogoutSuccess: () -> Void
 
-    @StateObject private var model = HeldViewModel { $0.settingsViewModel() }
+    /// The on-device switches, saved in shared settings as they change.
+    @StateObject private var model = ObservedViewModel({ $0.settingsViewModel() }, state: \.preferences)
     @Environment(\.openURL) private var openURL
-
-    // Not persisted yet, same as on Android.
-    @State private var isNeonEffectsEnabled = true
-    @State private var isVibrationEnabled = true
-    @State private var isSoundEnabled = true
-    @State private var isErrorWarningEnabled = false
     private let colorPatterns = ColorPatternsReader()
 
     @State private var showDeleteDialog = false
@@ -37,7 +32,7 @@ struct SettingsScreen: View {
                         SettingsLabel(title: L10n.string("settings_icon"), systemImage: "app.badge.fill", tint: .gameGold)
                     }
                 }
-                Toggle(isOn: $isNeonEffectsEnabled) {
+                Toggle(isOn: toggle(\.neonEffects, model.viewModel.setNeonEffects)) {
                     SettingsLabel(title: L10n.string("settings_neon"), systemImage: "sparkles")
                 }
                 // iOS keeps the per-app language in the app's page in Settings; it relaunches the app on change.
@@ -54,13 +49,17 @@ struct SettingsScreen: View {
                 .accessibilityHint(L10n.string("settings_language_opens_settings"))
             }
             SettingsSection(L10n.string("settings_group_game")) {
-                Toggle(isOn: $isVibrationEnabled) {
+                Toggle(isOn: toggle(\.vibration, model.viewModel.setVibration)) {
                     SettingsLabel(title: L10n.string("settings_vibration"), systemImage: "iphone.radiowaves.left.and.right")
                 }
-                Toggle(isOn: $isSoundEnabled) {
+                Toggle(isOn: toggle(\.soundEffects, model.viewModel.setSoundEffects)) {
                     SettingsLabel(title: L10n.string("settings_sound"), systemImage: "speaker.wave.2.fill")
                 }
-                Toggle(isOn: $isErrorWarningEnabled) {
+                // Off by default (D§17); the ambient loop plays once sound lands.
+                Toggle(isOn: toggle(\.music, model.viewModel.setMusic)) {
+                    SettingsLabel(title: L10n.string("settings_music"), systemImage: "music.note")
+                }
+                Toggle(isOn: toggle(\.wrongMoveWarning, model.viewModel.setWrongMoveWarning)) {
                     SettingsLabel(title: L10n.string("settings_wrong_move_alert"), systemImage: "exclamationmark.triangle.fill", tint: .dangerRed)
                 }
                 // Follows Differentiate Without Colour until the player picks; saved on the device.
@@ -126,6 +125,10 @@ struct SettingsScreen: View {
         } message: {
             Text(errorMessage ?? "")
         }
+    }
+
+    private func toggle(_ value: KeyPath<AppPreferences, Bool>, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {
+        Binding(get: { model.state[keyPath: value] }, set: { set($0) })
     }
 
     private func externalLink(_ title: String, systemImage: String, url: String) -> some View {

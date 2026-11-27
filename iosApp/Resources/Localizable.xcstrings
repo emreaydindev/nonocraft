@@ -6334,6 +6334,40 @@
         }
       }
     },
+    "notif_load_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your notification settings."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirim ayarların yüklenemedi."
+          }
+        }
+      }
+    },
+    "notif_sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to choose which notifications you get."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangi bildirimleri alacağını seçmek için giriş yap."
+          }
+        }
+      }
+    },
     "onboarding_1_accent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9420,6 +9454,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Çıkış Yap"
+          }
+        }
+      }
+    },
+    "settings_music" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Müzik"
           }
         }
       }

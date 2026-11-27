@@ -21,6 +21,7 @@ import com.neilb.nonocraft.presentation.screens.dashboard.library.LibraryViewMod
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.playground.PlaygroundViewModel
 import com.neilb.nonocraft.presentation.screens.settings.SettingsViewModel
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.notifications.NotificationSettingsViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.ChangePasswordViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.EditProfileViewModel
 import com.neilb.nonocraft.presentation.screens.gameplay.GameViewModel
@@ -73,6 +74,7 @@ class ViewModelOwner {
     fun settingsViewModel(): SettingsViewModel = provider[SettingsViewModel::class]
     fun editProfileViewModel(): EditProfileViewModel = provider[EditProfileViewModel::class]
     fun changePasswordViewModel(): ChangePasswordViewModel = provider[ChangePasswordViewModel::class]
+    fun notificationSettingsViewModel(): NotificationSettingsViewModel = provider[NotificationSettingsViewModel::class]
 
     fun feedViewModel(): FeedViewModel = provider[FeedViewModel::class]
 

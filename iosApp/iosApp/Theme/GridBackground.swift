@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 /// Faint neon grid drawn behind every screen.
@@ -6,8 +7,14 @@ struct GridBackground: View {
     var opacity: Double = 0.06
     /// Android draws the grid every 72 px, which is about 27 pt on a 2.625x screen.
     var step: CGFloat = 27
+    /// Part of the neon look: off with Settings › Neon effects.
+    @Environment(\.appPreferences) private var preferences
 
     var body: some View {
+        if preferences.neonEffects { grid }
+    }
+
+    private var grid: some View {
         Canvas { context, size in
             var path = Path()
             var x: CGFloat = 0
