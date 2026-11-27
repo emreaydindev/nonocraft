@@ -6,6 +6,7 @@ struct LibraryDetailScreen: View {
     let categoryId: String
     let onNavigateToGame: (String) -> Void
     let onNavigateToProfile: (String) -> Void
+    let onNavigateToDraft: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -14,6 +15,7 @@ struct LibraryDetailScreen: View {
             showsTitleHeader: false,
             onNavigateToGame: onNavigateToGame,
             onNavigateToProfile: onNavigateToProfile,
+            onNavigateToDraft: onNavigateToDraft,
             onPlaylistGone: { dismiss() }
         )
         .background { ScreenBackground { EmptyView() } }
@@ -28,6 +30,8 @@ struct LibraryDetailContent: View {
     let onNavigateToGame: (String) -> Void
     @Environment(\.gameLauncher) private var gameLauncher
     let onNavigateToProfile: (String) -> Void
+    /// Library › Drafts: a post opens the editor instead of the game.
+    let onNavigateToDraft: (String) -> Void
     /// The playlist was deleted (here or elsewhere).
     let onPlaylistGone: () -> Void
 
@@ -41,12 +45,14 @@ struct LibraryDetailContent: View {
         showsTitleHeader: Bool,
         onNavigateToGame: @escaping (String) -> Void,
         onNavigateToProfile: @escaping (String) -> Void,
+        onNavigateToDraft: @escaping (String) -> Void,
         onPlaylistGone: @escaping () -> Void
     ) {
         self.categoryId = categoryId
         self.showsTitleHeader = showsTitleHeader
         self.onNavigateToGame = onNavigateToGame
         self.onNavigateToProfile = onNavigateToProfile
+        self.onNavigateToDraft = onNavigateToDraft
         self.onPlaylistGone = onPlaylistGone
         _model = StateObject(wrappedValue: ObservedViewModel(
             { $0.libraryDetailViewModel(categoryId: categoryId) }, state: \.uiState
@@ -70,9 +76,10 @@ struct LibraryDetailContent: View {
                     }
                 }
                 ForEach(uiState.posts, id: \.id) { post in
-                    PostCard(post: post, showFollowButton: false) { action in
+                    PostCard(post: post, showFollowButton: false, showSocialActions: !uiState.isDrafts) { action in
                         switch action {
-                        case .play: gameLauncher.choose(post.id, pattern: post.pattern)
+                        case .play:
+                            if uiState.isDrafts { onNavigateToDraft(post.id) } else { gameLauncher.choose(post.id, pattern: post.pattern) }
                         case .profile: if let author = post.author { onNavigateToProfile(author) }
                         case .like: viewModel.handlePostAction(action: PostActionLikeClick(postId: post.id))
                         case .comment: viewModel.openComments(postId: post.id)

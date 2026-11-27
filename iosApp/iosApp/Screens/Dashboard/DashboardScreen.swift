@@ -48,7 +48,8 @@ struct DashboardScreen: View {
                         onNavigateToCategory: { push(.libraryDetail(id: $0)) },
                         onNavigateToPlaylist: { push(.libraryDetail(id: $0)) },
                         onNavigateToGame: { push(.game(id: $0)) },
-                        onNavigateToProfile: { push(.profile(userId: $0)) }
+                        onNavigateToProfile: { push(.profile(userId: $0)) },
+                        onNavigateToDraft: { push(.crafting(draftId: $0)) }
                     )
                 }
             }
@@ -150,7 +151,8 @@ struct DashboardScreen: View {
             LibraryDetailScreen(
                 categoryId: id,
                 onNavigateToGame: { push(.game(id: $0)) },
-                onNavigateToProfile: { push(.profile(userId: $0)) }
+                onNavigateToProfile: { push(.profile(userId: $0)) },
+                onNavigateToDraft: { push(.crafting(draftId: $0)) }
             )
         case .profile(let userId):
             ProfileScreen(userId: userId, onNavigateToGame: { push(.game(id: $0)) })

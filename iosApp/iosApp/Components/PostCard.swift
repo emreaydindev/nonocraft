@@ -8,6 +8,8 @@ enum PostCardAction {
 struct PostCard: View {
     let post: PostItem
     var showFollowButton = true
+    /// Like, comment and the post menu; off for local drafts, which aren't posts yet.
+    var showSocialActions = true
     let onAction: (PostCardAction) -> Void
 
     private var accent: Color { Color(argb: post.accentColor) }
@@ -19,7 +21,7 @@ struct PostCard: View {
             VStack(spacing: 16) {
                 header
                 preview
-                stats
+                if showSocialActions { stats }
                 footer
             }
             .padding(16)
@@ -62,7 +64,7 @@ struct PostCard: View {
                         .controlSize(.small)
                 }
 
-                Button { onAction(.more) } label: {
+                if showSocialActions { Button { onAction(.more) } label: {
                     Image(systemName: "ellipsis")
                         .font(.title3.weight(.semibold))
                         .foregroundColor(.textMuted)
@@ -70,7 +72,7 @@ struct PostCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L10n.string("post_more_options"))
+                .accessibilityLabel(L10n.string("post_more_options")) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

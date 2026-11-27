@@ -9,6 +9,8 @@ struct LibraryScreen: View {
 
     let onNavigateToGame: (String) -> Void
     let onNavigateToProfile: (String) -> Void
+    /// Opens a local crafting draft in the editor.
+    let onNavigateToDraft: (String) -> Void
 
     @StateObject private var model = ObservedViewModel({ $0.libraryViewModel() }, state: \.uiState)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -57,7 +59,6 @@ struct LibraryScreen: View {
                 icon: "pencil", tint: .textMuted
             ) {
                 send(LibraryActionOnCategoryClick(categoryId: "drafts"))
-                onNavigateToCrafting()
             },
             Section(
                 id: "completed", title: L10n.string("library_completed"), subtitle: L10n.format("library_level_count", uiState.completedLevelsCount),
@@ -87,6 +88,8 @@ struct LibraryScreen: View {
                 Button(L10n.string("crafting_title"), systemImage: "paintbrush.pointed.fill", action: onNavigateToCrafting)
             }
         }
+        // Counts again when the tab comes back (a like, solve or publish elsewhere changes them).
+        .onAppear { model.viewModel.refresh() }
         .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
             isTwoPane = sizeClass == .regular
         }
@@ -172,6 +175,7 @@ struct LibraryScreen: View {
                 showsTitleHeader: true,
                 onNavigateToGame: onNavigateToGame,
                 onNavigateToProfile: onNavigateToProfile,
+                onNavigateToDraft: onNavigateToDraft,
                 // A deleted playlist leaves the pane: back to the first section.
                 onPlaylistGone: { selectedId = "liked" }
             )
