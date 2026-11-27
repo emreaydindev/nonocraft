@@ -35,7 +35,8 @@ struct DashboardScreen: View {
                     FeedScreen(
                         onNavigateToGame: { push(.game(id: $0)) },
                         onNavigateToProfile: { push(.profile(userId: $0)) },
-                        onNavigateToCrafting: { push(.crafting()) }
+                        onNavigateToCrafting: { push(.crafting()) },
+                        onNavigateToSignIn: onNavigateToAuthGateway
                     )
                 }
             }

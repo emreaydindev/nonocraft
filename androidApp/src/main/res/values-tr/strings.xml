@@ -93,6 +93,9 @@
     <string name="playlist_create_new">Yeni Liste Oluştur</string>
     <string name="playlist_new">Yeni Liste</string>
     <string name="feed_empty">Henüz bir bulmaca bulunamadı.</string>
+    <string name="feed_sign_in_title">Katılmak için giriş yap</string>
+    <string name="feed_sign_in_message">Beğeniler ve takipler hesabına kaydedilir.</string>
+    <string name="common_not_now">Şimdi değil</string>
     <string name="library_empty">Burada henüz bir şey yok.</string>
     <string name="library_title">Kütüphanem</string>
     <string name="library_playlists">Oynatma Listeleri</string>

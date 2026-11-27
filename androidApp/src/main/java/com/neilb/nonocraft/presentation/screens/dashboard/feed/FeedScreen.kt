@@ -31,6 +31,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -98,7 +105,8 @@ fun FeedScreen(
     viewModel: FeedViewModel = koinViewModel(),
     onNavigateToGame: (String) -> Unit,
     onNavigateToProfile: (String) -> Unit,
-    onNavigateToCrafting: () -> Unit
+    onNavigateToCrafting: () -> Unit,
+    onNavigateToSignIn: () -> Unit = {},
 ) {
     val gameLauncher = LocalGameLauncher.current
     val createLabel = stringResource(R.string.common_create)
@@ -108,6 +116,19 @@ fun FeedScreen(
     // Post shown in the preview pane of the two-pane layout; the first post until one is picked.
     var selectedPostId by rememberSaveable { mutableStateOf<String?>(null) }
     val isFabExpanded = listState.isScrollingUp()
+
+    // Infinite scroll: ask for the next page when the last few entries come on screen.
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 4
+        }.distinctUntilChanged().filter { it }.collect { viewModel.loadMore() }
+    }
+    // A page that doesn't fill the screen never scrolls, so check again after each page lands.
+    LaunchedEffect(uiState.posts.size, uiState.canLoadMore) {
+        val info = listState.layoutInfo
+        if (uiState.canLoadMore && (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - 4) viewModel.loadMore()
+    }
 
     Box(
         modifier = Modifier
@@ -153,18 +174,24 @@ fun FeedScreen(
                 Row(modifier = Modifier.fillMaxSize()) {
                     Column(modifier = Modifier.width(ListPaneWidth).fillMaxHeight()) {
                         filterRow()
-                        LazyColumn(
-                            state = listState,
+                        PullToRefreshBox(
+                            isRefreshing = uiState.isRefreshing,
+                            onRefresh = viewModel::refresh,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 88.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            feedItems(uiState) { post ->
-                                PostRow(
-                                    post = post,
-                                    isSelected = post.id == selectedPost?.id,
-                                    onClick = { selectedPostId = post.id }
-                                )
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 88.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                feedItems(uiState) { post ->
+                                    PostRow(
+                                        post = post,
+                                        isSelected = post.id == selectedPost?.id,
+                                        onClick = { selectedPostId = post.id }
+                                    )
+                                }
                             }
                         }
                     }
@@ -190,7 +217,7 @@ fun FeedScreen(
                                 ) {
                                     PostCard(
                                         post = selectedPost,
-                                        showFollowButton = uiState.selectedTab != FeedTab.FOLLOWING,
+                                        showFollowButton = uiState.showsFollow(selectedPost),
                                         onAction = onPostAction
                                     )
                                 }
@@ -201,23 +228,29 @@ fun FeedScreen(
             } else {
                 filterRow()
 
-                LazyColumn(
-                    state = listState,
+                PullToRefreshBox(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = viewModel::refresh,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 18.dp,
-                        end = 18.dp,
-                        top = 16.dp,
-                        bottom = 88.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    feedItems(uiState) { post ->
-                        PostCard(
-                            post = post,
-                            showFollowButton = uiState.selectedTab != FeedTab.FOLLOWING,
-                            onAction = onPostAction
-                        )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 18.dp,
+                            end = 18.dp,
+                            top = 16.dp,
+                            bottom = 88.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        feedItems(uiState) { post ->
+                            PostCard(
+                                post = post,
+                                showFollowButton = uiState.showsFollow(post),
+                                onAction = onPostAction
+                            )
+                        }
                     }
                 }
             }
@@ -304,6 +337,25 @@ fun FeedScreen(
             }
         }
 
+        if (uiState.showSignInPrompt) {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissSignInPrompt,
+                containerColor = SurfaceDark,
+                title = { Text(stringResource(R.string.feed_sign_in_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+                text = { Text(stringResource(R.string.feed_sign_in_message), color = TextMuted, fontFamily = AppFont) },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.dismissSignInPrompt(); onNavigateToSignIn() }) {
+                        Text(stringResource(R.string.crafting_publish_sign_in_button), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissSignInPrompt) {
+                        Text(stringResource(R.string.common_not_now), color = TextMuted, fontFamily = AppFont)
+                    }
+                },
+            )
+        }
+
         if (uiState.activePlaylistPostId != null) {
             PlaylistSelectionDialog(
                 playlists = uiState.playlists,
@@ -343,6 +395,13 @@ private fun LazyListScope.feedItems(
             when (entry) {
                 is FeedEntry.Post -> post(entry.post)
                 is FeedEntry.NativeAd -> NativeAdCard(slot = entry.slot)
+            }
+        }
+        if (uiState.isLoadingMore) {
+            item(key = "loading-more") {
+                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = NeonCyan)
+                }
             }
         }
     }

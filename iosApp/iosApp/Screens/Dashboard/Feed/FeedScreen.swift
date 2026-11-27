@@ -6,6 +6,7 @@ struct FeedScreen: View {
     @Environment(\.gameLauncher) private var gameLauncher
     let onNavigateToProfile: (String) -> Void
     let onNavigateToCrafting: () -> Void
+    var onNavigateToSignIn: () -> Void = {}
 
     @StateObject private var model = ObservedViewModel({ $0.feedViewModel() }, state: \.uiState)
 
@@ -34,6 +35,39 @@ struct FeedScreen: View {
             }
         }
         .postSheets(sheets)
+        .alert(L10n.string("feed_sign_in_title"), isPresented: signInPrompt) {
+            Button(L10n.string("crafting_publish_sign_in_button")) {
+                viewModel.dismissSignInPrompt()
+                onNavigateToSignIn()
+            }
+            Button(L10n.string("common_not_now"), role: .cancel) { viewModel.dismissSignInPrompt() }
+        } message: {
+            Text(L10n.string("feed_sign_in_message"))
+        }
+    }
+
+    private var signInPrompt: Binding<Bool> {
+        Binding(get: { uiState.showSignInPrompt }, set: { if !$0 { viewModel.dismissSignInPrompt() } })
+    }
+
+    /// Pull to refresh: waits until the shared refresh finishes so the system spinner stays up meanwhile.
+    private func refresh() async {
+        viewModel.refresh()
+        while model.state.isRefreshing {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// End of the list: spinner while the next page loads, and a trigger that asks for it when it scrolls into view.
+    @ViewBuilder
+    private var pagingFooter: some View {
+        if uiState.isLoadingMore {
+            ProgressView().tint(.neonCyan).padding(16)
+        } else if uiState.canLoadMore && !uiState.posts.isEmpty {
+            Color.clear
+                .frame(height: 1)
+                .onAppear { viewModel.loadMore() }
+        }
     }
 
     /// Phones and narrow windows: filters on top, full post cards below.
@@ -50,12 +84,14 @@ struct FeedScreen: View {
                         case .nativeAd(let ad): NativeAdCard(slot: Int(ad.slot))
                         }
                     }
+                    pagingFooter
                 }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 24)
             .readableWidth(640)
         }
+        .refreshable { await refresh() }
     }
 
     /// iPad, the iPhone Duo inner screen and wide windows: post list on the left, the picked post's card on
@@ -78,11 +114,13 @@ struct FeedScreen: View {
                                 NativeAdCard(slot: Int(ad.slot))
                             }
                         }
+                        pagingFooter
                     }
                 }
                 .padding(.horizontal, 18)
                 .padding(.bottom, 24)
             }
+            .refreshable { await refresh() }
             .frame(width: 360)
 
             Rectangle()
@@ -123,7 +161,7 @@ struct FeedScreen: View {
     }
 
     private func card(_ post: PostItem) -> some View {
-        PostCard(post: post, showFollowButton: uiState.selectedTab != .following) { action in
+        PostCard(post: post, showFollowButton: uiState.showsFollow(post: post)) { action in
             handle(action, for: post)
         }
     }

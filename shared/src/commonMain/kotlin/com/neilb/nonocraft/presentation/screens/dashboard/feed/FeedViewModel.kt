@@ -16,6 +16,7 @@ import com.neilb.nonocraft.domain.use_case.feed.GetFeed
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.domain.use_case.user.SetFollowing
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.mapper.toPostItem
 import com.neilb.nonocraft.presentation.model.PostItem
@@ -156,6 +157,8 @@ class FeedViewModel(
         val state = _uiState.value
         loadJob = viewModelScope.launch {
             val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = 0)
+            // A newer tab or range cancelled this request: its answer (even a mapped error) must not land.
+            ensureActive()
             _uiState.update {
                 when (result) {
                     is Resource.Success -> {
@@ -193,6 +196,7 @@ class FeedViewModel(
         _uiState.update { it.copy(isLoadingMore = true) }
         loadJob = viewModelScope.launch {
             val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = state.posts.size)
+            ensureActive()
             _uiState.update {
                 when (result) {
                     is Resource.Success -> {

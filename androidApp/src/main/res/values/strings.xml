@@ -94,6 +94,9 @@
     <string name="playlist_create_new">Create new list</string>
     <string name="playlist_new">New list</string>
     <string name="feed_empty">No puzzles found yet.</string>
+    <string name="feed_sign_in_title">Sign in to join in</string>
+    <string name="feed_sign_in_message">Likes and follows are saved to your account.</string>
+    <string name="common_not_now">Not now</string>
     <string name="library_empty">Nothing here yet.</string>
     <string name="library_title">My Library</string>
     <string name="library_playlists">Playlists</string>

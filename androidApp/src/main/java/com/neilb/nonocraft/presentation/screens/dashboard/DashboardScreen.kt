@@ -118,7 +118,8 @@ fun DashboardScreen(
                     DashboardTab.FEED -> FeedScreen(
                         onNavigateToGame = onNavigateToGame,
                         onNavigateToProfile = onNavigateToProfile,
-                        onNavigateToCrafting = onNavigateToCrafting
+                        onNavigateToCrafting = onNavigateToCrafting,
+                        onNavigateToSignIn = onNavigateToAuthGateway,
                     )
 
                     DashboardTab.LIBRARY -> LibraryScreen(
