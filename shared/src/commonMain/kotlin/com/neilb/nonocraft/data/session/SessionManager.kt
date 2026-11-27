@@ -6,6 +6,7 @@ import com.neilb.nonocraft.domain.model.User
 import com.neilb.nonocraft.domain.repository.CampaignRepository
 import com.neilb.nonocraft.domain.repository.EconomyRepository
 import com.neilb.nonocraft.domain.repository.GameDraftRepository
+import com.neilb.nonocraft.domain.repository.PlaylistRepository
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ class SessionManager(
     private val economyRepository: EconomyRepository,
     private val campaignRepository: CampaignRepository,
     private val gameDraftRepository: GameDraftRepository,
+    private val playlistRepository: PlaylistRepository,
 ) {
     private val _userProfile = MutableStateFlow<User?>(null)
     val userProfile: StateFlow<User?> = _userProfile.asStateFlow()
@@ -49,6 +51,7 @@ class SessionManager(
         campaignRepository.clear()
         // The draft belongs to the signed-out account's game.
         gameDraftRepository.clear()
+        playlistRepository.clear()
     }
 
     /** The server's new ranking-star total after a solve, without another profile request. */

@@ -32,6 +32,13 @@ import com.neilb.nonocraft.domain.use_case.social.GetComments
 import com.neilb.nonocraft.domain.use_case.social.PostComment
 import com.neilb.nonocraft.domain.use_case.social.ReportContent
 import com.neilb.nonocraft.domain.use_case.social.SetBlocked
+import com.neilb.nonocraft.domain.use_case.playlist.CreatePlaylist
+import com.neilb.nonocraft.domain.use_case.playlist.DeletePlaylist
+import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylist
+import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylistPuzzles
+import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylists
+import com.neilb.nonocraft.domain.use_case.playlist.RenamePlaylist
+import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
 import com.neilb.nonocraft.domain.use_case.social.ToggleCommentLike
 import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.use_case.user.ChangePassword
@@ -64,6 +71,13 @@ val useCaseModule = module {
     factoryOf(::ToggleCommentLike)
     factoryOf(::ReportContent)
     factoryOf(::SetBlocked)
+    factoryOf(::GetPlaylists)
+    factoryOf(::GetPlaylist)
+    factoryOf(::GetPlaylistPuzzles)
+    factoryOf(::CreatePlaylist)
+    factoryOf(::RenamePlaylist)
+    factoryOf(::DeletePlaylist)
+    factoryOf(::SetPuzzleInPlaylist)
     factoryOf(::PublishPuzzle)
     factoryOf(::GetDailyPuzzle)
     factoryOf(::GetDailyDays)

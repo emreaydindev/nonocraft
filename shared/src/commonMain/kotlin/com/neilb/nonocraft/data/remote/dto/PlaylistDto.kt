@@ -1,16 +1,17 @@
 package com.neilb.nonocraft.data.remote.dto
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** `GET /playlists` item, `GET /playlists/:id`, and the body of create and rename. */
 @Serializable
 data class PlaylistDto(
     val id: String,
     val name: String,
     val description: String? = null,
-    val userId: String = "",
-    @SerialName("postCount") val puzzleCount: Int? = null,
-    val createdAt: String? = null
+    val postCount: Int? = null,
+    val createdAt: String? = null,
+    /** Present only when the list was asked about a puzzle (`?puzzleId=`). */
+    val containsPuzzle: Boolean? = null,
 )
 
 @Serializable
@@ -20,8 +21,8 @@ data class CreatePlaylistRequest(
 )
 
 @Serializable
-data class PlaylistListResponse(
-    val playlists: List<PlaylistDto>
+data class RenamePlaylistRequest(
+    val name: String
 )
 
 @Serializable

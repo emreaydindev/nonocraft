@@ -9,12 +9,10 @@ import kotlin.time.Duration.Companion.minutes
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedUiState
-import com.neilb.nonocraft.presentation.screens.dashboard.feed.Playlist
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.random.Random
 
 class ProfileViewModel : ViewModel() {
 
@@ -66,13 +64,7 @@ class ProfileViewModel : ViewModel() {
             )
         )
 
-        val mockPlaylists = listOf(
-            Playlist("pl_1", "My Favourites", 12),
-            Playlist("pl_2", "Hard Puzzles", 5),
-            Playlist("pl_3", "Pixel Art", 28)
-        )
-
-        _uiState.update { it.copy(posts = mockPosts, playlists = mockPlaylists) }
+        _uiState.update { it.copy(posts = mockPosts) }
     }
 
     fun handlePostAction(action: PostAction) {
@@ -134,20 +126,6 @@ class ProfileViewModel : ViewModel() {
 
     fun closePlaylistDialog() {
         _uiState.update { it.copy(activePlaylistPostId = null) }
-    }
-
-    fun createAndAddToPlaylist(name: String) {
-        val newPlaylist = Playlist(id = "pl_${Random.nextInt(Int.MAX_VALUE)}", name = name, postCount = 1)
-        _uiState.update { state ->
-            state.copy(
-                playlists = state.playlists + newPlaylist,
-                activePlaylistPostId = null
-            )
-        }
-    }
-
-    fun addToPlaylist(playlistId: String) {
-        _uiState.update { it.copy(activePlaylistPostId = playlistId) }
     }
 
     fun downloadPuzzle(postId: String) {

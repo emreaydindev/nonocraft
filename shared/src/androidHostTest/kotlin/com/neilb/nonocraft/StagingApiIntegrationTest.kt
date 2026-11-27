@@ -54,6 +54,7 @@ class StagingApiIntegrationTest {
     private val daily = DailyRepositoryImpl(DailyApiService(client), TimeProvider.System)
     private val ranking = RankingRepositoryImpl(RankingApiService(client))
     private val economy = EconomyRepositoryImpl(EconomyApiService(client), TimeProvider.System)
+    private val playlists = com.neilb.nonocraft.data.repository.PlaylistRepositoryImpl(com.neilb.nonocraft.data.remote.service.PlaylistApiService(client))
     private val campaign = com.neilb.nonocraft.data.repository.CampaignRepositoryImpl(com.neilb.nonocraft.data.remote.service.CampaignApiService(client))
 
     private fun <T> Resource<T>.describe(): String =
@@ -230,6 +231,29 @@ class StagingApiIntegrationTest {
         val checker = List(5) { r -> List(5) { c -> if (r < 2 && c < 2 && (r + c) % 2 == 0) 1 else 0 } }
         val refused = publish(draft.copy(cells = checker))
         assertEquals(ErrorCode.PUZZLE_NOT_UNIQUE, (refused as? Resource.Error)?.error?.code, refused.describe())
+
+        // Playlists: create, add, picker flag, feed-shaped puzzles, rename, remove, delete.
+        val playlist = playlists.create("  IT list  ")
+        results["create playlist"] = playlist
+        assertEquals("IT list", playlist.data?.name, playlist.describe())
+        val plId = playlist.data!!.id
+        results["add to playlist"] = playlists.addPuzzle(plId, published.data!!)
+        results["add again"] = playlists.addPuzzle(plId, published.data!!)
+        val picker = playlists.getPlaylistsFor(published.data!!)
+        results["playlists for puzzle"] = picker
+        assertEquals(true, picker.data?.firstOrNull { it.id == plId }?.containsPuzzle, picker.describe())
+        assertEquals(1, picker.data?.firstOrNull { it.id == plId }?.postCount, picker.describe())
+        val inList = playlists.getPuzzles(plId, 20, 0)
+        results["playlist puzzles"] = inList
+        assertEquals(frame, inList.data?.singleOrNull()?.grid, inList.describe())
+        val renamed = playlists.rename(plId, "IT renamed")
+        results["rename playlist"] = renamed
+        assertEquals("IT renamed", renamed.data?.name, renamed.describe())
+        results["remove from playlist"] = playlists.removePuzzle(plId, published.data!!)
+        assertEquals(0, playlists.getPuzzles(plId, 20, 0).data?.size)
+        results["delete playlist"] = playlists.delete(plId)
+        assertTrue(playlists.refresh().data.orEmpty().none { it.id == plId }, "playlist gone")
+
         results["delete puzzle"] = puzzles.deletePuzzle(published.data!!)
 
         results["deleteAccount"] = users.deleteAccount()

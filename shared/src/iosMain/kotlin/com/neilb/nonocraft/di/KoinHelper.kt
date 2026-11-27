@@ -3,6 +3,7 @@ package com.neilb.nonocraft.di
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
 import com.neilb.nonocraft.presentation.screens.comments.CommentsViewModel
+import com.neilb.nonocraft.presentation.screens.playlist.AddToPlaylistViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -83,6 +84,10 @@ class ViewModelOwner {
     /** One per comments sheet: each sheet has its own owner. */
     fun commentsViewModel(puzzleId: String): CommentsViewModel =
         providerWithArguments(mapOf(CommentsViewModel.PUZZLE_ID_KEY to puzzleId))[CommentsViewModel::class]
+
+    /** One per add-to-playlist sheet, like the comments sheet. */
+    fun addToPlaylistViewModel(puzzleId: String): AddToPlaylistViewModel =
+        providerWithArguments(mapOf(AddToPlaylistViewModel.PUZZLE_ID_KEY to puzzleId))[AddToPlaylistViewModel::class]
 
     fun libraryDetailViewModel(categoryId: String): LibraryDetailViewModel =
         providerWithArguments(mapOf("categoryId" to categoryId))[LibraryDetailViewModel::class]

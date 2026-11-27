@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.random.Random
 import kotlinx.coroutines.launch
 
 data class FeedUiState(
@@ -43,7 +42,6 @@ data class FeedUiState(
     val canLoadMore: Boolean = false,
     val error: ErrorCode? = null,
     val posts: List<PostItem> = emptyList(),
-    val playlists: List<Playlist> = emptyList(),
     /** Puzzle whose comments sheet is open (the sheet has its own CommentsViewModel). */
     val activeCommentPostId: String? = null,
     val activeMenuPostId: String? = null,
@@ -93,12 +91,6 @@ enum class TimeRange { TODAY, WEEK, MONTH, ALL_TIME }
 
 enum class FeedNotice { REPORTED, BLOCKED, FAILED }
 
-data class Playlist(
-    val id: String,
-    val name: String,
-    val postCount: Int
-)
-
 class FeedViewModel(
     private val getFeed: GetFeed,
     private val toggleLikeUseCase: ToggleLike,
@@ -123,8 +115,6 @@ class FeedViewModel(
 
     init {
         reload(LoadKind.INITIAL)
-        // Still mock until playlists land (S10).
-        _uiState.update { it.copy(playlists = getPlaylistsMock()) }
         viewModelScope.launch {
             observeEntitlement.isPro.collect { isPro ->
                 _uiState.update { it.copy(showsNativeAds = !isPro) }
@@ -222,13 +212,6 @@ class FeedViewModel(
         }
     }
 
-    private fun getPlaylistsMock(): List<Playlist> {
-        return listOf(
-            Playlist("pl_1", "My Favourites", 12),
-            Playlist("pl_2", "Hard Puzzles", 5),
-            Playlist("pl_3", "Pixel Art", 28)
-        )
-    }
 
     fun handlePostAction(action: PostAction) {
         when (action) {
@@ -337,29 +320,20 @@ class FeedViewModel(
         _uiState.update { it.copy(activeMenuPostId = null) }
     }
 
+    /** Opens the add-to-playlist picker (its own AddToPlaylistViewModel) for the post whose menu is open. */
     fun openPlaylistDialog() {
         val currentPostId = _uiState.value.activeMenuPostId
         if (currentPostId != null) {
+            if (!signedIn()) {
+                _uiState.update { it.copy(activeMenuPostId = null) }
+                return
+            }
             _uiState.update { it.copy(activeMenuPostId = null, activePlaylistPostId = currentPostId) }
         }
     }
 
     fun closePlaylistDialog() {
         _uiState.update { it.copy(activePlaylistPostId = null) }
-    }
-
-    fun createAndAddToPlaylist(name: String) {
-        val newPlaylist = Playlist(id = "pl_${Random.nextInt(Int.MAX_VALUE)}", name = name, postCount = 1)
-        _uiState.update { state ->
-            state.copy(
-                playlists = state.playlists + newPlaylist,
-                activePlaylistPostId = null
-            )
-        }
-    }
-
-    fun addToPlaylist(playlistId: String) {
-        _uiState.update { it.copy(activePlaylistPostId = playlistId) }
     }
 
     /** Reports the post whose menu is open; the menu closes. */

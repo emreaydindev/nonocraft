@@ -13,12 +13,21 @@ import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import kotlinx.coroutines.launch
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.model.PostItem
-import com.neilb.nonocraft.presentation.screens.dashboard.feed.Playlist
+import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.domain.repository.PlaylistRepository
+import com.neilb.nonocraft.domain.use_case.playlist.DeletePlaylist
+import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylist
+import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylistPuzzles
+import com.neilb.nonocraft.domain.use_case.playlist.RenamePlaylist
+import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
+import com.neilb.nonocraft.presentation.mapper.toPostItem
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlin.random.Random
 
 /** Which library list this is; the UI shows the localized title. */
 enum class LibraryCategory { LIKED, DOWNLOADED, SHARED, DRAFTS, COMPLETED, DAILIES, PLAYLIST }
@@ -29,15 +38,31 @@ data class LibraryDetailUiState(
     val playlistName: String? = null,
     val posts: List<PostItem> = emptyList(),
     val isLoading: Boolean = true,
-    val playlists: List<Playlist> = emptyList(),
+    val isLoadingMore: Boolean = false,
+    val canLoadMore: Boolean = false,
+    /** The first page failed. */
+    val error: ErrorCode? = null,
     val activeCommentPostId: String? = null,
     val activeMenuPostId: String? = null,
-    val activePlaylistPostId: String? = null
-)
+    val activePlaylistPostId: String? = null,
+    /** The playlist was deleted here or elsewhere: the screen closes. */
+    val isPlaylistGone: Boolean = false,
+    /** A rename, delete or remove failed. */
+    val playlistActionFailed: Boolean = false,
+) {
+    /** One of the player's playlists: rename, delete and "Remove from playlist" apply. */
+    val isPlaylist: Boolean get() = category == LibraryCategory.PLAYLIST
+}
 
 class LibraryDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val getDailyDays: GetDailyDays,
+    private val getPlaylist: GetPlaylist,
+    private val getPlaylistPuzzles: GetPlaylistPuzzles,
+    private val renamePlaylistUseCase: RenamePlaylist,
+    private val deletePlaylistUseCase: DeletePlaylist,
+    private val setPuzzleInPlaylist: SetPuzzleInPlaylist,
+    private val playlistRepository: PlaylistRepository,
 ) : ViewModel() {
 
     // Same key as the `categoryId` property of the navigation route.
@@ -58,25 +83,135 @@ class LibraryDetailViewModel(
             "drafts" -> LibraryCategory.DRAFTS to getMockDraftPosts()
             "completed" -> LibraryCategory.COMPLETED to getMockCompletedPosts()
             "dailies" -> LibraryCategory.DAILIES to emptyList()
-            else -> LibraryCategory.PLAYLIST to getMockLikedPosts()
+            else -> LibraryCategory.PLAYLIST to emptyList()
         }
-
-        val mockPlaylists = listOf(
-            Playlist("pl_1", "My Favourites", 12),
-            Playlist("pl_2", "Hard Puzzles", 5),
-            Playlist("pl_3", "Pixel Art", 28)
-        )
 
         _uiState.update {
             it.copy(
                 category = category,
                 posts = mockPosts,
-                playlists = mockPlaylists,
-                isLoading = category == LibraryCategory.DAILIES
+                isLoading = category == LibraryCategory.DAILIES || category == LibraryCategory.PLAYLIST
             )
         }
-        if (category == LibraryCategory.DAILIES) loadDailies()
+        when (category) {
+            LibraryCategory.DAILIES -> loadDailies()
+            LibraryCategory.PLAYLIST -> startPlaylist()
+            else -> {}
+        }
     }
+
+    // region Playlist: categoryId is the playlist id.
+
+    private var playlistJob: Job? = null
+
+    private fun startPlaylist() {
+        val playlistId = categoryId
+        viewModelScope.launch {
+            // Name from the shared cache (rename here or elsewhere); gone from a loaded cache = deleted.
+            playlistRepository.playlists.collect { list ->
+                val playlist = list?.firstOrNull { it.id == playlistId }
+                when {
+                    playlist != null -> _uiState.update { it.copy(playlistName = playlist.name) }
+                    list != null && _uiState.value.playlistName != null -> _uiState.update { it.copy(isPlaylistGone = true) }
+                }
+            }
+        }
+        viewModelScope.launch {
+            // Added or removed from a picker on this or another screen.
+            playlistRepository.contentChanges.collect { id -> if (id == playlistId) refreshPlaylist() }
+        }
+        viewModelScope.launch {
+            val result = getPlaylist(playlistId)
+            if (result is Resource.Error && result.error.code == ErrorCode.NOT_FOUND) {
+                _uiState.update { it.copy(isPlaylistGone = true) }
+            } else if (result is Resource.Success) {
+                _uiState.update { it.copy(playlistName = result.data!!.name) }
+            }
+        }
+        refreshPlaylist()
+    }
+
+    /** First page of the playlist's puzzles again. */
+    fun refreshPlaylist() {
+        if (!_uiState.value.isPlaylist) return
+        playlistJob?.cancel()
+        _uiState.update { it.copy(isLoading = it.posts.isEmpty(), isLoadingMore = false, error = null) }
+        playlistJob = viewModelScope.launch {
+            val result = getPlaylistPuzzles(categoryId, offset = 0)
+            ensureActive()
+            _uiState.update {
+                when (result) {
+                    is Resource.Success -> {
+                        val page = result.data.orEmpty()
+                        it.copy(isLoading = false, posts = page.map { p -> p.toPostItem() }, canLoadMore = page.size >= GetPlaylistPuzzles.PAGE_SIZE)
+                    }
+                    is Resource.Error -> it.copy(isLoading = false, error = if (it.posts.isEmpty()) result.error.code else null, canLoadMore = false)
+                    is Resource.Loading -> it
+                }
+            }
+        }
+    }
+
+    fun loadMore() {
+        val state = _uiState.value
+        if (!state.isPlaylist || !state.canLoadMore || state.isLoading || state.isLoadingMore) return
+        _uiState.update { it.copy(isLoadingMore = true) }
+        playlistJob = viewModelScope.launch {
+            val result = getPlaylistPuzzles(categoryId, offset = state.posts.size)
+            ensureActive()
+            _uiState.update {
+                when (result) {
+                    is Resource.Success -> {
+                        val page = result.data.orEmpty().map { p -> p.toPostItem() }
+                        val known = it.posts.map { p -> p.id }.toSet()
+                        it.copy(isLoadingMore = false, posts = it.posts + page.filterNot { p -> p.id in known }, canLoadMore = page.size >= GetPlaylistPuzzles.PAGE_SIZE)
+                    }
+                    is Resource.Error -> it.copy(isLoadingMore = false, canLoadMore = false)
+                    is Resource.Loading -> it
+                }
+            }
+        }
+    }
+
+    fun renamePlaylist(name: String) {
+        viewModelScope.launch {
+            when (val result = renamePlaylistUseCase(categoryId, name)) {
+                is Resource.Success -> _uiState.update { it.copy(playlistName = result.data!!.name) }
+                else -> _uiState.update { it.copy(playlistActionFailed = true) }
+            }
+        }
+    }
+
+    fun deletePlaylist() {
+        viewModelScope.launch {
+            if (deletePlaylistUseCase(categoryId) is Resource.Success) _uiState.update { it.copy(isPlaylistGone = true) }
+            else _uiState.update { it.copy(playlistActionFailed = true) }
+        }
+    }
+
+    /** Takes the post whose menu is open out of this playlist; it leaves the list at once. */
+    fun removeFromPlaylist(postId: String) {
+        _uiState.update { it.copy(activeMenuPostId = null) }
+        val state = _uiState.value
+        val index = state.posts.indexOfFirst { it.id == postId }
+        if (!state.isPlaylist || index < 0) return
+        val removed = state.posts[index]
+        _uiState.update { it.copy(posts = it.posts.filterNot { p -> p.id == postId }) }
+        viewModelScope.launch {
+            if (setPuzzleInPlaylist(categoryId, postId, inPlaylist = false) !is Resource.Success) {
+                _uiState.update {
+                    val posts = it.posts.toMutableList().apply { add(index.coerceAtMost(size), removed) }
+                    it.copy(posts = posts, playlistActionFailed = true)
+                }
+            }
+        }
+    }
+
+    fun dismissPlaylistActionFailed() {
+        _uiState.update { it.copy(playlistActionFailed = false) }
+    }
+
+    // endregion
 
     /**
      * Daily Adventure: the last 30 dailies, newest first (D§7). The board shows empty (no spoiler);
@@ -173,20 +308,6 @@ class LibraryDetailViewModel(
     }
 
     fun closePlaylistDialog() {
-        _uiState.update { it.copy(activePlaylistPostId = null) }
-    }
-
-    fun createAndAddToPlaylist(name: String) {
-        val newPlaylist = Playlist(id = "pl_${Random.nextInt(Int.MAX_VALUE)}", name = name, postCount = 1)
-        _uiState.update { state ->
-            state.copy(
-                playlists = state.playlists + newPlaylist,
-                activePlaylistPostId = null
-            )
-        }
-    }
-
-    fun addToPlaylist(playlistId: String) {
         _uiState.update { it.copy(activePlaylistPostId = null) }
     }
 

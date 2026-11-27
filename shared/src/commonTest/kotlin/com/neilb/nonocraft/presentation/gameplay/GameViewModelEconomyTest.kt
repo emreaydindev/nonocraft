@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.gameplay
 
+import com.neilb.nonocraft.presentation.playlist.FakePlaylistRepository
 import androidx.lifecycle.SavedStateHandle
 import com.neilb.nonocraft.data.local.GameDraftStore
 import com.neilb.nonocraft.domain.model.CampaignProgress
@@ -246,7 +247,7 @@ class GameViewModelEconomyTest {
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine {
             respond(PROFILE_JSON, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }, createJson(), tokens)))
-        val sessionManager = SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts)
+        val sessionManager = SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository())
         // The app loads the profile at splash; the ad's SSV user id comes from it.
         if (loggedIn) sessionManager.refreshSession()
         // Long-lived collectors (Pro, profile) live in backgroundScope so runTest doesn't wait on them.
@@ -514,7 +515,7 @@ class GameViewModelEconomyTest {
         economy.wallet.value = Wallet(crystals = 4, nextCrystalAtMillis = now + 65_000, hints = 3)
         val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
-        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts), GetWallet(economy), ObserveWallet(economy), TimeProvider { now }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository()), GetWallet(economy), ObserveWallet(economy), TimeProvider { now }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
         created += vm
         runCurrent()
         assertEquals(true, vm.uiState.value.hasWallet)
@@ -539,7 +540,7 @@ class GameViewModelEconomyTest {
         economy.wallet.value = Wallet(crystals = 5, hints = 3, streakCount = 4, streakFreezes = 1, streakFreezeCap = 2)
         val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
-        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts), GetWallet(economy), ObserveWallet(economy), TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository()), GetWallet(economy), ObserveWallet(economy), TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
         created += vm
         runCurrent()
         val state = vm.uiState.value
@@ -559,7 +560,7 @@ class GameViewModelEconomyTest {
         val tokens = TokenManager(MapSettings()).apply { if (loggedIn) accessToken = "t" else setGuestMode() }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
         val vm = PlaygroundViewModel(
-            tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts), GetWallet(economy), ObserveWallet(economy),
+            tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository()), GetWallet(economy), ObserveWallet(economy),
             TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts,
         )
         created += vm

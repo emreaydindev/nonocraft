@@ -5,6 +5,7 @@ import com.neilb.nonocraft.presentation.screens.auth.AuthViewModel
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
 import com.neilb.nonocraft.presentation.screens.comments.CommentsViewModel
+import com.neilb.nonocraft.presentation.screens.playlist.AddToPlaylistViewModel
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ForgotPasswordViewModel
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ResetPasswordViewModel
 import com.neilb.nonocraft.presentation.screens.auth.login.LoginViewModel
@@ -33,6 +34,7 @@ val viewModelModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::CampaignMapViewModel)
     viewModelOf(::CommentsViewModel)
+    viewModelOf(::AddToPlaylistViewModel)
     viewModelOf(::ChangePasswordViewModel)
     viewModelOf(::CraftingViewModel)
     viewModelOf(::EditProfileViewModel)
