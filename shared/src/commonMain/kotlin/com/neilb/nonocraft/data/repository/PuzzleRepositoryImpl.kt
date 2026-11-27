@@ -1,14 +1,12 @@
 package com.neilb.nonocraft.data.repository
 
 import com.neilb.nonocraft.common.Resource
-import com.neilb.nonocraft.data.mapper.toComment
 import com.neilb.nonocraft.data.mapper.toCompletionResult
 import com.neilb.nonocraft.data.mapper.toLikeResult
 import com.neilb.nonocraft.data.mapper.toPuzzle
 import com.neilb.nonocraft.data.remote.dto.*
 import com.neilb.nonocraft.data.remote.safeApiCall
 import com.neilb.nonocraft.data.remote.service.PuzzleApiService
-import com.neilb.nonocraft.domain.model.Comment
 import com.neilb.nonocraft.domain.model.CompletionResult
 import com.neilb.nonocraft.domain.model.LikeResult
 import com.neilb.nonocraft.domain.model.Puzzle
@@ -69,21 +67,5 @@ class PuzzleRepositoryImpl(
     override suspend fun playPuzzle(id: String): Resource<Unit> =
         safeApiCall { api.playPuzzle(id) }
 
-    override suspend fun getComments(puzzleId: String): Resource<List<Comment>> =
-        safeApiCall { api.getComments(puzzleId) }.let { resource ->
-            when (resource) {
-                is Resource.Success -> Resource.Success(resource.data?.comments?.map { it.toComment() } ?: emptyList())
-                is Resource.Error -> Resource.Error(resource.error)
-                is Resource.Loading -> Resource.Loading()
-            }
-        }
 
-    override suspend fun createComment(puzzleId: String, request: CreateCommentRequest): Resource<Comment> =
-        safeApiCall { api.createComment(puzzleId, request) }.let { resource ->
-            when (resource) {
-                is Resource.Success -> Resource.Success(resource.data!!.toComment())
-                is Resource.Error -> Resource.Error(resource.error)
-                is Resource.Loading -> Resource.Loading()
-            }
-        }
 }

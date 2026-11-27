@@ -102,6 +102,7 @@ class ErrorCodeMappingTest {
             "ALREADY_IN_PLAYLIST" to ErrorCode.CONFLICT,
             "ALREADY_REPORTED" to ErrorCode.CONFLICT,
             "ALREADY_PREMIUM" to ErrorCode.CONFLICT,
+            "CANNOT_BLOCK_SELF" to ErrorCode.FORBIDDEN,
             "AI_UNAVAILABLE" to ErrorCode.SERVER,
             "AI_TIMEOUT" to ErrorCode.SERVER,
             "AI_FAILED" to ErrorCode.SERVER,

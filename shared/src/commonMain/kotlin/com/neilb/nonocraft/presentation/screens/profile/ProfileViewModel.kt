@@ -8,7 +8,6 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.model.PostItem
-import com.neilb.nonocraft.presentation.screens.dashboard.feed.Comment
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedUiState
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.Playlist
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,15 +110,11 @@ class ProfileViewModel : ViewModel() {
     }
 
     fun openComments(postId: String) {
-        val mockComments = listOf(
-            Comment("c1", "zeynep", "The colours work so well together!", epochMillisAgo(1.hours), false),
-            Comment("c2", "burak", "Had a lot of fun solving this.", epochMillisAgo(30.minutes), true)
-        )
-        _uiState.update { it.copy(activeCommentPostId = postId, commentsForActivePost = mockComments) }
+        _uiState.update { it.copy(activeCommentPostId = postId) }
     }
 
     fun closeComments() {
-        _uiState.update { it.copy(activeCommentPostId = null, commentsForActivePost = emptyList()) }
+        _uiState.update { it.copy(activeCommentPostId = null) }
     }
 
     fun openMenu(postId: String) {

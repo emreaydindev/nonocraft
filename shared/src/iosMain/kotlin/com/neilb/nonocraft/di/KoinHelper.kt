@@ -2,6 +2,7 @@ package com.neilb.nonocraft.di
 
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
+import com.neilb.nonocraft.presentation.screens.comments.CommentsViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -78,6 +79,10 @@ class ViewModelOwner {
     /** [mode]: `classic`, `hardcore` or `colored` (GameMode.apiName). [resume]: continue the device's draft. */
     fun gameViewModel(gameId: String, mode: String = "classic", resume: Boolean = false): GameViewModel =
         providerWithArguments(mapOf("gameId" to gameId, "mode" to mode, GameViewModel.RESUME_KEY to resume.toString()))[GameViewModel::class]
+
+    /** One per comments sheet: each sheet has its own owner. */
+    fun commentsViewModel(puzzleId: String): CommentsViewModel =
+        providerWithArguments(mapOf(CommentsViewModel.PUZZLE_ID_KEY to puzzleId))[CommentsViewModel::class]
 
     fun libraryDetailViewModel(categoryId: String): LibraryDetailViewModel =
         providerWithArguments(mapOf("categoryId" to categoryId))[LibraryDetailViewModel::class]

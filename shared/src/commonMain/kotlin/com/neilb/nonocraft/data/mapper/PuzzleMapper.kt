@@ -2,6 +2,7 @@ package com.neilb.nonocraft.data.mapper
 
 import com.neilb.nonocraft.data.remote.dto.*
 import com.neilb.nonocraft.domain.model.*
+import com.neilb.nonocraft.presentation.mapper.toEpochMillisOrNull
 
 fun PuzzleDto.toPuzzle(): Puzzle {
     return Puzzle(
@@ -43,18 +44,6 @@ fun LikeResponse.toLikeResult(): LikeResult {
     )
 }
 
-fun CommentDto.toComment(): Comment {
-    return Comment(
-        id = id,
-        puzzleId = puzzleId,
-        userId = userId,
-        username = username,
-        text = text,
-        likeCount = likeCount ?: 0,
-        isLiked = isLiked ?: false,
-        createdAt = createdAt
-    )
-}
 
 fun DailyDayDto.toDailyDay(): DailyDay = DailyDay(
     date = date,
@@ -65,3 +54,18 @@ fun DailyDayDto.toDailyDay(): DailyDay = DailyDay(
     isCompleted = isCompleted,
     isToday = isToday,
 )
+
+fun CommentDto.toComment(): Comment = Comment(
+    id = id,
+    puzzleId = puzzleId,
+    userId = userId,
+    username = username?.takeIf { it.isNotBlank() },
+    text = text,
+    likeCount = likeCount ?: 0,
+    isLiked = isLiked ?: false,
+    isOwn = isOwn ?: false,
+    authorIsPro = isPremium ?: false,
+    createdAtEpochMillis = createdAt?.toEpochMillisOrNull(),
+)
+
+fun BlockedUserDto.toBlockedUser(): BlockedUser = BlockedUser(id = id, username = username)

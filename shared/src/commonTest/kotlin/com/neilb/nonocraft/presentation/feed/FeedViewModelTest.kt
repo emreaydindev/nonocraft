@@ -3,9 +3,7 @@ package com.neilb.nonocraft.presentation.feed
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.ErrorCode
-import com.neilb.nonocraft.data.remote.dto.CreateCommentRequest
 import com.neilb.nonocraft.data.remote.dto.CreatePuzzleRequest
-import com.neilb.nonocraft.domain.model.Comment
 import com.neilb.nonocraft.domain.model.CompletionResult
 import com.neilb.nonocraft.domain.model.FeedKind
 import com.neilb.nonocraft.domain.model.FeedRange
@@ -36,6 +34,11 @@ import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import com.neilb.nonocraft.domain.use_case.user.SetFollowing
+import com.neilb.nonocraft.domain.model.ReportReason
+import com.neilb.nonocraft.domain.use_case.social.ReportContent
+import com.neilb.nonocraft.domain.use_case.social.SetBlocked
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
+import com.neilb.nonocraft.presentation.social.FakeSocialRepository
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedTab
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.TimeRange
@@ -91,6 +94,7 @@ class FeedViewModelTest {
     private var feedPage: (offset: Int) -> List<Puzzle> = { listOf(item("p1", "a"), item("p2", "a"), item("p3", "b")) }
     private var likeAnswer: () -> Resource<LikeResult> = { Resource.Success(LikeResult(isLiked = true, likeCount = 7)) }
     private var followAnswer: () -> Resource<Unit> = { Resource.Success(Unit) }
+    private val social = FakeSocialRepository()
 
     private inner class Feed : FeedRepository {
         override suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int): Resource<List<Puzzle>> {
@@ -107,8 +111,6 @@ class FeedViewModelTest {
         override suspend fun deletePuzzle(id: String): Resource<Unit> = error("unused")
         override suspend fun completePuzzle(id: String): Resource<CompletionResult> = error("unused")
         override suspend fun playPuzzle(id: String): Resource<Unit> = error("unused")
-        override suspend fun getComments(puzzleId: String): Resource<List<Comment>> = error("unused")
-        override suspend fun createComment(puzzleId: String, request: CreateCommentRequest): Resource<Comment> = error("unused")
     }
 
     private inner class Users : UserRepository {
@@ -137,7 +139,7 @@ class FeedViewModelTest {
             GameDraftStore(MapSettings()),
         )
         if (loggedIn) session.refreshSession()
-        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()))
+        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social)
         advanceUntilIdle()
         return vm
     }
@@ -230,5 +232,30 @@ class FeedViewModelTest {
         val (mine, theirs) = me.uiState.value.posts
         assertFalse(me.uiState.value.showsFollow(mine))
         assertTrue(me.uiState.value.showsFollow(theirs))
+    }
+
+    @Test
+    fun reportAndBlockFromThePostMenu() = runTest(dispatcher) {
+        val vm = vm()
+        vm.openMenu("p1")
+        vm.reportPost("p1", ReportReason.SPAM); advanceUntilIdle()
+        assertTrue("POST puzzle/p1/report spam" in social.requests)
+        assertEquals(FeedNotice.REPORTED, vm.uiState.value.notice)
+        assertEquals(null, vm.uiState.value.activeMenuPostId)
+        vm.dismissNotice()
+
+        vm.blockAuthor("p1"); advanceUntilIdle()
+        assertTrue("POST users/a/block" in social.requests)
+        assertEquals(listOf("p3"), vm.uiState.value.posts.map { it.id }, "every post of the blocked creator leaves")
+        assertEquals(FeedNotice.BLOCKED, vm.uiState.value.notice)
+    }
+
+    @Test
+    fun guestsCannotReportOrBlock() = runTest(dispatcher) {
+        val vm = vm(loggedIn = false)
+        vm.reportPost("p1", ReportReason.SPAM)
+        vm.blockAuthor("p1"); advanceUntilIdle()
+        assertTrue(social.requests.isEmpty())
+        assertTrue(vm.uiState.value.showSignInPrompt)
     }
 }

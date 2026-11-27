@@ -149,8 +149,6 @@ private class FakePuzzles(private val grid: List<List<Int>> = GRID) : PuzzleRepo
     override suspend fun likePuzzle(id: String): Resource<LikeResult> = error("unused")
     override suspend fun completePuzzle(id: String): Resource<CompletionResult> = error("unused")
     override suspend fun playPuzzle(id: String): Resource<Unit> = error("unused")
-    override suspend fun getComments(puzzleId: String): Resource<List<Comment>> = error("unused")
-    override suspend fun createComment(puzzleId: String, request: CreateCommentRequest): Resource<Comment> = error("unused")
 }
 
 private class FakeEconomy : EconomyRepository {

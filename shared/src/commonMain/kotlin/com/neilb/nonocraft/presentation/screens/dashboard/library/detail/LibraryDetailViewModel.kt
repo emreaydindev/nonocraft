@@ -13,7 +13,6 @@ import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import kotlinx.coroutines.launch
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.model.PostItem
-import com.neilb.nonocraft.presentation.screens.dashboard.feed.Comment
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.Playlist
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +30,6 @@ data class LibraryDetailUiState(
     val posts: List<PostItem> = emptyList(),
     val isLoading: Boolean = true,
     val playlists: List<Playlist> = emptyList(),
-    val commentsForActivePost: List<Comment> = emptyList(),
     val activeCommentPostId: String? = null,
     val activeMenuPostId: String? = null,
     val activePlaylistPostId: String? = null
@@ -152,15 +150,11 @@ class LibraryDetailViewModel(
     }
 
     fun openComments(postId: String) {
-        val mockComments = listOf(
-            Comment("c1", "zeynep", "Such a creative design!", epochMillisAgo(1.hours), false),
-            Comment("c2", "burak", "Really enjoyed solving this, thanks.", epochMillisAgo(30.minutes), true)
-        )
-        _uiState.update { it.copy(activeCommentPostId = postId, commentsForActivePost = mockComments) }
+        _uiState.update { it.copy(activeCommentPostId = postId) }
     }
 
     fun closeComments() {
-        _uiState.update { it.copy(activeCommentPostId = null, commentsForActivePost = emptyList()) }
+        _uiState.update { it.copy(activeCommentPostId = null) }
     }
 
     fun openMenu(postId: String) {

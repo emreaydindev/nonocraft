@@ -51,9 +51,4 @@ class PuzzleApiService(private val client: HttpClient) {
     suspend fun playPuzzle(puzzleId: String): ApiResponse<Unit> =
         client.post("puzzles/$puzzleId/play").unitBody()
 
-    suspend fun getComments(puzzleId: String): ApiResponse<CommentListResponse> =
-        client.get("puzzles/$puzzleId/comments").body<ApiResponse<List<CommentDto>>>().map(::CommentListResponse)
-
-    suspend fun createComment(puzzleId: String, request: CreateCommentRequest): ApiResponse<CommentDto> =
-        client.post("puzzles/$puzzleId/comments") { setBody(request) }.body()
 }

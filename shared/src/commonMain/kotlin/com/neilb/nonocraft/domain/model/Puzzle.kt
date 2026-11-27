@@ -40,14 +40,3 @@ data class LikeResult(
     val isLiked: Boolean,
     val likeCount: Int
 )
-
-data class Comment(
-    val id: String,
-    val puzzleId: String,
-    val userId: String,
-    val username: String,
-    val text: String,
-    val likeCount: Int,
-    val isLiked: Boolean,
-    val createdAt: String?
-)

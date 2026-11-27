@@ -50,6 +50,7 @@ class StagingApiIntegrationTest {
     private val users = UserRepositoryImpl(UserApiService(client))
     private val puzzles = PuzzleRepositoryImpl(PuzzleApiService(client))
     private val feed = FeedRepositoryImpl(FeedApiService(client))
+    private val social = com.neilb.nonocraft.data.repository.SocialRepositoryImpl(com.neilb.nonocraft.data.remote.service.SocialApiService(client))
     private val daily = DailyRepositoryImpl(DailyApiService(client), TimeProvider.System)
     private val ranking = RankingRepositoryImpl(RankingApiService(client))
     private val economy = EconomyRepositoryImpl(EconomyApiService(client), TimeProvider.System)
@@ -95,7 +96,6 @@ class StagingApiIntegrationTest {
         results["play"] = puzzles.playPuzzle("level-001")
         results["complete"] = puzzles.completePuzzle("level-001")
         results["like"] = puzzles.likePuzzle("level-001")
-        results["comments"] = puzzles.getComments("level-001")
         // Explore (D§10): community only, every tab and range, creator and caller state on items.
         val latest = feed.getFeed(FeedKind.LATEST, FeedRange.ALL, 5, 0)
         results["feed/latest"] = latest
@@ -123,6 +123,39 @@ class StagingApiIntegrationTest {
             val after = feed.getFeed(FeedKind.LATEST, FeedRange.ALL, 5, 0).data?.firstOrNull { it.id == post.id }
             assertEquals(false, after?.isLiked)
             assertEquals(false, after?.isFollowing)
+
+            // Comments, report, block (D§12).
+            val posted = social.createComment(post.id, "  kmp contract test  ")
+            results["comment"] = posted
+            val commentId = posted.data!!
+            val comments = social.getComments(post.id, 30, 0)
+            results["comments"] = comments
+            val mine = comments.data?.firstOrNull { it.id == commentId }
+            assertEquals("kmp contract test", mine?.text, comments.describe())
+            assertEquals(name, mine?.username)
+            assertEquals(true, mine?.isOwn)
+            val commentLike = social.toggleCommentLike(commentId)
+            assertEquals(true, commentLike.data?.isLiked, commentLike.describe())
+            assertEquals(1, commentLike.data?.likeCount)
+            val report = social.report(com.neilb.nonocraft.domain.model.ReportTarget.COMMENT, commentId, com.neilb.nonocraft.domain.model.ReportReason.SPAM)
+            results["report comment"] = report
+            assertIs<Resource.Success<*>>(report, report.describe())
+            val again = social.report(com.neilb.nonocraft.domain.model.ReportTarget.COMMENT, commentId, com.neilb.nonocraft.domain.model.ReportReason.SPAM)
+            assertEquals(ErrorCode.CONFLICT, again.error?.code, again.describe())
+            results["delete comment"] = social.deleteComment(commentId)
+            assertTrue(social.getComments(post.id, 30, 0).data.orEmpty().none { it.id == commentId }, "deleted comment gone")
+
+            val block = social.setBlocked(post.userId, true)
+            results["block creator"] = block
+            assertIs<Resource.Success<*>>(block, block.describe())
+            assertEquals(setOf(post.userId), social.blockedUserIds.value)
+            val blocks = social.getBlockedUsers(50, 0)
+            assertTrue(blocks.data.orEmpty().any { it.id == post.userId }, blocks.describe())
+            val hidden = feed.getFeed(FeedKind.LATEST, FeedRange.ALL, 50, 0)
+            assertTrue(hidden.data.orEmpty().none { it.userId == post.userId }, "blocked creator hidden from the feed")
+            assertEquals(ErrorCode.USER_BLOCKED, users.followUser(post.userId).error?.code)
+            results["unblock creator"] = social.setBlocked(post.userId, false)
+            assertTrue(feed.getFeed(FeedKind.LATEST, FeedRange.ALL, 50, 0).data.orEmpty().any { it.id == post.id }, "back after unblock")
         }
         val today = daily.getToday()
         results["daily/today"] = today

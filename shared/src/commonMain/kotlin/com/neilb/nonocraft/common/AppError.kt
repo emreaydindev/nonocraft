@@ -37,6 +37,8 @@ enum class ErrorCode {
     DAILY_NOT_RELEASED,
     /** A campaign level after the player's current one (DECISIONS.md §8), raised by the app. */
     LEVEL_LOCKED,
+    /** Following or commenting across a block, either side (DECISIONS.md §12). */
+    USER_BLOCKED,
 
     // Economy and play sessions (DECISIONS.md §1, §2); same names as the backend.
     NO_CRYSTALS,
@@ -96,6 +98,7 @@ enum class ErrorCode {
             "ALREADY_IN_PLAYLIST" to CONFLICT,
             "ALREADY_REPORTED" to CONFLICT,
             "ALREADY_PREMIUM" to CONFLICT,
+            "CANNOT_BLOCK_SELF" to FORBIDDEN,
             "AI_UNAVAILABLE" to SERVER,
             "AI_TIMEOUT" to SERVER,
             "AI_FAILED" to SERVER,

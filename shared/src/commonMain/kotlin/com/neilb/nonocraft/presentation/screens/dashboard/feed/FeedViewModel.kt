@@ -1,9 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
 import androidx.lifecycle.ViewModel
-import com.neilb.nonocraft.presentation.model.epochMillisAgo
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
@@ -15,6 +12,11 @@ import com.neilb.nonocraft.domain.model.FeedRange
 import com.neilb.nonocraft.domain.use_case.feed.GetFeed
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.domain.use_case.user.SetFollowing
+import com.neilb.nonocraft.domain.model.ReportReason
+import com.neilb.nonocraft.domain.model.ReportTarget
+import com.neilb.nonocraft.domain.repository.SocialRepository
+import com.neilb.nonocraft.domain.use_case.social.ReportContent
+import com.neilb.nonocraft.domain.use_case.social.SetBlocked
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import com.neilb.nonocraft.presentation.components.PostAction
@@ -42,7 +44,7 @@ data class FeedUiState(
     val error: ErrorCode? = null,
     val posts: List<PostItem> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
-    val commentsForActivePost: List<Comment> = emptyList(),
+    /** Puzzle whose comments sheet is open (the sheet has its own CommentsViewModel). */
     val activeCommentPostId: String? = null,
     val activeMenuPostId: String? = null,
     val activePlaylistPostId: String? = null,
@@ -52,6 +54,8 @@ data class FeedUiState(
     val myUserId: String? = null,
     /** A guest tried to like or follow: show the sign-in prompt. */
     val showSignInPrompt: Boolean = false,
+    /** One-off result of a report or block from the post menu. */
+    val notice: FeedNotice? = null,
 ) {
     /** Follow button on [post]: not in Following, not on your own posts, not on posts without a creator id. */
     fun showsFollow(post: PostItem): Boolean =
@@ -87,14 +91,7 @@ enum class FeedTab { FEATURED, LATEST, FOLLOWING, MOST_LIKED }
 
 enum class TimeRange { TODAY, WEEK, MONTH, ALL_TIME }
 
-data class Comment(
-    val id: String,
-    val author: String,
-    val content: String,
-    /** When it was posted; the UI formats it as relative time. */
-    val createdAtEpochMillis: Long?,
-    val isLiked: Boolean
-)
+enum class FeedNotice { REPORTED, BLOCKED, FAILED }
 
 data class Playlist(
     val id: String,
@@ -108,6 +105,9 @@ class FeedViewModel(
     private val setFollowing: SetFollowing,
     private val sessionManager: SessionManager,
     private val observeEntitlement: ObserveEntitlement,
+    private val reportContent: ReportContent,
+    private val setBlocked: SetBlocked,
+    socialRepository: SocialRepository,
 ) : ViewModel() {
 
     // Start with the signed-in id so the profile collector's first value doesn't load the feed twice.
@@ -128,6 +128,12 @@ class FeedViewModel(
         viewModelScope.launch {
             observeEntitlement.isPro.collect { isPro ->
                 _uiState.update { it.copy(showsNativeAds = !isPro) }
+            }
+        }
+        viewModelScope.launch {
+            // A block (from the post menu or a comments sheet) drops that creator's posts at once.
+            socialRepository.blockedUserIds.collect { blocked ->
+                if (blocked.isNotEmpty()) _uiState.update { s -> s.copy(posts = s.posts.filterNot { it.authorId in blocked }) }
             }
         }
         viewModelScope.launch {
@@ -316,15 +322,11 @@ class FeedViewModel(
     }
 
     fun openComments(postId: String) {
-        val mockComments = listOf(
-            Comment("c1", "zeynep", "The colours work so well together!", epochMillisAgo(1.hours), false),
-            Comment("c2", "burak", "Had a lot of fun solving this.", epochMillisAgo(30.minutes), true)
-        )
-        _uiState.update { it.copy(activeCommentPostId = postId, commentsForActivePost = mockComments) }
+        _uiState.update { it.copy(activeCommentPostId = postId) }
     }
 
     fun closeComments() {
-        _uiState.update { it.copy(activeCommentPostId = null, commentsForActivePost = emptyList()) }
+        _uiState.update { it.copy(activeCommentPostId = null) }
     }
 
     fun openMenu(postId: String) {
@@ -358,6 +360,31 @@ class FeedViewModel(
 
     fun addToPlaylist(playlistId: String) {
         _uiState.update { it.copy(activePlaylistPostId = playlistId) }
+    }
+
+    /** Reports the post whose menu is open; the menu closes. */
+    fun reportPost(postId: String, reason: ReportReason) {
+        _uiState.update { it.copy(activeMenuPostId = null) }
+        if (!signedIn()) return
+        viewModelScope.launch {
+            val result = reportContent(ReportTarget.PUZZLE, postId, reason)
+            _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.REPORTED else FeedNotice.FAILED) }
+        }
+    }
+
+    /** Blocks the post's creator (not yourself); their posts leave the list through the blocked set. */
+    fun blockAuthor(postId: String) {
+        _uiState.update { it.copy(activeMenuPostId = null) }
+        val authorId = _uiState.value.posts.firstOrNull { it.id == postId }?.authorId ?: return
+        if (authorId == _uiState.value.myUserId || !signedIn()) return
+        viewModelScope.launch {
+            val result = setBlocked(authorId, blocked = true)
+            _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.BLOCKED else FeedNotice.FAILED) }
+        }
+    }
+
+    fun dismissNotice() {
+        _uiState.update { it.copy(notice = null) }
     }
 
     fun downloadPuzzle(postId: String) {
