@@ -284,6 +284,7 @@
     <string name="settings_group_game">Oyun Deneyimi</string>
     <string name="settings_vibration">Titreşim</string>
     <string name="settings_sound">Ses Efektleri</string>
+    <string name="settings_music">Müzik</string>
     <string name="settings_wrong_move_alert">Hatalı Hamle Uyarısı</string>
     <string name="settings_colorblind">Renk Körü Desenleri</string>
     <string name="settings_group_account">Hesap &amp; Güvenlik</string>
@@ -317,6 +318,8 @@
     <string name="notif_followers">Yeni Takipçiler</string>
     <string name="notif_likes_comments">Beğeni ve Yorumlar</string>
     <string name="notif_announcements">Duyurular ve Etkinlikler</string>
+    <string name="notif_sign_in">Hangi bildirimleri alacağını seçmek için giriş yap.</string>
+    <string name="notif_load_failed">Bildirim ayarların yüklenemedi.</string>
     <string name="theme_standard">Standart (Ücretsiz)</string>
     <string name="theme_system">Sistem Teması</string>
     <string name="theme_dark">Karanlık Mod</string>

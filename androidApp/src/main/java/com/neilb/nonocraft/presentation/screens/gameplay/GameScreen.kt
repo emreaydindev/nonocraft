@@ -20,6 +20,11 @@ import kotlinx.coroutines.delay
 import com.neilb.nonocraft.presentation.screens.gameplay.components.BoardCellActions
 import com.neilb.nonocraft.presentation.screens.gameplay.components.BoardSpeech
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
+import com.neilb.nonocraft.presentation.theme.LocalAppPreferences
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -168,6 +173,8 @@ fun GameScreen(
                     // D-Pad ile gezinirken hafif titreşim
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
+                // GameContent draws the flash.
+                is GameEvent.MistakeFlash -> Unit
                 is GameEvent.PlayErrorSound -> {
                     // TODO: Medya oynatıcı ile "hata" sesi çalınacak
                 }
@@ -497,6 +504,16 @@ private fun GameContent(
 ) {
     val cellActions = remember(viewModel) { ViewModelCellActions(viewModel) }
     val colorPatterns = rememberColorPatternSetting()
+    // Wrong-move warning: the cell flashes red and fades (the shared model only sends it while the setting is on).
+    var flashCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val flashAlpha = remember { Animatable(0f) }
+    LaunchedEffect(viewModel) {
+        viewModel.event.filterIsInstance<GameEvent.MistakeFlash>().collectLatest { flash ->
+            flashCell = flash.row to flash.col
+            flashAlpha.snapTo(0.75f)
+            flashAlpha.animateTo(0f, tween(durationMillis = 500))
+        }
+    }
     val board = remember(viewModel) {
         movableContentOf { boardState: GameUiState, boardModifier: Modifier ->
             Box(modifier = boardModifier, contentAlignment = Alignment.Center) {
@@ -512,7 +529,10 @@ private fun GameContent(
                         isCursorVisible = boardState.isCursorVisible,
                         onCellClick = { row, col -> viewModel.onCellClicked(row, col) },
                         cellActions = cellActions,
-                        showColorPatterns = colorPatterns.isEnabled
+                        showColorPatterns = colorPatterns.isEnabled,
+                        neonGlow = LocalAppPreferences.current.neonEffects,
+                        flashCell = flashCell,
+                        flashAlpha = { flashAlpha.value },
                     )
                 }
             }

@@ -40,6 +40,8 @@ import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Vibration
@@ -101,10 +103,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
 
-    var isNeonEffectsEnabled by remember { mutableStateOf(true) }
-    var isVibrationEnabled by remember { mutableStateOf(true) }
-    var isSoundEnabled by remember { mutableStateOf(true) }
-    var isErrorWarningEnabled by remember { mutableStateOf(false) }
+    val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     val currentLanguage = remember { AppLanguage.current() }
@@ -208,8 +207,8 @@ fun SettingsScreen(
                     SettingsSwitchRow(
                         icon = Icons.Rounded.AutoAwesome,
                         label = stringResource(R.string.settings_neon),
-                        isChecked = isNeonEffectsEnabled,
-                        onCheckedChange = { isNeonEffectsEnabled = it }
+                        isChecked = preferences.neonEffects,
+                        onCheckedChange = viewModel::setNeonEffects
                     )
                 }
 
@@ -217,20 +216,27 @@ fun SettingsScreen(
                     SettingsSwitchRow(
                         icon = Icons.Rounded.Vibration,
                         label = stringResource(R.string.settings_vibration),
-                        isChecked = isVibrationEnabled,
-                        onCheckedChange = { isVibrationEnabled = it }
+                        isChecked = preferences.vibration,
+                        onCheckedChange = viewModel::setVibration
                     )
                     SettingsSwitchRow(
                         icon = Icons.AutoMirrored.Rounded.VolumeUp,
                         label = stringResource(R.string.settings_sound),
-                        isChecked = isSoundEnabled,
-                        onCheckedChange = { isSoundEnabled = it }
+                        isChecked = preferences.soundEffects,
+                        onCheckedChange = viewModel::setSoundEffects
+                    )
+                    // Off by default (D§17); the ambient loop plays once sound lands.
+                    SettingsSwitchRow(
+                        icon = Icons.Rounded.MusicNote,
+                        label = stringResource(R.string.settings_music),
+                        isChecked = preferences.music,
+                        onCheckedChange = viewModel::setMusic
                     )
                     SettingsSwitchRow(
                         icon = Icons.Rounded.Warning,
                         label = stringResource(R.string.settings_wrong_move_alert),
-                        isChecked = isErrorWarningEnabled,
-                        onCheckedChange = { isErrorWarningEnabled = it }
+                        isChecked = preferences.wrongMoveWarning,
+                        onCheckedChange = viewModel::setWrongMoveWarning
                     )
                     // Off by default unless the system colour correction is on; saved on the device.
                     SettingsSwitchRow(

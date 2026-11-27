@@ -13,6 +13,8 @@ fun GridBackground(
     primaryColor: Color = NeonCyan,
     alpha: Float = 0.06f,
 ) {
+    // Part of the neon look: off with Settings › Neon effects.
+    if (!LocalAppPreferences.current.neonEffects) return
     Canvas(modifier = modifier.fillMaxSize()) {
         val step = 72f
         val color = primaryColor.copy(alpha = alpha)

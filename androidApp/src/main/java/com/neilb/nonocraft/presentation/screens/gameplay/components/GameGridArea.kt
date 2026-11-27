@@ -49,6 +49,10 @@ import com.neilb.nonocraft.domain.model.Puzzle
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.DangerRed
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipRect
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.theme.TextPrimary
@@ -73,6 +77,11 @@ fun GameGridArea(
     modifier: Modifier = Modifier,
     cellActions: BoardCellActions? = null,
     showColorPatterns: Boolean = false,
+    /** Settings › Neon effects: a soft glow around filled cells and the board. */
+    neonGlow: Boolean = false,
+    /** Wrong-move warning: this cell is painted red at [flashAlpha] (it fades out). */
+    flashCell: Pair<Int, Int>? = null,
+    flashAlpha: () -> Float = { 0f },
 ) {
     val textMeasurer = rememberTextMeasurer()
     val isZoomEnabled = puzzle.size > 10
@@ -182,11 +191,18 @@ fun GameGridArea(
                     }
                 }
         ) {
-            drawRect(SurfaceDark, Offset(startX, startY), Size(puzzle.size * cellSize, puzzle.size * cellSize))
+            val boardSize = Size(puzzle.size * cellSize, puzzle.size * cellSize)
+            if (neonGlow) drawNeonHalo(startX, startY, boardSize)
+            drawRect(SurfaceDark, Offset(startX, startY), boardSize)
+            if (neonGlow) drawNeonBloom(userGrid, puzzle.paletteHex, cellSize, startX, startY)
 
             // Shapes only tell colours apart, so a one-colour puzzle needs none.
             val patterns = showColorPatterns && puzzle.paletteHex.size > 1
             drawUserCells(userGrid, puzzle.paletteHex, cellSize, startX, startY, patterns, textMeasurer, clueDensity)
+            flashCell?.let { (row, col) ->
+                val alpha = flashAlpha()
+                if (alpha > 0f) drawRect(DangerRed.copy(alpha = alpha), Offset(startX + col * cellSize, startY + row * cellSize), Size(cellSize, cellSize))
+            }
             drawGridLines(puzzle.size, subGridSize, cellSize, startX, startY)
 
             drawClues(rowClues, colClues, puzzle.paletteHex, maxRowClueCount, maxColClueCount, cellSize, startX, startY, textMeasurer, clueDensity, patterns)
@@ -294,6 +310,39 @@ private fun DrawScope.drawClues(
 
             val y = startY - ((maxColClueCount - (missingClues + clueIndex)) * cellSize)
             drawClue(clue, x, y)
+        }
+    }
+}
+
+/** Neon effects: a cyan halo around the board. */
+private fun DrawScope.drawNeonHalo(startX: Float, startY: Float, boardSize: Size) {
+    val halo = 6.dp.toPx()
+    for (i in 3 downTo 1) {
+        val spread = halo * i / 3f
+        drawRect(
+            NeonCyan.copy(alpha = 0.06f * (4 - i)),
+            Offset(startX - spread, startY - spread),
+            Size(boardSize.width + 2 * spread, boardSize.height + 2 * spread),
+        )
+    }
+}
+
+/** Neon effects: each filled cell's colour bleeds softly into its neighbours (blurred, kept inside the board). */
+private fun DrawScope.drawNeonBloom(userGrid: List<List<Int>>, paletteHex: List<String>, cellSize: Float, startX: Float, startY: Float) {
+    val size = userGrid.size
+    val blur = android.graphics.BlurMaskFilter(cellSize * 0.25f, android.graphics.BlurMaskFilter.Blur.NORMAL)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { maskFilter = blur }
+    clipRect(startX, startY, startX + size * cellSize, startY + size * cellSize) {
+        drawIntoCanvas { canvas ->
+            for (row in userGrid.indices) for (col in userGrid[row].indices) {
+                val value = userGrid[row][col]
+                if (value <= 0) continue
+                val color = paletteHex.getOrNull(value - 1)?.toColor() ?: NeonCyan
+                paint.color = color.copy(alpha = 0.45f).toArgb()
+                val x = startX + col * cellSize
+                val y = startY + row * cellSize
+                canvas.nativeCanvas.drawRect(x, y, x + cellSize, y + cellSize, paint)
+            }
         }
     }
 }

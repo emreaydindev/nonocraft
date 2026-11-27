@@ -285,6 +285,7 @@
     <string name="settings_group_game">Gameplay</string>
     <string name="settings_vibration">Vibration</string>
     <string name="settings_sound">Sound Effects</string>
+    <string name="settings_music">Music</string>
     <string name="settings_wrong_move_alert">Wrong Move Alert</string>
     <string name="settings_colorblind">Colour-blind Patterns</string>
     <string name="settings_group_account">Account &amp; Security</string>
@@ -318,6 +319,8 @@
     <string name="notif_followers">New Followers</string>
     <string name="notif_likes_comments">Likes and Comments</string>
     <string name="notif_announcements">News and Events</string>
+    <string name="notif_sign_in">Sign in to choose which notifications you get.</string>
+    <string name="notif_load_failed">Couldn\'t load your notification settings.</string>
     <string name="theme_standard">Standard (Free)</string>
     <string name="theme_system">System Theme</string>
     <string name="theme_dark">Dark Mode</string>

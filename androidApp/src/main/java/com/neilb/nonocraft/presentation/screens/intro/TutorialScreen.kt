@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import com.neilb.nonocraft.presentation.theme.LocalAppPreferences
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -53,7 +55,16 @@ private enum class CellState { EMPTY, CYAN, PURPLE, GOLD, CROSS }
 fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
     val pagerState = rememberPagerState { 4 }
     val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
+    val systemHaptic = LocalHapticFeedback.current
+    // Settings › Vibration switches these off too.
+    val vibration = LocalAppPreferences.current.vibration
+    val haptic = remember(systemHaptic, vibration) {
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                if (vibration) systemHaptic.performHapticFeedback(hapticFeedbackType)
+            }
+        }
+    }
 
     var selectedTool by remember { mutableStateOf(Tool.FILL) }
 

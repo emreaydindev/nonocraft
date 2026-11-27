@@ -21,15 +21,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.theme.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.neilb.nonocraft.common.showToast
+import com.neilb.nonocraft.domain.model.NotificationPreferences
+import com.neilb.nonocraft.presentation.text.toMessage
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun NotificationSettingsScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    viewModel: NotificationSettingsViewModel = koinViewModel(),
 ) {
-    var dailyPuzzle by remember { mutableStateOf(true) }
-    var newFollowers by remember { mutableStateOf(true) }
-    var likesAndComments by remember { mutableStateOf(true) }
-    var announcements by remember { mutableStateOf(false) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Shown until the server answered; a failed load leaves them off and greyed out.
+    val prefs = state.preferences ?: NotificationPreferences()
+    val enabled = state.canEdit
+
+    // A failed change: the switch already went back; say why.
+    LaunchedEffect(state.error, state.preferences != null) {
+        val error = state.error ?: return@LaunchedEffect
+        if (state.preferences != null) {
+            context.showToast(error.toMessage(context))
+            viewModel.dismissError()
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(BackgroundDark).navigationBarsPadding()) {
         GridBackground()
@@ -52,15 +69,27 @@ fun NotificationSettingsScreen(
                     .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
+                when {
+                    state.needsSignIn -> NotificationNote(stringResource(R.string.notif_sign_in))
+                    state.preferences == null && state.error != null -> {
+                        NotificationNote(stringResource(R.string.notif_load_failed))
+                        TextButton(onClick = viewModel::load) {
+                            Text(stringResource(R.string.common_retry_short), color = NeonCyan, fontFamily = AppFont)
+                        }
+                    }
+                }
+                if (state.isLoading) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = NeonCyan, trackColor = SurfaceVariantDark)
+                }
                 DashboardCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20) {
                     Column {
-                        NotificationSwitchRow(stringResource(R.string.notif_daily), dailyPuzzle) { dailyPuzzle = it }
+                        NotificationSwitchRow(stringResource(R.string.notif_daily), prefs.dailyReminder, enabled, viewModel::setDailyReminder)
                         HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
-                        NotificationSwitchRow(stringResource(R.string.notif_followers), newFollowers) { newFollowers = it }
+                        NotificationSwitchRow(stringResource(R.string.notif_followers), prefs.newFollowers, enabled, viewModel::setNewFollowers)
                         HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
-                        NotificationSwitchRow(stringResource(R.string.notif_likes_comments), likesAndComments) { likesAndComments = it }
+                        NotificationSwitchRow(stringResource(R.string.notif_likes_comments), prefs.likesAndComments, enabled, viewModel::setLikesAndComments)
                         HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
-                        NotificationSwitchRow(stringResource(R.string.notif_announcements), announcements) { announcements = it }
+                        NotificationSwitchRow(stringResource(R.string.notif_announcements), prefs.announcements, enabled, viewModel::setAnnouncements)
                     }
                 }
             }
@@ -69,11 +98,16 @@ fun NotificationSettingsScreen(
 }
 
 @Composable
-private fun NotificationSwitchRow(label: String, isChecked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun NotificationNote(text: String) {
+    Text(text, color = TextMuted, fontSize = 14.sp, fontFamily = AppFont, modifier = Modifier.padding(horizontal = 4.dp))
+}
+
+@Composable
+private fun NotificationSwitchRow(label: String, isChecked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = isChecked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(value = isChecked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -81,7 +115,7 @@ private fun NotificationSwitchRow(label: String, isChecked: Boolean, onCheckedCh
         // Takes the free width and wraps, so the switch never gets pushed off the card.
         Text(
             label,
-            color = TextPrimary,
+            color = if (enabled) TextPrimary else TextMuted,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             fontFamily = AppFont,
@@ -90,6 +124,7 @@ private fun NotificationSwitchRow(label: String, isChecked: Boolean, onCheckedCh
         Switch(
             checked = isChecked,
             onCheckedChange = null,
+            enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = BackgroundDark,
                 checkedTrackColor = NeonCyan,

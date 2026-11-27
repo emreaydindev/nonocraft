@@ -3,6 +3,7 @@ package com.neilb.nonocraft.presentation.screens.dashboard
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -17,7 +18,8 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 class DashboardViewModel(
-    private val vibrator: Vibrator
+    private val vibrator: Vibrator,
+    private val observePreferences: ObservePreferences,
 ) : ViewModel() {
 
     private val _backPressedOnce = MutableStateFlow(false)
@@ -50,6 +52,7 @@ class DashboardViewModel(
     }
 
     private fun triggerVibration() {
+        if (!observePreferences().value.vibration) return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 vibrator.vibrate(VibrationEffect.createOneShot(200L, VibrationEffect.DEFAULT_AMPLITUDE))

@@ -5,6 +5,12 @@ import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.neilb.nonocraft.presentation.navigation.AppViewModel
+import com.neilb.nonocraft.presentation.theme.LocalAppPreferences
+import org.koin.androidx.compose.koinViewModel
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,12 +35,17 @@ class MainActivity : AppCompatActivity() {
         )
 
         setContent {
-            NonogramTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    NavigationView()
+            // Settings apply app-wide at once (neon backgrounds, vibration, the game's flash).
+            val appViewModel: AppViewModel = koinViewModel()
+            val preferences by appViewModel.preferences.collectAsStateWithLifecycle()
+            CompositionLocalProvider(LocalAppPreferences provides preferences) {
+                NonogramTheme {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        NavigationView()
+                    }
                 }
             }
         }
