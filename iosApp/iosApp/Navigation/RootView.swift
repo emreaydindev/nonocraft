@@ -35,7 +35,7 @@ struct RootView: View {
                 DashboardScreen(onNavigateToAuthGateway: {
                     authPath = []
                     phase = .auth
-                })
+                }, appViewModel: appViewModel)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: phase)

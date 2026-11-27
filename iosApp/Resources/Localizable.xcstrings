@@ -620,6 +620,74 @@
         }
       }
     },
+    "auth_guest_merge_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in and add"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yap ve ekle"
+          }
+        }
+      }
+    },
+    "auth_guest_merge_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your levels, stars, hints and Pro move into this account. Your guest profile is then removed."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölümlerin, yıldızların, ipuçların ve Pro bu hesaba taşınır. Ardından misafir profilin silinir."
+          }
+        }
+      }
+    },
+    "auth_guest_merge_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your guest progress will be added to the account you sign in to."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misafir ilerlemen giriş yaptığın hesaba eklenecek."
+          }
+        }
+      }
+    },
+    "auth_guest_merge_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your guest progress?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misafir ilerlemen eklensin mi?"
+          }
+        }
+      }
+    },
     "auth_have_account" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6126,6 +6194,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kütüphanem"
+          }
+        }
+      }
+    },
+    "link_account_button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link account"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap bağla"
+          }
+        }
+      }
+    },
+    "link_account_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re playing as a guest. Create an account or sign in so your Pro and progress come with you to a new phone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misafir olarak oynuyorsun. Pro ve ilerlemenin yeni telefonuna da gelmesi için hesap oluştur ya da giriş yap."
+          }
+        }
+      }
+    },
+    "link_account_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Pro on every device"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro tüm cihazlarında kalsın"
           }
         }
       }

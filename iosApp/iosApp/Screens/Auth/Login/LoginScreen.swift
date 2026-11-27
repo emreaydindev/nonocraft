@@ -32,6 +32,14 @@ struct LoginScreen: View {
                             .foregroundColor(.textSecondary)
                             .padding(.top, 8)
 
+                        if uiState.guestHasProgress {
+                            // D§12: logging in from a guest adds its progress to that account.
+                            Text(L10n.string("auth_guest_merge_note"))
+                                .font(.app(14))
+                                .foregroundColor(.neonCyan)
+                                .padding(.top, 16)
+                        }
+
                         GoogleSignInButton(label: L10n.string("auth_sign_in_with_google"), action: onGoogleSignIn)
                             .padding(.top, 32)
                         AuthDivider(label: L10n.string("auth_or_with_email"))
@@ -88,6 +96,15 @@ struct LoginScreen: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .onChange(of: uiState.isSuccess) { _, isSuccess in
             if isSuccess { onLoginSuccess() }
+        }
+        .alert(
+            L10n.string("auth_guest_merge_title"),
+            isPresented: Binding(get: { uiState.confirmMerge }, set: { if !$0 { model.viewModel.cancelMerge() } })
+        ) {
+            Button(L10n.string("auth_guest_merge_confirm")) { model.viewModel.confirmMerge() }
+            Button(L10n.string("common_cancel"), role: .cancel) { model.viewModel.cancelMerge() }
+        } message: {
+            Text(L10n.string("auth_guest_merge_message"))
         }
     }
 

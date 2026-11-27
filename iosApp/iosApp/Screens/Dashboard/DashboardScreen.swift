@@ -1,7 +1,11 @@
+import Shared
 import SwiftUI
 
 struct DashboardScreen: View {
     let onNavigateToAuthGateway: () -> Void
+    let appViewModel: AppViewModel
+    /// A guest bought Pro: offer once to link an account (D§12). Waits until the paywall is closed.
+    @State private var showsLinkPrompt = false
 
     @State private var currentTab: DashboardTab = .playground
     /// Each tab keeps its own navigation history, like every system app with a tab bar.
@@ -78,6 +82,26 @@ struct DashboardScreen: View {
             GameModeSheet(colourCount: choice.colourCount) { mode in
                 modeChoice = nil
                 paths[choice.tab, default: []].append(.game(id: choice.gameId, mode: mode.apiName))
+            }
+        }
+        .alert(
+            L10n.string("link_account_title"),
+            isPresented: Binding(
+                get: { showsLinkPrompt && !isPremiumPresented && modeChoice == nil },
+                set: { if !$0 { appViewModel.dismissLinkAccountPrompt() } }
+            )
+        ) {
+            Button(L10n.string("link_account_button")) {
+                appViewModel.dismissLinkAccountPrompt()
+                onNavigateToAuthGateway()
+            }
+            Button(L10n.string("common_not_now"), role: .cancel) { appViewModel.dismissLinkAccountPrompt() }
+        } message: {
+            Text(L10n.string("link_account_message"))
+        }
+        .task {
+            for await pending in appViewModel.linkAccountPrompt {
+                showsLinkPrompt = pending.boolValue
             }
         }
     }
