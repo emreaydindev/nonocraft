@@ -596,4 +596,28 @@
     <string name="crafting_publish_done">Done</string>
     <string name="crafting_publish_unavailable">Publishing needs a board with one answer.</string>
     <string name="error_puzzle_not_unique">This board has more than one answer. Fix the marked cells and try again.</string>
+    <!-- S9: comments, report, block -->
+    <string name="post_no_comments">No comments yet</string>
+    <string name="comments_be_first">Be the first to say something.</string>
+    <string name="comments_load_failed">Couldn\'t load comments</string>
+    <string name="common_retry_short">Try again</string>
+    <string name="comments_delete">Delete comment</string>
+    <string name="comments_like">Like comment</string>
+    <string name="comments_sign_in_message">Sign in to comment, like, report and block.</string>
+    <string name="comments_too_long">Comments can be up to 1000 characters.</string>
+    <string name="comments_deleted">Comment deleted</string>
+    <string name="block_user">Block @%1$s</string>
+    <string name="block_confirm_title">Block @%1$s?</string>
+    <string name="block_confirm_message">You won\'t see each other\'s puzzles or comments, and follows between you are removed.</string>
+    <string name="block_button">Block</string>
+    <string name="block_done">User blocked</string>
+    <string name="report_title">Why are you reporting this?</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_offensive">Hateful or abusive</string>
+    <string name="report_reason_inappropriate">Sexual or violent</string>
+    <string name="report_reason_copyright">Copied from someone else</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_done">Thanks, we\'ll take a look.</string>
+    <string name="action_failed">Something went wrong. Try again.</string>
+    <string name="error_user_blocked">Not possible: one of you blocked the other.</string>
 </resources>

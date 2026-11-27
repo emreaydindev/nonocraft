@@ -210,7 +210,7 @@ fun ProfileScreen(
                     )
                 }
             ) {
-                CommentsSheetContent(comments = uiState.commentsForActivePost)
+                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!)
             }
         }
 

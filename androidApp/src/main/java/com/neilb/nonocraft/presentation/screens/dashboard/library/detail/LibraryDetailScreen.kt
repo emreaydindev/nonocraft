@@ -163,7 +163,7 @@ fun LibraryDetailScreen(
                     )
                 }
             ) {
-                CommentsSheetContent(comments = uiState.commentsForActivePost)
+                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!)
             }
         }
 

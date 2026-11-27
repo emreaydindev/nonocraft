@@ -83,6 +83,12 @@ import com.neilb.nonocraft.presentation.adaptive.isWideWindow
 import com.neilb.nonocraft.presentation.components.PostRow
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.components.CommentsSheetContent
+import com.neilb.nonocraft.presentation.components.ReportReasonDialog
+import com.neilb.nonocraft.presentation.components.BlockConfirmDialog
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
+import com.neilb.nonocraft.presentation.text.authorName
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import com.neilb.nonocraft.presentation.components.PlaylistSelectionDialog
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.components.PostCard
@@ -115,6 +121,9 @@ fun FeedScreen(
     val listState = rememberLazyListState()
     // Post shown in the preview pane of the two-pane layout; the first post until one is picked.
     var selectedPostId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reportingPostId by rememberSaveable { mutableStateOf<String?>(null) }
+    var blockingPost by remember { mutableStateOf<PostItem?>(null) }
+    val context = LocalContext.current
     val isFabExpanded = listState.isScrollingUp()
 
     // Infinite scroll: ask for the next page when the last few entries come on screen.
@@ -296,7 +305,7 @@ fun FeedScreen(
                     )
                 }
             ) {
-                CommentsSheetContent(comments = uiState.commentsForActivePost)
+                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!, onSignIn = { viewModel.closeComments(); onNavigateToSignIn() })
             }
         }
 
@@ -330,11 +339,38 @@ fun FeedScreen(
                             viewModel.closeMenu()
                             activePost.author?.let(onNavigateToProfile)
                         },
-                        onReport = { viewModel.closeMenu() },
+                        onReport = { reportingPostId = activePost.id; viewModel.closeMenu() },
+                        onBlock = activePost.authorId?.takeIf { it != uiState.myUserId }?.let {
+                            { blockingPost = activePost; viewModel.closeMenu() }
+                        },
                         onDownload = { viewModel.downloadPuzzle(activePost.id) }
                     )
                 }
             }
+        }
+
+        reportingPostId?.let { postId ->
+            ReportReasonDialog(
+                onPick = { reason -> viewModel.reportPost(postId, reason); reportingPostId = null },
+                onDismiss = { reportingPostId = null },
+            )
+        }
+        blockingPost?.let { post ->
+            BlockConfirmDialog(
+                username = authorName(post.author),
+                onConfirm = { viewModel.blockAuthor(post.id); blockingPost = null },
+                onDismiss = { blockingPost = null },
+            )
+        }
+        LaunchedEffect(uiState.notice) {
+            val notice = uiState.notice ?: return@LaunchedEffect
+            val text = when (notice) {
+                FeedNotice.REPORTED -> R.string.report_done
+                FeedNotice.BLOCKED -> R.string.block_done
+                FeedNotice.FAILED -> R.string.action_failed
+            }
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            viewModel.dismissNotice()
         }
 
         if (uiState.showSignInPrompt) {

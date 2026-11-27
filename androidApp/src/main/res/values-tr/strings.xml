@@ -595,4 +595,28 @@
     <string name="crafting_publish_done">Tamam</string>
     <string name="crafting_publish_unavailable">Yayınlamak için tek çözümlü bir tablo gerekir.</string>
     <string name="error_puzzle_not_unique">Bu tablonun birden fazla çözümü var. İşaretli hücreleri düzeltip tekrar dene.</string>
+    <!-- S9: comments, report, block -->
+    <string name="post_no_comments">Henüz yorum yok</string>
+    <string name="comments_be_first">İlk yorumu sen yaz.</string>
+    <string name="comments_load_failed">Yorumlar yüklenemedi</string>
+    <string name="common_retry_short">Tekrar dene</string>
+    <string name="comments_delete">Yorumu sil</string>
+    <string name="comments_like">Yorumu beğen</string>
+    <string name="comments_sign_in_message">Yorum yapmak, beğenmek, şikayet etmek ve engellemek için giriş yap.</string>
+    <string name="comments_too_long">Yorumlar en fazla 1000 karakter olabilir.</string>
+    <string name="comments_deleted">Yorum silindi</string>
+    <string name="block_user">\@%1$s kullanıcısını engelle</string>
+    <string name="block_confirm_title">\@%1$s engellensin mi?</string>
+    <string name="block_confirm_message">Birbirinizin bulmacalarını ve yorumlarını görmeyeceksiniz, aranızdaki takipler kaldırılır.</string>
+    <string name="block_button">Engelle</string>
+    <string name="block_done">Kullanıcı engellendi</string>
+    <string name="report_title">Neden şikayet ediyorsun?</string>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_offensive">Nefret söylemi veya taciz</string>
+    <string name="report_reason_inappropriate">Cinsel veya şiddet içeren</string>
+    <string name="report_reason_copyright">Başkasından kopyalanmış</string>
+    <string name="report_reason_other">Başka bir şey</string>
+    <string name="report_done">Teşekkürler, inceleyeceğiz.</string>
+    <string name="action_failed">Bir şeyler ters gitti. Tekrar dene.</string>
+    <string name="error_user_blocked">Mümkün değil: biriniz diğerini engellemiş.</string>
 </resources>

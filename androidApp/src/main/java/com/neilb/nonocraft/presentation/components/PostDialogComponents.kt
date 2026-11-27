@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Report
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -68,7 +69,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
-import com.neilb.nonocraft.presentation.screens.dashboard.feed.Comment
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.Playlist
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
@@ -82,204 +82,6 @@ import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.theme.TextPrimary
 
 @Composable
-fun CommentsSheetContent(comments: List<Comment>) {
-    val reportLabel = stringResource(R.string.common_report)
-    var textValue by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-    ) {
-        Text(
-            text = stringResource(R.string.post_comments_title),
-            color = TextPrimary,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = AppFont,
-            modifier = Modifier
-                .padding(horizontal = 18.dp, vertical = 8.dp)
-                .semantics { heading() }
-        )
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(18.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            items(comments) { comment ->
-                var showMenu by remember { mutableStateOf(false) }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onLongPress = { showMenu = true }
-                            )
-                        }
-                        // One TalkBack stop per comment; the long-press menu is offered as an action.
-                        .semantics(mergeDescendants = true) {
-                            customActions = listOf(CustomAccessibilityAction(reportLabel) { showMenu = true; true })
-                        },
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clearAndSetSemantics { }
-                            .clip(CircleShape)
-                            .background(SurfaceVariantDark),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = comment.author.take(1).uppercaseForDisplay(),
-                            color = TextMuted,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = AppFont
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "@${comment.author}",
-                                color = TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = AppFont
-                            )
-                            Text(
-                                text = relativeTime(comment.createdAtEpochMillis),
-                                color = TextMuted,
-                                fontSize = 12.sp,
-                                fontFamily = AppFont
-                            )
-                        }
-                        Text(
-                            text = comment.content,
-                            color = TextPrimary,
-                            fontSize = 15.sp,
-                            fontFamily = AppFont
-                        )
-
-                        Box {
-                            DropdownMenu(
-                                expanded = showMenu,
-                                onDismissRequest = { showMenu = false },
-                                modifier = Modifier.background(SurfaceVariantDark)
-                            ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(R.string.common_report),
-                                            color = DangerRed,
-                                            fontFamily = AppFont,
-                                            fontSize = 15.sp
-                                        )
-                                    },
-                                    onClick = { showMenu = false },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Report,
-                                            contentDescription = null,
-                                            tint = DangerRed,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    },
-                                    modifier = Modifier.padding(horizontal = 8.dp)
-                                )
-                            }
-                        }
-                    }
-                    Icon(
-                        imageVector = if (comment.isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = if (comment.isLiked) stringResource(R.string.post_you_liked) else null,
-                        tint = if (comment.isLiked) DangerRed else TextMuted,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .padding(top = 2.dp)
-                    )
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceDark)
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = textValue,
-                    onValueChange = { textValue = it },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester),
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.post_add_comment),
-                            color = TextMuted,
-                            fontFamily = AppFont,
-                            fontSize = 14.sp
-                        )
-                    },
-                    shape = RoundedCornerShape(24.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = NeonCyan,
-                        unfocusedBorderColor = BorderDark,
-                        focusedContainerColor = BackgroundDark,
-                        unfocusedContainerColor = BackgroundDark,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary
-                    )
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(if (textValue.isNotBlank()) NeonCyan else SurfaceVariantDark)
-                        .rippleClickable {
-                            if (textValue.isNotBlank()) {
-                                textValue = ""
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = stringResource(R.string.common_send),
-                        tint = if (textValue.isNotBlank()) BackgroundDark else TextMuted,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun PostMenuSheetContent(
     post: PostItem,
     onPlay: () -> Unit,
@@ -287,7 +89,9 @@ fun PostMenuSheetContent(
     onAddToPlaylist: () -> Unit,
     onDownload: () -> Unit,
     onGoToProfile: () -> Unit,
-    onReport: () -> Unit
+    onReport: () -> Unit,
+    /** Null hides the row (own posts, demo posts). */
+    onBlock: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -310,6 +114,9 @@ fun PostMenuSheetContent(
             MenuRowItem(icon = Icons.Rounded.Person, text = stringResource(R.string.post_menu_go_to_profile, author), onClick = onGoToProfile)
         }
         MenuRowItem(icon = Icons.Rounded.Report, text = stringResource(R.string.common_report), tint = DangerRed, onClick = onReport)
+        if (onBlock != null && post.author != null) {
+            MenuRowItem(icon = Icons.Rounded.Block, text = stringResource(R.string.block_user, post.author!!), tint = DangerRed, onClick = onBlock)
+        }
     }
 }
 
