@@ -15,6 +15,7 @@ struct LibraryScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showCreatePlaylist = false
     @State private var newPlaylistName = ""
+    @State private var createFailed = false
     /// Section or playlist shown in the content pane of the two-pane layout.
     @State private var selectedId = "liked"
     /// Mirrors the size class so the event loop below reads the current layout.
@@ -99,6 +100,8 @@ struct LibraryScreen: View {
                 case .showCreatePlaylistDialog:
                     newPlaylistName = ""
                     showCreatePlaylist = true
+                case .createPlaylistFailed:
+                    createFailed = true
                 }
             }
         }
@@ -107,9 +110,10 @@ struct LibraryScreen: View {
             Button(L10n.string("common_cancel"), role: .cancel) {}
             Button(L10n.string("common_create")) {
                 let name = newPlaylistName.trimmingCharacters(in: .whitespaces)
-                if !name.isEmpty { send(LibraryActionOnCreatePlaylistSubmit(name: name)) }
+                if !name.isEmpty { send(LibraryActionOnCreatePlaylistSubmit(name: String(name.prefix(Int(Playlist.companion.MAX_NAME_LENGTH))))) }
             }
         }
+        .noticeToast(createFailed ? L10n.string("action_failed") : nil) { createFailed = false }
     }
 
     /// Phones and narrow windows: section cards and playlists in grids; each opens its own page. At
@@ -167,7 +171,9 @@ struct LibraryScreen: View {
                 categoryId: selectedId,
                 showsTitleHeader: true,
                 onNavigateToGame: onNavigateToGame,
-                onNavigateToProfile: onNavigateToProfile
+                onNavigateToProfile: onNavigateToProfile,
+                // A deleted playlist leaves the pane: back to the first section.
+                onPlaylistGone: { selectedId = "liked" }
             )
             // A fresh view model per section.
             .id(selectedId)
@@ -214,10 +220,13 @@ struct LibraryScreen: View {
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button(L10n.string("playlist_new"), systemImage: "plus") { send(LibraryActionOnCreatePlaylist.shared) }
-                .labelStyle(.iconOnly)
-                .font(.title3.weight(.semibold))
-                .buttonStyle(.appGlass)
+            // Guests have no playlists (they need an account).
+            if uiState.isSignedIn {
+                Button(L10n.string("playlist_new"), systemImage: "plus") { send(LibraryActionOnCreatePlaylist.shared) }
+                    .labelStyle(.iconOnly)
+                    .font(.title3.weight(.semibold))
+                    .buttonStyle(.appGlass)
+            }
         }
     }
 
@@ -285,7 +294,7 @@ private struct LibraryGridCard: View {
 }
 
 private struct PlaylistGridCard: View {
-    let playlist: PlaylistItem
+    let playlist: Playlist
     let action: () -> Void
 
     var body: some View {

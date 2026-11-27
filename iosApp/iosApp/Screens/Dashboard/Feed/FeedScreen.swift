@@ -248,9 +248,8 @@ struct FeedScreen: View {
         let menuPost = uiState.posts.first { $0.id == uiState.activeMenuPostId }
         return PostSheetsModel(
             commentsPuzzleId: uiState.activeCommentPostId,
-            playlists: uiState.playlists.map { PlaylistRowData(id: $0.id, name: $0.name, postCount: Int($0.postCount)) },
             menuPostAuthor: menuPost?.author,
-            isPlaylistPickerOpen: uiState.activePlaylistPostId != nil,
+            playlistPuzzleId: uiState.activePlaylistPostId,
             closeComments: { viewModel.closeComments() },
             closeMenu: { viewModel.closeMenu() },
             closePlaylistPicker: { viewModel.closePlaylistDialog() },
@@ -264,8 +263,6 @@ struct FeedScreen: View {
                 if let author = menuPost?.author { onNavigateToProfile(author) }
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
-            onSelectPlaylist: { viewModel.addToPlaylist(playlistId: $0) },
-            onCreatePlaylist: { viewModel.createAndAddToPlaylist(name: $0) },
             onReport: { reason in if let menuPost { viewModel.reportPost(postId: menuPost.id, reason: reason) } },
             onBlock: menuPost.flatMap { post in
                 guard let authorId = post.authorId, authorId != uiState.myUserId, post.author != nil else { return nil }

@@ -2429,6 +2429,23 @@
         }
       }
     },
+    "common_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sil"
+          }
+        }
+      }
+    },
     "common_error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7004,6 +7021,74 @@
         }
       }
     },
+    "playlist_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete list"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listeyi sil"
+          }
+        }
+      }
+    },
+    "playlist_delete_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The puzzles in it stay where they are."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İçindeki bulmacalar yerinde kalır."
+          }
+        }
+      }
+    },
+    "playlist_delete_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%1$@”?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” silinsin mi?"
+          }
+        }
+      }
+    },
+    "playlist_in_list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In this list"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu listede"
+          }
+        }
+      }
+    },
     "playlist_name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7055,6 +7140,40 @@
         }
       }
     },
+    "playlist_none_yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lists yet."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz liste yok."
+          }
+        }
+      }
+    },
+    "playlist_options" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List options"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste seçenekleri"
+          }
+        }
+      }
+    },
     "playlist_puzzle_count" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7092,6 +7211,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "playlist_rename" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename list"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listeyi yeniden adlandır"
           }
         }
       }
@@ -7385,6 +7521,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Şimdi Oyna"
+          }
+        }
+      }
+    },
+    "post_menu_remove_from_playlist" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from this list"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu listeden çıkar"
           }
         }
       }

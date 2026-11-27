@@ -1,20 +1,14 @@
 import Shared
 import SwiftUI
 
-struct PlaylistRowData: Identifiable {
-    let id: String
-    let name: String
-    let postCount: Int
-}
-
 /// What the feed-style screens (feed, profile, library detail) share: the three sheets opened from a post card.
 struct PostSheetsModel {
     /// Puzzle whose comments sheet is open; the sheet loads them through its own `CommentsViewModel`.
     var commentsPuzzleId: String?
-    var playlists: [PlaylistRowData]
     /// Author of the post whose menu is open, or nil when the menu is closed.
     var menuPostAuthor: String?
-    var isPlaylistPickerOpen: Bool
+    /// Puzzle whose add-to-playlist picker is open; the sheet has its own `AddToPlaylistViewModel`.
+    var playlistPuzzleId: String?
 
     var closeComments: () -> Void
     var closeMenu: () -> Void
@@ -23,14 +17,14 @@ struct PostSheetsModel {
     var onAddToPlaylist: () -> Void
     var onGoToProfile: () -> Void
     var onDownload: () -> Void
-    var onSelectPlaylist: (String) -> Void
-    var onCreatePlaylist: (String) -> Void
     /// Report the post whose menu is open; nil only closes the menu.
     var onReport: ((ReportReason) -> Void)? = nil
     /// Block the post's creator; nil hides the row (own posts, demo posts).
     var onBlock: (() -> Void)? = nil
     /// Guests who try to comment, like, report or block get a sign-in alert; nil leaves only "Not now".
     var onSignIn: (() -> Void)? = nil
+    /// Inside one of your playlists: take the post out of it.
+    var onRemoveFromPlaylist: (() -> Void)? = nil
 }
 
 extension View {
@@ -50,9 +44,11 @@ extension View {
                     .presentationDetents([.medium])
                     .presentationDragIndicator(.visible)
             }
-            .sheet(isPresented: .init(get: { model.isPlaylistPickerOpen }, set: { if !$0 { model.closePlaylistPicker() } })) {
-                PlaylistSelectionSheet(model: model)
-                    .presentationDetents([.medium, .large])
+            .sheet(isPresented: .init(get: { model.playlistPuzzleId != nil }, set: { if !$0 { model.closePlaylistPicker() } })) {
+                if let puzzleId = model.playlistPuzzleId {
+                    AddToPlaylistSheet(puzzleId: puzzleId, onClose: model.closePlaylistPicker)
+                        .presentationDetents([.medium, .large])
+                }
             }
     }
 }
@@ -69,6 +65,9 @@ private struct PostMenuSheetContent: View {
                 row(L10n.string("post_menu_play_now"), systemImage: "play.fill", action: model.onPlay)
                 row(L10n.string("post_menu_save"), systemImage: "bookmark", action: model.closeMenu)
                 row(L10n.string("post_menu_add_to_playlist"), systemImage: "text.badge.plus", action: model.onAddToPlaylist)
+                if let remove = model.onRemoveFromPlaylist {
+                    row(L10n.string("post_menu_remove_from_playlist"), systemImage: "text.badge.minus", action: remove)
+                }
                 Button(action: model.onDownload) {
                     HStack {
                         Label(L10n.string("post_menu_download"), systemImage: "arrow.down.to.line")
@@ -104,54 +103,5 @@ private struct PostMenuSheetContent: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
         }
-    }
-}
-
-private struct PlaylistSelectionSheet: View {
-    let model: PostSheetsModel
-    @State private var isCreating = false
-    @State private var newName = ""
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(model.playlists) { playlist in
-                        Button { model.onSelectPlaylist(playlist.id) } label: {
-                            LabeledContent {
-                                Text(L10n.format("playlist_puzzle_count", playlist.postCount))
-                            } label: {
-                                Label(playlist.name, systemImage: "music.note.list")
-                            }
-                        }
-                        .foregroundStyle(Color.textPrimary)
-                    }
-                }
-                Section {
-                    Button(L10n.string("playlist_create_new"), systemImage: "plus") {
-                        newName = ""
-                        isCreating = true
-                    }
-                    .foregroundStyle(Color.purpleAccent)
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .navigationTitle(L10n.string("playlist_add_to_list"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common_close"), systemImage: "xmark", action: model.closePlaylistPicker)
-                }
-            }
-            .alert(L10n.string("playlist_new"), isPresented: $isCreating) {
-                TextField(L10n.string("playlist_name"), text: $newName)
-                Button(L10n.string("common_cancel"), role: .cancel) {}
-                Button(L10n.string("common_add")) {
-                    let name = newName.trimmingCharacters(in: .whitespaces)
-                    if !name.isEmpty { model.onCreatePlaylist(name) }
-                }
-            }
-        }
-        .tint(.purpleAccent)
     }
 }

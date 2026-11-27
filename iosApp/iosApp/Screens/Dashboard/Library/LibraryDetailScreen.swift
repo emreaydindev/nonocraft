@@ -6,13 +6,15 @@ struct LibraryDetailScreen: View {
     let categoryId: String
     let onNavigateToGame: (String) -> Void
     let onNavigateToProfile: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         LibraryDetailContent(
             categoryId: categoryId,
             showsTitleHeader: false,
             onNavigateToGame: onNavigateToGame,
-            onNavigateToProfile: onNavigateToProfile
+            onNavigateToProfile: onNavigateToProfile,
+            onPlaylistGone: { dismiss() }
         )
         .background { ScreenBackground { EmptyView() } }
     }
@@ -26,19 +28,26 @@ struct LibraryDetailContent: View {
     let onNavigateToGame: (String) -> Void
     @Environment(\.gameLauncher) private var gameLauncher
     let onNavigateToProfile: (String) -> Void
+    /// The playlist was deleted (here or elsewhere).
+    let onPlaylistGone: () -> Void
 
     @StateObject private var model: ObservedViewModel<LibraryDetailViewModel, LibraryDetailUiState>
+    @State private var renameText = ""
+    @State private var isRenaming = false
+    @State private var isConfirmingDelete = false
 
     init(
         categoryId: String,
         showsTitleHeader: Bool,
         onNavigateToGame: @escaping (String) -> Void,
-        onNavigateToProfile: @escaping (String) -> Void
+        onNavigateToProfile: @escaping (String) -> Void,
+        onPlaylistGone: @escaping () -> Void
     ) {
         self.categoryId = categoryId
         self.showsTitleHeader = showsTitleHeader
         self.onNavigateToGame = onNavigateToGame
         self.onNavigateToProfile = onNavigateToProfile
+        self.onPlaylistGone = onPlaylistGone
         _model = StateObject(wrappedValue: ObservedViewModel(
             { $0.libraryDetailViewModel(categoryId: categoryId) }, state: \.uiState
         ))
@@ -51,11 +60,14 @@ struct LibraryDetailContent: View {
         ScrollView {
             LazyVStack(spacing: 20) {
                 if showsTitleHeader {
-                    Text(uiState.category.title(playlistName: uiState.playlistName))
-                        .font(.app(22, .bold))
-                        .foregroundStyle(Color.textPrimary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
+                    HStack {
+                        Text(uiState.category.title(playlistName: uiState.playlistName))
+                            .font(.app(22, .bold))
+                            .foregroundStyle(Color.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isHeader)
+                        if showsPlaylistMenu { playlistMenu.buttonStyle(.appGlass) }
+                    }
                 }
                 ForEach(uiState.posts, id: \.id) { post in
                     PostCard(post: post, showFollowButton: false) { action in
@@ -68,7 +80,9 @@ struct LibraryDetailContent: View {
                         case .follow: viewModel.handlePostAction(action: PostActionFollowClick(postId: post.id))
                         }
                     }
+                    .onAppear { if post.id == uiState.posts.last?.id { viewModel.loadMore() } }
                 }
+                if uiState.isLoadingMore { ProgressView().tint(.neonCyan) }
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 16)
@@ -78,21 +92,59 @@ struct LibraryDetailContent: View {
         .overlay {
             if uiState.isLoading {
                 ProgressView().tint(.neonCyan)
+            } else if let error = uiState.error, uiState.posts.isEmpty {
+                ContentUnavailableView(error.message(), systemImage: "wifi.exclamationmark")
             } else if uiState.posts.isEmpty {
                 ContentUnavailableView(L10n.string("library_empty"), systemImage: "tray")
             }
         }
         .modifier(InlineNavigationTitle(title: uiState.category.title(playlistName: uiState.playlistName), isEnabled: !showsTitleHeader))
+        .toolbar {
+            if !showsTitleHeader && showsPlaylistMenu {
+                ToolbarItem(placement: .topBarTrailing) { playlistMenu }
+            }
+        }
         .postSheets(sheets)
+        .onChange(of: uiState.isPlaylistGone) { _, gone in if gone { onPlaylistGone() } }
+        .noticeToast(uiState.playlistActionFailed ? L10n.string("action_failed") : nil) { viewModel.dismissPlaylistActionFailed() }
+        .alert(L10n.string("playlist_rename"), isPresented: $isRenaming) {
+            TextField(L10n.string("playlist_name"), text: $renameText)
+            Button(L10n.string("common_cancel"), role: .cancel) {}
+            Button(L10n.string("common_save")) {
+                let name = renameText.trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty { viewModel.renamePlaylist(name: String(name.prefix(Int(Playlist.companion.MAX_NAME_LENGTH)))) }
+            }
+        }
+        .alert(L10n.format("playlist_delete_title", uiState.playlistName ?? ""), isPresented: $isConfirmingDelete) {
+            Button(L10n.string("common_delete"), role: .destructive) { viewModel.deletePlaylist() }
+            Button(L10n.string("common_cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.string("playlist_delete_body"))
+        }
+    }
+
+    private var showsPlaylistMenu: Bool { uiState.isPlaylist && uiState.playlistName != nil }
+
+    /// Rename and delete for one of your playlists.
+    private var playlistMenu: some View {
+        Menu {
+            Button(L10n.string("playlist_rename"), systemImage: "pencil") {
+                renameText = uiState.playlistName ?? ""
+                isRenaming = true
+            }
+            Button(L10n.string("playlist_delete"), systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+        } label: {
+            Label(L10n.string("playlist_options"), systemImage: "ellipsis")
+                .labelStyle(.iconOnly)
+        }
     }
 
     private var sheets: PostSheetsModel {
         let menuPost = uiState.posts.first { $0.id == uiState.activeMenuPostId }
         return PostSheetsModel(
             commentsPuzzleId: uiState.activeCommentPostId,
-            playlists: uiState.playlists.map { PlaylistRowData(id: $0.id, name: $0.name, postCount: Int($0.postCount)) },
             menuPostAuthor: menuPost?.author,
-            isPlaylistPickerOpen: uiState.activePlaylistPostId != nil,
+            playlistPuzzleId: uiState.activePlaylistPostId,
             closeComments: { viewModel.closeComments() },
             closeMenu: { viewModel.closeMenu() },
             closePlaylistPicker: { viewModel.closePlaylistDialog() },
@@ -106,8 +158,7 @@ struct LibraryDetailContent: View {
                 if let author = menuPost?.author { onNavigateToProfile(author) }
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
-            onSelectPlaylist: { viewModel.addToPlaylist(playlistId: $0) },
-            onCreatePlaylist: { viewModel.createAndAddToPlaylist(name: $0) }
+            onRemoveFromPlaylist: uiState.isPlaylist ? { if let menuPost { viewModel.removeFromPlaylist(postId: menuPost.id) } } : nil
         )
     }
 }

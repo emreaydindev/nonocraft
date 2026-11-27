@@ -84,9 +84,8 @@ struct ProfileScreen: View {
         let menuPost = uiState.posts.first { $0.id == uiState.activeMenuPostId }
         return PostSheetsModel(
             commentsPuzzleId: uiState.activeCommentPostId,
-            playlists: uiState.playlists.map { PlaylistRowData(id: $0.id, name: $0.name, postCount: Int($0.postCount)) },
             menuPostAuthor: menuPost?.author,
-            isPlaylistPickerOpen: uiState.activePlaylistPostId != nil,
+            playlistPuzzleId: uiState.activePlaylistPostId,
             closeComments: { viewModel.closeComments() },
             closeMenu: { viewModel.closeMenu() },
             closePlaylistPicker: { viewModel.closePlaylistDialog() },
@@ -96,9 +95,7 @@ struct ProfileScreen: View {
             },
             onAddToPlaylist: { viewModel.openPlaylistDialog() },
             onGoToProfile: { viewModel.closeMenu() },
-            onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
-            onSelectPlaylist: { viewModel.addToPlaylist(playlistId: $0) },
-            onCreatePlaylist: { viewModel.createAndAddToPlaylist(name: $0) }
+            onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } }
         )
     }
 }

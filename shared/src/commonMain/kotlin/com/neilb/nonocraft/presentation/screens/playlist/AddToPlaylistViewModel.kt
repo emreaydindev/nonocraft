@@ -116,8 +116,9 @@ class AddToPlaylistViewModel(
         }
     }
 
+    /** The failure message was shown (failed toggle or create). */
     fun dismissActionFailed() {
-        _uiState.update { it.copy(actionFailed = false) }
+        _uiState.update { it.copy(actionFailed = false, createError = null) }
     }
 
     private fun setContains(playlistId: String, contains: Boolean, pending: Boolean) {
