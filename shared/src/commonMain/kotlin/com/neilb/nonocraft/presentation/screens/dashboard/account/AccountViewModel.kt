@@ -2,39 +2,78 @@ package com.neilb.nonocraft.presentation.screens.dashboard.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.model.Avatar
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.use_case.profile.GetAvatar
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Your own numbers from `GET /users/me`. */
+data class AccountStats(
+    val puzzles: Int = 0,
+    val likes: Int = 0,
+    val followers: Int = 0,
+    val following: Int = 0,
+    val solved: Int = 0,
+)
 
 data class AccountUiState(
     val isGuest: Boolean = false,
+    /** Signed-in user id: the follow lists and the public profile open with it. */
+    val userId: String? = null,
     val username: String = "",
     /** The user's own bio; null shows the UI's localized placeholder. */
     val bio: String? = null,
-    val avatarUrl: String? = null,
+    /** The avatar puzzle drawn as pixels; null shows the initial. */
+    val avatar: Avatar? = null,
     /** Active Pro entitlement: the banner reads "You're Pro" instead of the upsell. */
     val isPro: Boolean = false,
-    // TODO: solvedCount/followers/following -> GetUserStats use case gelince eklenecek
+    val stats: AccountStats? = null,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AccountViewModel(
     private val tokenManager: TokenManager,
-    sessionManager: SessionManager,
+    private val sessionManager: SessionManager,
     observeEntitlement: ObserveEntitlement,
+    getAvatar: GetAvatar,
 ) : ViewModel() {
 
-    val uiState: StateFlow<AccountUiState> = combine(sessionManager.userProfile, observeEntitlement.isPro) { profile, isPro ->
+    private val avatar = sessionManager.userProfile
+        .map { it?.avatarPuzzleId }
+        .distinctUntilChanged()
+        .flatMapLatest { puzzleId ->
+            if (puzzleId == null) flowOf<Avatar?>(null) else flow<Avatar?> { emit((getAvatar(puzzleId) as? Resource.Success)?.data) }
+        }
+
+    val uiState: StateFlow<AccountUiState> = combine(sessionManager.userProfile, observeEntitlement.isPro, avatar) { profile, isPro, avatar ->
             if (profile != null) {
                 AccountUiState(
                     isGuest = false,
+                    userId = profile.id,
                     username = "@${profile.username}",
                     bio = profile.bio?.takeIf { it.isNotBlank() },
-                    avatarUrl = profile.avatarPuzzleId,
+                    avatar = avatar,
                     isPro = isPro,
+                    stats = AccountStats(
+                        puzzles = profile.postsCount,
+                        likes = profile.likesCount,
+                        followers = profile.followersCount,
+                        following = profile.followingCount,
+                        solved = profile.solvedPuzzles,
+                    ),
                 )
             } else {
                 AccountUiState(isGuest = tokenManager.isGuest, isPro = isPro)
@@ -45,4 +84,10 @@ class AccountViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = AccountUiState(isGuest = tokenManager.isGuest)
         )
+
+    /** The Account tab came on screen: fetch fresh stats (follows and likes elsewhere change them). */
+    fun refresh() {
+        if (sessionManager.userProfile.value == null) return
+        viewModelScope.launch { sessionManager.refreshProfile() }
+    }
 }

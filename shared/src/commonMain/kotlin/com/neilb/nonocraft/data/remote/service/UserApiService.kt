@@ -7,7 +7,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
-import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -16,9 +15,6 @@ class UserApiService(private val client: HttpClient) {
 
     suspend fun getMyProfile(): ApiResponse<UserDto> =
         client.get("users/me").body()
-
-    suspend fun getUserProfile(userId: String): ApiResponse<UserDto> =
-        client.get("users/$userId").body()
 
     suspend fun updateProfile(request: Map<String, String?>): ApiResponse<Unit> =
         client.put("users/me") { setBody(request.withoutNulls()) }.unitBody()
@@ -37,18 +33,6 @@ class UserApiService(private val client: HttpClient) {
 
     suspend fun unfollowUser(userId: String): ApiResponse<Unit> =
         client.delete("users/$userId/follow").unitBody()
-
-    suspend fun getFollowers(userId: String, limit: Int? = null, offset: Int? = null): ApiResponse<List<UserDto>> =
-        client.get("users/$userId/followers") {
-            parameter("limit", limit)
-            parameter("offset", offset)
-        }.body()
-
-    suspend fun getFollowing(userId: String, limit: Int? = null, offset: Int? = null): ApiResponse<List<UserDto>> =
-        client.get("users/$userId/following") {
-            parameter("limit", limit)
-            parameter("offset", offset)
-        }.body()
 
     suspend fun deleteAccount(): ApiResponse<Unit> =
         client.delete("users/me").unitBody()

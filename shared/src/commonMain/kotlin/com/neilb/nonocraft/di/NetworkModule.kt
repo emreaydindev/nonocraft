@@ -9,6 +9,7 @@ import com.neilb.nonocraft.data.remote.service.EconomyApiService
 import com.neilb.nonocraft.data.remote.service.FeedApiService
 import com.neilb.nonocraft.data.remote.service.PlaylistApiService
 import com.neilb.nonocraft.data.remote.service.LibraryApiService
+import com.neilb.nonocraft.data.remote.service.ProfileApiService
 import com.neilb.nonocraft.data.remote.service.PremiumApiService
 import com.neilb.nonocraft.data.remote.service.PuzzleApiService
 import com.neilb.nonocraft.data.remote.service.RankingApiService
@@ -27,6 +28,7 @@ val networkModule = module {
     singleOf(::SocialApiService)
     singleOf(::PlaylistApiService)
     singleOf(::LibraryApiService)
+    singleOf(::ProfileApiService)
     singleOf(::FeedApiService)
     singleOf(::DailyApiService)
     singleOf(::CampaignApiService)

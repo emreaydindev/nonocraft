@@ -38,7 +38,8 @@ data class UserDto(
     val solvedDailies: Int = 0,
     val followersCount: Int = 0,
     val followingCount: Int = 0,
-    val postsCount: Int = 0
+    val postsCount: Int = 0,
+    val likesCount: Int = 0
 )
 
 @Serializable

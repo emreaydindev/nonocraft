@@ -57,6 +57,9 @@ class StagingApiIntegrationTest {
     private val playlists = com.neilb.nonocraft.data.repository.PlaylistRepositoryImpl(com.neilb.nonocraft.data.remote.service.PlaylistApiService(client))
     private val campaign = com.neilb.nonocraft.data.repository.CampaignRepositoryImpl(com.neilb.nonocraft.data.remote.service.CampaignApiService(client))
     private val library = com.neilb.nonocraft.data.repository.LibraryRepositoryImpl(com.neilb.nonocraft.data.remote.service.LibraryApiService(client))
+    private val profiles = com.neilb.nonocraft.data.repository.ProfileRepositoryImpl(
+        com.neilb.nonocraft.data.remote.service.ProfileApiService(client), PuzzleApiService(client),
+    )
 
     private fun <T> Resource<T>.describe(): String =
         if (this is Resource.Success) "Success" else "Error(${error})"
@@ -272,6 +275,34 @@ class StagingApiIntegrationTest {
         assertEquals(likedPage.data?.puzzles?.size, counts.data?.liked, counts.describe())
         assertEquals(sharedPage.data?.puzzles?.size, counts.data?.shared, counts.describe())
         assertEquals(solvedPage.data?.puzzles?.size, counts.data?.solved, counts.describe())
+
+        // Profiles (Core MVP #11): own public profile, puzzles with caller state, avatar, follow lists.
+        val ownProfile = profiles.getProfile(meProfile.id)
+        results["profile self"] = ownProfile
+        assertEquals(true, ownProfile.data?.isSelf, ownProfile.describe())
+        assertEquals(sharedPage.data?.puzzles?.size, ownProfile.data?.postsCount, ownProfile.describe())
+        assertTrue((ownProfile.data?.likesCount ?: 0) >= 1, "own like counts on the profile")
+        val profilePuzzles = profiles.getPuzzles(meProfile.id, 20, 0)
+        results["profile puzzles"] = profilePuzzles
+        assertEquals(true, profilePuzzles.data?.puzzles?.firstOrNull { it.id == published.data }?.isLiked, profilePuzzles.describe())
+        val avatar = profiles.getAvatar(published.data!!)
+        results["avatar"] = avatar
+        assertTrue(avatar.data?.cells?.isNotEmpty() == true && avatar.data?.colors?.isNotEmpty() == true, avatar.describe())
+        val creator = feed.getFeed(FeedKind.LATEST, FeedRange.ALL, 20, 0).data?.firstOrNull { it.userId.isNotBlank() && it.userId != meProfile.id }?.userId
+        if (creator != null) {
+            results["follow for profile"] = users.followUser(creator)
+            val other = profiles.getProfile(creator)
+            results["profile other"] = other
+            assertEquals(true, other.data?.isFollowing, other.describe())
+            assertEquals(false, other.data?.isSelf, other.describe())
+            val followers = profiles.getFollowList(creator, com.neilb.nonocraft.domain.model.FollowListKind.FOLLOWERS, 50, 0)
+            results["followers"] = followers
+            assertEquals(true, followers.data?.users?.firstOrNull { it.id == meProfile.id }?.isSelf, followers.describe())
+            val following = profiles.getFollowList(meProfile.id, com.neilb.nonocraft.domain.model.FollowListKind.FOLLOWING, 50, 0)
+            results["following"] = following
+            assertEquals(true, following.data?.users?.firstOrNull { it.id == creator }?.isFollowing, following.describe())
+            results["unfollow for profile"] = users.unfollowUser(creator)
+        }
 
         results["delete puzzle"] = puzzles.deletePuzzle(published.data!!)
 

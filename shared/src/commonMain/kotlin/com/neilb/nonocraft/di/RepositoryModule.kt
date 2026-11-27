@@ -16,6 +16,7 @@ import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
 import com.neilb.nonocraft.data.repository.FeedRepositoryImpl
 import com.neilb.nonocraft.data.repository.PlaylistRepositoryImpl
 import com.neilb.nonocraft.data.repository.LibraryRepositoryImpl
+import com.neilb.nonocraft.data.repository.ProfileRepositoryImpl
 import com.neilb.nonocraft.data.repository.PremiumRepositoryImpl
 import com.neilb.nonocraft.data.repository.PuzzleRepositoryImpl
 import com.neilb.nonocraft.data.repository.RankingRepositoryImpl
@@ -31,6 +32,7 @@ import com.neilb.nonocraft.domain.repository.EconomyRepository
 import com.neilb.nonocraft.domain.repository.FeedRepository
 import com.neilb.nonocraft.domain.repository.PlaylistRepository
 import com.neilb.nonocraft.domain.repository.LibraryRepository
+import com.neilb.nonocraft.domain.repository.ProfileRepository
 import com.neilb.nonocraft.domain.repository.PremiumRepository
 import com.neilb.nonocraft.domain.repository.PuzzleRepository
 import com.neilb.nonocraft.domain.repository.RankingRepository
@@ -52,6 +54,7 @@ val repositoryModule = module {
     singleOf(::SocialRepositoryImpl) { bind<SocialRepository>() }
     singleOf(::PlaylistRepositoryImpl) { bind<PlaylistRepository>() }
     singleOf(::LibraryRepositoryImpl) { bind<LibraryRepository>() }
+    singleOf(::ProfileRepositoryImpl) { bind<ProfileRepository>() }
     singleOf(::FeedRepositoryImpl) { bind<FeedRepository>() }
     singleOf(::DailyRepositoryImpl) { bind<DailyRepository>() }
     singleOf(::CampaignRepositoryImpl) { bind<CampaignRepository>() }

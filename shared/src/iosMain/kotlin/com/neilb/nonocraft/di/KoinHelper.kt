@@ -27,6 +27,7 @@ import com.neilb.nonocraft.presentation.screens.gameplay.GameViewModel
 import com.neilb.nonocraft.presentation.screens.intro.SplashViewModel
 import com.neilb.nonocraft.presentation.screens.premium.PremiumViewModel
 import com.neilb.nonocraft.presentation.screens.profile.ProfileViewModel
+import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListViewModel
 import com.neilb.nonocraft.domain.platform.AdService
 import com.neilb.nonocraft.domain.platform.StoreBilling
 import org.koin.core.parameter.parametersOf
@@ -74,7 +75,6 @@ class ViewModelOwner {
     fun changePasswordViewModel(): ChangePasswordViewModel = provider[ChangePasswordViewModel::class]
 
     fun feedViewModel(): FeedViewModel = provider[FeedViewModel::class]
-    fun profileViewModel(): ProfileViewModel = provider[ProfileViewModel::class]
 
     // These read their argument from a SavedStateHandle, like the Android navigation routes.
     /** [mode]: `classic`, `hardcore` or `colored` (GameMode.apiName). [resume]: continue the device's draft. */
@@ -88,6 +88,14 @@ class ViewModelOwner {
     /** One per add-to-playlist sheet, like the comments sheet. */
     fun addToPlaylistViewModel(puzzleId: String): AddToPlaylistViewModel =
         providerWithArguments(mapOf(AddToPlaylistViewModel.PUZZLE_ID_KEY to puzzleId))[AddToPlaylistViewModel::class]
+
+    /** Each profile screen has its own owner, so stacked profiles each get one. */
+    fun profileViewModel(userId: String): ProfileViewModel =
+        providerWithArguments(mapOf(ProfileViewModel.USER_ID_KEY to userId))[ProfileViewModel::class]
+
+    /** [kind]: `followers` or `following`. */
+    fun followListViewModel(userId: String, kind: String): FollowListViewModel =
+        providerWithArguments(mapOf(FollowListViewModel.USER_ID_KEY to userId, FollowListViewModel.KIND_KEY to kind))[FollowListViewModel::class]
 
     fun libraryDetailViewModel(categoryId: String): LibraryDetailViewModel =
         providerWithArguments(mapOf("categoryId" to categoryId))[LibraryDetailViewModel::class]

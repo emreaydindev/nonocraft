@@ -41,6 +41,10 @@ import com.neilb.nonocraft.domain.use_case.playlist.RenamePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryCounts
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
+import com.neilb.nonocraft.domain.use_case.profile.GetAvatar
+import com.neilb.nonocraft.domain.use_case.profile.GetFollowList
+import com.neilb.nonocraft.domain.use_case.profile.GetUserProfile
+import com.neilb.nonocraft.domain.use_case.profile.GetUserPuzzles
 import com.neilb.nonocraft.domain.use_case.social.ToggleCommentLike
 import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.use_case.user.ChangePassword
@@ -82,6 +86,10 @@ val useCaseModule = module {
     factoryOf(::SetPuzzleInPlaylist)
     factoryOf(::GetLibraryCounts)
     factoryOf(::GetLibraryPage)
+    factoryOf(::GetUserProfile)
+    factoryOf(::GetUserPuzzles)
+    factoryOf(::GetFollowList)
+    factoryOf(::GetAvatar)
     factoryOf(::PublishPuzzle)
     factoryOf(::GetDailyPuzzle)
     factoryOf(::GetDailyDays)

@@ -15,6 +15,8 @@ data class User(
     val followersCount: Int,
     val followingCount: Int,
     val postsCount: Int,
+    /** Likes received on the user's published puzzles. */
+    val likesCount: Int = 0,
 )
 
 data class AuthResult(

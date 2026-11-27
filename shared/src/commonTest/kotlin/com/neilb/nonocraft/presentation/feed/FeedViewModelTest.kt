@@ -118,12 +118,9 @@ class FeedViewModelTest {
         override suspend fun followUser(userId: String): Resource<Unit> { requests += "POST users/$userId/follow"; return followAnswer() }
         override suspend fun unfollowUser(userId: String): Resource<Unit> { requests += "DELETE users/$userId/follow"; return followAnswer() }
         override suspend fun getMyProfile(): Resource<User> = error("unused")
-        override suspend fun getUserProfile(userId: String): Resource<User> = error("unused")
         override suspend fun updateProfile(username: String?, bio: String?): Resource<Unit> = error("unused")
         override suspend fun changePassword(currentPassword: String, newPassword: String): Resource<Unit> = error("unused")
         override suspend fun changeEmail(newEmail: String): Resource<Unit> = error("unused")
-        override suspend fun getFollowers(userId: String, limit: Int?, offset: Int?): Resource<List<User>> = error("unused")
-        override suspend fun getFollowing(userId: String, limit: Int?, offset: Int?): Resource<List<User>> = error("unused")
         override suspend fun deleteAccount(): Resource<Unit> = error("unused")
     }
 

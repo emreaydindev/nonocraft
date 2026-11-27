@@ -13,6 +13,7 @@ fun UserDto.toUser(): User {
         followersCount = followersCount,
         followingCount = followingCount,
         postsCount = postsCount,
+        likesCount = likesCount,
         isPremium = isPremium,
         emailVerified = emailVerified,
         stars = stars,

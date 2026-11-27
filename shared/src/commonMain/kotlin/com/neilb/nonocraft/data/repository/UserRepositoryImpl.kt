@@ -20,15 +20,6 @@ class UserRepositoryImpl(
             }
         }
 
-    override suspend fun getUserProfile(userId: String): Resource<User> =
-        safeApiCall { api.getUserProfile(userId) }.let { resource ->
-            when (resource) {
-                is Resource.Success -> Resource.Success(resource.data!!.toUser())
-                is Resource.Error -> Resource.Error(resource.error)
-                is Resource.Loading -> Resource.Loading()
-            }
-        }
-
     override suspend fun updateProfile(username: String?, bio: String?): Resource<Unit> =
         safeApiCall { api.updateProfile(mapOf("username" to username, "bio" to bio)) }
 
@@ -41,24 +32,6 @@ class UserRepositoryImpl(
     override suspend fun followUser(userId: String) = safeApiCall { api.followUser(userId) }
 
     override suspend fun unfollowUser(userId: String) = safeApiCall { api.unfollowUser(userId) }
-
-    override suspend fun getFollowers(userId: String, limit: Int?, offset: Int?): Resource<List<User>> =
-        safeApiCall { api.getFollowers(userId, limit, offset) }.let { resource ->
-            when (resource) {
-                is Resource.Success -> Resource.Success(resource.data?.map { it.toUser() } ?: emptyList())
-                is Resource.Error -> Resource.Error(resource.error)
-                is Resource.Loading -> Resource.Loading()
-            }
-        }
-
-    override suspend fun getFollowing(userId: String, limit: Int?, offset: Int?): Resource<List<User>> =
-        safeApiCall { api.getFollowing(userId, limit, offset) }.let { resource ->
-            when (resource) {
-                is Resource.Success -> Resource.Success(resource.data?.map { it.toUser() } ?: emptyList())
-                is Resource.Error -> Resource.Error(resource.error)
-                is Resource.Loading -> Resource.Loading()
-            }
-        }
 
     override suspend fun deleteAccount() = safeApiCall { api.deleteAccount() }
 }
