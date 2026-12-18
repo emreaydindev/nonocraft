@@ -23,7 +23,9 @@ data class PostItem(
     val size: Int,
     /** ARGB, e.g. 0xFFE24B4A. */
     val accentColor: Long,
-    val pattern: List<List<Int>>
+    val pattern: List<List<Int>>,
+    /** ARGB per colour index of [pattern] (index 0 is the background); empty when unknown. */
+    val palette: List<Long> = emptyList(),
 )
 
 enum class Difficulty {

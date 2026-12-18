@@ -32,6 +32,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.presentation.text.toMessage
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ForgotPasswordScreen
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ResetPasswordScreen
 import com.neilb.nonocraft.presentation.screens.auth.gateway.AuthGatewayScreen
@@ -69,6 +74,41 @@ fun NavigationView() {
             onChoose = { gameId, colourCount -> modeChoice = gameId to colourCount },
             onStart = { gameId, mode -> rootNavController.navigate(Route.Game(gameId, mode.apiName)) },
             onResume = { gameId, mode -> rootNavController.navigate(Route.Game(gameId, mode.apiName, resume = true)) },
+        )
+    }
+
+    // Share links (D§13): resolve once the player is past splash, onboarding, sign-in and tutorial.
+    val sharedPuzzle by launchViewModel.sharedPuzzle.collectAsStateWithLifecycle()
+    val currentEntry by rootNavController.currentBackStackEntryAsState()
+    val inApp = currentEntry?.destination?.hierarchy?.none {
+        it.hasRoute<Route.Splash>() || it.hasRoute<Route.Onboarding>() || it.hasRoute<Route.AuthRoot>() || it.hasRoute<Route.Tutorial>()
+    } ?: false
+    LaunchedEffect(sharedPuzzle.pendingId, inApp) {
+        if (inApp && sharedPuzzle.pendingId != null) launchViewModel.resolveSharedPuzzle()
+    }
+    LaunchedEffect(sharedPuzzle.ready) {
+        sharedPuzzle.ready?.let {
+            launchViewModel.clearSharedPuzzle()
+            gameLauncher.choose(it.id, it.grid)
+        }
+    }
+    sharedPuzzle.error?.let { code ->
+        AlertDialog(
+            onDismissRequest = launchViewModel::clearSharedPuzzle,
+            containerColor = SurfaceDark,
+            title = { Text(stringResource(R.string.shared_puzzle_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    if (code == ErrorCode.PUZZLE_NOT_FOUND || code == ErrorCode.NOT_FOUND) stringResource(R.string.shared_puzzle_not_found)
+                    else code.toMessage(context),
+                    color = TextMuted, fontFamily = AppFont,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = launchViewModel::clearSharedPuzzle) {
+                    Text(stringResource(R.string.common_ok), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
+            },
         )
     }
 

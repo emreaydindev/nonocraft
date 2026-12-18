@@ -304,6 +304,11 @@ class StagingApiIntegrationTest {
         val readBack = puzzles.getPuzzleById(published.data!!)
         results["published puzzle"] = readBack
         assertEquals(frame, readBack.data?.grid, readBack.describe())
+        // Share links: the public read names the creator; an unknown id is PUZZLE_NOT_FOUND.
+        assertEquals(true, readBack.data?.username?.isNotBlank(), readBack.describe())
+        val unknown = puzzles.getPuzzleById("s18-does-not-exist")
+        results["unknown shared puzzle"] = unknown
+        assertEquals(ErrorCode.PUZZLE_NOT_FOUND, (unknown as? Resource.Error)?.error?.code, unknown.describe())
         val checker = List(5) { r -> List(5) { c -> if (r < 2 && c < 2 && (r + c) % 2 == 0) 1 else 0 } }
         val refused = publish(draft.copy(cells = checker))
         assertEquals(ErrorCode.PUZZLE_NOT_UNIQUE, (refused as? Resource.Error)?.error?.code, refused.describe())

@@ -678,4 +678,16 @@
     <string name="leaderboard_rank_a11y">Rank %1$d</string>
     <string name="weekly_badge_label">Weekly #%1$d</string>
     <string name="weekly_badge_a11y">Number %1$d on last week\'s leaderboard</string>
+    <!-- Share (D§13) -->
+    <string name="common_ok">OK</string>
+    <string name="share_title">Share puzzle</string>
+    <string name="share_a11y">Share</string>
+    <string name="share_image">Share image</string>
+    <string name="share_image_detail">The solved art on a Nonocraft card</string>
+    <string name="share_link">Share link</string>
+    <string name="share_message">Can you solve “%1$s”? %2$s</string>
+    <string name="share_by_creator">@%1$s on Nonocraft</string>
+    <string name="share_failed">Couldn\'t make the image</string>
+    <string name="shared_puzzle_not_found">This puzzle is private or no longer exists.</string>
+    <string name="shared_puzzle_title">Shared puzzle</string>
 </resources>

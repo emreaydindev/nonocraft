@@ -33,6 +33,13 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.neilb.nonocraft.presentation.model.toShareContent
+import com.neilb.nonocraft.presentation.share.ShareChoiceDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +74,9 @@ fun PostCard(
     val likeDescription = pluralStringResource(R.plurals.post_like_a11y, post.likes, post.likes)
     val likeState = stringResource(if (post.isLiked) R.string.post_liked else R.string.post_not_liked)
     val commentsDescription = pluralStringResource(R.plurals.post_comments_a11y, post.comments, post.comments)
+    val shareLabel = stringResource(R.string.share_a11y)
+    var showShare by remember { mutableStateOf(false) }
+    if (showShare) ShareChoiceDialog(post.toShareContent(), onDismiss = { showShare = false })
     DashboardCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20
@@ -235,6 +245,18 @@ fun PostCard(
                         fontFamily = AppFont
                     )
                 }
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = null,
+                    tint = TextPrimary,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .rippleClickable { showShare = true }
+                        .semantics { contentDescription = shareLabel }
+                        .padding(12.dp)
+                        .size(22.dp)
+                )
             }
 
             AdaptiveRow(

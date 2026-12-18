@@ -22,7 +22,8 @@ fun Puzzle.toPostItem(): PostItem {
         difficulty = Difficulty.fromApi(difficulty),
         size = size,
         accentColor = paletteHex.firstOrNull()?.hexToArgb() ?: FALLBACK_ACCENT,
-        pattern = grid
+        pattern = grid,
+        palette = paletteHex.map { it.hexToArgb() ?: FALLBACK_ACCENT },
     )
 }
 

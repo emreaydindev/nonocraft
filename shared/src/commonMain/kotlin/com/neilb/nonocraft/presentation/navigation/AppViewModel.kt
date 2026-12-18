@@ -2,12 +2,18 @@ package com.neilb.nonocraft.presentation.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.common.ShareLinks
+import com.neilb.nonocraft.data.local.SharedLinkStore
 import com.neilb.nonocraft.data.local.TokenManager
+import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzle
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.model.AppPreferences
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class AppViewModel(
@@ -15,6 +21,8 @@ class AppViewModel(
     private val sessionManager: SessionManager,
     private val startAds: StartAds,
     observePreferences: ObservePreferences,
+    private val sharedLinks: SharedLinkStore,
+    private val getPuzzle: GetPuzzle,
 ) : ViewModel() {
     /** On-device settings that apply app-wide (neon effects on backgrounds, vibration outside the game). */
     val preferences: StateFlow<AppPreferences> = observePreferences()
@@ -43,4 +51,42 @@ class AppViewModel(
     }
 
     fun dismissLinkAccountPrompt() = sessionManager.dismissLinkAccountPrompt()
+
+    /** A puzzle opened from a share link; see [SharedPuzzleState]. */
+    val sharedPuzzle: StateFlow<SharedPuzzleState> = sharedLinks.state.asStateFlow()
+
+    /**
+     * A URL the app was opened with (universal / App Link or `nonocraft://`). Returns false when it is
+     * not a share link, so the platform can pass it on (e.g. to Google sign-in).
+     */
+    fun openLink(url: String): Boolean {
+        val id = ShareLinks.puzzleIdFrom(url) ?: return false
+        sharedLinks.state.value = SharedPuzzleState(pendingId = id)
+        return true
+    }
+
+    /** Called once the player is in the app: loads the waiting link's puzzle. */
+    fun resolveSharedPuzzle() {
+        val current = sharedLinks.state.value
+        val id = current.pendingId ?: return
+        if (current.isLoading) return
+        sharedLinks.state.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
+            val result = getPuzzle(id)
+            sharedLinks.state.update { state ->
+                // A newer link replaced this one meanwhile.
+                if (state.pendingId != id) return@update state
+                when (result) {
+                    is Resource.Success -> SharedPuzzleState(ready = SharedPuzzle(id, result.data!!.grid))
+                    is Resource.Error -> SharedPuzzleState(error = result.error.code)
+                    is Resource.Loading -> state
+                }
+            }
+        }
+    }
+
+    /** The mode sheet took the puzzle (or the player closed the error). */
+    fun clearSharedPuzzle() {
+        sharedLinks.state.value = SharedPuzzleState()
+    }
 }

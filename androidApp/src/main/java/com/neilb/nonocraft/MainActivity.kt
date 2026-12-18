@@ -2,7 +2,9 @@ package com.neilb.nonocraft
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.content.Intent
 import android.os.Bundle
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,8 +26,12 @@ import com.neilb.nonocraft.presentation.theme.NonogramTheme
 
 /** AppCompatActivity so the per-app language (AppCompatDelegate) also applies below API 33. */
 class MainActivity : AppCompatActivity() {
+    private val appViewModel: AppViewModel by viewModel()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A share link (App Link or nonocraft://) waits in shared state until the player is in the app.
+        if (savedInstanceState == null) intent?.dataString?.let(appViewModel::openLink)
         applyOrientationPolicy(resources.configuration)
 
         enableEdgeToEdge(
@@ -49,6 +55,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.dataString?.let(appViewModel::openLink)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

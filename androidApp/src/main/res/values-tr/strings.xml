@@ -677,4 +677,16 @@
     <string name="leaderboard_rank_a11y">%1$d. sıra</string>
     <string name="weekly_badge_label">Haftanın #%1$d</string>
     <string name="weekly_badge_a11y">Geçen haftanın sıralamasında %1$d. oldu</string>
+    <!-- Share (D§13) -->
+    <string name="common_ok">Tamam</string>
+    <string name="share_title">Bulmacayı paylaş</string>
+    <string name="share_a11y">Paylaş</string>
+    <string name="share_image">Görsel paylaş</string>
+    <string name="share_image_detail">Çözülmüş resim, Nonocraft kartında</string>
+    <string name="share_link">Bağlantı paylaş</string>
+    <string name="share_message">“%1$s” bulmacasını çözebilir misin? %2$s</string>
+    <string name="share_by_creator">Nonocraft\'ta @%1$s</string>
+    <string name="share_failed">Görsel oluşturulamadı</string>
+    <string name="shared_puzzle_not_found">Bu bulmaca gizli ya da artık yok.</string>
+    <string name="shared_puzzle_title">Paylaşılan bulmaca</string>
 </resources>
