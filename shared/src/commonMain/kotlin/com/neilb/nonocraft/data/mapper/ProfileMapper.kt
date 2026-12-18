@@ -22,6 +22,7 @@ fun PublicProfileDto.toPublicProfile() = PublicProfile(
     isFollowing = isFollowing,
     isBlocked = isBlocked,
     isSelf = isSelf,
+    weeklyBadge = weeklyBadge?.takeIf { it in 1..3 },
 )
 
 fun UserSummaryDto.toUserSummary() = UserSummary(

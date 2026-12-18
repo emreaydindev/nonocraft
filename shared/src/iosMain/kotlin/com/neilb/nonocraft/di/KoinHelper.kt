@@ -30,6 +30,7 @@ import com.neilb.nonocraft.presentation.screens.intro.SplashViewModel
 import com.neilb.nonocraft.presentation.screens.premium.PremiumViewModel
 import com.neilb.nonocraft.presentation.screens.profile.ProfileViewModel
 import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListViewModel
+import com.neilb.nonocraft.presentation.screens.leaderboard.LeaderboardViewModel
 import com.neilb.nonocraft.domain.platform.AdService
 import com.neilb.nonocraft.domain.platform.StoreBilling
 import org.koin.core.parameter.parametersOf
@@ -79,6 +80,7 @@ class ViewModelOwner {
     fun notificationSettingsViewModel(): NotificationSettingsViewModel = provider[NotificationSettingsViewModel::class]
 
     fun feedViewModel(): FeedViewModel = provider[FeedViewModel::class]
+    fun leaderboardViewModel(): LeaderboardViewModel = provider[LeaderboardViewModel::class]
 
     // These read their argument from a SavedStateHandle, like the Android navigation routes.
     /** [mode]: `classic`, `hardcore` or `colored` (GameMode.apiName). [resume]: continue the device's draft. */

@@ -44,6 +44,7 @@ fun DashboardScreen(
     onNavigateToCrafting: () -> Unit,
     onNavigateToDraft: (draftId: String) -> Unit,
     onNavigateToCampaignMap: () -> Unit,
+    onNavigateToLeaderboard: () -> Unit,
     onNavigateToCategory: (String) -> Unit,
     onNavigateToPlaylist: (String) -> Unit,
     onNavigateToAuthGateway: () -> Unit,
@@ -115,6 +116,7 @@ fun DashboardScreen(
                         onNavigateToSettings = onNavigateToSettings,
                         onNavigateToTutorial = onNavigateToTutorial,
                         onNavigateToCampaignMap = onNavigateToCampaignMap,
+                        onNavigateToLeaderboard = onNavigateToLeaderboard,
                     )
 
                     DashboardTab.FEED -> FeedScreen(

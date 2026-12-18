@@ -20,7 +20,8 @@ fun UserDto.toUser(): User {
         stars = stars,
         streakCount = streakCount,
         solvedPuzzles = solvedPuzzles,
-        solvedDailies = solvedDailies
+        solvedDailies = solvedDailies,
+        weeklyBadge = weeklyBadge?.takeIf { it in 1..3 },
     )
 }
 

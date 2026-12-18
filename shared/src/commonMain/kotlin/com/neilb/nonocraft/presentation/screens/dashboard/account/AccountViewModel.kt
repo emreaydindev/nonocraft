@@ -41,6 +41,8 @@ data class AccountUiState(
     /** Active Pro entitlement: the banner reads "You're Pro" instead of the upsell. */
     val isPro: Boolean = false,
     val stats: AccountStats? = null,
+    /** 1–3: place in last week's leaderboard top 3, worn this week (D§9). */
+    val weeklyBadge: Int? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -68,6 +70,7 @@ class AccountViewModel(
                     bio = profile.bio?.takeIf { it.isNotBlank() },
                     avatar = avatar,
                     isPro = isPro,
+                    weeklyBadge = profile.weeklyBadge,
                     stats = AccountStats(
                         puzzles = profile.postsCount,
                         likes = profile.likesCount,

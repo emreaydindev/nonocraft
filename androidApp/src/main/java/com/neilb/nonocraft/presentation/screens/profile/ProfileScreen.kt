@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.presentation.screens.leaderboard.WeeklyBadge
+
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -292,6 +294,7 @@ private fun ProfileHeaderCard(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp),
             )
+            profile.weeklyBadge?.let { WeeklyBadge(it, Modifier.padding(top = 6.dp)) }
             Text(
                 text = profile.bio ?: stringResource(R.string.common_bio_placeholder),
                 color = TextMuted,

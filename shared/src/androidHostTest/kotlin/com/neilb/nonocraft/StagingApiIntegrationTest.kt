@@ -246,8 +246,6 @@ class StagingApiIntegrationTest {
             val archive = daily.getByDate(past.date)
             assertEquals(ErrorCode.PREMIUM_REQUIRED, archive.error?.code, archive.describe())
         }
-        results["ranking"] = ranking.getRanking(5, 0)
-        results["ranking/my-rank"] = ranking.getMyRank()
         // Economy (DECISIONS.md §1, §2): wallet, sessions, hints, revive, fail, completion.
         val wallet = economy.refreshWallet()
         results["economy/wallet"] = wallet
@@ -290,6 +288,8 @@ class StagingApiIntegrationTest {
         assertEquals(3, won.data?.rating, won.describe())
         val again = economy.startSession("level-001", GameMode.CLASSIC)
         results["abandon"] = economy.abandon(again.data!!.id)
+
+        checkLeaderboards(results)
 
         // Publishing (D§4): a frame has one solution, a 2×2 checker two.
         val frame = List(5) { r -> List(5) { c -> if (r == 0 || r == 4 || c == 0 || c == 4) 1 else 0 } }
@@ -395,5 +395,21 @@ class StagingApiIntegrationTest {
         results.forEach { (call, result) -> println("${call.padEnd(18)} ${result.describe()}") }
         val failed = results.filterValues { it !is Resource.Success }.keys
         assertTrue(failed.isEmpty(), "Failed calls: $failed")
+    }
+
+    /** Leaderboards (D§9), after a win: this account is ranked on this week's board and on its own Following board. */
+    private suspend fun checkLeaderboards(results: MutableMap<String, Resource<*>>) {
+        val weekly = ranking.getLeaderboard(com.neilb.nonocraft.domain.model.LeaderboardTab.WEEKLY, 5, 0)
+        results["ranking weekly"] = weekly
+        val myRow = weekly.data?.me
+        assertTrue(myRow != null && myRow.isSelf && myRow.stars > 0 && myRow.rank != null, weekly.describe())
+        assertNotNull(weekly.data?.resetsAtMs, weekly.describe())
+        val allTime = ranking.getLeaderboard(com.neilb.nonocraft.domain.model.LeaderboardTab.ALL_TIME, 5, 0)
+        results["ranking all"] = allTime
+        assertEquals(null, allTime.data?.resetsAtMs, allTime.describe())
+        val followingBoard = ranking.getLeaderboard(com.neilb.nonocraft.domain.model.LeaderboardTab.FOLLOWING, 5, 0)
+        results["ranking following"] = followingBoard
+        assertTrue(followingBoard.data?.entries.orEmpty().any { it.id == myRow!!.id }, followingBoard.describe())
+        assertNotNull(followingBoard.data?.me?.rank, followingBoard.describe())
     }
 }

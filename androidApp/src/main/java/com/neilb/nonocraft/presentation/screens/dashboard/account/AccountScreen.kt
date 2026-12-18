@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.account
 
+import com.neilb.nonocraft.presentation.screens.leaderboard.WeeklyBadge
 import com.neilb.nonocraft.presentation.text.uppercaseForDisplay
 import androidx.compose.ui.semantics.contentDescription
 import com.neilb.nonocraft.R
@@ -179,6 +180,7 @@ private fun ProfileHeader(
             PrimaryAuthButton(text = stringResource(R.string.account_sign_in_or_up), onClick = onNavigateToAuthGateway)
         } else {
             Text(uiState.username, color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+            uiState.weeklyBadge?.let { WeeklyBadge(it, Modifier.padding(top = 6.dp)) }
             Spacer(Modifier.height(4.dp))
             Text(uiState.bio ?: stringResource(R.string.common_bio_placeholder), color = TextMuted, fontSize = 14.sp, fontFamily = AppFont)
             uiState.stats?.let { stats ->

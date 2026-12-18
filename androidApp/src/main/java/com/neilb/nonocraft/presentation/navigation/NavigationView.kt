@@ -48,6 +48,7 @@ import com.neilb.nonocraft.presentation.screens.intro.TutorialScreen
 import com.neilb.nonocraft.presentation.screens.premium.PremiumScreen
 import com.neilb.nonocraft.presentation.screens.profile.ProfileScreen
 import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListScreen
+import com.neilb.nonocraft.presentation.screens.leaderboard.LeaderboardScreen
 import com.neilb.nonocraft.presentation.screens.settings.SettingsScreen
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.ChangePasswordScreen
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.EditProfileScreen
@@ -197,6 +198,7 @@ fun NavigationView() {
                 onNavigateToCrafting = { rootNavController.navigate(Route.Crafting()) },
                 onNavigateToDraft = { draftId -> rootNavController.navigate(Route.Crafting(draftId)) },
                 onNavigateToCampaignMap = { rootNavController.navigate(Route.CampaignMap) },
+                onNavigateToLeaderboard = { rootNavController.navigate(Route.Leaderboard) },
                 onNavigateToCategory = { categoryId -> rootNavController.navigate(Route.LibraryDetail(categoryId)) },
                 onNavigateToPlaylist = { playlistId -> rootNavController.navigate(Route.LibraryDetail(playlistId)) },
                 onNavigateToTutorial = {
@@ -339,6 +341,14 @@ fun NavigationView() {
                 onNavigateToSignIn = {
                     rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } }
                 },
+            )
+        }
+
+        composable<Route.Leaderboard> {
+            LeaderboardScreen(
+                onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
+                onNavigateToSignIn = { rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } } },
             )
         }
 

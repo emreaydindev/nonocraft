@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
@@ -66,6 +67,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.SpanStyle
@@ -113,6 +116,7 @@ fun PlaygroundScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToTutorial: () -> Unit,
     onNavigateToCampaignMap: () -> Unit,
+    onNavigateToLeaderboard: () -> Unit = {},
     viewModel: PlaygroundViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -130,6 +134,7 @@ fun PlaygroundScreen(
         onNavigateToSettings = onNavigateToSettings,
         onNavigateToTutorial = onNavigateToTutorial,
         onNavigateToCampaignMap = onNavigateToCampaignMap,
+        onNavigateToLeaderboard = onNavigateToLeaderboard,
     )
 }
 
@@ -142,6 +147,7 @@ fun PlaygroundContent(
     onNavigateToSettings: () -> Unit,
     onNavigateToTutorial: () -> Unit,
     onNavigateToCampaignMap: () -> Unit = {},
+    onNavigateToLeaderboard: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -163,6 +169,7 @@ fun PlaygroundContent(
                 crystalCap = state.crystalCap,
                 unlimitedCrystals = state.unlimitedCrystals,
                 refillSecondsLeft = state.crystalRefillSecondsLeft,
+                onOpenLeaderboard = onNavigateToLeaderboard,
             )
 
             DailyChallengeCard(
@@ -465,6 +472,7 @@ private fun WalletStrip(
     crystalCap: Int,
     unlimitedCrystals: Boolean,
     refillSecondsLeft: Long?,
+    onOpenLeaderboard: () -> Unit,
 ) {
     val resources = LocalContext.current.resources
     val starsDescription = pluralStringResource(R.plurals.playground_stars_a11y, stars, stars)
@@ -481,13 +489,25 @@ private fun WalletStrip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            // Stars open the leaderboard (D§9); a trophy marks the chip as a button.
+            val leaderboardLabel = stringResource(R.string.leaderboard_title)
             Row(
-                modifier = Modifier.clearAndSetSemantics { contentDescription = starsDescription },
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .rippleClickable(Role.Button, onOpenLeaderboard)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 4.dp)
+                    .clearAndSetSemantics {
+                        contentDescription = "$starsDescription, $leaderboardLabel"
+                        role = Role.Button
+                        onClick(label = leaderboardLabel) { onOpenLeaderboard(); true }
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(imageVector = Icons.Rounded.Star, contentDescription = null, tint = GameGold, modifier = Modifier.size(18.dp))
                 Text(text = "$stars", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                Icon(imageVector = Icons.Rounded.EmojiEvents, contentDescription = null, tint = GameGold.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
             }
 
             if (hasWallet) {

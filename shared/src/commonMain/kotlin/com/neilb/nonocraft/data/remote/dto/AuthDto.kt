@@ -52,7 +52,8 @@ data class UserDto(
     val followersCount: Int = 0,
     val followingCount: Int = 0,
     val postsCount: Int = 0,
-    val likesCount: Int = 0
+    val likesCount: Int = 0,
+    val weeklyBadge: Int? = null,
 )
 
 @Serializable

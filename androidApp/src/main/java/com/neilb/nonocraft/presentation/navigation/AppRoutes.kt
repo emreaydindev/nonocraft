@@ -41,6 +41,7 @@ import kotlinx.serialization.Serializable
     @Serializable data class Profile(val userId: String) : Route
     /** [kind]: a FollowListKind name (`FOLLOWERS` / `FOLLOWING`). */
     @Serializable data class FollowList(val userId: String, val kind: String) : Route
+    @Serializable data object Leaderboard : Route
 
     @Serializable data class LibraryDetail(val categoryId: String) : Route
 }

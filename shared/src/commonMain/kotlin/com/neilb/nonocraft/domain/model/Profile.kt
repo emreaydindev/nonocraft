@@ -22,6 +22,8 @@ data class PublicProfile(
     /** The caller blocked this user. */
     val isBlocked: Boolean,
     val isSelf: Boolean,
+    /** 1–3: place in last week's leaderboard top 3, worn this week (D§9). */
+    val weeklyBadge: Int? = null,
 )
 
 /** One row of a followers / following list. */

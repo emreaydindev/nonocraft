@@ -660,4 +660,20 @@
     <string name="verify_email_resend">Send a new code</string>
     <string name="verify_email_resend_in">New code in %1$d s</string>
     <string name="verify_email_verify">Verify</string>
+    <!-- Leaderboard (D§9) -->
+    <string name="leaderboard_title">Leaderboard</string>
+    <string name="leaderboard_tab_weekly">Weekly</string>
+    <string name="leaderboard_tab_monthly">Monthly</string>
+    <string name="leaderboard_tab_all_time">All-time</string>
+    <string name="leaderboard_tab_following">Following</string>
+    <string name="leaderboard_resets_in">Resets in %1$dd %2$dh</string>
+    <string name="leaderboard_resets_in_a11y">Resets in %1$d days %2$d hours</string>
+    <string name="leaderboard_resets_soon">Resets within the hour</string>
+    <string name="leaderboard_empty">No stars yet in this period. Solve puzzles to get on the board.</string>
+    <string name="leaderboard_empty_following">Follow players to compare your stars with theirs.</string>
+    <string name="leaderboard_guest_following">Link an account to follow players and race them here.</string>
+    <string name="leaderboard_unranked">Not ranked yet</string>
+    <string name="leaderboard_rank_a11y">Rank %1$d</string>
+    <string name="weekly_badge_label">Weekly #%1$d</string>
+    <string name="weekly_badge_a11y">Number %1$d on last week\'s leaderboard</string>
 </resources>

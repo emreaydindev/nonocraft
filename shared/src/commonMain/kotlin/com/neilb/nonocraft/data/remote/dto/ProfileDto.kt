@@ -21,6 +21,8 @@ data class PublicProfileDto(
     val isFollowing: Boolean = false,
     val isBlocked: Boolean = false,
     val isSelf: Boolean = false,
+    /** 1–3: place in last week's top 3 (D§9). */
+    val weeklyBadge: Int? = null,
 )
 
 /** A row of `GET /users/:id/followers` and `/following`. */

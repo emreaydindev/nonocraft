@@ -659,4 +659,20 @@
     <string name="verify_email_resend">Yeni kod gönder</string>
     <string name="verify_email_resend_in">%1$d sn sonra yeni kod</string>
     <string name="verify_email_verify">Doğrula</string>
+    <!-- Leaderboard (D§9) -->
+    <string name="leaderboard_title">Sıralama</string>
+    <string name="leaderboard_tab_weekly">Haftalık</string>
+    <string name="leaderboard_tab_monthly">Aylık</string>
+    <string name="leaderboard_tab_all_time">Tüm zamanlar</string>
+    <string name="leaderboard_tab_following">Takip</string>
+    <string name="leaderboard_resets_in">%1$dg %2$dsa sonra sıfırlanır</string>
+    <string name="leaderboard_resets_in_a11y">%1$d gün %2$d saat sonra sıfırlanır</string>
+    <string name="leaderboard_resets_soon">Bir saat içinde sıfırlanır</string>
+    <string name="leaderboard_empty">Bu dönemde henüz yıldız yok. Listeye girmek için bulmaca çöz.</string>
+    <string name="leaderboard_empty_following">Yıldızlarını karşılaştırmak için oyuncuları takip et.</string>
+    <string name="leaderboard_guest_following">Oyuncuları takip edip burada yarışmak için hesabını bağla.</string>
+    <string name="leaderboard_unranked">Henüz sıralamada değilsin</string>
+    <string name="leaderboard_rank_a11y">%1$d. sıra</string>
+    <string name="weekly_badge_label">Haftanın #%1$d</string>
+    <string name="weekly_badge_a11y">Geçen haftanın sıralamasında %1$d. oldu</string>
 </resources>

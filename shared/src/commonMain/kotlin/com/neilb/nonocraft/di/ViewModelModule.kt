@@ -25,6 +25,7 @@ import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.Library
 import com.neilb.nonocraft.presentation.screens.profile.ProfileViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.notifications.NotificationSettingsViewModel
 import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListViewModel
+import com.neilb.nonocraft.presentation.screens.leaderboard.LeaderboardViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -34,6 +35,7 @@ val viewModelModule = module {
     viewModelOf(::LibraryDetailViewModel)
     viewModelOf(::ProfileViewModel)
     viewModelOf(::FollowListViewModel)
+    viewModelOf(::LeaderboardViewModel)
     viewModelOf(::AccountViewModel)
     viewModelOf(::AppViewModel)
     viewModelOf(::AuthViewModel)

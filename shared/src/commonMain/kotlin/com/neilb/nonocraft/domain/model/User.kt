@@ -19,6 +19,8 @@ data class User(
     val postsCount: Int,
     /** Likes received on the user's published puzzles. */
     val likesCount: Int = 0,
+    /** 1–3: place in last week's leaderboard top 3, worn this week (D§9). */
+    val weeklyBadge: Int? = null,
 )
 
 data class AuthResult(

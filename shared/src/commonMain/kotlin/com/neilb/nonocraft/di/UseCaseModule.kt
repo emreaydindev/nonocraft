@@ -50,6 +50,7 @@ import com.neilb.nonocraft.domain.use_case.notification.UpdateNotificationPrefer
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
 import com.neilb.nonocraft.domain.use_case.profile.GetFollowList
+import com.neilb.nonocraft.domain.use_case.ranking.GetLeaderboard
 import com.neilb.nonocraft.domain.use_case.profile.GetUserProfile
 import com.neilb.nonocraft.domain.use_case.profile.GetUserPuzzles
 import com.neilb.nonocraft.domain.use_case.social.ToggleCommentLike
@@ -103,6 +104,7 @@ val useCaseModule = module {
     factoryOf(::UpdatePreferences)
     factoryOf(::GetUserPuzzles)
     factoryOf(::GetFollowList)
+    factoryOf(::GetLeaderboard)
     factoryOf(::GetAvatar)
     factoryOf(::PublishPuzzle)
     factoryOf(::GetDailyPuzzle)
