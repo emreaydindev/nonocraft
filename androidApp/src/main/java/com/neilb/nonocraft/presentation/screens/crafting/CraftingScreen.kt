@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.presentation.components.EmailVerificationDialog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.Button
@@ -229,6 +230,12 @@ fun CraftingContent(
             containerColor = SurfaceDark,
         ) {
             PublishSheetContent(state, sheet, onEvent, onSignIn = { onEvent(CraftingUiEvent.DismissPublish); onNavigateToSignIn() })
+            if (sheet.needsEmailVerification) {
+                EmailVerificationDialog(
+                    onVerified = { onEvent(CraftingUiEvent.EmailVerified) },
+                    onDismiss = { onEvent(CraftingUiEvent.DismissEmailVerification) },
+                )
+            }
         }
     }
 

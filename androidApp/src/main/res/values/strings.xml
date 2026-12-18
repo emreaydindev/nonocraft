@@ -651,4 +651,13 @@
     <string name="link_account_title">Keep Pro on every device</string>
     <string name="link_account_message">You’re playing as a guest. Create an account or sign in so your Pro and progress come with you to a new phone.</string>
     <string name="link_account_button">Link account</string>
+    <!-- Email verification code dialog (D§12) -->
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_body">We sent a 6-digit code to %1$s. Enter it to publish puzzles and comment.</string>
+    <string name="verify_email_body_generic">We sent a 6-digit code to your email. Enter it to publish puzzles and comment.</string>
+    <string name="verify_email_code_label">6-digit code</string>
+    <string name="verify_email_wrong_code">That code didn\'t work. Check the email or send a new code.</string>
+    <string name="verify_email_resend">Send a new code</string>
+    <string name="verify_email_resend_in">New code in %1$d s</string>
+    <string name="verify_email_verify">Verify</string>
 </resources>

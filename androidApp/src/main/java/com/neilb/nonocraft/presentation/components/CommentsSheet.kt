@@ -124,6 +124,10 @@ fun CommentsSheetContent(puzzleId: String, onSignIn: (() -> Unit)? = null) {
         viewModel.dismissNotice()
     }
 
+    if (state.needsEmailVerification) {
+        EmailVerificationDialog(onVerified = viewModel::onEmailVerified, onDismiss = viewModel::dismissEmailVerification)
+    }
+
     Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
         Text(
             text = stringResource(R.string.post_comments_title),

@@ -650,4 +650,13 @@
     <string name="link_account_title">Pro tüm cihazlarında kalsın</string>
     <string name="link_account_message">Misafir olarak oynuyorsun. Pro ve ilerlemenin yeni telefonuna da gelmesi için hesap oluştur ya da giriş yap.</string>
     <string name="link_account_button">Hesap bağla</string>
+    <!-- Email verification code dialog (D§12) -->
+    <string name="verify_email_title">E-postanı doğrula</string>
+    <string name="verify_email_body">%1$s adresine 6 haneli bir kod gönderdik. Bulmaca paylaşmak ve yorum yapmak için kodu gir.</string>
+    <string name="verify_email_body_generic">E-postana 6 haneli bir kod gönderdik. Bulmaca paylaşmak ve yorum yapmak için kodu gir.</string>
+    <string name="verify_email_code_label">6 haneli kod</string>
+    <string name="verify_email_wrong_code">Bu kod olmadı. E-postanı kontrol et ya da yeni kod gönder.</string>
+    <string name="verify_email_resend">Yeni kod gönder</string>
+    <string name="verify_email_resend_in">%1$d sn sonra yeni kod</string>
+    <string name="verify_email_verify">Doğrula</string>
 </resources>
