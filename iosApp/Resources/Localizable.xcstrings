@@ -4265,6 +4265,23 @@
         }
       }
     },
+    "error_inappropriate_content" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please remove the inappropriate words and try again."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lütfen uygunsuz kelimeleri kaldırıp tekrar dene."
+          }
+        }
+      }
+    },
     "error_insufficient_crystals" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4584,6 +4601,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mümkün değil: biriniz diğerini engellemiş."
+          }
+        }
+      }
+    },
+    "error_username_reserved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This username is reserved. Pick another one."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kullanıcı adı ayrılmış. Başka bir ad seç."
           }
         }
       }

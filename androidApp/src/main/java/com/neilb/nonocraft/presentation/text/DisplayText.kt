@@ -39,6 +39,8 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.INVALID_CREDENTIALS -> R.string.error_invalid_credentials
     this == ErrorCode.EMAIL_TAKEN -> R.string.error_email_taken
     this == ErrorCode.USERNAME_TAKEN -> R.string.error_username_taken
+    this == ErrorCode.USERNAME_RESERVED -> R.string.error_username_reserved
+    this == ErrorCode.INAPPROPRIATE_CONTENT -> R.string.error_inappropriate_content
     this == ErrorCode.WRONG_PASSWORD -> R.string.error_wrong_password
     this == ErrorCode.INVALID_CODE -> R.string.error_invalid_code
     this == ErrorCode.SESSION_EXPIRED || this == ErrorCode.UNAUTHORIZED -> R.string.error_session_expired

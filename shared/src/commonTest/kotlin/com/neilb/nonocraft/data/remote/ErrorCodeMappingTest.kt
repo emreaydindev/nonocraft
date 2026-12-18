@@ -115,7 +115,7 @@ class ErrorCodeMappingTest {
     fun sameNameCodesStillMatch() {
         listOf(
             "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "RATE_LIMITED", "PAYLOAD_TOO_LARGE", "SESSION_EXPIRED",
-            "INVALID_CREDENTIALS", "EMAIL_TAKEN", "USERNAME_TAKEN", "WRONG_PASSWORD", "INVALID_CODE",
+            "INVALID_CREDENTIALS", "EMAIL_TAKEN", "USERNAME_TAKEN", "USERNAME_RESERVED", "INAPPROPRIATE_CONTENT", "WRONG_PASSWORD", "INVALID_CODE",
             "EMAIL_NOT_VERIFIED", "INSUFFICIENT_CRYSTALS", "DAILY_LIMIT_REACHED", "PUZZLE_NOT_FOUND",
         ).forEach { assertEquals(it, ErrorCode.fromBackendCode(it)?.name) }
         assertEquals(null, ErrorCode.fromBackendCode("SOMETHING_NEW"))

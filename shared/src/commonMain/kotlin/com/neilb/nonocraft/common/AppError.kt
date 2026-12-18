@@ -22,6 +22,10 @@ enum class ErrorCode {
     INVALID_CREDENTIALS,
     EMAIL_TAKEN,
     USERNAME_TAKEN,
+    /** Reserved name (admin, support, nonocraft…); the backend also refuses the `guest_` prefix. */
+    USERNAME_RESERVED,
+    /** Username, bio, puzzle title/description or comment hit the server's TR/EN profanity filter. */
+    INAPPROPRIATE_CONTENT,
     WRONG_PASSWORD,
     INVALID_CODE,
     EMAIL_NOT_VERIFIED,

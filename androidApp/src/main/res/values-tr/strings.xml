@@ -40,6 +40,8 @@
     <string name="error_wrong_password">Mevcut şifre hatalı</string>
     <string name="error_invalid_code">Geçersiz veya süresi dolmuş kod</string>
     <string name="error_username_taken">Bu kullanıcı adı zaten alınmış</string>
+    <string name="error_username_reserved">Bu kullanıcı adı ayrılmış. Başka bir ad seç.</string>
+    <string name="error_inappropriate_content">Lütfen uygunsuz kelimeleri kaldırıp tekrar dene.</string>
     <string name="error_email_taken">Bu e-posta zaten kullanılıyor</string>
     <string name="error_puzzle_not_found">Bulmaca bulunamadı</string>
     <string name="error_session_expired">Oturum süresi doldu, lütfen tekrar giriş yapın</string>

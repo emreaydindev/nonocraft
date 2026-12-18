@@ -4,6 +4,12 @@ import androidx.compose.ui.semantics.heading
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.platform.LocalContext
+import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.presentation.text.ErrorContext
+import com.neilb.nonocraft.presentation.text.toMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +39,8 @@ fun EditProfileScreen(
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var bio by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<ErrorCode?>(null) }
+    val context = LocalContext.current
 
     LaunchedEffect(user) {
         user?.let {
@@ -44,8 +52,10 @@ fun EditProfileScreen(
 
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
-            if (event is EditProfileUiEvent.Success) {
-                onNavigateBack()
+            when (event) {
+                is EditProfileUiEvent.Success -> onNavigateBack()
+                is EditProfileUiEvent.Error -> error = event.code
+                EditProfileUiEvent.Loading -> error = null
             }
         }
     }
@@ -76,6 +86,17 @@ fun EditProfileScreen(
                 // but let's keep it for now as a read-only or editable if backend supports it.
                 CustomTextField(value = email, onValueChange = { email = it }, label = stringResource(R.string.edit_profile_email), enabled = false)
                 CustomTextField(value = bio, onValueChange = { bio = it }, label = stringResource(R.string.edit_profile_bio), singleLine = false, modifier = Modifier.height(100.dp))
+
+                // Refusals (taken, reserved or inappropriate name or bio) read out as they appear.
+                error?.let { code ->
+                    Text(
+                        code.toMessage(context, ErrorContext.EDIT_PROFILE),
+                        color = DangerRed,
+                        fontSize = 14.sp,
+                        fontFamily = AppFont,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
