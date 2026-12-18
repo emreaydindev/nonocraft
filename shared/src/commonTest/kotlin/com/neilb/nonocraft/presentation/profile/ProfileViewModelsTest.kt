@@ -1,4 +1,7 @@
 package com.neilb.nonocraft.presentation.profile
+import com.neilb.nonocraft.data.FakeOfflineRepository
+import com.neilb.nonocraft.data.FixedProMonetization
+import com.neilb.nonocraft.domain.use_case.offline.*
 
 import androidx.lifecycle.SavedStateHandle
 import com.neilb.nonocraft.common.AppError
@@ -105,6 +108,7 @@ class ProfileViewModelsTest {
             SavedStateHandle(mapOf(ProfileViewModel.USER_ID_KEY to userId)),
             GetUserProfile(profiles), GetUserPuzzles(profiles), GetAvatar(profiles), ToggleLike(puzzles), SetFollowing(users),
             ReportContent(social), SetBlocked(social), testSession(loggedIn), social,
+            DownloadPuzzle(FakeOfflineRepository(), puzzles, OfflineAllowance(FixedProMonetization())),
         )
         advanceUntilIdle()
         return vm

@@ -1,4 +1,7 @@
 package com.neilb.nonocraft.presentation.playlist
+import com.neilb.nonocraft.data.FakeOfflineRepository
+import com.neilb.nonocraft.data.FixedProMonetization
+import com.neilb.nonocraft.domain.use_case.offline.*
 
 import androidx.lifecycle.SavedStateHandle
 import com.neilb.nonocraft.common.ErrorCode
@@ -73,6 +76,8 @@ class PlaylistViewModelsTest {
         GetPlaylist(repo), GetPlaylistPuzzles(repo), RenamePlaylist(repo), DeletePlaylist(repo), SetPuzzleInPlaylist(repo), repo,
         GetLibraryPage(FakeLibraryRepository()), ToggleLike(FakePuzzleRepository { error("unused") }),
         CraftDraftStore(MapSettings()), testSession(loggedIn = true),
+        ObserveDownloads(FakeOfflineRepository()), DownloadPuzzle(FakeOfflineRepository(), FakePuzzleRepository { error("unused") }, OfflineAllowance(FixedProMonetization())),
+        RemoveDownload(FakeOfflineRepository()), OfflineAllowance(FixedProMonetization()),
     )
 
     @Test

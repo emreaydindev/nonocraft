@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.neilb.nonocraft.domain.use_case.offline.KeepOfflineInSync
 
 class AppViewModel(
     private val tokenManager: TokenManager,
@@ -23,6 +24,7 @@ class AppViewModel(
     observePreferences: ObservePreferences,
     private val sharedLinks: SharedLinkStore,
     private val getPuzzle: GetPuzzle,
+    private val keepOfflineInSync: KeepOfflineInSync,
 ) : ViewModel() {
     /** On-device settings that apply app-wide (neon effects on backgrounds, vibration outside the game). */
     val preferences: StateFlow<AppPreferences> = observePreferences()
@@ -30,8 +32,18 @@ class AppViewModel(
     /** A guest bought Pro: the dashboard offers to link an account once (D§12). */
     val linkAccountPrompt: StateFlow<Boolean> = sessionManager.linkAccountPrompt
 
-    /** Once per launch: UMP consent on first launch, then the ads SDK (no ads for Pro). */
-    fun onAppStarted() = startAds()
+    private var offlineSyncStarted = false
+
+    /**
+     * Once per launch: UMP consent on first launch, then the ads SDK (no ads for Pro). Offline results
+     * sync and Pro's level bundle refreshes from now on whenever the connection comes back (D§6).
+     */
+    fun onAppStarted() {
+        startAds()
+        if (offlineSyncStarted) return
+        offlineSyncStarted = true
+        viewModelScope.launch { keepOfflineInSync() }
+    }
 
     val hasSeenTutorial: Boolean
         get() = tokenManager.hasSeenTutorial

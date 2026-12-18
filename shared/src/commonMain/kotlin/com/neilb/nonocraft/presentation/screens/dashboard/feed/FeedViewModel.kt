@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.domain.use_case.offline.DownloadPuzzle
 import com.neilb.nonocraft.domain.model.AdFrequency
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.data.session.SessionManager
@@ -90,7 +91,19 @@ enum class FeedTab { FEATURED, LATEST, FOLLOWING, MOST_LIKED }
 
 enum class TimeRange { TODAY, WEEK, MONTH, ALL_TIME }
 
-enum class FeedNotice { REPORTED, BLOCKED, FAILED }
+enum class FeedNotice {
+    REPORTED, BLOCKED, FAILED,
+
+    /** Offline downloads (D§6): saved, at the plan's limit (free 10, Pro 200), or the fetch failed. */
+    DOWNLOADED, DOWNLOAD_LIMIT, DOWNLOAD_FAILED,
+}
+
+/** The notice for a [DownloadPuzzle] answer. */
+fun Resource<*>.toDownloadNotice(): FeedNotice = when {
+    this is Resource.Success -> FeedNotice.DOWNLOADED
+    error?.code == ErrorCode.DOWNLOAD_LIMIT -> FeedNotice.DOWNLOAD_LIMIT
+    else -> FeedNotice.DOWNLOAD_FAILED
+}
 
 class FeedViewModel(
     private val getFeed: GetFeed,
@@ -101,6 +114,7 @@ class FeedViewModel(
     private val reportContent: ReportContent,
     private val setBlocked: SetBlocked,
     socialRepository: SocialRepository,
+    private val downloadPuzzleUseCase: DownloadPuzzle,
 ) : ViewModel() {
 
     // Start with the signed-in id so the profile collector's first value doesn't load the feed twice.
@@ -362,8 +376,13 @@ class FeedViewModel(
         _uiState.update { it.copy(notice = null) }
     }
 
+    /** Keeps the puzzle for offline play (D§6). */
     fun downloadPuzzle(postId: String) {
-        //TODO: download puzzle
+        closeMenu()
+        viewModelScope.launch {
+            val result = downloadPuzzleUseCase(postId)
+            _uiState.update { it.copy(notice = result.toDownloadNotice()) }
+        }
     }
 
 }

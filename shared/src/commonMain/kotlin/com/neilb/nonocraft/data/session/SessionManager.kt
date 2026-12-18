@@ -8,6 +8,7 @@ import com.neilb.nonocraft.domain.repository.CampaignRepository
 import com.neilb.nonocraft.domain.repository.EconomyRepository
 import com.neilb.nonocraft.domain.repository.GameDraftRepository
 import com.neilb.nonocraft.domain.repository.PlaylistRepository
+import com.neilb.nonocraft.domain.repository.OfflineRepository
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,7 @@ class SessionManager(
     private val gameDraftRepository: GameDraftRepository,
     private val playlistRepository: PlaylistRepository,
     private val authRepository: AuthRepository,
+    private val offlineRepository: OfflineRepository,
 ) {
     private val _userProfile = MutableStateFlow<User?>(null)
     val userProfile: StateFlow<User?> = _userProfile.asStateFlow()
@@ -82,6 +84,8 @@ class SessionManager(
         // The draft belongs to the signed-out account's game.
         gameDraftRepository.clear()
         playlistRepository.clear()
+        // Unsent offline results were that account's games (downloads stay: they are public puzzles).
+        offlineRepository.clearQueue()
     }
 
     /** The server's new ranking-star total after a solve, without another profile request. */

@@ -1,4 +1,7 @@
 package com.neilb.nonocraft.presentation.library
+import com.neilb.nonocraft.data.FakeOfflineRepository
+import com.neilb.nonocraft.data.FixedProMonetization
+import com.neilb.nonocraft.domain.use_case.offline.*
 
 import androidx.lifecycle.SavedStateHandle
 import com.neilb.nonocraft.common.ErrorCode
@@ -65,12 +68,15 @@ class LibraryViewModelsTest {
     private val puzzles = FakePuzzleRepository { Resource.Success(LikeResult(isLiked = false, likeCount = 3)) }
     private val drafts = CraftDraftStore(MapSettings())
     private val playlists = FakePlaylistRepository()
+    private val offline = FakeOfflineRepository()
 
     private suspend fun TestScope.detail(categoryId: String, loggedIn: Boolean = true): LibraryDetailViewModel {
         val vm = LibraryDetailViewModel(
             SavedStateHandle(mapOf("categoryId" to categoryId)), GetDailyDays(NoDaily),
             GetPlaylist(playlists), GetPlaylistPuzzles(playlists), RenamePlaylist(playlists), DeletePlaylist(playlists),
             SetPuzzleInPlaylist(playlists), playlists, GetLibraryPage(library), ToggleLike(puzzles), drafts, testSession(loggedIn),
+            ObserveDownloads(offline), DownloadPuzzle(offline, puzzles, OfflineAllowance(FixedProMonetization())), RemoveDownload(offline),
+            OfflineAllowance(FixedProMonetization()),
         )
         advanceUntilIdle()
         return vm
@@ -140,7 +146,7 @@ class LibraryViewModelsTest {
     @Test
     fun libraryTilesShowServerCountsAndLocalDrafts() = runTest(dispatcher) {
         drafts.save(CraftDraft("d1", "", "", 5, listOf("#FFFFFF", "#000000"), List(5) { List(5) { 0 } }, updatedAt = 1))
-        val vm = LibraryViewModel(GetPlaylists(playlists), CreatePlaylist(playlists), GetLibraryCounts(library), playlists, drafts, testSession(true))
+        val vm = LibraryViewModel(GetPlaylists(playlists), CreatePlaylist(playlists), GetLibraryCounts(library), playlists, drafts, testSession(true), ObserveDownloads(offline))
         advanceUntilIdle()
         val state = vm.uiState.value
         assertEquals(listOf(3, 1, 1, 7, 1, 0), listOf(state.likedArtsCount, state.completedLevelsCount, state.sharedArtsCount, state.completedDailiesCount, state.draftArtsCount, state.downloadedLevelsCount))

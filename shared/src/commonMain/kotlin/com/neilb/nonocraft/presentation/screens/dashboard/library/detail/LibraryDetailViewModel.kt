@@ -31,6 +31,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import com.neilb.nonocraft.domain.use_case.offline.DownloadPuzzle
+import com.neilb.nonocraft.domain.use_case.offline.ObserveDownloads
+import com.neilb.nonocraft.domain.use_case.offline.OfflineAllowance
+import com.neilb.nonocraft.domain.use_case.offline.RemoveDownload
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.toDownloadNotice
 import kotlinx.coroutines.launch
 
 /** Which library list this is; the UI shows the localized title. */
@@ -53,7 +60,17 @@ data class LibraryDetailUiState(
     val isPlaylistGone: Boolean = false,
     /** A rename, delete or remove failed. */
     val playlistActionFailed: Boolean = false,
+    /** Downloaded: manual downloads against the plan's limit (D§6: free 10, Pro 200); auto levels apart. */
+    val manualDownloads: Int = 0,
+    val downloadLimit: Int = 0,
+    val autoDownloads: Int = 0,
+    /** Offline results waiting for a connection. */
+    val pendingResults: Int = 0,
+    /** A download from this list's post menu finished (or hit the limit). */
+    val notice: FeedNotice? = null,
 ) {
+    /** Downloaded puzzles: the post menu's download entry removes the download instead. */
+    val isDownloads: Boolean get() = category == LibraryCategory.DOWNLOADED
     /** One of the player's playlists: rename, delete and "Remove from playlist" apply. */
     val isPlaylist: Boolean get() = category == LibraryCategory.PLAYLIST
     /** Local crafting drafts: a post opens the editor (`Route.Crafting(draftId)`), not the game. */
@@ -62,8 +79,8 @@ data class LibraryDetailUiState(
 
 /**
  * One Library section or playlist (mobile Core MVP #10). Liked, Solved and Shared page from the server,
- * Drafts are this device's crafting drafts, Daily Journey the last 30 dailies, Downloaded stays empty
- * until offline downloads land.
+ * Drafts are this device's crafting drafts, Daily Journey the last 30 dailies, Downloaded the puzzles
+ * kept on this device for offline play (D§6).
  */
 class LibraryDetailViewModel(
     savedStateHandle: SavedStateHandle,
@@ -78,6 +95,10 @@ class LibraryDetailViewModel(
     private val toggleLikeUseCase: ToggleLike,
     private val craftDraftRepository: CraftDraftRepository,
     private val sessionManager: SessionManager,
+    private val observeDownloads: ObserveDownloads,
+    private val downloadPuzzleUseCase: DownloadPuzzle,
+    private val removeDownload: RemoveDownload,
+    private val offlineAllowance: OfflineAllowance,
 ) : ViewModel() {
 
     // Same key as the `categoryId` property of the navigation route.
@@ -112,7 +133,7 @@ class LibraryDetailViewModel(
             LibraryCategory.DAILIES -> loadDailies()
             LibraryCategory.PLAYLIST -> startPlaylist()
             LibraryCategory.DRAFTS -> observeDrafts()
-            LibraryCategory.DOWNLOADED -> _uiState.update { it.copy(isLoading = false) }
+            LibraryCategory.DOWNLOADED -> observeDownloaded()
             else -> refresh()
         }
     }
@@ -182,6 +203,23 @@ class LibraryDetailViewModel(
     }
 
     // region Drafts: this device's crafting drafts, newest first.
+
+    private fun observeDownloaded() {
+        viewModelScope.launch {
+            combine(observeDownloads(), observeDownloads.pendingResults) { list, pending -> list to pending.size }.collect { (list, pending) ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        posts = list.map { d -> d.puzzle.toPostItem() },
+                        manualDownloads = list.count { d -> !d.isAuto },
+                        autoDownloads = list.count { d -> d.isAuto },
+                        downloadLimit = offlineAllowance.manualLimit,
+                        pendingResults = pending,
+                    )
+                }
+            }
+        }
+    }
 
     private fun observeDrafts() {
         viewModelScope.launch {
@@ -378,7 +416,18 @@ class LibraryDetailViewModel(
         _uiState.update { it.copy(activePlaylistPostId = null) }
     }
 
+    /** Downloaded list: removes the download. Elsewhere: keeps the puzzle for offline play (D§6). */
     fun downloadPuzzle(postId: String) {
         closeMenu()
+        if (category == LibraryCategory.DOWNLOADED) {
+            removeDownload(postId)
+            return
+        }
+        viewModelScope.launch {
+            val result = downloadPuzzleUseCase(postId)
+            _uiState.update { it.copy(notice = result.toDownloadNotice()) }
+        }
     }
+
+    fun dismissNotice() = _uiState.update { it.copy(notice = null) }
 }

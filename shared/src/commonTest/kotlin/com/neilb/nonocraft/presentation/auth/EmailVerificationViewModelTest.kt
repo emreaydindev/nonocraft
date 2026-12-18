@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.auth
 
+import com.neilb.nonocraft.data.FakeOfflineRepository
+
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
@@ -93,7 +95,7 @@ class EmailVerificationViewModelTest {
             tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
             EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
             CampaignRepositoryImpl(CampaignApiService(client)),
-            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth,
+            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(),
         )
         session.refreshSession()
         return EmailVerificationViewModel(SendVerificationCode(codes), VerifyEmailCode(codes), session)

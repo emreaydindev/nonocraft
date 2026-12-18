@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.domain.use_case.offline.*
+
 import com.neilb.nonocraft.domain.use_case.auth.ForgotPassword
 import com.neilb.nonocraft.domain.use_case.auth.GoogleLogin
 import com.neilb.nonocraft.domain.use_case.auth.AppleLogin
@@ -133,4 +135,15 @@ val useCaseModule = module {
     factoryOf(::UpdateProfile)
     factoryOf(::ChangePassword)
     factoryOf(::DeleteAccount)
+
+    // Offline play (D§6)
+    factoryOf(::OfflineAllowance)
+    factoryOf(::ObserveDownloads)
+    factoryOf(::DownloadPuzzle)
+    factoryOf(::RemoveDownload)
+    factoryOf(::GetDownloadedPuzzle)
+    factoryOf(::QueueOfflineResult)
+    factoryOf(::SyncOfflineResults)
+    factoryOf(::RefreshAutoDownloads)
+    factoryOf(::KeepOfflineInSync)
 }

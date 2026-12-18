@@ -19,10 +19,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.neilb.nonocraft.domain.use_case.offline.ObserveDownloads
 
 data class LibraryUiState(
     val likedArtsCount: Int = 0,
-    /** Always 0 until offline downloads land. */
+    /** Puzzles kept on this device for offline play (D§6), manual and auto. */
     val downloadedLevelsCount: Int = 0,
     val sharedArtsCount: Int = 0,
     /** Local crafting drafts on this device. */
@@ -57,6 +58,7 @@ class LibraryViewModel(
     playlistRepository: PlaylistRepository,
     craftDraftRepository: CraftDraftRepository,
     private val sessionManager: SessionManager,
+    observeDownloads: ObserveDownloads,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LibraryUiState(isSignedIn = sessionManager.userProfile.value != null))
@@ -66,6 +68,9 @@ class LibraryViewModel(
     val uiEvent = _uiEvent.receiveAsFlow()
 
     init {
+        viewModelScope.launch {
+            observeDownloads().collect { list -> _uiState.update { it.copy(downloadedLevelsCount = list.size) } }
+        }
         viewModelScope.launch {
             craftDraftRepository.drafts.collect { drafts -> _uiState.update { it.copy(draftArtsCount = drafts.size) } }
         }
@@ -87,7 +92,7 @@ class LibraryViewModel(
         viewModelScope.launch { loadCounts() }
     }
 
-    /** Liked, solved, shared and dailies from the server; guests have none. Downloads stay 0 until offline downloads. */
+    /** Liked, solved, shared and dailies from the server; guests have none. Downloads are local. */
     private suspend fun loadCounts() {
         if (sessionManager.userProfile.value == null) {
             _uiState.update { it.copy(likedArtsCount = 0, sharedArtsCount = 0, completedLevelsCount = 0, completedDailiesCount = 0) }

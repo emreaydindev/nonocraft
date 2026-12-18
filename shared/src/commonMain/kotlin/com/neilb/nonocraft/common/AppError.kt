@@ -56,6 +56,12 @@ enum class ErrorCode {
     SESSION_CLOSED,
     INVALID_RESULT,
 
+    // Offline play (DECISIONS.md §6), raised by the app.
+    /** The plan's manual download limit is reached (free 10, Pro 200). */
+    DOWNLOAD_LIMIT,
+    /** Hints need the server; a downloaded puzzle played offline has none. */
+    HINTS_OFFLINE,
+
     // Store and ads (DECISIONS.md §3, §11), raised by the app.
     /** No rewarded ad loaded yet, or no fill. */
     AD_NOT_READY,

@@ -29,6 +29,11 @@ data class GameDraft(
     val puzzleGrid: List<List<Int>>? = null,
     /** Cells (row * size + col) a mistake or hint marked empty, which never cost another heart. */
     val settledCells: List<Int> = emptyList(),
+    /**
+     * A downloaded puzzle played without the server (D§6): the client session id its result is
+     * queued under. Such a draft continues offline even once the connection is back.
+     */
+    val offlineSessionId: String? = null,
 ) {
     val gameMode: GameMode get() = GameMode.fromApi(mode)
 }

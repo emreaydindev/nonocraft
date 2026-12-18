@@ -1,4 +1,8 @@
 package com.neilb.nonocraft.presentation.feed
+import com.neilb.nonocraft.data.FixedProMonetization
+import com.neilb.nonocraft.domain.use_case.offline.*
+
+import com.neilb.nonocraft.data.FakeOfflineRepository
 
 import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
 import com.neilb.nonocraft.presentation.playlist.FakePlaylistRepository
@@ -86,6 +90,8 @@ private fun item(id: String, creator: String, liked: Boolean = false, following:
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeedViewModelTest {
+    private val offline = FakeOfflineRepository()
+
     private val dispatcher = StandardTestDispatcher()
     @BeforeTest fun setUp() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
@@ -135,10 +141,10 @@ class FeedViewModelTest {
             tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
             EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
             CampaignRepositoryImpl(CampaignApiService(client)),
-            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth,
+            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(),
         )
         if (loggedIn) session.refreshSession()
-        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social)
+        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social, DownloadPuzzle(offline, Puzzles(), OfflineAllowance(FixedProMonetization())))
         advanceUntilIdle()
         return vm
     }

@@ -48,6 +48,14 @@ import com.neilb.nonocraft.domain.repository.GameDraftRepository
 import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
 import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
+import com.neilb.nonocraft.domain.model.OfflineOutcome
+import com.neilb.nonocraft.domain.model.OfflineResult
+import com.neilb.nonocraft.domain.platform.NetworkMonitor
+import com.neilb.nonocraft.domain.use_case.offline.GetDownloadedPuzzle
+import com.neilb.nonocraft.domain.use_case.offline.QueueOfflineResult
+import com.neilb.nonocraft.domain.use_case.offline.SyncOfflineResults
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -117,6 +125,11 @@ data class GameUiState(
     val mode: GameMode = GameMode.CLASSIC,
     /** Random generator or guest: no server, no crystals, no ranking stars, free hints, no revive. */
     val isOffline: Boolean = false,
+    /**
+     * A downloaded puzzle played without the server (D§6): hearts apply, no hints or revive, and the
+     * result waits in the queue until the connection is back. [isOffline] is true too.
+     */
+    val isQueued: Boolean = false,
     val isPro: Boolean = false,
     /** Hearts for this puzzle including a revive (3 / 5 Pro / 0 Hardcore). */
     val heartsTotal: Int = Economy.HEARTS_FREE,
@@ -186,6 +199,10 @@ class GameViewModel(
     private val observeCampaignProgress: ObserveCampaignProgress,
     private val gameDrafts: GameDraftRepository,
     private val observePreferences: ObservePreferences,
+    private val getDownloadedPuzzle: GetDownloadedPuzzle,
+    private val queueOfflineResult: QueueOfflineResult,
+    private val syncOfflineResults: SyncOfflineResults,
+    private val network: NetworkMonitor,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GameUiState())
@@ -195,6 +212,8 @@ class GameViewModel(
     val event = _event.asSharedFlow()
 
     private var session: PlaySession? = null
+    /** The queued game's client session id (D§6); null for every other game. */
+    private var offlineSessionId: String? = null
     private var timerJob: Job? = null
     private var cursorHideJob: Job? = null
     private var countdownJob: Job? = null
@@ -269,6 +288,16 @@ class GameViewModel(
         val daily = DAILY_ID.matchEntire(id)?.groupValues?.get(1)
         val level = CampaignProgress.levelOf(id)
         _state.update { it.copy(campaignLevel = level, nextLevelId = null) }
+        // A downloaded puzzle plays from the device when there is no connection, and a game begun
+        // offline continues offline (its result is already promised to the queue).
+        val downloaded = if (daily == null) getDownloadedPuzzle(id).data?.puzzle else null
+        if (downloaded != null && tokenManager.isLoggedIn) {
+            val draft = restorableDraft(id, downloaded)
+            if (!network.isOnline.value || draft?.offlineSessionId != null) {
+                startQueued(downloaded, draft)
+                return
+            }
+        }
         viewModelScope.launch {
             // Levels after the current one stay locked (D§8). Without any account (offline first launch) there is no server progress.
             if (level != null && tokenManager.isLoggedIn) {
@@ -280,6 +309,10 @@ class GameViewModel(
             }
             // `daily-today` / `daily-<yyyy-MM-dd>` resolve through the daily API (local date, Pro archive).
             val result = if (daily != null) getDailyPuzzle(daily.takeUnless { it == "today" }) else getPuzzle(id)
+            if (result is Resource.Error && result.error.code == ErrorCode.NETWORK && downloaded != null && tokenManager.isLoggedIn) {
+                startQueued(downloaded, restorableDraft(id, downloaded))
+                return@launch
+            }
             when (result) {
                 is Resource.Success -> {
                     val puzzle = result.data!!
@@ -328,7 +361,10 @@ class GameViewModel(
         when (val result = startPlaySession(puzzle.id, mode)) {
             is Resource.Success -> beginOnline(puzzle, result.data!!, draft = null)
             is Resource.Error -> {
-                if (result.error.code == ErrorCode.NO_CRYSTALS) {
+                val copy = getDownloadedPuzzle(puzzle.id).data?.puzzle
+                if (result.error.code == ErrorCode.NETWORK && copy != null) {
+                    startQueued(copy, draft = null)
+                } else if (result.error.code == ErrorCode.NO_CRYSTALS) {
                     val isPro = observeEntitlement.isPro.value
                     _state.update {
                         it.copy(
@@ -381,6 +417,55 @@ class GameViewModel(
             ),
             draft,
         )
+    }
+
+    /**
+     * A downloaded puzzle without the server (D§6). The last known wallet still stops a free player
+     * at 0 crystals; a fail costs its crystal when the result syncs.
+     */
+    @OptIn(ExperimentalUuidApi::class)
+    private fun startQueued(puzzle: Puzzle, draft: GameDraft?) {
+        val mode = draft?.gameMode ?: modeFor(puzzle, requestedMode)
+        val wallet = observeWallet().value
+        val isPro = observeEntitlement.isPro.value || wallet?.isPro == true
+        if (draft == null && !isPro) {
+            val settled = wallet?.settled(time.nowMillis())
+            if (settled != null && !settled.canStartOnlinePuzzle) {
+                _state.update { it.copy(phase = GamePhase.NO_CRYSTALS, mode = mode, isPro = false, isOffline = true, isQueued = true, adsAvailable = false) }
+                startCrystalCountdown()
+                return
+            }
+        }
+        offlineSessionId = draft?.offlineSessionId ?: Uuid.random().toString()
+        begin(
+            puzzle, GameUiState(
+                mode = mode,
+                isOffline = true,
+                isQueued = true,
+                isPro = isPro,
+                heartsTotal = EconomyRules.heartsFor(mode, isPro),
+                hintsAllowed = mode != GameMode.HARDCORE,
+                unlimitedHints = false,
+                canRevive = false,
+                reviveNeedsAd = false,
+            ),
+            draft,
+        )
+    }
+
+    /** Puts the queued game's result in the queue and tries to send it at once. */
+    private fun queueResult(outcome: OfflineOutcome) {
+        val id = offlineSessionId ?: return
+        offlineSessionId = null
+        val cs = _state.value
+        val puzzle = cs.puzzle ?: return
+        queueOfflineResult(
+            OfflineResult(
+                clientSessionId = id, puzzleId = puzzle.id, mode = cs.mode.apiName, outcome = outcome.apiName,
+                timeSeconds = cs.timeElapsed, mistakes = cs.mistakes, localDate = time.localDate(), playedAtMillis = time.nowMillis(),
+            )
+        )
+        appScope.scope.launch { syncOfflineResults() }
     }
 
     /** Colored needs ≥ 2 colours; otherwise the puzzle plays as Classic. */
@@ -627,6 +712,7 @@ class GameViewModel(
         _state.update { it.copy(phase = GamePhase.FAILED, isReviveBusy = false) }
         gameId?.let(gameDrafts::clear)
         ownsDraft = false
+        if (_state.value.isQueued) queueResult(OfflineOutcome.FAILED)
         val s = session ?: return
         session = null
         val cs = _state.value
@@ -642,6 +728,10 @@ class GameViewModel(
         if (cs.phase != GamePhase.PLAYING || cs.isHintBusy) return
         if (!cs.hintsAllowed) {
             _state.update { it.copy(actionError = ErrorCode.HINTS_NOT_ALLOWED) }
+            return
+        }
+        if (cs.isQueued) {
+            _state.update { it.copy(actionError = ErrorCode.HINTS_OFFLINE) }
             return
         }
         if (cs.isOffline) {
@@ -746,6 +836,7 @@ class GameViewModel(
         emit(GameEvent.PlayVictoryAnimation)
         val s = session
         if (s == null) {
+            if (cs.isQueued) queueResult(OfflineOutcome.WON)
             emit(GameEvent.Rated(localRating))
             return
         }
@@ -830,6 +921,7 @@ class GameViewModel(
                 sessionId = session?.id,
                 puzzleGrid = puzzle.grid.takeIf { RANDOM_ID.matches(id) },
                 settledCells = settledEmpty.map { (r, c) -> r * puzzle.size + c }.sorted(),
+                offlineSessionId = offlineSessionId,
             )
         )
         ownsDraft = true

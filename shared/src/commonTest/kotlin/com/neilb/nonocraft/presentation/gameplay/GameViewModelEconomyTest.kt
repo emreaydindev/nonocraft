@@ -1,4 +1,9 @@
 package com.neilb.nonocraft.presentation.gameplay
+import com.neilb.nonocraft.data.FixedProMonetization
+import com.neilb.nonocraft.domain.use_case.offline.*
+import com.neilb.nonocraft.domain.platform.NetworkMonitor
+
+import com.neilb.nonocraft.data.FakeOfflineRepository
 
 import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
 import com.neilb.nonocraft.presentation.playlist.FakePlaylistRepository
@@ -145,8 +150,9 @@ private fun progress(current: Int?, total: Int = 150, solved: Int = (current ?: 
     completed = (1..solved).map { CompletedLevel(it, 3) },
 )
 
-private class FakePuzzles(private val grid: List<List<Int>> = GRID) : PuzzleRepository {
-    override suspend fun getPuzzleById(id: String): Resource<Puzzle> = Resource.Success(puzzle(id, grid))
+private class FakePuzzles(private val grid: List<List<Int>> = GRID, private val reachable: Boolean = true) : PuzzleRepository {
+    override suspend fun getPuzzleById(id: String): Resource<Puzzle> =
+        if (reachable) Resource.Success(puzzle(id, grid)) else Resource.Error(AppError(ErrorCode.NETWORK))
     override suspend fun getPuzzles(limit: Int?, offset: Int?, type: String?, difficulty: String?): Resource<List<Puzzle>> = error("unused")
     override suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<String> = error("unused")
     override suspend fun deletePuzzle(id: String): Resource<Unit> = error("unused")
@@ -228,6 +234,12 @@ class GameViewModelEconomyTest {
     private var drafts = GameDraftStore(MapSettings())
     private var prefs = PreferencesStore(MapSettings())
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
+    private var offline = FakeOfflineRepository()
+    private val network = object : NetworkMonitor {
+        override val isOnline = MutableStateFlow(true)
+        override val isUnmetered = MutableStateFlow(true)
+    }
+    private var serverReachable = true
 
     /** Runs a test and then cancels every ViewModel's scope (the game timer loops while playing). */
     private fun test(body: suspend TestScope.() -> Unit): TestResult = runTest(dispatcher) {
@@ -251,7 +263,7 @@ class GameViewModelEconomyTest {
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine {
             respond(PROFILE_JSON, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }, createJson(), tokens)))
-        val sessionManager = SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth)
+        val sessionManager = SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository())
         // The app loads the profile at splash; the ad's SSV user id comes from it.
         if (loggedIn) sessionManager.refreshSession()
         // Long-lived collectors (Pro, profile) live in backgroundScope so runTest doesn't wait on them.
@@ -261,7 +273,7 @@ class GameViewModelEconomyTest {
             savedStateHandle = SavedStateHandle(
                 mapOf("gameId" to gameId, "mode" to mode.apiName) + (if (resume) mapOf(GameViewModel.RESUME_KEY to true) else emptyMap())
             ),
-            getPuzzle = GetPuzzle(FakePuzzles(grid)),
+            getPuzzle = GetPuzzle(FakePuzzles(grid, serverReachable)),
             getDailyPuzzle = GetDailyPuzzle(daily),
             startPlaySession = StartPlaySession(economy),
             getPlaySession = GetPlaySession(economy),
@@ -283,6 +295,10 @@ class GameViewModelEconomyTest {
             observeCampaignProgress = ObserveCampaignProgress(campaign),
             gameDrafts = drafts,
             observePreferences = ObservePreferences(prefs),
+            getDownloadedPuzzle = GetDownloadedPuzzle(offline),
+            queueOfflineResult = QueueOfflineResult(offline),
+            syncOfflineResults = SyncOfflineResults(offline, economy, campaign, tokens),
+            network = network,
         )
         created += vm
         runCurrent()
@@ -391,6 +407,119 @@ class GameViewModelEconomyTest {
 
     /** Places a wrong fill on the empty bottom row. */
     private fun GameViewModel.mistake(col: Int) { selectColor(1); onCellClicked(1, col) }
+
+    // region offline downloads (D§6)
+
+    @Test
+    fun aDownloadedPuzzleOfflinePlaysWithoutTheServerAndQueuesTheWin() = test {
+        offline.saveManual(puzzle("p1"))
+        network.isOnline.value = false
+        offline.syncError = ErrorCode.NETWORK
+        val vm = vm("p1")
+        val s = vm.state.value
+        assertEquals(GamePhase.PLAYING, s.phase)
+        assertTrue(s.isQueued && s.isOffline)
+        assertEquals(3, s.heartsTotal)
+        assertEquals(false, s.canRevive)
+        assertTrue(economy.calls.none { it.startsWith("start") })
+
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(1, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+        assertEquals(2, vm.state.value.result?.rating)
+        val queued = offline.pendingResults.value.single()
+        assertEquals("p1", queued.puzzleId)
+        assertEquals("won", queued.outcome)
+        assertEquals(1, queued.mistakes)
+        assertEquals("classic", queued.mode)
+        assertTrue(economy.calls.none { it.startsWith("complete") })
+    }
+
+    @Test
+    fun aQueuedResultSyncsAtOnceWhenTheServerIsBack() = test {
+        offline.saveManual(puzzle("p1"))
+        network.isOnline.value = false
+        val vm = vm("p1")
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals("won", offline.synced.single().outcome)
+        assertTrue(offline.pendingResults.value.isEmpty())
+        // Something applied: the wallet and the campaign reload.
+        assertTrue("wallet" in economy.calls)
+        assertEquals(1, campaign.loads)
+    }
+
+    @Test
+    fun anUnreachableServerFallsBackToTheDownloadedCopy() = test {
+        offline.saveManual(puzzle("p1"))
+        serverReachable = false
+        val vm = vm("p1")
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertTrue(vm.state.value.isQueued)
+    }
+
+    @Test
+    fun withoutADownloadAnOfflinePuzzleStillShowsTheNetworkError() = test {
+        network.isOnline.value = false
+        serverReachable = false
+        val vm = vm("p1")
+        assertEquals(GamePhase.ERROR, vm.state.value.phase)
+        assertEquals(ErrorCode.NETWORK, vm.state.value.error)
+    }
+
+    @Test
+    fun anOfflineFailIsQueuedWithoutARevive() = test {
+        offline.saveManual(puzzle("p1", listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0))))
+        network.isOnline.value = false
+        offline.syncError = ErrorCode.NETWORK
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
+        repeat(3) { vm.mistake(it) }
+        assertEquals(GamePhase.FAILED, vm.state.value.phase)
+        assertEquals("failed", offline.pendingResults.value.single().outcome)
+        assertEquals(3, offline.pendingResults.value.single().mistakes)
+    }
+
+    @Test
+    fun hintsNeedTheServer() = test {
+        offline.saveManual(puzzle("p1"))
+        network.isOnline.value = false
+        val vm = vm("p1")
+        vm.useHint()
+        assertEquals(ErrorCode.HINTS_OFFLINE, vm.state.value.actionError)
+        assertEquals(0, vm.state.value.hintsUsed)
+    }
+
+    @Test
+    fun aFreePlayerAtZeroCrystalsCantStartOfflineEither() = test {
+        economy.wallet.value = Wallet(crystals = 0, hints = 2, rewardedAdsLeft = 10, nextCrystalAtMillis = 10_000_000L)
+        offline.saveManual(puzzle("p1"))
+        network.isOnline.value = false
+        val vm = vm("p1")
+        assertEquals(GamePhase.NO_CRYSTALS, vm.state.value.phase)
+        assertTrue(offline.pendingResults.value.isEmpty())
+    }
+
+    @Test
+    fun aGameBegunOfflineContinuesOfflineOnceTheConnectionIsBack() = test {
+        offline.saveManual(puzzle("p1"))
+        network.isOnline.value = false
+        offline.syncError = ErrorCode.NETWORK
+        val first = vm("p1")
+        first.selectColor(1); first.onCellClicked(0, 0)
+        val draftId = drafts.draft.value?.offlineSessionId
+        assertTrue(draftId != null)
+
+        network.isOnline.value = true
+        val second = vm("p1", resume = true)
+        assertTrue(second.state.value.isQueued)
+        assertEquals(1, second.state.value.userGrid[0][0])
+        second.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(draftId, offline.pendingResults.value.single().clientSessionId)
+        assertTrue(economy.calls.none { it.startsWith("start") })
+    }
+
+    // endregion
 
     @Test
     fun aMistakeFlashesBuzzesAndSoundsWithTheDefaultSettings() = test {
@@ -547,7 +676,7 @@ class GameViewModelEconomyTest {
         economy.wallet.value = Wallet(crystals = 4, nextCrystalAtMillis = now + 65_000, hints = 3)
         val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
-        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth), GetWallet(economy), ObserveWallet(economy), TimeProvider { now }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository()), GetWallet(economy), ObserveWallet(economy), TimeProvider { now }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
         created += vm
         runCurrent()
         assertEquals(true, vm.uiState.value.hasWallet)
@@ -572,7 +701,7 @@ class GameViewModelEconomyTest {
         economy.wallet.value = Wallet(crystals = 5, hints = 3, streakCount = 4, streakFreezes = 1, streakFreezeCap = 2)
         val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
-        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth), GetWallet(economy), ObserveWallet(economy), TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
+        val vm = PlaygroundViewModel(tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository()), GetWallet(economy), ObserveWallet(economy), TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts)
         created += vm
         runCurrent()
         val state = vm.uiState.value
@@ -592,7 +721,7 @@ class GameViewModelEconomyTest {
         val tokens = TokenManager(MapSettings()).apply { if (loggedIn) accessToken = "t" else setGuestMode() }
         val users = UserRepositoryImpl(UserApiService(createHttpClient(MockEngine { error("no network") }, createJson(), tokens)))
         val vm = PlaygroundViewModel(
-            tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth), GetWallet(economy), ObserveWallet(economy),
+            tokens, SessionManager(tokens, GetMyProfile(users), economy, campaign, drafts, FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository()), GetWallet(economy), ObserveWallet(economy),
             TimeProvider { 1_000_000L }, GetDailyDays(daily), GetCampaignProgress(campaign), ObserveCampaignProgress(campaign), drafts,
         )
         created += vm

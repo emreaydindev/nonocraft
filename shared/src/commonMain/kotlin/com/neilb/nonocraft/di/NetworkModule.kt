@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.data.remote.service.OfflineApiService
+
 import com.neilb.nonocraft.data.remote.createHttpClient
 import com.neilb.nonocraft.data.remote.createJson
 import com.neilb.nonocraft.data.remote.service.AuthApiService
@@ -36,5 +38,6 @@ val networkModule = module {
     singleOf(::RankingApiService)
     singleOf(::PremiumApiService)
     singleOf(::EconomyApiService)
+    singleOf(::OfflineApiService)
     singleOf(::NotificationApiService)
 }

@@ -3,6 +3,9 @@ package com.neilb.nonocraft.di
 import android.content.Context
 import com.neilb.nonocraft.data.local.DeviceSecretStore
 import com.neilb.nonocraft.data.local.TokenManager
+import com.neilb.nonocraft.data.local.OfflineStore
+import com.neilb.nonocraft.data.platform.AndroidNetworkMonitor
+import com.neilb.nonocraft.domain.platform.NetworkMonitor
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
 import io.ktor.client.engine.HttpClientEngine
@@ -18,6 +21,10 @@ actual val platformModule: Module = module {
             androidContext().getSharedPreferences(TokenManager.STORE_NAME, Context.MODE_PRIVATE)
         )
     }
+    single {
+        OfflineStore(SharedPreferencesSettings(androidContext().getSharedPreferences(OfflineStore.STORE_NAME, Context.MODE_PRIVATE)))
+    }
+    single<NetworkMonitor> { AndroidNetworkMonitor(androidContext()) }
     single {
         DeviceSecretStore(
             SharedPreferencesSettings(androidContext().getSharedPreferences(DeviceSecretStore.STORE_NAME, Context.MODE_PRIVATE))

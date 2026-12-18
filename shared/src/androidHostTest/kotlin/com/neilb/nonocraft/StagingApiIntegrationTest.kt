@@ -114,6 +114,45 @@ class StagingApiIntegrationTest {
         assertEquals(2, apisB.second.refresh().data?.currentLevel)
     }
 
+    /** Offline play (D§6): a downloaded level won offline syncs once; the level bundle is Pro only. */
+    @Test
+    fun offlineResults() = runBlocking {
+        if (!enabled) return@runBlocking
+        val tokens = TokenManager(MapSettings())
+        val http = createHttpClient(OkHttp.create(), createJson(), tokens)
+        val guest = AuthRepositoryImpl(AuthApiService(http), tokens, DeviceSecretStore(MapSettings())).signInAsGuest()
+        assertIs<Resource.Success<*>>(guest, guest.describe())
+        val levels = com.neilb.nonocraft.data.repository.CampaignRepositoryImpl(com.neilb.nonocraft.data.remote.service.CampaignApiService(http))
+        val offline = com.neilb.nonocraft.data.repository.OfflineRepositoryImpl(
+            com.neilb.nonocraft.data.remote.service.OfflineApiService(http), com.neilb.nonocraft.data.local.OfflineStore(MapSettings()), TimeProvider.System,
+        )
+
+        val bundle = offline.refreshAutoLevels(50)
+        assertEquals(ErrorCode.PREMIUM_REQUIRED, bundle.error?.code, bundle.describe())
+
+        val level = PuzzleRepositoryImpl(PuzzleApiService(http)).getPuzzleById("level-001")
+        assertIs<Resource.Success<*>>(level, level.describe())
+        offline.saveManual(level.data!!)
+        val result = com.neilb.nonocraft.domain.model.OfflineResult(
+            clientSessionId = java.util.UUID.randomUUID().toString(), puzzleId = "level-001", mode = "classic", outcome = "won",
+            timeSeconds = 60, mistakes = 0, localDate = TimeProvider.System.localDate(), playedAtMillis = System.currentTimeMillis() - 1000,
+        )
+        offline.enqueue(result)
+        val first = offline.sync()
+        assertIs<Resource.Success<*>>(first, first.describe())
+        assertEquals(1, first.data!!.applied)
+        assertTrue(first.data!!.starsEarned > 0, "a level win earns ranking stars")
+        assertEquals(2, levels.refresh().data?.currentLevel)
+
+        // The same result again (a retry after a lost answer) changes nothing.
+        offline.enqueue(result)
+        val again = offline.sync()
+        assertEquals(1, again.data?.applied)
+        assertEquals(0, again.data?.starsEarned)
+        assertTrue(offline.pendingResults.value.isEmpty())
+        assertEquals(2, levels.refresh().data?.currentLevel)
+    }
+
     @Test
     fun authenticatedFlow() = runBlocking {
         if (!enabled) return@runBlocking

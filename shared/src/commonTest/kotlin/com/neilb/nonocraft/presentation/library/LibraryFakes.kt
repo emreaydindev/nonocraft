@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.library
 
+import com.neilb.nonocraft.data.FakeOfflineRepository
+
 import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
@@ -45,7 +47,7 @@ suspend fun testSession(loggedIn: Boolean): SessionManager {
         tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
         EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
         CampaignRepositoryImpl(CampaignApiService(client)),
-        GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth,
+        GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(),
     ).apply { if (loggedIn) refreshSession() }
 }
 
@@ -79,7 +81,9 @@ class FakeLibraryRepository(
 class FakePuzzleRepository(var likeAnswer: (String) -> Resource<LikeResult>) : PuzzleRepository {
     val liked = mutableListOf<String>()
     override suspend fun likePuzzle(id: String): Resource<LikeResult> { liked += id; return likeAnswer(id) }
-    override suspend fun getPuzzleById(id: String): Resource<Puzzle> = error("unused")
+    /** `GET /puzzles/:id`; unused unless a test sets it. */
+    var byId: (String) -> Resource<Puzzle> = { error("unused") }
+    override suspend fun getPuzzleById(id: String): Resource<Puzzle> = byId(id)
     override suspend fun getPuzzles(limit: Int?, offset: Int?, type: String?, difficulty: String?): Resource<List<Puzzle>> = error("unused")
     override suspend fun createPuzzle(request: CreatePuzzleRequest): Resource<String> = error("unused")
     override suspend fun deletePuzzle(id: String): Resource<Unit> = error("unused")

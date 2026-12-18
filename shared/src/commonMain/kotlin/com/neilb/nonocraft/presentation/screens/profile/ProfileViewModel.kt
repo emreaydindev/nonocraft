@@ -23,6 +23,8 @@ import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.mapper.toPostItem
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.toDownloadNotice
+import com.neilb.nonocraft.domain.use_case.offline.DownloadPuzzle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
@@ -76,6 +78,7 @@ class ProfileViewModel(
     private val setBlocked: SetBlocked,
     sessionManager: SessionManager,
     socialRepository: SocialRepository,
+    private val downloadPuzzleUseCase: DownloadPuzzle,
 ) : ViewModel() {
 
     private val userId: String = savedStateHandle.get<String>(USER_ID_KEY).orEmpty()
@@ -305,8 +308,13 @@ class ProfileViewModel(
 
     fun dismissNotice() = _uiState.update { it.copy(notice = null) }
 
+    /** Keeps the puzzle for offline play (D§6). */
     fun downloadPuzzle(postId: String) {
-        //TODO: download puzzle (Offline downloads)
+        _uiState.update { it.copy(activeMenuPostId = null) }
+        viewModelScope.launch {
+            val result = downloadPuzzleUseCase(postId)
+            _uiState.update { it.copy(notice = result.toDownloadNotice()) }
+        }
     }
 
     companion object {
