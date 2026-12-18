@@ -690,4 +690,21 @@
     <string name="share_failed">Couldn\'t make the image</string>
     <string name="shared_puzzle_not_found">This puzzle is private or no longer exists.</string>
     <string name="shared_puzzle_title">Shared puzzle</string>
+    <!-- Offline downloads (D§6) -->
+    <string name="post_menu_remove_download">Remove download</string>
+    <string name="download_done">Saved for offline play</string>
+    <string name="download_failed">Couldn\'t download. Check your connection.</string>
+    <string name="error_download_limit">Your downloads are full. Remove one in Library › Downloaded.</string>
+    <string name="error_hints_offline">Hints need a connection.</string>
+    <string name="win_queued">Saved offline. Your stars count once you\'re back online.</string>
+    <string name="library_downloads_summary">%1$d of %2$d downloads</string>
+    <plurals name="library_downloads_auto">
+        <item quantity="one">%1$d campaign level ready offline</item>
+        <item quantity="other">%1$d campaign levels ready offline</item>
+    </plurals>
+    <plurals name="library_downloads_pending">
+        <item quantity="one">%1$d result waiting to sync</item>
+        <item quantity="other">%1$d results waiting to sync</item>
+    </plurals>
+    <string name="library_downloads_empty">Download puzzles from Explore to play them offline.</string>
 </resources>

@@ -446,6 +446,7 @@ fun GameScreen(
                 StarRating(rating = result.rating)
                 Spacer(Modifier.height(16.dp))
                 val note = when {
+                    state.isQueued -> stringResource(R.string.win_queued)
                     state.isOffline -> stringResource(R.string.win_offline)
                     result.isConfirmed && result.starsEarned > 0 ->
                         pluralStringResource(R.plurals.win_ranking_stars, result.starsEarned, result.starsEarned) +

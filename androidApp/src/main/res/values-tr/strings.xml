@@ -689,4 +689,21 @@
     <string name="share_failed">Görsel oluşturulamadı</string>
     <string name="shared_puzzle_not_found">Bu bulmaca gizli ya da artık yok.</string>
     <string name="shared_puzzle_title">Paylaşılan bulmaca</string>
+    <!-- Offline downloads (D§6) -->
+    <string name="post_menu_remove_download">İndirmeyi kaldır</string>
+    <string name="download_done">Çevrimdışı oynamak için kaydedildi</string>
+    <string name="download_failed">İndirilemedi. Bağlantını kontrol et.</string>
+    <string name="error_download_limit">İndirme alanın dolu. Kütüphane › İndirilenler\'den birini kaldır.</string>
+    <string name="error_hints_offline">İpucu için internet bağlantısı gerekir.</string>
+    <string name="win_queued">Çevrimdışı kaydedildi. Yıldızların tekrar bağlandığında sayılır.</string>
+    <string name="library_downloads_summary">%1$d / %2$d indirme</string>
+    <plurals name="library_downloads_auto">
+        <item quantity="one">%1$d kampanya seviyesi çevrimdışı hazır</item>
+        <item quantity="other">%1$d kampanya seviyesi çevrimdışı hazır</item>
+    </plurals>
+    <plurals name="library_downloads_pending">
+        <item quantity="one">%1$d sonuç eşitlenmeyi bekliyor</item>
+        <item quantity="other">%1$d sonuç eşitlenmeyi bekliyor</item>
+    </plurals>
+    <string name="library_downloads_empty">Çevrimdışı oynamak için Keşfet\'ten bulmaca indir.</string>
 </resources>

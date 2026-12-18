@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.presentation.text.messageRes
 import com.neilb.nonocraft.presentation.screens.leaderboard.WeeklyBadge
 
 import android.widget.Toast
@@ -251,12 +252,7 @@ fun ProfileScreen(
         }
         LaunchedEffect(uiState.notice) {
             val notice = uiState.notice ?: return@LaunchedEffect
-            val text = when (notice) {
-                FeedNotice.REPORTED -> R.string.report_done
-                FeedNotice.BLOCKED -> R.string.block_done
-                FeedNotice.FAILED -> R.string.action_failed
-            }
-            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
             viewModel.dismissNotice()
         }
         if (uiState.showSignInPrompt) {

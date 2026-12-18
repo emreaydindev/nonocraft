@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Person
@@ -100,6 +101,8 @@ fun PostMenuSheetContent(
     onBlock: (() -> Unit)? = null,
     /** Set inside one of your playlists. */
     onRemoveFromPlaylist: (() -> Unit)? = null,
+    /** Library › Downloaded: the download row removes the download (D§6). */
+    isDownloaded: Boolean = false,
 ) {
     Column(
         modifier = Modifier
@@ -114,10 +117,8 @@ fun PostMenuSheetContent(
         }
 
         MenuRowItem(
-            icon = Icons.Rounded.Download,
-            text = stringResource(R.string.post_menu_download),
-            trailingIcon = Icons.Rounded.WorkspacePremium,
-            trailingIconTint = Color(0xFFFFD700),
+            icon = if (isDownloaded) Icons.Rounded.DeleteOutline else Icons.Rounded.Download,
+            text = stringResource(if (isDownloaded) R.string.post_menu_remove_download else R.string.post_menu_download),
             onClick = onDownload
         )
 

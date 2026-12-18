@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
 import com.neilb.nonocraft.presentation.model.Difficulty
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedTab
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.TimeRange
@@ -18,6 +19,17 @@ import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.Library
 /** Where an error is shown, so the same code can read differently per screen. */
 enum class ErrorContext {
     GENERAL, LOGIN, REGISTER, FORGOT_PASSWORD, RESET_PASSWORD, CHANGE_PASSWORD, EDIT_PROFILE, DELETE_ACCOUNT, FEED, GAME
+}
+
+/** A post-menu result (report, block, download) as a toast. */
+@StringRes
+fun FeedNotice.messageRes(): Int = when (this) {
+    FeedNotice.REPORTED -> R.string.report_done
+    FeedNotice.BLOCKED -> R.string.block_done
+    FeedNotice.FAILED -> R.string.action_failed
+    FeedNotice.DOWNLOADED -> R.string.download_done
+    FeedNotice.DOWNLOAD_LIMIT -> R.string.error_download_limit
+    FeedNotice.DOWNLOAD_FAILED -> R.string.download_failed
 }
 
 /** Turns a shared [ErrorCode] into text for the screen it appears on. */
@@ -52,6 +64,8 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.PREMIUM_REQUIRED -> R.string.error_premium_required
     this == ErrorCode.DAILY_NOT_RELEASED -> R.string.error_daily_not_released
     this == ErrorCode.LEVEL_LOCKED -> R.string.error_level_locked
+    this == ErrorCode.DOWNLOAD_LIMIT -> R.string.error_download_limit
+    this == ErrorCode.HINTS_OFFLINE -> R.string.error_hints_offline
     this == ErrorCode.USER_BLOCKED -> R.string.error_user_blocked
     this == ErrorCode.GOOGLE_SIGN_IN_FAILED -> R.string.error_google_sign_in
     this == ErrorCode.RATE_LIMITED -> R.string.error_rate_limited

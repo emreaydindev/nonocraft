@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.presentation.text.messageRes
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.semantics
+import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailUiState
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
 import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
@@ -79,6 +84,7 @@ import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.GridBackground
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.TextMuted
+import com.neilb.nonocraft.presentation.theme.TextSecondary
 import com.neilb.nonocraft.presentation.theme.TextPrimary
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,6 +116,11 @@ fun LibraryDetailScreen(
             Toast.makeText(context, R.string.action_failed, Toast.LENGTH_SHORT).show()
             viewModel.dismissPlaylistActionFailed()
         }
+    }
+    LaunchedEffect(uiState.notice) {
+        val notice = uiState.notice ?: return@LaunchedEffect
+        Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
+        viewModel.dismissNotice()
     }
     // Next page when the end of the list comes into view.
     LaunchedEffect(listState) {
@@ -183,7 +194,10 @@ fun LibraryDetailScreen(
             } else if (uiState.posts.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = uiState.error?.let { it.toMessage(context) } ?: stringResource(R.string.library_empty),
+                        text = uiState.error?.let { it.toMessage(context) }
+                            ?: stringResource(if (uiState.isDownloads) R.string.library_downloads_empty else R.string.library_empty),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp),
                         color = TextMuted,
                         fontFamily = AppFont,
                         fontSize = 15.sp
@@ -201,6 +215,9 @@ fun LibraryDetailScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
+                    if (uiState.isDownloads) {
+                        item(key = "downloads-summary") { DownloadsSummary(uiState) }
+                    }
                     items(uiState.posts, key = { it.id }) { post ->
                         PostCard(
                             post = post,
@@ -274,6 +291,7 @@ fun LibraryDetailScreen(
                         onReport = { viewModel.closeMenu() },
                         onDownload = { viewModel.downloadPuzzle(activePost.id) },
                         onRemoveFromPlaylist = if (uiState.isPlaylist) ({ viewModel.removeFromPlaylist(activePost.id) }) else null,
+                        isDownloaded = uiState.isDownloads,
                     )
                 }
             }
@@ -323,4 +341,21 @@ fun LibraryDetailScreen(
             )
         }
     }
+}
+
+/** Downloaded: manual downloads against the plan's limit, Pro's auto levels, results waiting to sync (D§6). */
+@Composable
+private fun DownloadsSummary(state: LibraryDetailUiState) {
+    val lines = buildList {
+        add(stringResource(R.string.library_downloads_summary, state.manualDownloads, state.downloadLimit))
+        if (state.autoDownloads > 0) add(pluralStringResource(R.plurals.library_downloads_auto, state.autoDownloads, state.autoDownloads))
+        if (state.pendingResults > 0) add(pluralStringResource(R.plurals.library_downloads_pending, state.pendingResults, state.pendingResults))
+    }
+    Text(
+        text = lines.joinToString("\n"),
+        color = TextSecondary,
+        fontFamily = AppFont,
+        fontSize = 14.sp,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+    )
 }

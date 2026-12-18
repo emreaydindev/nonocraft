@@ -148,10 +148,8 @@ fun LibraryScreen(
         },
         LibrarySection(
             "downloaded", stringResource(R.string.library_downloaded), pluralStringResource(R.plurals.library_level_count, uiState.downloadedLevelsCount, uiState.downloadedLevelsCount), Icons.Rounded.Download, GameGold,
-            isPremium = true
         ) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("downloaded"))
-            onNavigateToPremium()
         },
         LibrarySection("shared", stringResource(R.string.library_shared), pluralStringResource(R.plurals.library_design_count, uiState.sharedArtsCount, uiState.sharedArtsCount), Icons.Rounded.Palette, NeonCyan) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("shared"))
