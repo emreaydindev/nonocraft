@@ -45,10 +45,9 @@ struct LibraryScreen: View {
             ) { send(LibraryActionOnCategoryClick(categoryId: "liked")) },
             Section(
                 id: "downloaded", title: L10n.string("library_downloaded"), subtitle: L10n.format("library_level_count", uiState.downloadedLevelsCount),
-                icon: "arrow.down.to.line", tint: .gameGold, isPremium: true
+                icon: "arrow.down.to.line", tint: .gameGold
             ) {
                 send(LibraryActionOnCategoryClick(categoryId: "downloaded"))
-                onNavigateToPremium()
             },
             Section(
                 id: "shared", title: L10n.string("library_shared"), subtitle: L10n.format("library_design_count", uiState.sharedArtsCount),

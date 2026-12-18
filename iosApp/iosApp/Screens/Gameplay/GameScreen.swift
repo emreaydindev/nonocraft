@@ -317,6 +317,7 @@ struct GameScreen: View {
     }
 
     private func winNote(_ result: GameResult) -> String? {
+        if state.isQueued { return L10n.string("win_queued") }
         if state.isOffline { return L10n.string("win_offline") }
         guard result.isConfirmed, result.starsEarned > 0 else { return nil }
         let stars = L10n.format("win_ranking_stars", Int(result.starsEarned))

@@ -75,6 +75,9 @@ struct LibraryDetailContent: View {
                         if showsPlaylistMenu { playlistMenu.buttonStyle(.appGlass) }
                     }
                 }
+                if uiState.isDownloads && !uiState.posts.isEmpty {
+                    downloadsSummary
+                }
                 ForEach(uiState.posts, id: \.id) { post in
                     PostCard(post: post, showFollowButton: false, showSocialActions: !uiState.isDrafts) { action in
                         switch action {
@@ -102,7 +105,10 @@ struct LibraryDetailContent: View {
             } else if let error = uiState.error, uiState.posts.isEmpty {
                 ContentUnavailableView(error.message(), systemImage: "wifi.exclamationmark")
             } else if uiState.posts.isEmpty {
-                ContentUnavailableView(L10n.string("library_empty"), systemImage: "tray")
+                ContentUnavailableView(
+                    L10n.string(uiState.isDownloads ? "library_downloads_empty" : "library_empty"),
+                    systemImage: uiState.isDownloads ? "arrow.down.circle" : "tray"
+                )
             }
         }
         .modifier(InlineNavigationTitle(title: uiState.category.title(playlistName: uiState.playlistName), isEnabled: !showsTitleHeader))
@@ -114,6 +120,7 @@ struct LibraryDetailContent: View {
         .postSheets(sheets)
         .onChange(of: uiState.isPlaylistGone) { _, gone in if gone { onPlaylistGone() } }
         .noticeToast(uiState.playlistActionFailed ? L10n.string("action_failed") : nil) { viewModel.dismissPlaylistActionFailed() }
+        .noticeToast(uiState.notice?.message) { viewModel.dismissNotice() }
         .alert(L10n.string("playlist_rename"), isPresented: $isRenaming) {
             TextField(L10n.string("playlist_name"), text: $renameText)
             Button(L10n.string("common_cancel"), role: .cancel) {}
@@ -128,6 +135,19 @@ struct LibraryDetailContent: View {
         } message: {
             Text(L10n.string("playlist_delete_body"))
         }
+    }
+
+    /// Downloaded: manual downloads against the plan's limit, Pro's auto levels, results waiting to sync (D§6).
+    private var downloadsSummary: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L10n.format("library_downloads_summary", uiState.manualDownloads, uiState.downloadLimit))
+            if uiState.autoDownloads > 0 { Text(L10n.format("library_downloads_auto", uiState.autoDownloads)) }
+            if uiState.pendingResults > 0 { Text(L10n.format("library_downloads_pending", uiState.pendingResults)) }
+        }
+        .font(.app(14))
+        .foregroundStyle(Color.textSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private var showsPlaylistMenu: Bool { uiState.isPlaylist && uiState.playlistName != nil }
@@ -165,7 +185,8 @@ struct LibraryDetailContent: View {
                 if let authorId = menuPost?.authorId { onNavigateToProfile(authorId) }
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
-            onRemoveFromPlaylist: uiState.isPlaylist ? { if let menuPost { viewModel.removeFromPlaylist(postId: menuPost.id) } } : nil
+            onRemoveFromPlaylist: uiState.isPlaylist ? { if let menuPost { viewModel.removeFromPlaylist(postId: menuPost.id) } } : nil,
+            isDownloaded: uiState.isDownloads
         )
     }
 }

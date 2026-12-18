@@ -21,6 +21,8 @@ extension ErrorCode {
         case (.premiumRequired, _): return L10n.string("error_premium_required")
         case (.dailyNotReleased, _): return L10n.string("error_daily_not_released")
         case (.levelLocked, _): return L10n.string("error_level_locked")
+        case (.downloadLimit, _): return L10n.string("error_download_limit")
+        case (.hintsOffline, _): return L10n.string("error_hints_offline")
         case (.userBlocked, _): return L10n.string("error_user_blocked")
         case (.usernameReserved, _): return L10n.string("error_username_reserved")
         case (.inappropriateContent, _): return L10n.string("error_inappropriate_content")
@@ -112,5 +114,19 @@ enum DisplayText {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: now)
+    }
+}
+
+extension FeedNotice {
+    /// A post-menu result (report, block, download) as a toast.
+    var message: String {
+        switch self {
+        case .reported: L10n.string("report_done")
+        case .blocked: L10n.string("block_done")
+        case .failed: L10n.string("action_failed")
+        case .downloaded: L10n.string("download_done")
+        case .downloadLimit: L10n.string("error_download_limit")
+        case .downloadFailed: L10n.string("download_failed")
+        }
     }
 }

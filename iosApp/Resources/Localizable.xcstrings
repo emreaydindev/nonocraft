@@ -3925,6 +3925,40 @@
         }
       }
     },
+    "download_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved for offline play"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrim dışı oynamak için kaydedildi"
+          }
+        }
+      }
+    },
+    "download_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't download. Check your connection."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirilemedi. Bağlantını kontrol et."
+          }
+        }
+      }
+    },
     "edit_profile_bio" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4180,6 +4214,23 @@
         }
       }
     },
+    "error_download_limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your downloads are full. Remove one in Library › Downloaded."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirme alanın dolu. Kütüphane › İndirilenler'den birini kaldır."
+          }
+        }
+      }
+    },
     "error_edit_profile_generic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4261,6 +4312,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google ile giriş yapılamadı"
+          }
+        }
+      }
+    },
+    "error_hints_offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hints need a connection."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İpucu için internet bağlantısı gerekir."
           }
         }
       }
@@ -6235,6 +6303,122 @@
         }
       }
     },
+    "library_downloads_auto" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld campaign level ready offline"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld campaign levels ready offline"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld kampanya seviyesi çevrim dışı hazır"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld kampanya seviyesi çevrim dışı hazır"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library_downloads_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download puzzles from Explore to play them offline."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrim dışı oynamak için Keşfet'ten bulmaca indir."
+          }
+        }
+      }
+    },
+    "library_downloads_pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld result waiting to sync"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld results waiting to sync"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld sonuç eşitlenmeyi bekliyor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld sonuç eşitlenmeyi bekliyor"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library_downloads_summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld downloads"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld indirme"
+          }
+        }
+      }
+    },
     "library_drafts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8031,6 +8215,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Şimdi Oyna"
+          }
+        }
+      }
+    },
+    "post_menu_remove_download" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove download"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndirmeyi kaldır"
           }
         }
       }
@@ -10933,6 +11134,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Çevrim dışı oyun: sıralama yıldızı yok."
+          }
+        }
+      }
+    },
+    "win_queued" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved offline. Your stars count once you're back online."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrim dışı kaydedildi. Yıldızların tekrar bağlandığında sayılır."
           }
         }
       }

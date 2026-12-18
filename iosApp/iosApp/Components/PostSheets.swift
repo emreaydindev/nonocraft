@@ -25,6 +25,8 @@ struct PostSheetsModel {
     var onSignIn: (() -> Void)? = nil
     /// Inside one of your playlists: take the post out of it.
     var onRemoveFromPlaylist: (() -> Void)? = nil
+    /// Library › Downloaded: the download row removes the download (D§6).
+    var isDownloaded: Bool = false
 }
 
 extension View {
@@ -68,12 +70,10 @@ private struct PostMenuSheetContent: View {
                 if let remove = model.onRemoveFromPlaylist {
                     row(L10n.string("post_menu_remove_from_playlist"), systemImage: "text.badge.minus", action: remove)
                 }
-                Button(action: model.onDownload) {
-                    HStack {
-                        Label(L10n.string("post_menu_download"), systemImage: "arrow.down.to.line")
-                        Spacer()
-                        ProBadge()
-                    }
+                if model.isDownloaded {
+                    row(L10n.string("post_menu_remove_download"), systemImage: "trash", action: model.onDownload)
+                } else {
+                    row(L10n.string("post_menu_download"), systemImage: "arrow.down.to.line", action: model.onDownload)
                 }
                 row(L10n.format("post_menu_go_to_profile", author), systemImage: "person.fill", action: model.onGoToProfile)
             }

@@ -161,9 +161,7 @@ struct ProfileScreen: View {
 
     private var noticeText: String? {
         switch uiState.notice {
-        case .reported: L10n.string("report_done")
-        case .blocked: L10n.string("block_done")
-        case .failed: L10n.string("action_failed")
+        case let notice?: notice.message
         case nil: nil
         }
     }
