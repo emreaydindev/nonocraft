@@ -131,6 +131,9 @@ private struct ProfileHeader: View {
                     .font(.app(20, .bold))
                     .foregroundColor(.textPrimary)
                     .padding(.top, 12)
+                if let badge = uiState.weeklyBadge?.intValue {
+                    WeeklyBadge(place: badge).padding(.top, 6)
+                }
                 Text(uiState.bio ?? L10n.string("common_bio_placeholder"))
                     .font(.subheadline)
                     .foregroundColor(.textMuted)

@@ -7,6 +7,7 @@ struct PlaygroundScreen: View {
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
     let onNavigateToCampaignMap: () -> Void
+    var onNavigateToLeaderboard: () -> Void = {}
 
     @StateObject private var model = ObservedViewModel({ $0.playgroundViewModel() }, state: \.uiState)
     @Environment(\.scenePhase) private var scenePhase
@@ -18,7 +19,8 @@ struct PlaygroundScreen: View {
             onNavigateToPremium: onNavigateToPremium,
             onNavigateToSettings: onNavigateToSettings,
             onNavigateToTutorial: onNavigateToTutorial,
-            onNavigateToCampaignMap: onNavigateToCampaignMap
+            onNavigateToCampaignMap: onNavigateToCampaignMap,
+            onNavigateToLeaderboard: onNavigateToLeaderboard
         )
         // Back from a game (or the app): the daily strip and the wallet may have changed.
         .onAppear { model.viewModel.onEvent(event: PlaygroundUiEventRefresh.shared) }
@@ -37,6 +39,7 @@ private struct PlaygroundContent: View {
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
     let onNavigateToCampaignMap: () -> Void
+    var onNavigateToLeaderboard: () -> Void = {}
 
     /// Scroll view height between the navigation bar and the tab bar.
     @State private var visibleHeight: CGFloat = 0
@@ -56,7 +59,8 @@ private struct PlaygroundContent: View {
                     crystals: Int(state.crystals),
                     crystalCap: Int(state.crystalCap),
                     unlimitedCrystals: state.unlimitedCrystals,
-                    refillSecondsLeft: state.crystalRefillSecondsLeft?.int64Value
+                    refillSecondsLeft: state.crystalRefillSecondsLeft?.int64Value,
+                    onOpenLeaderboard: onNavigateToLeaderboard
                 )
                 DailyCard(
                     isSolved: state.isDailySolved,
@@ -141,22 +145,33 @@ private struct WalletStrip: View {
     let crystalCap: Int
     let unlimitedCrystals: Bool
     let refillSecondsLeft: Int64?
+    let onOpenLeaderboard: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         DashboardCard(cornerRadius: 18) {
             AdaptiveStack(spacing: 14) {
-                HStack(spacing: 6) {
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(Color.gameGold)
-                    Text("\(stars)")
-                        .font(.app(17, .bold))
-                        .foregroundStyle(Color.textPrimary)
-                        .contentTransition(.numericText())
+                // Stars open the leaderboard (D§9); the trophy marks the chip as a button.
+                Button(action: onOpenLeaderboard) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(Color.gameGold)
+                        Text("\(stars)")
+                            .font(.app(17, .bold))
+                            .foregroundStyle(Color.textPrimary)
+                            .contentTransition(.numericText())
+                        Image(systemName: "trophy.fill")
+                            .imageScale(.small)
+                            .foregroundStyle(Color.gameGold.opacity(0.8))
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L10n.format("playground_stars_a11y", stars))
+                .accessibilityLabel(L10n.format("playground_stars_a11y", stars) + ", " + L10n.string("leaderboard_title"))
+                .accessibilityAddTraits(.isButton)
 
                 if hasWallet {
                     if !dynamicTypeSize.isAccessibilitySize {

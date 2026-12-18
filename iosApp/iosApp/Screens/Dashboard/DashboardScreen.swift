@@ -30,7 +30,8 @@ struct DashboardScreen: View {
                         onNavigateToPremium: { push(.premium) },
                         onNavigateToSettings: { push(.settings) },
                         onNavigateToTutorial: { push(.tutorial) },
-                        onNavigateToCampaignMap: { push(.campaignMap) }
+                        onNavigateToCampaignMap: { push(.campaignMap) },
+                        onNavigateToLeaderboard: { push(.leaderboard) }
                     )
                 }
             }
@@ -198,6 +199,8 @@ struct DashboardScreen: View {
             CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium) }, onNavigateToSignIn: onNavigateToAuthGateway)
         case .campaignMap:
             CampaignMapScreen(onNavigateToGame: { push(.game(id: $0)) })
+        case .leaderboard:
+            LeaderboardScreen(onNavigateToProfile: { push(.profile(userId: $0)) }, onNavigateToSignIn: onNavigateToAuthGateway)
         }
     }
 }

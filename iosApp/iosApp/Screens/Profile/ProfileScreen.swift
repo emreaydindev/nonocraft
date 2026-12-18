@@ -106,6 +106,9 @@ struct ProfileScreen: View {
                         .foregroundColor(profile.isPremium ? .gameGold : .textPrimary)
                         .multilineTextAlignment(.center)
                         .padding(.top, 12)
+                    if let badge = profile.weeklyBadge?.intValue {
+                        WeeklyBadge(place: badge).padding(.top, 6)
+                    }
                     Text(profile.bio ?? L10n.string("common_bio_placeholder"))
                         .font(.subheadline)
                         .foregroundColor(.textMuted)

@@ -24,4 +24,5 @@ enum AppRoute: Hashable {
     case profile(userId: String)
     /// `kind`: `followers` or `following` (a FollowListKind name).
     case followList(userId: String, kind: String)
+    case leaderboard
 }
