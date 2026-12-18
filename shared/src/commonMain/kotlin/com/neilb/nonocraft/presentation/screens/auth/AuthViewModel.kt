@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.use_case.auth.AppleLogin
 import com.neilb.nonocraft.domain.use_case.auth.GoogleLogin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,16 +21,22 @@ data class AuthUiState(
 
 class AuthViewModel(
     private val googleLoginUseCase: GoogleLogin,
+    private val appleLoginUseCase: AppleLogin,
     private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
-    fun googleLogin(idToken: String) {
+    fun googleLogin(idToken: String) = socialLogin { googleLoginUseCase(idToken) }
+
+    /** Sign in with Apple (iOS). [fullName] only comes with the first sign-in. */
+    fun appleLogin(identityToken: String, fullName: String?) = socialLogin { appleLoginUseCase(identityToken, fullName) }
+
+    private fun socialLogin(call: suspend () -> Resource<*>) {
         viewModelScope.launch {
             changeLoadingState(true)
-            when (val result = googleLoginUseCase(idToken)) {
+            when (val result = call()) {
                 is Resource.Success -> {
                     sessionManager.refreshSession()
                     _state.update { it.copy(isLoading = false, isSuccess = true) }

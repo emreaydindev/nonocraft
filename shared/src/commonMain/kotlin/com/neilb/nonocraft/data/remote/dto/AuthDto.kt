@@ -76,6 +76,37 @@ data class VerifyEmailRequest(
     val token: String
 )
 
+/** `POST /auth/verify-email` from the inline sheet (D§12): the 6-digit code mailed to the signed-in user. */
+@Serializable
+data class VerifyEmailCodeRequest(
+    val code: String
+)
+
+@Serializable
+data class VerifyEmailResponse(
+    val emailVerified: Boolean = false
+)
+
+/** `POST /auth/verify-email/send`. */
+@Serializable
+data class VerificationCodeResponse(
+    val emailVerified: Boolean = false,
+    val email: String? = null,
+    val expiresInSeconds: Int = 0,
+    val resendAfterSeconds: Int = 0,
+    /** Staging only, for `@example.com` addresses (contract tests); never set in production. */
+    val debugCode: String? = null,
+)
+
+/** `POST /auth/apple`: Sign in with Apple on iOS. Apple sends the name only on the first sign-in. */
+@Serializable
+data class AppleLoginRequest(
+    val identityToken: String,
+    val fullName: String? = null,
+    val deviceInfo: String? = null,
+    val guestRefreshToken: String? = null,
+)
+
 @Serializable
 data class GoogleLoginRequest(
     val idToken: String,

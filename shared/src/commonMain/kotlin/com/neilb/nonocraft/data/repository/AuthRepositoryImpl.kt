@@ -2,6 +2,7 @@ package com.neilb.nonocraft.data.repository
 
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.common.mapData
 import com.neilb.nonocraft.data.local.DeviceSecretStore
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.mapper.toAuthResult
@@ -11,6 +12,7 @@ import com.neilb.nonocraft.data.remote.safeApiCall
 import com.neilb.nonocraft.data.remote.service.AuthApiService
 import com.neilb.nonocraft.domain.model.AuthResult
 import com.neilb.nonocraft.domain.model.User
+import com.neilb.nonocraft.domain.model.VerificationCode
 import com.neilb.nonocraft.domain.repository.AuthRepository
 
 class AuthRepositoryImpl(
@@ -36,6 +38,16 @@ class AuthRepositoryImpl(
 
     override suspend fun googleLogin(idToken: String): Resource<AuthResult> =
         signIn { api.googleLogin(GoogleLoginRequest(idToken, guestRefreshToken = guestRefreshToken())) }
+
+    override suspend fun appleLogin(identityToken: String, fullName: String?): Resource<AuthResult> =
+        signIn { api.appleLogin(AppleLoginRequest(identityToken, fullName?.takeIf { it.isNotBlank() }, guestRefreshToken = guestRefreshToken())) }
+
+    override suspend fun sendVerificationCode(): Resource<VerificationCode> =
+        safeApiCall { api.sendVerificationCode() }
+            .mapData { VerificationCode(it.emailVerified, it.email, it.expiresInSeconds, it.resendAfterSeconds) }
+
+    override suspend fun verifyEmailCode(code: String): Resource<Boolean> =
+        safeApiCall { api.verifyEmailCode(VerifyEmailCodeRequest(code)) }.mapData { it.emailVerified }
 
     private suspend fun signIn(call: suspend () -> ApiResponse<LoginResponse>): Resource<AuthResult> =
         when (val result = safeApiCall { call() }) {

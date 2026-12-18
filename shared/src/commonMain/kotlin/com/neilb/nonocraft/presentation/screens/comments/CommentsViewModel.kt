@@ -43,6 +43,8 @@ data class CommentsUiState(
     val isSignedIn: Boolean = false,
     /** A guest tried to post, like, report or block. */
     val showSignInPrompt: Boolean = false,
+    /** The server answered `EMAIL_NOT_VERIFIED` (D§12): show the code sheet, then post again. */
+    val needsEmailVerification: Boolean = false,
     val notice: CommentsNotice? = null,
 ) {
     val isEmpty: Boolean get() = !isLoading && error == null && comments.isEmpty()
@@ -133,6 +135,9 @@ class CommentsViewModel(
         }
     }
 
+    /** The comment waiting for the code sheet; posted again once the e-mail is verified. */
+    private var pendingComment: String? = null
+
     fun post(text: String) {
         if (!signedIn() || _uiState.value.isPosting || text.isBlank()) return
         _uiState.update { it.copy(isPosting = true, postError = null) }
@@ -142,12 +147,17 @@ class CommentsViewModel(
                     _uiState.update { it.copy(isPosting = false, postedCount = it.postedCount + 1) }
                     refresh()
                 }
-                is Resource.Error -> _uiState.update {
-                    it.copy(
-                        isPosting = false,
-                        postError = result.error.code,
-                        showSignInPrompt = it.showSignInPrompt || result.error.code == ErrorCode.UNAUTHORIZED,
-                    )
+                is Resource.Error -> {
+                    val unverified = result.error.code == ErrorCode.EMAIL_NOT_VERIFIED
+                    if (unverified) pendingComment = text
+                    _uiState.update {
+                        it.copy(
+                            isPosting = false,
+                            postError = if (unverified) null else result.error.code,
+                            showSignInPrompt = it.showSignInPrompt || result.error.code == ErrorCode.UNAUTHORIZED,
+                            needsEmailVerification = unverified,
+                        )
+                    }
                 }
                 is Resource.Loading -> {}
             }
@@ -212,6 +222,18 @@ class CommentsViewModel(
     fun dismissNotice() = _uiState.update { it.copy(notice = null) }
 
     fun dismissSignInPrompt() = _uiState.update { it.copy(showSignInPrompt = false) }
+
+    /** The code sheet verified the e-mail: the waiting comment goes out. */
+    fun onEmailVerified() {
+        _uiState.update { it.copy(needsEmailVerification = false) }
+        pendingComment?.let { pendingComment = null; post(it) }
+    }
+
+    /** Closed without verifying; the text stays in the field. */
+    fun dismissEmailVerification() {
+        pendingComment = null
+        _uiState.update { it.copy(needsEmailVerification = false) }
+    }
 
     private fun update(commentId: String, change: (Comment) -> Comment) {
         _uiState.update { s -> s.copy(comments = s.comments.map { if (it.id == commentId) change(it) else it }) }

@@ -2,6 +2,9 @@ package com.neilb.nonocraft.di
 
 import com.neilb.nonocraft.domain.use_case.auth.ForgotPassword
 import com.neilb.nonocraft.domain.use_case.auth.GoogleLogin
+import com.neilb.nonocraft.domain.use_case.auth.AppleLogin
+import com.neilb.nonocraft.domain.use_case.auth.SendVerificationCode
+import com.neilb.nonocraft.domain.use_case.auth.VerifyEmailCode
 import com.neilb.nonocraft.domain.use_case.auth.Login
 import com.neilb.nonocraft.domain.use_case.auth.Register
 import com.neilb.nonocraft.domain.use_case.auth.ResetPassword
@@ -66,6 +69,9 @@ val useCaseModule = module {
     factoryOf(::Login)
     factoryOf(::Register)
     factoryOf(::GoogleLogin)
+    factoryOf(::AppleLogin)
+    factoryOf(::SendVerificationCode)
+    factoryOf(::VerifyEmailCode)
     factoryOf(::ForgotPassword)
     factoryOf(::ResetPassword)
     factoryOf(::VerifyEmail)

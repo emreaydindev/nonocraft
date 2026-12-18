@@ -2,6 +2,7 @@ package com.neilb.nonocraft.presentation.screens.crafting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.local.TokenManager
@@ -97,6 +98,13 @@ class CraftingViewModel(
             }
             CraftingUiEvent.DismissPublish -> dismissPublish()
             CraftingUiEvent.Publish -> publish()
+            CraftingUiEvent.EmailVerified -> {
+                _uiState.update { s -> s.publish?.let { s.copy(publish = PublishSheet()) } ?: s }
+                publish()
+            }
+            CraftingUiEvent.DismissEmailVerification -> _uiState.update { s ->
+                s.publish?.let { s.copy(publish = it.copy(needsEmailVerification = false)) } ?: s
+            }
         }
     }
 
@@ -116,7 +124,13 @@ class CraftingViewModel(
                     s.draftId?.let(drafts::delete)
                     _uiState.update { it.copy(draftId = null, isDirty = false, publish = PublishSheet(publishedId = result.data)) }
                 }
-                is Resource.Error -> _uiState.update { it.copy(publish = PublishSheet(error = result.error.code)) }
+                is Resource.Error -> _uiState.update {
+                    val code = result.error.code
+                    it.copy(
+                        publish = if (code == ErrorCode.EMAIL_NOT_VERIFIED) PublishSheet(needsEmailVerification = true)
+                        else PublishSheet(error = code),
+                    )
+                }
                 is Resource.Loading -> Unit
             }
         }

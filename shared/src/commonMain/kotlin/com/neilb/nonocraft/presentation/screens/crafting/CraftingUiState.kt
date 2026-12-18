@@ -26,6 +26,8 @@ data class PublishSheet(
     val error: ErrorCode? = null,
     /** Set once the server accepted it; the local draft is gone by then. */
     val publishedId: String? = null,
+    /** The server answered `EMAIL_NOT_VERIFIED` (D§12): show the code sheet, then publish again. */
+    val needsEmailVerification: Boolean = false,
 )
 
 /** The crafting editor (D§4): square board, mono or colour, free 5–15, Pro 5–30. */
@@ -109,6 +111,10 @@ sealed interface CraftingUiEvent {
     /** Opens the publish sheet (only when [CraftingUiState.canPublish]). */
     data object OpenPublish : CraftingUiEvent
     data object DismissPublish : CraftingUiEvent
+    /** The code sheet verified the e-mail: publishes again. */
+    data object EmailVerified : CraftingUiEvent
+    /** The code sheet was closed without verifying. */
+    data object DismissEmailVerification : CraftingUiEvent
     /** Sends the board; the sheet shows progress, then the error or the published state. */
     data object Publish : CraftingUiEvent
 }

@@ -2,6 +2,7 @@ package com.neilb.nonocraft.di
 
 import com.neilb.nonocraft.presentation.navigation.AppViewModel
 import com.neilb.nonocraft.presentation.screens.auth.AuthViewModel
+import com.neilb.nonocraft.presentation.screens.auth.verify.EmailVerificationViewModel
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
 import com.neilb.nonocraft.presentation.screens.comments.CommentsViewModel
@@ -36,6 +37,7 @@ val viewModelModule = module {
     viewModelOf(::AccountViewModel)
     viewModelOf(::AppViewModel)
     viewModelOf(::AuthViewModel)
+    viewModelOf(::EmailVerificationViewModel)
     viewModelOf(::CampaignMapViewModel)
     viewModelOf(::CommentsViewModel)
     viewModelOf(::AddToPlaylistViewModel)

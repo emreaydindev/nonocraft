@@ -157,4 +157,26 @@ class CommentsViewModelTest {
         assertTrue(social.requests.all { it.startsWith("GET") })
         assertTrue(vm.uiState.value.showSignInPrompt)
     }
+
+    @Test
+    fun anUnverifiedEmailAsksForTheCodeThenPostsTheSameComment() = runTest(dispatcher) {
+        val vm = vm()
+        social.failNext = ErrorCode.EMAIL_NOT_VERIFIED
+        vm.post("first!"); advanceUntilIdle()
+        assertTrue(vm.uiState.value.needsEmailVerification)
+        assertEquals(null, vm.uiState.value.postError, "the code sheet, not an error")
+        assertEquals(0, vm.uiState.value.postedCount)
+
+        vm.onEmailVerified(); advanceUntilIdle()
+        assertFalse(vm.uiState.value.needsEmailVerification)
+        assertEquals(1, vm.uiState.value.postedCount)
+        assertEquals("first!", vm.uiState.value.comments.first().text)
+
+        social.failNext = ErrorCode.EMAIL_NOT_VERIFIED
+        vm.post("second"); advanceUntilIdle()
+        vm.dismissEmailVerification(); advanceUntilIdle()
+        assertFalse(vm.uiState.value.needsEmailVerification)
+        assertEquals(1, vm.uiState.value.postedCount, "nothing posted after closing the sheet")
+    }
+
 }

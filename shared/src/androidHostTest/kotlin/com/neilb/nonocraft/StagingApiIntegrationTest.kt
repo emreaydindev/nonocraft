@@ -138,6 +138,28 @@ class StagingApiIntegrationTest {
 
         results["refresh"] = auth.refreshToken()
         results["updateProfile"] = users.updateProfile(username = null, bio = "integration test")
+
+        // E-mail verification (D§12): a new account can't publish or comment until the code sheet's
+        // calls verify it. Staging returns the code for @example.com (EMAIL_STUB_CODES).
+        val box = List(5) { r -> List(5) { c -> if (r == 0 || r == 4 || c == 0 || c == 4) 1 else 0 } }
+        val unverified = com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle(puzzles)(
+            com.neilb.nonocraft.domain.model.CraftDraft(
+                id = "local", title = "IT unverified", description = "", size = 5,
+                palette = listOf("#FFFFFF", "#000000"), cells = box, updatedAt = 0,
+            )
+        )
+        assertEquals(ErrorCode.EMAIL_NOT_VERIFIED, (unverified as? Resource.Error)?.error?.code, unverified.describe())
+        assertEquals(false, users.getMyProfile().data?.emailVerified)
+        val sent = AuthApiService(client).sendVerificationCode()
+        val code = sent.data?.debugCode
+        assertTrue(code != null && code.length == 6, "staging debugCode: $sent")
+        val wrong = auth.verifyEmailCode(if (code == "000000") "111111" else "000000")
+        assertEquals(ErrorCode.INVALID_CODE, (wrong as? Resource.Error)?.error?.code, wrong.describe())
+        val verified = auth.verifyEmailCode(code!!)
+        results["verify-email"] = verified
+        assertEquals(true, verified.data, verified.describe())
+        assertEquals(true, users.getMyProfile().data?.emailVerified)
+        assertEquals(true, auth.sendVerificationCode().data?.alreadyVerified)
         results["puzzles"] = puzzles.getPuzzles(limit = 5, offset = 0, type = null, difficulty = null)
         results["puzzles(level)"] = puzzles.getPuzzles(limit = 5, offset = 0, type = "level", difficulty = null)
         // A new account starts on level 1 of the whole campaign (D§8).

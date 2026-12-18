@@ -4,6 +4,7 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.domain.model.AuthResult
 import com.neilb.nonocraft.domain.model.User
+import com.neilb.nonocraft.domain.model.VerificationCode
 import com.neilb.nonocraft.domain.repository.AuthRepository
 
 /** An AuthRepository for SessionManager in tests that never reach the auth API: every call fails. */
@@ -17,6 +18,9 @@ object NoGuestAuth : AuthRepository {
     override suspend fun resetPassword(token: String, password: String): Resource<Unit> = Resource.Error(ErrorCode.NETWORK)
     override suspend fun verifyEmail(token: String): Resource<Unit> = Resource.Error(ErrorCode.NETWORK)
     override suspend fun googleLogin(idToken: String): Resource<AuthResult> = Resource.Error(ErrorCode.NETWORK)
+    override suspend fun appleLogin(identityToken: String, fullName: String?): Resource<AuthResult> = Resource.Error(ErrorCode.NETWORK)
+    override suspend fun sendVerificationCode(): Resource<VerificationCode> = Resource.Error(ErrorCode.NETWORK)
+    override suspend fun verifyEmailCode(code: String): Resource<Boolean> = Resource.Error(ErrorCode.NETWORK)
     override fun getSavedUser(): User? = null
     override fun isLoggedIn(): Boolean = false
     override fun isGuest(): Boolean = true

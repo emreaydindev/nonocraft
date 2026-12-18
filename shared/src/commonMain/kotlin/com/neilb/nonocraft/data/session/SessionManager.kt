@@ -89,6 +89,11 @@ class SessionManager(
         _userProfile.update { it?.copy(stars = totalStars) }
     }
 
+    /** The inline code sheet verified the e-mail (D§12); publish/comment can retry without a profile reload. */
+    fun markEmailVerified() {
+        _userProfile.update { it?.copy(emailVerified = true) }
+    }
+
     suspend fun refreshProfile() {
         refreshSession()
     }

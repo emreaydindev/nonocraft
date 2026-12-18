@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.neilb.nonocraft.presentation.navigation.AppViewModel
 import com.neilb.nonocraft.presentation.screens.auth.AuthViewModel
+import com.neilb.nonocraft.presentation.screens.auth.verify.EmailVerificationViewModel
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ForgotPasswordViewModel
 import com.neilb.nonocraft.presentation.screens.auth.forgot_password.ResetPasswordViewModel
 import com.neilb.nonocraft.presentation.screens.auth.login.LoginViewModel
@@ -61,6 +62,7 @@ class ViewModelOwner {
     fun appViewModel(): AppViewModel = provider[AppViewModel::class]
     fun splashViewModel(): SplashViewModel = provider[SplashViewModel::class]
     fun authViewModel(): AuthViewModel = provider[AuthViewModel::class]
+    fun emailVerificationViewModel(): EmailVerificationViewModel = provider[EmailVerificationViewModel::class]
     fun loginViewModel(): LoginViewModel = provider[LoginViewModel::class]
     fun registerViewModel(): RegisterViewModel = provider[RegisterViewModel::class]
     fun forgotPasswordViewModel(): ForgotPasswordViewModel = provider[ForgotPasswordViewModel::class]

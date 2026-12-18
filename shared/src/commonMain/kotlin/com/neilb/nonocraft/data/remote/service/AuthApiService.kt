@@ -29,6 +29,15 @@ class AuthApiService(private val client: HttpClient) {
     suspend fun verifyEmail(request: VerifyEmailRequest): ApiResponse<Unit> =
         client.post("auth/verify-email") { setBody(request) }.unitBody()
 
+    suspend fun sendVerificationCode(): ApiResponse<VerificationCodeResponse> =
+        client.post("auth/verify-email/send").body()
+
+    suspend fun verifyEmailCode(request: VerifyEmailCodeRequest): ApiResponse<VerifyEmailResponse> =
+        client.post("auth/verify-email") { setBody(request) }.body()
+
+    suspend fun appleLogin(request: AppleLoginRequest): ApiResponse<LoginResponse> =
+        client.post("auth/apple") { setBody(request) }.body()
+
     suspend fun forgotPassword(request: ForgotPasswordRequest): ApiResponse<Unit> =
         client.post("auth/forgot-password") { setBody(request) }.unitBody()
 

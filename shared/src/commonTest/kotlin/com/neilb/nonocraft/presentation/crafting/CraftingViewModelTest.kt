@@ -292,4 +292,26 @@ class CraftingViewModelTest {
         vm.onEvent(E.DismissPublish)
         assertEquals(16, vm.uiState.value.filledCount)
     }
+
+    @Test
+    fun anUnverifiedEmailAsksForTheCodeThenPublishesAgain() = test {
+        puzzles.result = Resource.Error(AppError(ErrorCode.EMAIL_NOT_VERIFIED, 403))
+        val vm = vm()
+        drawFrame(vm)
+        vm.onEvent(E.SetTitle("Frame"))
+        vm.onEvent(E.OpenPublish)
+        vm.onEvent(E.Publish)
+        advanceUntilIdle()
+        assertEquals(true, vm.uiState.value.publish?.needsEmailVerification)
+        assertNull(vm.uiState.value.publish?.error, "the code sheet, not an error")
+
+        vm.onEvent(E.DismissEmailVerification)
+        assertEquals(false, vm.uiState.value.publish?.needsEmailVerification)
+
+        puzzles.result = Resource.Success("pz2")
+        vm.onEvent(E.EmailVerified)
+        advanceUntilIdle()
+        assertEquals(2, puzzles.created.size, "published again after the code")
+        assertEquals("pz2", vm.uiState.value.publish?.publishedId)
+    }
 }
