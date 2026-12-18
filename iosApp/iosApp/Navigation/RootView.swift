@@ -40,6 +40,8 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: phase)
+        // Share links (universal link or nonocraft://p/{id}) wait in shared state until the dashboard shows.
+        .onOpenURL { url in _ = appViewModel.openLink(url: url.absoluteString) }
         .environment(\.appPreferences, preferences.state)
         // UMP consent on first launch (it shows only where it's required), then the ad SDK starts.
         .task { appViewModel.onAppStarted() }

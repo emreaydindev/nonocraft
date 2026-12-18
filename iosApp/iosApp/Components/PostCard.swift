@@ -15,6 +15,7 @@ struct PostCard: View {
     private var accent: Color { Color(argb: post.accentColor) }
 
     @ScaledMetric(relativeTo: .subheadline) private var avatarSize: CGFloat = 36
+    @State private var showsShare = false
 
     var body: some View {
         DashboardCard(cornerRadius: 20) {
@@ -130,6 +131,17 @@ struct PostCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.format("post_comments_a11y", post.comments))
+
+            Button { showsShare = true } label: {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.title3)
+                    .foregroundColor(.textPrimary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.string("share_a11y"))
+            .modifier(ShareChoiceModifier(isPresented: $showsShare) { post.toShareContent() })
 
             Spacer()
         }

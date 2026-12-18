@@ -13,6 +13,8 @@ struct DashboardScreen: View {
     @State private var isPremiumPresented = false
     /// The post waiting for a mode, and the tab whose stack will show its game.
     @State private var modeChoice: ModeChoice?
+    /// A shared puzzle link that could not be opened (private, deleted, blocked, unknown or offline).
+    @State private var sharedLinkError: ErrorCode?
 
     private struct ModeChoice: Identifiable {
         let tab: DashboardTab
@@ -103,6 +105,33 @@ struct DashboardScreen: View {
         .task {
             for await pending in appViewModel.linkAccountPrompt {
                 showsLinkPrompt = pending.boolValue
+            }
+        }
+        // Share links (D§13): load the waiting puzzle, then the mode sheet like a post's Play.
+        .task {
+            for await shared in appViewModel.sharedPuzzle {
+                if let ready = shared.ready {
+                    appViewModel.clearSharedPuzzle()
+                    let colours = Int(EconomyRules.shared.colourCount(grid: ready.grid))
+                    modeChoice = ModeChoice(tab: currentTab, gameId: ready.id, colourCount: colours)
+                } else if shared.error != nil {
+                    sharedLinkError = shared.error
+                } else if shared.pendingId != nil && !shared.isLoading {
+                    appViewModel.resolveSharedPuzzle()
+                }
+            }
+        }
+        .alert(
+            L10n.string("shared_puzzle_title"),
+            isPresented: Binding(
+                get: { sharedLinkError != nil },
+                set: { if !$0 { sharedLinkError = nil; appViewModel.clearSharedPuzzle() } }
+            )
+        ) {
+            Button(L10n.string("common_ok"), role: .cancel) {}
+        } message: {
+            if let code = sharedLinkError {
+                Text(code == .puzzleNotFound || code == .notFound ? L10n.string("shared_puzzle_not_found") : code.message())
             }
         }
     }
