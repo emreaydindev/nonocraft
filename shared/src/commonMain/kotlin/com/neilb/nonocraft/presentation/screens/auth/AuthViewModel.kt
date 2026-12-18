@@ -47,6 +47,11 @@ class AuthViewModel(
         }
     }
 
+    /** The screen moved on after a sign-in; a later sign-in (after logging out) reports success again. */
+    fun onSuccessHandled() {
+        _state.update { it.copy(isSuccess = false) }
+    }
+
     fun changeLoadingState(loading: Boolean, error: ErrorCode? = null) {
         _state.update { it.copy(isLoading = loading, error = error) }
     }
