@@ -4,7 +4,6 @@ import SwiftUI
 struct LoginScreen: View {
     let onNavigateToRegister: () -> Void
     let onNavigateToForgotPassword: () -> Void
-    let onGoogleSignIn: () -> Void
     let onLoginSuccess: () -> Void
 
     @StateObject private var model = ObservedViewModel({ $0.loginViewModel() }, state: \.state)
@@ -40,7 +39,7 @@ struct LoginScreen: View {
                                 .padding(.top, 16)
                         }
 
-                        GoogleSignInButton(label: L10n.string("auth_sign_in_with_google"), action: onGoogleSignIn)
+                        SocialSignInButtons(googleLabel: L10n.string("auth_sign_in_with_google"))
                             .padding(.top, 32)
                         AuthDivider(label: L10n.string("auth_or_with_email"))
 

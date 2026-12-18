@@ -120,6 +120,15 @@ private struct CraftingContent: View {
                 })
                 .presentationDetents([.medium, .large])
                 .interactiveDismissDisabled(sheet.isPublishing)
+                .sheet(isPresented: Binding(
+                    get: { sheet.needsEmailVerification },
+                    set: { if !$0 { onEvent(CraftingUiEventDismissEmailVerification.shared) } }
+                )) {
+                    EmailVerificationSheet(
+                        onVerified: { onEvent(CraftingUiEventEmailVerified.shared) },
+                        onCancel: { onEvent(CraftingUiEventDismissEmailVerification.shared) }
+                    )
+                }
             }
         }
     }

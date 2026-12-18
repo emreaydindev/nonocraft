@@ -314,6 +314,23 @@
         }
       }
     },
+    "auth_apple_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't sign in with Apple"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ile giriş yapılamadı"
+          }
+        }
+      }
+    },
     "auth_back_to_login_link" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -609,13 +626,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google sign-in isn't available on iOS yet. You can continue with email."
+            "value" : "Google sign-in isn't set up in this build yet. You can continue with Apple or email."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google ile giriş iOS sürümünde henüz etkin değil. E-posta ile devam edebilirsin."
+            "value" : "Bu sürümde Google ile giriş henüz ayarlanmadı. Apple ya da e-posta ile devam edebilirsin."
           }
         }
       }
@@ -10321,6 +10338,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mor"
+          }
+        }
+      }
+    },
+    "verify_email_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We sent a 6-digit code to %@. Enter it to publish puzzles and comment."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ adresine 6 haneli bir kod gönderdik. Bulmaca paylaşmak ve yorum yapmak için kodu gir."
+          }
+        }
+      }
+    },
+    "verify_email_body_generic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We sent a 6-digit code to your email. Enter it to publish puzzles and comment."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-postana 6 haneli bir kod gönderdik. Bulmaca paylaşmak ve yorum yapmak için kodu gir."
+          }
+        }
+      }
+    },
+    "verify_email_code_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6-digit code"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 haneli kod"
+          }
+        }
+      }
+    },
+    "verify_email_resend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send a new code"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni kod gönder"
+          }
+        }
+      }
+    },
+    "verify_email_resend_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New code in %lld s"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sn sonra yeni kod"
+          }
+        }
+      }
+    },
+    "verify_email_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify your email"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-postanı doğrula"
+          }
+        }
+      }
+    },
+    "verify_email_verify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doğrula"
+          }
+        }
+      }
+    },
+    "verify_email_wrong_code" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That code didn't work. Check the email or send a new code."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kod olmadı. E-postanı kontrol et ya da yeni kod gönder."
           }
         }
       }

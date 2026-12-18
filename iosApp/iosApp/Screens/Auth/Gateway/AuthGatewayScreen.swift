@@ -4,7 +4,6 @@ struct AuthGatewayScreen: View {
     let onNavigateToLogin: () -> Void
     let onNavigateToRegister: () -> Void
     let onContinueAsGuest: () -> Void
-    let onGoogleSignIn: () -> Void
 
     var body: some View {
         ScreenBackground {
@@ -25,7 +24,7 @@ struct AuthGatewayScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity, alignment: .leading)
 
                     VStack(spacing: 0) {
-                        GoogleSignInButton(label: L10n.string("auth_continue_with_google"), action: onGoogleSignIn)
+                        SocialSignInButtons(googleLabel: L10n.string("auth_continue_with_google"))
                         AuthDivider(label: L10n.string("auth_or"))
                         PrimaryAuthButton(text: L10n.string("auth_sign_up"), action: onNavigateToRegister)
                         OutlineAuthButton(text: L10n.string("auth_have_account"), action: onNavigateToLogin)

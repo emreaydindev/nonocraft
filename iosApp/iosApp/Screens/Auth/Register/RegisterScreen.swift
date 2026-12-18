@@ -3,7 +3,6 @@ import SwiftUI
 
 struct RegisterScreen: View {
     let onNavigateToLogin: () -> Void
-    let onGoogleSignIn: () -> Void
     let onRegisterSuccess: () -> Void
 
     @StateObject private var model = ObservedViewModel({ $0.registerViewModel() }, state: \.state)
@@ -32,7 +31,7 @@ struct RegisterScreen: View {
                             .font(.app(32, .bold))
                             .foregroundColor(.textPrimary)
 
-                        GoogleSignInButton(label: L10n.string("auth_sign_up_with_google"), action: onGoogleSignIn)
+                        SocialSignInButtons(googleLabel: L10n.string("auth_sign_up_with_google"))
                             .padding(.top, 32)
                         AuthDivider(label: L10n.string("auth_or_with_email"))
 

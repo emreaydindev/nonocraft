@@ -11,7 +11,8 @@ struct RootView: View {
     @StateObject private var preferences = ObservedViewModel({ $0.appViewModel() }, state: \.preferences)
     @State private var phase: Phase = .splash
     @State private var authPath: [AuthRoute] = []
-    @State private var showGoogleUnavailable = false
+    /// Apple and Google sign-in on the gateway, login and sign-up screens (`SocialSignInButtons`).
+    @StateObject private var auth = AuthModel({ $0.authViewModel() }, state: \.state)
     @State private var showPasswordUpdated = false
 
     var body: some View {
@@ -45,11 +46,6 @@ struct RootView: View {
         .alert(L10n.string("auth_password_updated"), isPresented: $showPasswordUpdated) {
             Button(L10n.string("common_ok"), role: .cancel) {}
         }
-        .alert(L10n.string("auth_google_title"), isPresented: $showGoogleUnavailable) {
-            Button(L10n.string("common_ok"), role: .cancel) {}
-        } message: {
-            Text(L10n.string("auth_google_unavailable"))
-        }
     }
 
     private var authStack: some View {
@@ -60,8 +56,7 @@ struct RootView: View {
                 onContinueAsGuest: {
                     appViewModel.enterGuestMode()
                     enterDashboard()
-                },
-                onGoogleSignIn: { showGoogleUnavailable = true }
+                }
             )
             .navigationDestination(for: AuthRoute.self) { route in
                 authDestination(route)
@@ -72,6 +67,12 @@ struct RootView: View {
         }
         // Same accent as the dashboard (back buttons, links); otherwise iOS 18 falls back to system blue.
         .tint(.purpleAccent)
+        .environmentObject(auth)
+        .onChange(of: auth.state.isSuccess) { _, success in
+            guard success else { return }
+            auth.viewModel.onSuccessHandled()
+            enterDashboard()
+        }
     }
 
     @ViewBuilder
@@ -81,7 +82,6 @@ struct RootView: View {
             LoginScreen(
                 onNavigateToRegister: { authPath = [.register] },
                 onNavigateToForgotPassword: { authPath.append(.forgotPassword) },
-                onGoogleSignIn: { showGoogleUnavailable = true },
                 onLoginSuccess: enterDashboard
             )
         case .forgotPassword:
@@ -99,7 +99,6 @@ struct RootView: View {
         case .register:
             RegisterScreen(
                 onNavigateToLogin: { authPath = [.login] },
-                onGoogleSignIn: { showGoogleUnavailable = true },
                 onRegisterSuccess: enterDashboard
             )
         }

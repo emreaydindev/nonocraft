@@ -33,6 +33,9 @@ struct CommentsSheet: View {
                 }
         }
         .onChange(of: state.postedCount) { _, _ in draft = "" }
+        .sheet(isPresented: .init(get: { state.needsEmailVerification }, set: { if !$0 { viewModel.dismissEmailVerification() } })) {
+            EmailVerificationSheet(onVerified: viewModel.onEmailVerified, onCancel: viewModel.dismissEmailVerification)
+        }
         .noticeToast(noticeText) { viewModel.dismissNotice() }
         .reportReasonDialog(isPresented: .init(get: { reporting != nil }, set: { if !$0 { reporting = nil } })) { reason in
             if let reporting { viewModel.report(commentId: reporting.id, reason: reason) }
