@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.neilb.nonocraft.domain.model.Clue
 import com.neilb.nonocraft.domain.model.Puzzle
+import com.neilb.nonocraft.presentation.screens.gameplay.BoardViewport
 import kotlin.math.roundToInt
 
 /** Fill, cross and clear one cell without drawing (TalkBack custom actions), built on the view model's moves. */
@@ -33,6 +34,8 @@ interface BoardCellActions {
  * ("Row 3, column 2" with its state). A double tap uses the current tool like a touch; the custom actions
  * fill with any palette colour, cross an empty cell or clear a cross. They take no touches, so drawing on
  * the board is unchanged. TalkBack reads them top to bottom: column clues, then each row's clue and cells.
+ * On a zoomed board only the lines and cells in view get nodes (TalkBack users start fitted, see
+ * [BoardViewport]'s `preferFit`).
  */
 @Composable
 internal fun BoardSemantics(
@@ -40,17 +43,20 @@ internal fun BoardSemantics(
     userGrid: List<List<Int>>,
     rowClues: List<List<Clue>>,
     colClues: List<List<Clue>>,
-    maxRowClueCount: Int,
-    maxColClueCount: Int,
-    cellSize: Float,
-    startX: Float,
-    startY: Float,
+    viewport: BoardViewport,
     onCellClick: (row: Int, col: Int) -> Unit,
     cellActions: BoardCellActions?,
 ) {
+    val cellSize = viewport.cell
     if (cellSize <= 0f) return
+    val startX = viewport.originX
+    val startY = viewport.originY
     val density = LocalDensity.current
     val cellDp = with(density) { cellSize.toDp() }
+    val rowStripDp = with(density) { viewport.rowStripWidth.toDp() }
+    val colStripDp = with(density) { viewport.colStripHeight.toDp() }
+    val rows = viewport.firstVisibleRow..viewport.lastVisibleRow
+    val cols = viewport.firstVisibleCol..viewport.lastVisibleCol
     val palette = puzzle.paletteHex
     val speech = rememberBoardSpeech()
     val res = LocalContext.current.resources
@@ -58,24 +64,27 @@ internal fun BoardSemantics(
     fun Modifier.at(x: Float, y: Float) = offset { IntOffset(x.roundToInt(), y.roundToInt()) }
 
     colClues.forEachIndexed { col, clues ->
+        if (col !in cols) return@forEachIndexed
         val label = speech.clue(isRow = false, index = col, clues = clues, palette = palette)
         Box(
             Modifier
-                .at(startX + col * cellSize, startY - maxColClueCount * cellSize)
-                .size(cellDp, cellDp * maxColClueCount)
+                .at(startX + col * cellSize, viewport.colStripY)
+                .size(cellDp, colStripDp)
                 .semantics { contentDescription = label }
         )
     }
 
     userGrid.forEachIndexed { row, values ->
+        if (row !in rows) return@forEachIndexed
         val clueLabel = speech.clue(isRow = true, index = row, clues = rowClues.getOrElse(row) { emptyList() }, palette = palette)
         Box(
             Modifier
-                .at(startX - maxRowClueCount * cellSize, startY + row * cellSize)
-                .size(cellDp * maxRowClueCount, cellDp)
+                .at(viewport.rowStripX, startY + row * cellSize)
+                .size(rowStripDp, cellDp)
                 .semantics { contentDescription = clueLabel }
         )
         values.forEachIndexed { col, value ->
+            if (col !in cols) return@forEachIndexed
             val position = speech.cellPosition(row, col)
             val state = speech.cellState(value, palette)
             Box(

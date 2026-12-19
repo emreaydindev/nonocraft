@@ -206,6 +206,7 @@
     <string name="game_time_remaining">Kalan süre: %1$s</string>
     <string name="game_life">Can</string>
     <string name="game_reset_zoom">Yakınlaştırmayı sıfırla</string>
+    <string name="game_board_overview">Tahta önizlemesi</string>
     <string name="onboarding_heart_sample">Kalp şeklinde dolan örnek bulmaca</string>
     <string name="onboarding_color_n">Renk %1$d</string>
     <string name="onboarding_feature_no_ads">Reklamsız deneyim</string>

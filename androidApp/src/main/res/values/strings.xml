@@ -207,6 +207,7 @@
     <string name="game_time_remaining">Time left: %1$s</string>
     <string name="game_life">Life</string>
     <string name="game_reset_zoom">Reset zoom</string>
+    <string name="game_board_overview">Board overview</string>
     <string name="onboarding_heart_sample">Sample puzzle filling in as a heart</string>
     <string name="onboarding_color_n">Colour %1$d</string>
     <string name="onboarding_feature_no_ads">Ad-free experience</string>

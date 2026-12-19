@@ -7,7 +7,28 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.semantics
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
+import com.neilb.nonocraft.presentation.screens.gameplay.BoardCell
+import com.neilb.nonocraft.presentation.screens.gameplay.BoardViewport
+import com.neilb.nonocraft.presentation.screens.gameplay.BoardZoom
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -35,7 +55,6 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Density
-import kotlin.math.floor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -60,9 +79,14 @@ import kotlin.math.min
 
 /**
  * The board with its clues, scaled to whatever space it gets: it rescales on a resize, fold/unfold or any
- * configuration change, and its zoom survives those (state is saveable; the game itself lives in the
- * shared view model). Touching, clicking or dragging over cells reports each cell once through
- * [onCellClick]; boards above 10×10 zoom with a pinch, Ctrl + mouse wheel or the wheel alone.
+ * configuration change, and its zoom survives those (saved as zoom + centre cell, see [BoardZoom]; the game
+ * itself lives in the shared view model). Touching, clicking or dragging over cells reports each cell once
+ * through [onCellClick].
+ *
+ * Boards from 11×11 zoom ([BoardViewport]): they open at a tappable cell size, pinch / Ctrl or plain mouse
+ * wheel zoom around the fingers or pointer, two fingers pan, and the clue strips stay pinned to the left and
+ * top edges while the grid scrolls under them. One finger always paints: its first cell waits a moment, so a
+ * pinch that starts with one finger never marks a cell. Boards from 16×16 get a minimap while zoomed in.
  */
 @Composable
 fun GameGridArea(
@@ -84,67 +108,50 @@ fun GameGridArea(
     flashAlpha: () -> Float = { 0f },
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val isZoomEnabled = puzzle.size > 10
-    val defaultScale = if (isZoomEnabled) 1.5f else 1f
-
     // Keyed by the board size so a new puzzle starts at the default zoom, but a recreation keeps it.
-    var scale by rememberSaveable(puzzle.size) { mutableFloatStateOf(defaultScale) }
-    var offsetX by rememberSaveable(puzzle.size) { mutableFloatStateOf(0f) }
-    var offsetY by rememberSaveable(puzzle.size) { mutableFloatStateOf(0f) }
+    var zoom by rememberSaveable(puzzle.size, stateSaver = BoardZoomSaver) { mutableStateOf(BoardZoom.DEFAULT) }
     val currentOnCellClick by rememberUpdatedState(onCellClick)
+    val screenReaderOn = rememberTouchExplorationEnabled()
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().clipToBounds()) {
         val density = LocalDensity.current
         val availableWidth = with(density) { maxWidth.toPx() }
         val availableHeight = with(density) { maxHeight.toPx() }
+        val minCellPx = with(density) { MinTappableCell.toPx() }
+        val maxCellPx = with(density) { MaxZoomedCell.toPx() }
 
         val maxRowClueCount = remember(rowClues) { rowClues.maxOfOrNull { it.size } ?: 1 }
         val maxColClueCount = remember(colClues) { colClues.maxOfOrNull { it.size } ?: 1 }
         val subGridSize = remember(puzzle.size) { getSubGridSize(puzzle.size) }
 
-        val cellSize = min(availableWidth / (maxRowClueCount + puzzle.size), availableHeight / (maxColClueCount + puzzle.size))
-        val startX = (availableWidth - ((maxRowClueCount + puzzle.size) * cellSize)) / 2f + (maxRowClueCount * cellSize)
-        val startY = (availableHeight - ((maxColClueCount + puzzle.size) * cellSize)) / 2f + (maxColClueCount * cellSize)
+        fun viewportFor(z: BoardZoom) = BoardViewport(
+            puzzle.size, maxRowClueCount, maxColClueCount, availableWidth, availableHeight, z,
+            minCellPx = minCellPx, maxCellPx = maxCellPx, preferFit = screenReaderOn,
+        )
+        val viewport = viewportFor(zoom)
 
-        fun clampOffset() {
-            val maxX = (availableWidth * (scale - 1)) / 2
-            val maxY = (availableHeight * (scale - 1)) / 2
-            offsetX = offsetX.coerceIn(-maxX, maxX)
-            offsetY = offsetY.coerceIn(-maxY, maxY)
+        // The keyboard / stick cursor never leaves the visible part of a zoomed board.
+        LaunchedEffect(cursorRow, cursorCol, isCursorVisible) {
+            if (isCursorVisible) zoom = viewportFor(zoom).revealing(cursorRow, cursorCol)
         }
-
-        // A smaller window (fold, split screen) shrinks the pannable range; keep the board in view.
-        LaunchedEffect(availableWidth, availableHeight) { clampOffset() }
 
         // Clue numbers are drawn with the font scale ignored: they stay a fixed share of the cell and
         // grow with the board, never with the system font size (which would overflow the cells).
         val clueDensity = remember(density.density) { Density(density.density, fontScale = 1f) }
+        val gestureKeys = arrayOf<Any>(puzzle.size, availableWidth, availableHeight, maxRowClueCount, maxColClueCount, screenReaderOn)
 
-        // The zoom applies to the drawing and to the TalkBack nodes over it alike.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(
-                    scaleX = scale, scaleY = scale,
-                    translationX = offsetX, translationY = offsetY
-                )
-        ) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(puzzle.size, startX, startY, cellSize) {
-                    // Like the iOS board: a touch or click registers on press, and a drag reports each
-                    // cell once as the pointer enters it. Positions here are already in the layer's
-                    // untransformed space.
+                .pointerInput(*gestureKeys) {
+                    // A touch or click registers on press, and a drag reports each cell once as the pointer
+                    // enters it. On zoomable boards two fingers pinch and pan instead.
                     awaitEachGesture {
-                        var lastCell: Pair<Int, Int>? = null
-                        fun report(position: Offset) {
-                            val col = floor((position.x - startX) / cellSize).toInt()
-                            val row = floor((position.y - startY) / cellSize).toInt()
-                            if (row !in 0 until puzzle.size || col !in 0 until puzzle.size) return
-                            if (lastCell == row to col) return
-                            lastCell = row to col
-                            currentOnCellClick(row, col)
+                        var lastCell: BoardCell? = null
+                        fun report(cell: BoardCell?) {
+                            if (cell == null || cell == lastCell) return
+                            lastCell = cell
+                            currentOnCellClick(cell.row, cell.col)
                         }
 
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -154,60 +161,82 @@ fun GameGridArea(
                         if (down.type == PointerType.Mouse && (buttons.isSecondaryPressed || buttons.isTertiaryPressed)) {
                             return@awaitEachGesture
                         }
-                        report(down.position)
+                        val zoomable = BoardViewport.isZoomable(puzzle.size)
+                        // A mouse or pen can't pinch, so it paints at once; a finger on a zoomable board waits.
+                        var pending: BoardCell? = viewportFor(zoom).cellAt(down.position.x, down.position.y)
+                        if (!zoomable || down.type != PointerType.Touch) {
+                            report(pending)
+                            pending = null
+                        } else {
+                            // A second finger within the delay turns this into a pinch; else the cell is painted.
+                            val second = withTimeoutOrNull(PaintDelayMillis) {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    if (event.changes.count { it.pressed } > 1) return@withTimeoutOrNull event
+                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                    if (change == null || !change.pressed) return@withTimeoutOrNull null
+                                    if (viewportFor(zoom).cellAt(change.position.x, change.position.y) != pending) return@withTimeoutOrNull null
+                                }
+                                @Suppress("UNREACHABLE_CODE") null
+                            }
+                            if (second != null) {
+                                pending = null
+                                transform(second) { zoom = it(viewportFor(zoom)) }
+                                return@awaitEachGesture
+                            }
+                            report(pending)
+                            pending = null
+                            val change = currentEvent.changes.firstOrNull { it.id == down.id }
+                            if (change == null || !change.pressed) return@awaitEachGesture
+                            report(viewportFor(zoom).cellAt(change.position.x, change.position.y))
+                        }
                         while (true) {
                             val event = awaitPointerEvent()
-                            // A second finger means a pinch, not painting.
+                            // A second finger after painting started ends the stroke; it doesn't zoom.
                             if (event.changes.count { it.pressed } > 1) break
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) break
-                            report(change.position)
+                            report(viewportFor(zoom).cellAt(change.position.x, change.position.y))
                         }
                     }
                 }
-                .pointerInput(isZoomEnabled, availableWidth, availableHeight) {
-                    if (isZoomEnabled) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            scale = (scale * zoom).coerceIn(1f, 3f)
-                            offsetX += pan.x
-                            offsetY += pan.y
-                            clampOffset()
-                        }
-                    }
-                }
-                .pointerInput(isZoomEnabled, availableWidth, availableHeight) {
-                    // Mouse wheel / trackpad scroll zooms big boards (Chromebooks, tablets with a mouse).
-                    if (!isZoomEnabled) return@pointerInput
+                .pointerInput(*gestureKeys) {
+                    // Mouse wheel / trackpad scroll zooms big boards around the pointer (Chromebooks, tablets
+                    // with a mouse).
+                    if (!BoardViewport.isZoomable(puzzle.size)) return@pointerInput
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent()
                             if (event.type != PointerEventType.Scroll) continue
-                            val delta = event.changes.firstOrNull()?.scrollDelta?.y ?: continue
+                            val change = event.changes.firstOrNull() ?: continue
+                            val delta = change.scrollDelta.y
                             if (delta == 0f) continue
-                            scale = (scale * if (delta < 0) 1.1f else 1f / 1.1f).coerceIn(1f, 3f)
-                            clampOffset()
+                            zoom = viewportFor(zoom).zoomedBy(if (delta < 0) 1.1f else 1f / 1.1f, change.position.x, change.position.y)
                             event.changes.forEach { it.consume() }
                         }
                     }
                 }
         ) {
-            val boardSize = Size(puzzle.size * cellSize, puzzle.size * cellSize)
-            if (neonGlow) drawNeonHalo(startX, startY, boardSize)
-            drawRect(SurfaceDark, Offset(startX, startY), boardSize)
-            if (neonGlow) drawNeonBloom(userGrid, puzzle.paletteHex, cellSize, startX, startY)
-
-            // Shapes only tell colours apart, so a one-colour puzzle needs none.
-            val patterns = showColorPatterns && puzzle.paletteHex.size > 1
-            drawUserCells(userGrid, puzzle.paletteHex, cellSize, startX, startY, patterns, textMeasurer, clueDensity)
-            flashCell?.let { (row, col) ->
-                val alpha = flashAlpha()
-                if (alpha > 0f) drawRect(DangerRed.copy(alpha = alpha), Offset(startX + col * cellSize, startY + row * cellSize), Size(cellSize, cellSize))
+            val v = viewport
+            val cellSize = v.cell
+            val startX = v.originX
+            val startY = v.originY
+            val gridRect = Rect(Offset(v.gridLeft, v.gridTop), Size(v.gridVisibleWidth, v.gridVisibleHeight))
+            if (neonGlow) drawNeonHalo(gridRect.left, gridRect.top, gridRect.size)
+            clipRect(gridRect.left, gridRect.top, gridRect.right, gridRect.bottom) {
+                drawRect(SurfaceDark, gridRect.topLeft, gridRect.size)
+                if (neonGlow) drawNeonBloom(userGrid, puzzle.paletteHex, cellSize, startX, startY, v)
+                // Shapes only tell colours apart, so a one-colour puzzle needs none.
+                val patterns = showColorPatterns && puzzle.paletteHex.size > 1
+                drawUserCells(userGrid, puzzle.paletteHex, cellSize, startX, startY, patterns, textMeasurer, clueDensity, v)
+                flashCell?.let { (row, col) ->
+                    val alpha = flashAlpha()
+                    if (alpha > 0f) drawRect(DangerRed.copy(alpha = alpha), Offset(startX + col * cellSize, startY + row * cellSize), Size(cellSize, cellSize))
+                }
+                drawGridLines(puzzle.size, subGridSize, cellSize, startX, startY)
+                drawCursor(cursorRow, cursorCol, cellSize, startX, startY, isCursorVisible)
             }
-            drawGridLines(puzzle.size, subGridSize, cellSize, startX, startY)
-
-            drawClues(rowClues, colClues, puzzle.paletteHex, maxRowClueCount, maxColClueCount, cellSize, startX, startY, textMeasurer, clueDensity, patterns)
-
-            drawCursor(cursorRow, cursorCol, cellSize, startX, startY, isCursorVisible)
+            drawClues(rowClues, colClues, puzzle.paletteHex, v, textMeasurer, clueDensity, showColorPatterns && puzzle.paletteHex.size > 1)
         }
 
         BoardSemantics(
@@ -215,103 +244,213 @@ fun GameGridArea(
             userGrid = userGrid,
             rowClues = rowClues,
             colClues = colClues,
-            maxRowClueCount = maxRowClueCount,
-            maxColClueCount = maxColClueCount,
-            cellSize = cellSize,
-            startX = startX,
-            startY = startY,
+            viewport = viewport,
             onCellClick = onCellClick,
             cellActions = cellActions,
         )
-        }
 
-        if (isZoomEnabled && (scale != defaultScale || offsetX != 0f || offsetY != 0f)) {
-            IconButton(
-                onClick = { scale = defaultScale; offsetX = 0f; offsetY = 0f },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(48.dp).background(SurfaceDark.copy(0.8f), CircleShape)
-            ) { Icon(Icons.Rounded.ZoomOutMap, contentDescription = stringResource(R.string.game_reset_zoom), tint = NeonCyan) }
+        if (viewport.isZoomable) {
+            val minimapSide = (minOf(maxWidth, maxHeight) * 0.26f).coerceIn(72.dp, 120.dp)
+            Column(
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (!viewport.isAtDefault) {
+                    IconButton(
+                        onClick = { zoom = BoardZoom.DEFAULT },
+                        modifier = Modifier.size(48.dp).background(SurfaceDark.copy(0.85f), CircleShape)
+                    ) { Icon(Icons.Rounded.ZoomOutMap, contentDescription = stringResource(R.string.game_reset_zoom), tint = NeonCyan) }
+                }
+                if (viewport.isPannable && puzzle.size >= BoardViewport.MINIMAP_FROM_SIZE) {
+                    BoardMinimap(
+                        userGrid = userGrid,
+                        paletteHex = puzzle.paletteHex,
+                        visible = viewport.visibleFraction,
+                        onMoveTo = { colFraction, rowFraction -> zoom = viewportFor(zoom).centeredOn(colFraction, rowFraction) },
+                        modifier = Modifier.size(minimapSide),
+                    )
+                }
+            }
         }
     }
 }
+
+/** Pinch and two-finger pan until every finger is up, starting from the event that brought the second finger. */
+private suspend fun AwaitPointerEventScope.transform(first: PointerEvent, apply: ((BoardViewport) -> BoardZoom) -> Unit) {
+    var event = first
+    while (true) {
+        val pressed = event.changes.count { it.pressed }
+        if (pressed == 0) return
+        if (pressed > 1) {
+            val zoomChange = event.calculateZoom()
+            val pan = event.calculatePan()
+            val centroid = event.calculateCentroid(useCurrent = true)
+            if (centroid != Offset.Unspecified) {
+                apply { it.zoomedBy(zoomChange, centroid.x, centroid.y) }
+                apply { it.pannedBy(pan.x, pan.y) }
+            }
+            event.changes.forEach { if (it.positionChanged()) it.consume() }
+        }
+        event = awaitPointerEvent()
+    }
+}
+
+/**
+ * The whole board in miniature with the visible part framed; a tap or drag moves the view there. TalkBack
+ * users get the board fitted (no zoom), so it is hidden from them.
+ */
+@Composable
+private fun BoardMinimap(
+    userGrid: List<List<Int>>,
+    paletteHex: List<String>,
+    visible: List<Float>,
+    onMoveTo: (colFraction: Float, rowFraction: Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentOnMoveTo by rememberUpdatedState(onMoveTo)
+    val description = stringResource(R.string.game_board_overview)
+    Canvas(
+        modifier = modifier
+            .background(SurfaceDark.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
+            .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
+            .padding(6.dp)
+            .semantics { contentDescription = description; invisibleToUser() }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    currentOnMoveTo(down.position.x / size.width, down.position.y / size.height)
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        currentOnMoveTo(change.position.x / size.width, change.position.y / size.height)
+                    }
+                }
+            }
+    ) {
+        val n = userGrid.size.coerceAtLeast(1)
+        val cell = size.minDimension / n
+        drawRect(BorderDark.copy(alpha = 0.6f), Offset.Zero, Size(cell * n, cell * n))
+        for (row in userGrid.indices) for (col in userGrid[row].indices) {
+            val value = userGrid[row][col]
+            if (value <= 0) continue
+            val color = paletteHex.getOrNull(value - 1)?.toColor() ?: NeonCyan
+            drawRect(color, Offset(col * cell, row * cell), Size(cell, cell))
+        }
+        val (left, top, width, height) = visible
+        drawRect(
+            NeonCyan,
+            Offset(left * cell * n, top * cell * n),
+            Size(width * cell * n, height * cell * n),
+            style = Stroke(width = 2.dp.toPx())
+        )
+    }
+}
+
+/** Zoom and centre cell, saved across configuration changes and process death. */
+private val BoardZoomSaver = listSaver<BoardZoom, Float>(
+    save = { listOf(it.scale, it.centerCol, it.centerRow) },
+    restore = { BoardZoom(it[0], it[1], it[2]) }
+)
+
+/** TalkBack (touch exploration) on: the board starts fitted so every cell has a node on screen. */
+@Composable
+private fun rememberTouchExplorationEnabled(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager }
+    var enabled by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return enabled
+}
+
+/** Smallest cell a finger hits reliably: a zoomable board opens at least this big. */
+private val MinTappableCell = 22.dp
+
+/** Zoom limit: cells never get bigger than this. */
+private val MaxZoomedCell = 72.dp
+
+/** How long a finger's first cell waits for a second finger (a pinch) before it is painted. */
+private const val PaintDelayMillis = 90L
 
 private fun DrawScope.drawClues(
     rowClues: List<List<Clue>>,
     colClues: List<List<Clue>>,
     paletteHex: List<String>,
-    maxRowClueCount: Int,
-    maxColClueCount: Int,
-    cellSize: Float,
-    startX: Float,
-    startY: Float,
+    v: BoardViewport,
     textMeasurer: TextMeasurer,
     clueDensity: Density,
     showPatterns: Boolean,
 ) {
-    // With colour patterns on, each clue number moves up and its colour's shape sits under it.
-    fun drawClue(clue: Clue, x: Float, y: Float) {
+    val cellSize = v.cell
+    // With colour patterns on, each clue number moves up and its colour's shape sits under it. A slot is a
+    // cell along the line and may be thinner across the strip (sticky strips on a zoomed board).
+    fun drawClue(clue: Clue, x: Float, y: Float, w: Float, h: Float) {
         val color = paletteHex.getOrNull(clue.colorIndex - 1)?.toColor() ?: NeonCyan
+        val side = min(w, h)
         val textLayoutResult = textMeasurer.measure(
             text = clue.count.toString(),
             style = TextStyle(
                 color = color,
-                fontSize = with(clueDensity) { (cellSize * if (showPatterns) 0.38f else 0.45f).toSp() },
+                fontSize = with(clueDensity) { (side * if (showPatterns) 0.38f else 0.45f).toSp() },
                 fontWeight = FontWeight.Bold,
                 fontFamily = AppFont
             ),
             density = clueDensity
         )
-        val textTop = if (showPatterns) y + cellSize * 0.04f else y + (cellSize - textLayoutResult.size.height) / 2f
+        val textTop = if (showPatterns) y + (h - side) / 2f + side * 0.04f else y + (h - textLayoutResult.size.height) / 2f
         drawText(
             textLayoutResult = textLayoutResult,
-            topLeft = Offset(x + (cellSize - textLayoutResult.size.width) / 2f, textTop)
+            topLeft = Offset(x + (w - textLayoutResult.size.width) / 2f, textTop)
         )
         if (showPatterns) {
-            val glyph = cellSize * 0.24f
+            val glyph = side * 0.24f
             drawPaletteGlyph(
                 clue.colorIndex,
-                Rect(Offset(x + (cellSize - glyph) / 2f, y + cellSize * 0.68f), Size(glyph, glyph)),
+                Rect(Offset(x + (w - glyph) / 2f, y + (h - side) / 2f + side * 0.68f), Size(glyph, glyph)),
                 color, textMeasurer, clueDensity
             )
         }
     }
 
-    val clueBgColor = SurfaceDark.copy(alpha = 0.5f)
+    // Opaque once the grid scrolls under the strips, as before otherwise.
+    val clueBgColor = if (v.isPannable) SurfaceDark else SurfaceDark.copy(alpha = 0.5f)
+    val rowSlot = v.rowClueSlot
+    val colSlot = v.colClueSlot
 
-    drawRect(
-        color = clueBgColor,
-        topLeft = Offset(startX - (maxRowClueCount * cellSize), startY),
-        size = Size(maxRowClueCount * cellSize, rowClues.size * cellSize)
-    )
-
-    drawRect(
-        color = clueBgColor,
-        topLeft = Offset(startX, startY - (maxColClueCount * cellSize)),
-        size = Size(colClues.size * cellSize, maxColClueCount * cellSize)
-    )
-
-    rowClues.forEachIndexed { rowIndex, clues ->
-        val y = startY + (rowIndex * cellSize)
-        val missingClues = maxRowClueCount - clues.size
-
-        clues.forEachIndexed { clueIndex, clue ->
-            if (clue.count == 0) return@forEachIndexed
-
-            val x = startX - ((maxRowClueCount - (missingClues + clueIndex)) * cellSize)
-            drawClue(clue, x, y)
+    clipRect(v.rowStripX, v.gridTop, v.gridLeft, v.gridTop + v.gridVisibleHeight) {
+        drawRect(clueBgColor, Offset(v.rowStripX, v.gridTop), Size(v.rowStripWidth, v.gridVisibleHeight))
+        for (rowIndex in v.firstVisibleRow..v.lastVisibleRow) {
+            val clues = rowClues.getOrNull(rowIndex) ?: continue
+            val y = v.originY + rowIndex * cellSize
+            clues.forEachIndexed { clueIndex, clue ->
+                if (clue.count == 0) return@forEachIndexed
+                drawClue(clue, v.gridLeft - (clues.size - clueIndex) * rowSlot, y, rowSlot, cellSize)
+            }
         }
     }
 
-    colClues.forEachIndexed { colIndex, clues ->
-        val x = startX + (colIndex * cellSize)
-        val missingClues = maxColClueCount - clues.size
-
-        clues.forEachIndexed { clueIndex, clue ->
-            if (clue.count == 0) return@forEachIndexed
-
-            val y = startY - ((maxColClueCount - (missingClues + clueIndex)) * cellSize)
-            drawClue(clue, x, y)
+    clipRect(v.gridLeft, v.colStripY, v.gridLeft + v.gridVisibleWidth, v.gridTop) {
+        drawRect(clueBgColor, Offset(v.gridLeft, v.colStripY), Size(v.gridVisibleWidth, v.colStripHeight))
+        for (colIndex in v.firstVisibleCol..v.lastVisibleCol) {
+            val clues = colClues.getOrNull(colIndex) ?: continue
+            val x = v.originX + colIndex * cellSize
+            clues.forEachIndexed { clueIndex, clue ->
+                if (clue.count == 0) return@forEachIndexed
+                drawClue(clue, x, v.gridTop - (clues.size - clueIndex) * colSlot, cellSize, colSlot)
+            }
         }
     }
+
+    // A cyan edge where the grid scrolls under a strip, so it's clear there is more board that way.
+    val edge = 2.dp.toPx()
+    if (v.scrollX > 0f) drawRect(NeonCyan.copy(alpha = 0.6f), Offset(v.gridLeft - edge / 2f, v.gridTop), Size(edge, v.gridVisibleHeight))
+    if (v.scrollY > 0f) drawRect(NeonCyan.copy(alpha = 0.6f), Offset(v.gridLeft, v.gridTop - edge / 2f), Size(v.gridVisibleWidth, edge))
 }
 
 /** Neon effects: a cyan halo around the board. */
@@ -328,14 +467,14 @@ private fun DrawScope.drawNeonHalo(startX: Float, startY: Float, boardSize: Size
 }
 
 /** Neon effects: each filled cell's colour bleeds softly into its neighbours (blurred, kept inside the board). */
-private fun DrawScope.drawNeonBloom(userGrid: List<List<Int>>, paletteHex: List<String>, cellSize: Float, startX: Float, startY: Float) {
+private fun DrawScope.drawNeonBloom(userGrid: List<List<Int>>, paletteHex: List<String>, cellSize: Float, startX: Float, startY: Float, v: BoardViewport) {
     val size = userGrid.size
     val blur = android.graphics.BlurMaskFilter(cellSize * 0.25f, android.graphics.BlurMaskFilter.Blur.NORMAL)
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { maskFilter = blur }
     clipRect(startX, startY, startX + size * cellSize, startY + size * cellSize) {
         drawIntoCanvas { canvas ->
-            for (row in userGrid.indices) for (col in userGrid[row].indices) {
-                val value = userGrid[row][col]
+            for (row in v.firstVisibleRow..v.lastVisibleRow) for (col in v.firstVisibleCol..v.lastVisibleCol) {
+                val value = userGrid.getOrNull(row)?.getOrNull(col) ?: continue
                 if (value <= 0) continue
                 val color = paletteHex.getOrNull(value - 1)?.toColor() ?: NeonCyan
                 paint.color = color.copy(alpha = 0.45f).toArgb()
@@ -356,10 +495,11 @@ private fun DrawScope.drawUserCells(
     showPatterns: Boolean,
     textMeasurer: TextMeasurer,
     textDensity: Density,
+    v: BoardViewport,
 ) {
-    for (row in userGrid.indices) {
-        for (col in userGrid[row].indices) {
-            val cellValue = userGrid[row][col]
+    for (row in v.firstVisibleRow..v.lastVisibleRow) {
+        for (col in v.firstVisibleCol..v.lastVisibleCol) {
+            val cellValue = userGrid.getOrNull(row)?.getOrNull(col) ?: continue
             val x = startX + (col * cellSize)
             val y = startY + (row * cellSize)
 
