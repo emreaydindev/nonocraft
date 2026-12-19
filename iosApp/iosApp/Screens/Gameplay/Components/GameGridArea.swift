@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import Shared
 
 struct GridClue {
     let count: Int
@@ -7,6 +9,12 @@ struct GridClue {
 
 /// The nonogram board: clue strips on the top and left, the playing grid, and the stick cursor.
 /// Touching or dragging over cells reports them through `onCellTouched`.
+///
+/// Boards from 11×11 zoom through the shared `BoardViewport`: they open at a tappable cell size, a pinch
+/// zooms around the fingers, two fingers (or a trackpad scroll) pan, and the clue strips stay pinned to the
+/// left and top edges while the grid scrolls under them. One finger always paints: its first cell waits a
+/// moment, so a pinch that starts with one finger never marks a cell. Boards from 16×16 get a minimap while
+/// zoomed in. The zoom is kept as zoom + centre cell, so a resize or a fold keeps the same part in view.
 struct GameGridArea: View {
     let size: Int
     let palette: [Color]
@@ -24,27 +32,36 @@ struct GameGridArea: View {
     var flashCell: (row: Int, col: Int)? = nil
     var flashOpacity: Double = 0
 
+    @State private var zoom = BoardZoom.companion.DEFAULT
     @State private var lastTouched: (Int, Int)?
+    /// A finger's first cell on a zoomable board, painted after `paintDelay` unless a pinch starts.
+    @State private var pending: (Int, Int)?
+    @State private var pendingTask: Task<Void, Never>?
+    @State private var isTransforming = false
+    @GestureState private var isDragging = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
 
-    private struct Layout {
-        let cell: CGFloat
-        let origin: CGPoint
-        let maxRowClues: Int
-        let maxColClues: Int
-    }
+    /// Smallest cell a finger hits reliably (a zoomable board opens at least this big) and the zoom limit.
+    private static let minTappableCell: Float = 22
+    private static let maxZoomedCell: Float = 72
+    private static let paintDelay: Duration = .milliseconds(90)
+    private static let space = "board"
 
-    private func layout(in available: CGSize) -> Layout {
-        let maxRowClues = max(rowClues.map(\.count).max() ?? 1, 1)
-        let maxColClues = max(colClues.map(\.count).max() ?? 1, 1)
-        let cell = min(
-            available.width / CGFloat(maxRowClues + size),
-            available.height / CGFloat(maxColClues + size)
+    private var isZoomable: Bool { BoardViewport.companion.isZoomable(size: Int32(size)) }
+
+    private func viewport(_ available: CGSize, _ zoom: BoardZoom) -> BoardViewport {
+        BoardViewport(
+            size: Int32(size),
+            maxRowClues: Int32(rowClues.map(\.count).max() ?? 1),
+            maxColClues: Int32(colClues.map(\.count).max() ?? 1),
+            width: Float(available.width),
+            height: Float(available.height),
+            requested: zoom,
+            minCellPx: Self.minTappableCell,
+            maxCellPx: Self.maxZoomedCell,
+            // With VoiceOver the board opens fitted, so every cell has an element on screen.
+            preferFit: voiceOverOn
         )
-        let origin = CGPoint(
-            x: (available.width - CGFloat(maxRowClues + size) * cell) / 2 + CGFloat(maxRowClues) * cell,
-            y: (available.height - CGFloat(maxColClues + size) * cell) / 2 + CGFloat(maxColClues) * cell
-        )
-        return Layout(cell: cell, origin: origin, maxRowClues: maxRowClues, maxColClues: maxColClues)
     }
 
     /// Heavier lines every few cells, as on Android.
@@ -56,63 +73,193 @@ struct GameGridArea: View {
         }
     }
 
+    private var cursorKey: Int { cursor.map { $0.row * 1000 + $0.col } ?? -1 }
+
     var body: some View {
         GeometryReader { proxy in
-            let layout = layout(in: proxy.size)
-            Canvas { context, _ in
-                draw(in: &context, layout: layout)
-            }
-            .overlay(alignment: .topLeading) {
-                if let flashCell {
-                    Rectangle()
-                        .fill(Color.dangerRed)
-                        .frame(width: layout.cell, height: layout.cell)
-                        .offset(x: layout.origin.x + CGFloat(flashCell.col) * layout.cell, y: layout.origin.y + CGFloat(flashCell.row) * layout.cell)
-                        .opacity(flashOpacity)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+            let available = proxy.size
+            let v = viewport(available, zoom)
+            ZStack(alignment: .bottomTrailing) {
+                Canvas { context, _ in
+                    draw(in: &context, v: v)
+                }
+                .overlay(alignment: .topLeading) { flashOverlay(v) }
+                .contentShape(Rectangle())
+                .gesture(paintGesture(available))
+                .gesture(BoardPinch(isEnabled: isZoomable, space: Self.space, onBegan: beginTransform, onEnded: endTransform) { factor, focus in
+                    zoom = viewport(available, zoom).zoomedBy(factor: Float(factor), focusX: Float(focus.x), focusY: Float(focus.y))
+                })
+                .gesture(BoardTwoFingerPan(isEnabled: isZoomable, onBegan: beginTransform, onEnded: endTransform) { delta in
+                    zoom = viewport(available, zoom).pannedBy(dx: Float(delta.width), dy: Float(delta.height))
+                })
+                .accessibilityHidden(true)
+                .overlay { accessibilityNodes(v) }
+
+                if v.isZoomable {
+                    zoomControls(v, available: available)
                 }
             }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        let col = Int(floor((value.location.x - layout.origin.x) / layout.cell))
-                        let row = Int(floor((value.location.y - layout.origin.y) / layout.cell))
-                        guard (0..<size).contains(row), (0..<size).contains(col) else { return }
-                        // A drag reports each cell once as the finger enters it.
-                        if let lastTouched, lastTouched == (row, col) { return }
-                        lastTouched = (row, col)
-                        onCellTouched(row, col)
-                    }
-                    .onEnded { _ in lastTouched = nil }
-            )
-            .accessibilityHidden(true)
-            .overlay { accessibilityNodes(layout: layout) }
+            .coordinateSpace(.named(Self.space))
+            .clipped()
+            // The keyboard / stick cursor never leaves the visible part of a zoomed board.
+            .onChange(of: cursorKey) { _, _ in
+                if let cursor { zoom = viewport(available, zoom).revealing(row: Int32(cursor.row), col: Int32(cursor.col)) }
+            }
         }
+        // A new board size starts at its default zoom.
+        .onChange(of: size) { _, _ in zoom = BoardZoom.companion.DEFAULT }
+        .onChange(of: isDragging) { _, dragging in
+            if !dragging { endStroke() }
+        }
+    }
+
+    // MARK: Gestures
+
+    /// One finger paints: on press (after `paintDelay` on zoomable boards), then each cell once as it enters.
+    private func paintGesture(_ available: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
+            .updating($isDragging) { _, state, _ in state = true }
+            .onChanged { value in
+                guard !isTransforming else { return }
+                let cell = viewport(available, zoom).cellAt(x: Float(value.location.x), y: Float(value.location.y)).map { (Int($0.row), Int($0.col)) }
+                if value.translation == .zero, lastTouched == nil, pending == nil, pendingTask == nil {
+                    // First touch of the stroke.
+                    guard isZoomable, let cell else { report(cell); return }
+                    pending = cell
+                    pendingTask = Task { @MainActor in
+                        try? await Task.sleep(for: Self.paintDelay)
+                        guard !Task.isCancelled, !isTransforming, let waiting = pending else { return }
+                        pending = nil
+                        report(waiting)
+                    }
+                    return
+                }
+                if let waiting = pending {
+                    guard let cell, cell != waiting else { return }
+                    pending = nil
+                    pendingTask?.cancel()
+                    report(waiting)
+                }
+                report(cell)
+            }
+            .onEnded { _ in
+                if let waiting = pending, !isTransforming { report(waiting) }
+                endStroke()
+            }
+    }
+
+    private func report(_ cell: (Int, Int)?) {
+        guard let cell else { return }
+        // A drag reports each cell once as the finger enters it; a fast one can skip cells between two
+        // samples, so the cells on its way are filled too.
+        if let lastTouched, lastTouched == cell { return }
+        let from = lastTouched.map { BoardCell(row: Int32($0.0), col: Int32($0.1)) }
+        for step in BoardViewport.companion.cellsAlong(from: from, to: BoardCell(row: Int32(cell.0), col: Int32(cell.1))) {
+            lastTouched = (Int(step.row), Int(step.col))
+            onCellTouched(Int(step.row), Int(step.col))
+        }
+    }
+
+    private func beginTransform() {
+        isTransforming = true
+        pending = nil
+        pendingTask?.cancel()
+    }
+
+    /// A pinch or pan that took over a stroke keeps painting off until that finger lifts; one that never
+    /// started a stroke (both fingers landed together) frees the next stroke at once.
+    private func endTransform() {
+        if !isDragging { isTransforming = false }
+    }
+
+    private func endStroke() {
+        pending = nil
+        pendingTask?.cancel()
+        pendingTask = nil
+        lastTouched = nil
+        isTransforming = false
+    }
+
+    // MARK: Overlays
+
+    /// The wrong-move flash, clipped to the visible grid.
+    @ViewBuilder
+    private func flashOverlay(_ v: BoardViewport) -> some View {
+        if let flashCell {
+            let cell = CGFloat(v.cell)
+            Rectangle()
+                .fill(Color.dangerRed)
+                .frame(width: cell, height: cell)
+                .offset(x: CGFloat(v.originX - v.gridLeft) + CGFloat(flashCell.col) * cell, y: CGFloat(v.originY - v.gridTop) + CGFloat(flashCell.row) * cell)
+                .opacity(flashOpacity)
+                .frame(width: CGFloat(v.gridVisibleWidth), height: CGFloat(v.gridVisibleHeight), alignment: .topLeading)
+                .clipped()
+                .offset(x: CGFloat(v.gridLeft), y: CGFloat(v.gridTop))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func zoomControls(_ v: BoardViewport, available: CGSize) -> some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            if !v.isAtDefault {
+                Button {
+                    zoom = BoardZoom.companion.DEFAULT
+                } label: {
+                    Image(systemName: "arrow.down.right.and.arrow.up.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Color.neonCyan)
+                        .frame(width: 44, height: 44)
+                        .background(Color.surfaceDark.opacity(0.85), in: Circle())
+                }
+                .accessibilityLabel(L10n.string("game_reset_zoom"))
+            }
+            if v.isPannable, size >= Int(BoardViewport.companion.MINIMAP_FROM_SIZE) {
+                BoardMinimap(
+                    userGrid: userGrid,
+                    palette: palette,
+                    visible: v.visibleFraction.map { CGFloat($0.floatValue) }
+                ) { colFraction, rowFraction in
+                    zoom = viewport(available, zoom).centeredOn(colFraction: Float(colFraction), rowFraction: Float(rowFraction))
+                }
+                .frame(width: min(max(min(available.width, available.height) * 0.26, 72), 120),
+                       height: min(max(min(available.width, available.height) * 0.26, 72), 120))
+            }
+        }
+        .padding(8)
     }
 
     /// Invisible VoiceOver elements over the drawn board: one per clue line ("Row 3: 1, 1, 1") and one per
     /// cell ("Row 3, column 2" with its state). Activating a cell uses the current tool like a touch; the
     /// actions fill with any palette colour, cross an empty cell or clear a cross. They take no touches, so
     /// drawing on the board is unchanged, and VoiceOver reads them top to bottom, each row's clue first.
-    private func accessibilityNodes(layout: Layout) -> some View {
-        let cell = layout.cell
-        let origin = layout.origin
+    /// On a zoomed board only the lines and cells in view get elements.
+    private func accessibilityNodes(_ v: BoardViewport) -> some View {
+        let cell = CGFloat(v.cell)
+        let originX = CGFloat(v.originX)
+        let originY = CGFloat(v.originY)
+        let rows = Int(v.firstVisibleRow)...Int(v.lastVisibleRow)
+        let cols = Int(v.firstVisibleCol)...Int(v.lastVisibleCol)
         return ZStack(alignment: .topLeading) {
             ForEach(Array(colClues.enumerated()), id: \.offset) { col, clues in
-                let height = CGFloat(layout.maxColClues) * cell
-                node
-                    .accessibilityLabel(BoardSpeech.clue(isRow: false, index: col, clues: clues, paletteHex: paletteHex))
-                    .placed(CGRect(x: origin.x + CGFloat(col) * cell, y: origin.y - height, width: cell, height: height))
+                if cols.contains(col) {
+                    node
+                        .accessibilityLabel(BoardSpeech.clue(isRow: false, index: col, clues: clues, paletteHex: paletteHex))
+                        .placed(CGRect(x: originX + CGFloat(col) * cell, y: CGFloat(v.colStripY), width: cell, height: CGFloat(v.colStripHeight)))
+                }
             }
             ForEach(Array(userGrid.enumerated()), id: \.offset) { row, values in
-                let width = CGFloat(layout.maxRowClues) * cell
-                node
-                    .accessibilityLabel(BoardSpeech.clue(isRow: true, index: row, clues: rowClues[safe: row] ?? [], paletteHex: paletteHex))
-                    .placed(CGRect(x: origin.x - width, y: origin.y + CGFloat(row) * cell, width: width, height: cell))
-                ForEach(Array(values.enumerated()), id: \.offset) { col, value in
-                    cellNode(row: row, col: col, value: value, layout: layout)
+                if rows.contains(row) {
+                    node
+                        .accessibilityLabel(BoardSpeech.clue(isRow: true, index: row, clues: rowClues[safe: row] ?? [], paletteHex: paletteHex))
+                        .placed(CGRect(x: CGFloat(v.rowStripX), y: originY + CGFloat(row) * cell, width: CGFloat(v.rowStripWidth), height: cell))
+                    ForEach(Array(values.enumerated()), id: \.offset) { col, value in
+                        if cols.contains(col) {
+                            cellNode(row: row, col: col, value: value, rect: CGRect(
+                                x: originX + CGFloat(col) * cell, y: originY + CGFloat(row) * cell, width: cell, height: cell
+                            ))
+                        }
+                    }
                 }
             }
         }
@@ -124,7 +271,7 @@ struct GameGridArea: View {
         Rectangle().fill(.clear).accessibilityElement()
     }
 
-    private func cellNode(row: Int, col: Int, value: Int, layout: Layout) -> some View {
+    private func cellNode(row: Int, col: Int, value: Int, rect: CGRect) -> some View {
         let isOpen = value <= 0
         let colorCount = max(paletteHex.count, 1)
         return node
@@ -151,35 +298,40 @@ struct GameGridArea: View {
                 }
             }
         }
-        .placed(CGRect(
-            x: layout.origin.x + CGFloat(col) * layout.cell, y: layout.origin.y + CGFloat(row) * layout.cell,
-            width: layout.cell, height: layout.cell
-        ))
+        .placed(rect)
     }
 
-    private func draw(in context: inout GraphicsContext, layout: Layout) {
-        let cell = layout.cell
-        let origin = layout.origin
+    private func draw(in context: inout GraphicsContext, v: BoardViewport) {
+        let cell = CGFloat(v.cell)
+        guard cell > 0 else { return }
+        let origin = CGPoint(x: CGFloat(v.originX), y: CGFloat(v.originY))
         let board = CGFloat(size) * cell
+        let gridRect = CGRect(x: CGFloat(v.gridLeft), y: CGFloat(v.gridTop), width: CGFloat(v.gridVisibleWidth), height: CGFloat(v.gridVisibleHeight))
+        let rows = Int(v.firstVisibleRow)...Int(v.lastVisibleRow)
+        let cols = Int(v.firstVisibleCol)...Int(v.lastVisibleCol)
+        func cellRect(_ row: Int, _ col: Int) -> CGRect {
+            CGRect(x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell)
+        }
 
-        let boardRect = CGRect(x: origin.x, y: origin.y, width: board, height: board)
         if neonGlow {
-            // Halo around the board.
+            // Halo around the visible grid.
             context.drawLayer { halo in
                 halo.addFilter(.blur(radius: 5))
-                halo.stroke(Path(boardRect.insetBy(dx: -2, dy: -2)), with: .color(.neonCyan.opacity(0.3)), lineWidth: 4)
+                halo.stroke(Path(gridRect.insetBy(dx: -2, dy: -2)), with: .color(.neonCyan.opacity(0.3)), lineWidth: 4)
             }
         }
-        context.fill(Path(boardRect), with: .color(.surfaceDark))
+
+        var grid = context
+        grid.clip(to: Path(gridRect))
+        grid.fill(Path(gridRect), with: .color(.surfaceDark))
         if neonGlow {
             // Each filled cell's colour bleeds softly into its neighbours, kept inside the board.
-            context.drawLayer { bloom in
-                bloom.clip(to: Path(boardRect))
+            grid.drawLayer { bloom in
                 bloom.addFilter(.blur(radius: cell * 0.25))
-                for (row, values) in userGrid.enumerated() {
-                    for (col, value) in values.enumerated() where value > 0 {
-                        let rect = CGRect(x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell)
-                        bloom.fill(Path(rect), with: .color((palette[safe: value - 1] ?? .neonCyan).opacity(0.45)))
+                for row in rows {
+                    for col in cols {
+                        guard let value = userGrid[safe: row]?[safe: col], value > 0 else { continue }
+                        bloom.fill(Path(cellRect(row, col)), with: .color((palette[safe: value - 1] ?? .neonCyan).opacity(0.45)))
                     }
                 }
             }
@@ -188,14 +340,15 @@ struct GameGridArea: View {
         let patterns = showColorPatterns && palette.count > 1
 
         // Filled and crossed cells
-        for (row, values) in userGrid.enumerated() {
-            for (col, value) in values.enumerated() {
-                let rect = CGRect(x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell)
+        for row in rows {
+            for col in cols {
+                guard let value = userGrid[safe: row]?[safe: col] else { continue }
+                let rect = cellRect(row, col)
                 if value > 0 {
                     let fill = palette[safe: value - 1] ?? .neonCyan
-                    context.fill(Path(rect), with: .color(fill))
+                    grid.fill(Path(rect), with: .color(fill))
                     if patterns {
-                        PaletteGlyph.draw(value, in: rect.insetBy(dx: cell * 0.3, dy: cell * 0.3), color: PaletteGlyph.contrast(on: fill), context: &context)
+                        PaletteGlyph.draw(value, in: rect.insetBy(dx: cell * 0.3, dy: cell * 0.3), color: PaletteGlyph.contrast(on: fill), context: &grid)
                     }
                 } else if value == -1 {
                     let inset = rect.insetBy(dx: cell * 0.25, dy: cell * 0.25)
@@ -204,7 +357,7 @@ struct GameGridArea: View {
                     cross.addLine(to: CGPoint(x: inset.maxX, y: inset.maxY))
                     cross.move(to: CGPoint(x: inset.maxX, y: inset.minY))
                     cross.addLine(to: CGPoint(x: inset.minX, y: inset.maxY))
-                    context.stroke(cross, with: .color(.dangerRed), lineWidth: cell * 0.1)
+                    grid.stroke(cross, with: .color(.dangerRed), lineWidth: cell * 0.1)
                 }
             }
         }
@@ -218,61 +371,198 @@ struct GameGridArea: View {
             lines.addLine(to: CGPoint(x: origin.x + offset, y: origin.y + board))
             lines.move(to: CGPoint(x: origin.x, y: origin.y + offset))
             lines.addLine(to: CGPoint(x: origin.x + board, y: origin.y + offset))
-            context.stroke(
+            grid.stroke(
                 lines,
                 with: .color(isThick ? .textPrimary.opacity(0.5) : .borderDark),
                 lineWidth: isThick ? 3 : 1
             )
         }
 
-        // Clue strips
+        // Stick cursor
+        if let cursor {
+            let rect = cellRect(cursor.row, cursor.col)
+            grid.fill(Path(rect), with: .color(.neonCyan.opacity(0.2)))
+            grid.stroke(Path(rect), with: .color(.neonCyan), lineWidth: 3)
+        }
+
+        // Clue strips, pinned to the edges when the grid scrolls. A slot is a cell along its line and may be
+        // thinner across the strip on a zoomed board.
         // Opaque so clues stay high-contrast over the patterned background (same tone as before).
         let clueBackground = Color(hex: 0x171717)
-        let rowStripWidth = CGFloat(layout.maxRowClues) * cell
-        let colStripHeight = CGFloat(layout.maxColClues) * cell
-        context.fill(Path(CGRect(x: origin.x - rowStripWidth, y: origin.y, width: rowStripWidth, height: board)), with: .color(clueBackground))
-        context.fill(Path(CGRect(x: origin.x, y: origin.y - colStripHeight, width: board, height: colStripHeight)), with: .color(clueBackground))
+        let rowSlot = CGFloat(v.rowClueSlot)
+        let colSlot = CGFloat(v.colClueSlot)
+        let rowStrip = CGRect(x: CGFloat(v.rowStripX), y: gridRect.minY, width: CGFloat(v.rowStripWidth), height: gridRect.height)
+        let colStrip = CGRect(x: gridRect.minX, y: CGFloat(v.colStripY), width: gridRect.width, height: CGFloat(v.colStripHeight))
 
         // With colour patterns on, each clue number moves up and its colour's shape sits under it.
-        let clueFont = Font.appFixed(max(cell * (patterns ? 0.42 : 0.5), 8), .bold)
-        func drawClue(_ clue: GridClue, in rect: CGRect) {
+        func drawClue(_ clue: GridClue, in rect: CGRect, context: inout GraphicsContext) {
             guard clue.count > 0 else { return }
+            let side = min(rect.width, rect.height)
             let color = palette[safe: clue.colorIndex - 1] ?? .neonCyan
-            let text = Text("\(clue.count)").font(clueFont).foregroundColor(color)
+            let font = Font.appFixed(max(side * (patterns ? 0.42 : 0.5), 8), .bold)
+            let text = Text("\(clue.count)").font(font).foregroundColor(color)
             if patterns {
-                context.draw(text, at: CGPoint(x: rect.midX, y: rect.minY + cell * 0.32), anchor: .center)
-                let glyph = cell * 0.24
+                let top = rect.midY - side / 2
+                context.draw(text, at: CGPoint(x: rect.midX, y: top + side * 0.32), anchor: .center)
+                let glyph = side * 0.24
                 PaletteGlyph.draw(
                     clue.colorIndex,
-                    in: CGRect(x: rect.midX - glyph / 2, y: rect.minY + cell * 0.66, width: glyph, height: glyph),
+                    in: CGRect(x: rect.midX - glyph / 2, y: top + side * 0.66, width: glyph, height: glyph),
                     color: color, context: &context
                 )
             } else {
                 context.draw(text, at: CGPoint(x: rect.midX, y: rect.midY), anchor: .center)
             }
         }
-        for (row, clues) in rowClues.enumerated() {
+
+        var rowStripContext = context
+        rowStripContext.clip(to: Path(rowStrip))
+        rowStripContext.fill(Path(rowStrip), with: .color(clueBackground))
+        for row in rows {
+            guard let clues = rowClues[safe: row] else { continue }
             for (index, clue) in clues.enumerated() {
-                let slotsFromGrid = clues.count - index
-                drawClue(clue, in: CGRect(
-                    x: origin.x - CGFloat(slotsFromGrid) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell
-                ))
-            }
-        }
-        for (col, clues) in colClues.enumerated() {
-            for (index, clue) in clues.enumerated() {
-                let slotsFromGrid = clues.count - index
-                drawClue(clue, in: CGRect(
-                    x: origin.x + CGFloat(col) * cell, y: origin.y - CGFloat(slotsFromGrid) * cell, width: cell, height: cell
-                ))
+                let slotsFromGrid = CGFloat(clues.count - index)
+                drawClue(clue, in: CGRect(x: gridRect.minX - slotsFromGrid * rowSlot, y: origin.y + CGFloat(row) * cell, width: rowSlot, height: cell), context: &rowStripContext)
             }
         }
 
-        // Stick cursor
-        if let cursor {
-            let rect = CGRect(x: origin.x + CGFloat(cursor.col) * cell, y: origin.y + CGFloat(cursor.row) * cell, width: cell, height: cell)
-            context.fill(Path(rect), with: .color(.neonCyan.opacity(0.2)))
-            context.stroke(Path(rect), with: .color(.neonCyan), lineWidth: 3)
+        var colStripContext = context
+        colStripContext.clip(to: Path(colStrip))
+        colStripContext.fill(Path(colStrip), with: .color(clueBackground))
+        for col in cols {
+            guard let clues = colClues[safe: col] else { continue }
+            for (index, clue) in clues.enumerated() {
+                let slotsFromGrid = CGFloat(clues.count - index)
+                drawClue(clue, in: CGRect(x: origin.x + CGFloat(col) * cell, y: gridRect.minY - slotsFromGrid * colSlot, width: cell, height: colSlot), context: &colStripContext)
+            }
+        }
+
+        // A cyan edge where the grid scrolls under a strip, so it's clear there is more board that way.
+        if v.scrollX > 0 {
+            context.fill(Path(CGRect(x: gridRect.minX - 1, y: gridRect.minY, width: 2, height: gridRect.height)), with: .color(.neonCyan.opacity(0.6)))
+        }
+        if v.scrollY > 0 {
+            context.fill(Path(CGRect(x: gridRect.minX, y: gridRect.minY - 1, width: gridRect.width, height: 2)), with: .color(.neonCyan.opacity(0.6)))
+        }
+    }
+}
+
+/// The whole board in miniature with the visible part framed; a tap or drag moves the view there. Hidden from
+/// VoiceOver (VoiceOver users get the board fitted, so it never shows for them).
+private struct BoardMinimap: View {
+    let userGrid: [[Int]]
+    let palette: [Color]
+    /// Left, top, width, height of the visible part as fractions of the board.
+    let visible: [CGFloat]
+    let onMove: (CGFloat, CGFloat) -> Void
+
+    var body: some View {
+        GeometryReader { proxy in
+            Canvas { context, canvasSize in
+                let n = max(userGrid.count, 1)
+                let cell = min(canvasSize.width, canvasSize.height) / CGFloat(n)
+                let side = cell * CGFloat(n)
+                context.fill(Path(CGRect(x: 0, y: 0, width: side, height: side)), with: .color(.borderDark.opacity(0.6)))
+                for (row, values) in userGrid.enumerated() {
+                    for (col, value) in values.enumerated() where value > 0 {
+                        let rect = CGRect(x: CGFloat(col) * cell, y: CGFloat(row) * cell, width: cell, height: cell)
+                        context.fill(Path(rect), with: .color(palette[safe: value - 1] ?? .neonCyan))
+                    }
+                }
+                if visible.count == 4 {
+                    let frame = CGRect(x: visible[0] * side, y: visible[1] * side, width: visible[2] * side, height: visible[3] * side)
+                    context.stroke(Path(frame), with: .color(.neonCyan), lineWidth: 2)
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        onMove(value.location.x / max(proxy.size.width, 1), value.location.y / max(proxy.size.height, 1))
+                    }
+            )
+        }
+        .padding(6)
+        .background(Color.surfaceDark.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.borderDark, lineWidth: 1))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Lets the board's UIKit recognizers run together with the SwiftUI paint drag and with each other.
+private final class SimultaneousGestureDelegate: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
+}
+
+/// Pinch to zoom around the fingers' centre (also trackpad pinch on iPad). Reports the change since the last
+/// call and the focus in the board's coordinate space.
+private struct BoardPinch: UIGestureRecognizerRepresentable {
+    let isEnabled: Bool
+    let space: String
+    let onBegan: () -> Void
+    let onEnded: () -> Void
+    let onChange: (CGFloat, CGPoint) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestureDelegate { SimultaneousGestureDelegate() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPinchGestureRecognizer {
+        let recognizer = UIPinchGestureRecognizer()
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPinchGestureRecognizer, context: Context) {
+        recognizer.isEnabled = isEnabled
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPinchGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed:
+            if recognizer.state == .began { onBegan() }
+            onChange(recognizer.scale, context.converter.location(in: .named(space)))
+            recognizer.scale = 1
+        case .ended, .cancelled, .failed:
+            onEnded()
+        default:
+            break
+        }
+    }
+}
+
+/// Two-finger pan (and trackpad / mouse scroll on iPad). Reports the movement since the last call.
+private struct BoardTwoFingerPan: UIGestureRecognizerRepresentable {
+    let isEnabled: Bool
+    let onBegan: () -> Void
+    let onEnded: () -> Void
+    let onChange: (CGSize) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestureDelegate { SimultaneousGestureDelegate() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let recognizer = UIPanGestureRecognizer()
+        recognizer.minimumNumberOfTouches = 2
+        recognizer.allowedScrollTypesMask = .all
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        recognizer.isEnabled = isEnabled
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed:
+            if recognizer.state == .began { onBegan() }
+            let translation = recognizer.translation(in: recognizer.view)
+            onChange(CGSize(width: translation.x, height: translation.y))
+            recognizer.setTranslation(.zero, in: recognizer.view)
+        case .ended, .cancelled, .failed:
+            onEnded()
+        default:
+            break
         }
     }
 }
