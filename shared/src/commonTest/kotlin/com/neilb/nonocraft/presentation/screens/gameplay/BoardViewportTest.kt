@@ -142,4 +142,20 @@ class BoardViewportTest {
         assertTrue(viewport().isAtDefault)
         assertFalse(viewport(zoom = viewport().pannedBy(50f, 0f)).isAtDefault)
     }
+
+    @Test
+    fun fastStrokeFillsTheCellsBetweenSamples() {
+        assertEquals(listOf(BoardCell(2, 2)), BoardViewport.cellsAlong(null, BoardCell(2, 2)))
+        assertEquals(
+            listOf(BoardCell(3, 2), BoardCell(3, 3), BoardCell(3, 4), BoardCell(3, 5)),
+            BoardViewport.cellsAlong(BoardCell(3, 1), BoardCell(3, 5)),
+        )
+        val diagonal = BoardViewport.cellsAlong(BoardCell(0, 0), BoardCell(3, 6))
+        assertEquals(6, diagonal.size)
+        assertEquals(BoardCell(3, 6), diagonal.last())
+        // Each step moves at most one cell in each direction.
+        (listOf(BoardCell(0, 0)) + diagonal).zipWithNext().forEach { (a, b) ->
+            assertTrue(abs(a.row - b.row) <= 1 && abs(a.col - b.col) <= 1)
+        }
+    }
 }

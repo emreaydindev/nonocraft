@@ -148,10 +148,13 @@ fun GameGridArea(
                     // enters it. On zoomable boards two fingers pinch and pan instead.
                     awaitEachGesture {
                         var lastCell: BoardCell? = null
+                        // A fast drag can skip cells between two samples: fill the ones on its way.
                         fun report(cell: BoardCell?) {
                             if (cell == null || cell == lastCell) return
-                            lastCell = cell
-                            currentOnCellClick(cell.row, cell.col)
+                            for (step in BoardViewport.cellsAlong(lastCell, cell)) {
+                                lastCell = step
+                                currentOnCellClick(step.row, step.col)
+                            }
                         }
 
                         val down = awaitFirstDown(requireUnconsumed = false)

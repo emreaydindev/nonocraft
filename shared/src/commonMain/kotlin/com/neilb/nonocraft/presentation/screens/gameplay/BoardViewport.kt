@@ -217,5 +217,22 @@ class BoardViewport(
         private const val EPSILON = 0.001f
 
         fun isZoomable(size: Int): Boolean = size >= ZOOM_FROM_SIZE
+
+        /**
+         * The cells a stroke crosses from [from] (excluded) to [to] (included), one step at a time, so a fast
+         * drag whose touch samples land several cells apart still fills every cell on its way.
+         */
+        fun cellsAlong(from: BoardCell?, to: BoardCell): List<BoardCell> {
+            if (from == null || from == to) return listOf(to)
+            val dRow = to.row - from.row
+            val dCol = to.col - from.col
+            val steps = max(kotlin.math.abs(dRow), kotlin.math.abs(dCol))
+            return (1..steps).map { step ->
+                BoardCell(
+                    from.row + kotlin.math.round(dRow.toFloat() * step / steps).toInt(),
+                    from.col + kotlin.math.round(dCol.toFloat() * step / steps).toInt(),
+                )
+            }
+        }
     }
 }
