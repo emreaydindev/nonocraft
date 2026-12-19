@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo to turn it into a puzzle. Only a small, pixelated copy leaves your phone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulmacaya dönüştürmek için fotoğraf çek. Telefonundan yalnızca küçük, pikselli bir kopyası çıkar."
+          }
+        }
+      }
+    },
     "NSUserTrackingUsageDescription" : {
       "comment" : "App Tracking Transparency prompt text.",
       "extractionState" : "manual",

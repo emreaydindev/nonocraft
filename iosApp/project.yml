@@ -61,6 +61,7 @@ targets:
             CFBundleURLSchemes: [nonocraft]
         GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
         NSUserTrackingUsageDescription: Your data is used to show you more relevant ads. Pro has no ads.
+        NSCameraUsageDescription: Take a photo to turn it into a puzzle. Only a small, pixelated copy leaves your phone.
         RevenueCatAPIKey: $(REVENUECAT_API_KEY)
         # iOS OAuth client id for Google sign-in (Base.xcconfig / Secrets.xcconfig); empty = not set up.
         GoogleIOSClientID: $(GOOGLE_IOS_CLIENT_ID)

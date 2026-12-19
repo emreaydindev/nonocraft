@@ -42,7 +42,7 @@ private struct CraftingContent: View {
                 if wide {
                     HStack(alignment: .top, spacing: 20) {
                         VStack(spacing: 10) {
-                            CheckLine(check: state.check)
+                            CheckLine(state: state, onEvent: onEvent)
                             EditorBoard(state: state, onEvent: onEvent)
                                 .aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -54,7 +54,7 @@ private struct CraftingContent: View {
                 } else {
                     ScrollView {
                         VStack(spacing: 14) {
-                            CheckLine(check: state.check)
+                            CheckLine(state: state, onEvent: onEvent)
                             EditorBoard(state: state, onEvent: onEvent)
                                 .aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: 560)
@@ -100,6 +100,15 @@ private struct CraftingContent: View {
                 .accessibilityAddTraits(.isHeader)
             }
         }
+        .sheet(isPresented: Binding(
+            get: { state.ai.isPromptOpen },
+            set: { if !$0 { onEvent(CraftingUiEventDismissAiPrompt.shared) } }
+        )) {
+            AiPromptSheet(state: state, onEvent: onEvent)
+                .presentationDetents([.medium, .large])
+                .interactiveDismissDisabled(state.ai.isRunning)
+        }
+        .modifier(AiPhotoFlow(state: state, onEvent: onEvent))
         .sheet(isPresented: $showDrafts) {
             DraftsSheet(
                 state: state,
@@ -143,21 +152,40 @@ private struct CraftingContent: View {
         VStack(spacing: 12) {
             ToolBar(state: state, onEvent: onEvent)
             OptionsCard(state: state, onEvent: onEvent)
+            AiToolsCard(state: state, onEvent: onEvent)
             DetailsCard(state: state, onEvent: onEvent)
         }
     }
 }
 
 private struct CheckLine: View {
-    let check: EditorCheck?
+    let state: CraftingUiState
+    let onEvent: (CraftingUiEvent) -> Void
+    private var check: EditorCheck? { state.check }
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { status; fixButton }
+            VStack(spacing: 4) { status; fixButton }
+        }
+    }
+
+    private var status: some View {
         HStack(spacing: 6) {
             if let icon { Image(systemName: icon) }
             Text(text).font(.app(14, .semibold))
         }
         .foregroundStyle(color)
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var fixButton: some View {
+        if state.canAskAiHint {
+            Button(L10n.string("crafting_ai_hint"), systemImage: "wand.and.stars") { onEvent(CraftingUiEventAskAiHint.shared) }
+                .font(.app(13, .bold))
+                .tint(.neonCyan)
+                .disabled(state.ai.isRunning)
+        }
     }
 
     private var icon: String? {
@@ -199,6 +227,7 @@ private struct EditorBoard: View {
         let palette = state.paletteArgb.map { Color(argb: $0.int64Value) }
         let unresolved: Set<Int> = state.check?.status == .ambiguous
             ? Set(state.check!.unresolved.map { Int(truncating: $0) }) : []
+        let changed: Set<Int> = Set(state.ai.changedCells.map { Int(truncating: $0) })
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / CGFloat(size)
@@ -210,6 +239,9 @@ private struct EditorBoard: View {
                         let colour = v > 0 ? (v < palette.count ? palette[v] : .black) : (palette.first ?? .white)
                         let rect = CGRect(x: CGFloat(c) * cell + gap, y: CGFloat(r) * cell + gap, width: cell - 2 * gap, height: cell - 2 * gap)
                         ctx.fill(Path(rect), with: .color(colour))
+                        if changed.contains(r * size + c) {
+                            ctx.stroke(Path(rect.insetBy(dx: max(1, cell * 0.06), dy: max(1, cell * 0.06))), with: .color(aiChangedMark), lineWidth: max(2, cell * 0.12))
+                        }
                         if unresolved.contains(r * size + c) {
                             let centre = CGPoint(x: rect.midX, y: rect.midY)
                             ctx.fill(Path(ellipseIn: CGRect(x: centre.x - cell * 0.22, y: centre.y - cell * 0.22, width: cell * 0.44, height: cell * 0.44)), with: .color(.white))
@@ -253,7 +285,8 @@ private struct EditorBoard: View {
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement()
-            .accessibilityLabel(L10n.format("crafting_board_a11y", size, size, Int(state.filledCount)))
+            .accessibilityLabel(L10n.format("crafting_board_a11y", size, size, Int(state.filledCount))
+                + (changed.isEmpty ? "" : ". " + L10n.format("crafting_ai_changed_a11y", changed.count)))
         }
     }
 }
@@ -587,7 +620,7 @@ private struct BoardThumb: View {
 /// A text field over shared state: typing goes to a local buffer and is sent on every change, and
 /// the shared value only replaces the buffer while the field isn't focused. A plain Binding to the
 /// ViewModel state drops keystrokes when updates arrive after the next key.
-private struct SyncedTextField: View {
+struct SyncedTextField: View {
     let placeholder: String
     let value: String
     var axis: Axis = .horizontal
