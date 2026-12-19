@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Delete
@@ -198,7 +199,7 @@ fun CraftingContent(
                 if (wide) {
                     Row(Modifier.fillMaxSize().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column(Modifier.weight(1f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            CheckLine(state.check)
+                            CheckLine(state, onEvent)
                             Spacer(Modifier.height(8.dp))
                             EditorBoard(state, onEvent, Modifier.weight(1f).aspectRatio(1f, matchHeightConstraintsFirst = true))
                         }
@@ -212,7 +213,7 @@ fun CraftingContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CheckLine(state.check)
+                        CheckLine(state, onEvent)
                         EditorBoard(state, onEvent, Modifier.widthIn(max = 560.dp).fillMaxWidth().aspectRatio(1f))
                         Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Controls(state, onEvent)
@@ -239,6 +240,9 @@ fun CraftingContent(
         }
     }
 
+    AiPromptSheet(state, onEvent)
+    AiPhotoFlow(state, onEvent)
+
     if (showDrafts) {
         ModalBottomSheet(onDismissRequest = { showDrafts = false }, containerColor = SurfaceDark) {
             DraftsList(
@@ -252,7 +256,21 @@ fun CraftingContent(
 }
 
 @Composable
-private fun CheckLine(check: EditorCheck?) {
+private fun CheckLine(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CheckStatus(state.check)
+        if (state.canAskAiHint) {
+            TextButton(onClick = { onEvent(CraftingUiEvent.AskAiHint) }, enabled = !state.ai.isRunning) {
+                Icon(Icons.Rounded.AutoFixHigh, null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.crafting_ai_hint), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckStatus(check: EditorCheck?) {
     val (icon, color, text) = when (check?.status) {
         null -> Triple(null, TextMuted, stringResource(R.string.crafting_check_running))
         EditorCheck.Status.Empty -> Triple(null, TextMuted, stringResource(R.string.crafting_check_empty))
@@ -275,7 +293,8 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
     val currentEvent by rememberUpdatedState(onEvent)
     val palette = state.paletteArgb.map { Color(it) }
     val unresolved = (state.check?.takeIf { it.status == EditorCheck.Status.Ambiguous }?.unresolved).orEmpty()
-    val description = stringResource(R.string.crafting_board_a11y, size, size, state.filledCount)
+    val changedNote = if (state.ai.changedCells.isNotEmpty()) ". " + stringResource(R.string.crafting_ai_changed_a11y, state.ai.changedCells.size) else ""
+    val description = stringResource(R.string.crafting_board_a11y, size, size, state.filledCount) + changedNote
     Canvas(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
@@ -314,6 +333,9 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
             // A light "paper" background (palette[0]) so black and dark colours stay visible.
             val color = if (v > 0) palette.getOrElse(v) { Color.Black } else palette.firstOrNull() ?: Color.White
             drawRect(color, Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap))
+            if (r * size + c in state.ai.changedCells) {
+                drawRect(AiChangedMark, Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap), style = androidx.compose.ui.graphics.drawscope.Stroke(width = maxOf(2f, cell * 0.12f)))
+            }
             if (r * size + c in unresolved) {
                 val centre = Offset(c * cell + cell / 2, r * cell + cell / 2)
                 drawCircle(Color.White, radius = cell * 0.22f, center = centre)
@@ -384,6 +406,7 @@ private fun Controls(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit)
             }
         }
     }
+    AiToolsCard(state, onEvent)
     DashboardCard {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(

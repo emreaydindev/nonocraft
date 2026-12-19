@@ -69,6 +69,9 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.USER_BLOCKED -> R.string.error_user_blocked
     this == ErrorCode.GOOGLE_SIGN_IN_FAILED -> R.string.error_google_sign_in
     this == ErrorCode.RATE_LIMITED -> R.string.error_rate_limited
+    this == ErrorCode.AI_FAILED -> R.string.error_ai_failed
+    this == ErrorCode.AI_DISABLED -> R.string.error_ai_disabled
+    this == ErrorCode.AI_CAPACITY_REACHED -> R.string.error_ai_capacity
     this == ErrorCode.SERVER -> R.string.error_server
     this == ErrorCode.AD_NOT_READY -> R.string.error_ad_not_ready
     this == ErrorCode.AD_NOT_COMPLETED -> R.string.error_ad_not_completed

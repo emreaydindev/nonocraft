@@ -707,4 +707,34 @@
         <item quantity="other">%1$d sonuç eşitlenmeyi bekliyor</item>
     </plurals>
     <string name="library_downloads_empty">Çevrim dışı oynamak için Keşfet\'ten bulmaca indir.</string>
+    <!-- Crafting AI (D§5) -->
+    <string name="error_ai_failed">Bundan bulmaca çıkmadı. Günlük hakkından düşmedi.</string>
+    <string name="error_ai_disabled">Yapay zekâ araçları şu an kapalı.</string>
+    <string name="error_ai_capacity">Yapay zekâ bugünlük dolu. Yarın tekrar dene.</string>
+    <string name="crafting_ai_title">Yapay zekâ araçları</string>
+    <string name="crafting_ai_prompt">Yazıdan</string>
+    <string name="crafting_ai_photo">Fotoğraftan</string>
+    <string name="crafting_ai_colorize">Renklendir</string>
+    <string name="crafting_ai_hint">Yapay zekâyla düzelt</string>
+    <string name="crafting_ai_hint_info">Tek çözümü olması için değişmesi gereken en az hücreyi önerir.</string>
+    <string name="crafting_ai_left">Bugün %1$d hak</string>
+    <string name="crafting_ai_pro">Pro</string>
+    <string name="crafting_ai_prompt_title">Bir resim tarif et</string>
+    <string name="crafting_ai_prompt_hint">örn. kedi, roket, ağaç</string>
+    <string name="crafting_ai_prompt_note">Mevcut tahtanın yerine %1$d×%1$d bir tahta yapar. Geri al ile önceki döner.</string>
+    <string name="crafting_ai_generate">Oluştur</string>
+    <string name="crafting_ai_cancel">Vazgeç</string>
+    <string name="crafting_ai_step_sending">Gönderiliyor…</string>
+    <string name="crafting_ai_step_generating">Çiziliyor… (%1$d. deneme)</string>
+    <string name="crafting_ai_step_retrying">Tam olmadı, tekrar deneniyor…</string>
+    <string name="crafting_ai_step_checking">Çözülebilirlik kontrol ediliyor…</string>
+    <string name="crafting_ai_notice_applied">Tamam. Geri al ile önceki tahta döner.</string>
+    <string name="crafting_ai_notice_template">Yapay zekâ bunu çizemedi, hazır bir resim koyduk. Hakkından düşmedi.</string>
+    <string name="crafting_ai_notice_solvable">Çizimin zaten çözülebilir. Değişecek bir şey yok.</string>
+    <string name="crafting_ai_photo_source">Fotoğraf seç</string>
+    <string name="crafting_ai_photo_camera">Fotoğraf çek</string>
+    <string name="crafting_ai_photo_library">Galeriden</string>
+    <string name="crafting_ai_crop_title">Kadrajı kaydır ve yakınlaştır</string>
+    <string name="crafting_ai_crop_use">Fotoğrafı kullan</string>
+    <string name="crafting_ai_changed_a11y">Yapay zekânın değiştirdiği %1$d hücre işaretli</string>
 </resources>
