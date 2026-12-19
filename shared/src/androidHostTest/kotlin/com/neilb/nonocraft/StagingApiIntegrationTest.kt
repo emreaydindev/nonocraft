@@ -25,6 +25,7 @@ import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.remote.service.EconomyApiService
 import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
 import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.domain.model.AiFeature
 import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.domain.model.GameMode
 import kotlinx.coroutines.delay
@@ -115,6 +116,46 @@ class StagingApiIntegrationTest {
     }
 
     /** Offline play (D§6): a downloaded level won offline syncs once; the level bundle is Pro only. */
+    @Test
+    fun aiQuotaAndTools() = runBlocking {
+        if (!enabled) return@runBlocking
+        val tokens = TokenManager(MapSettings())
+        val json = createJson()
+        val http = createHttpClient(OkHttp.create(), json, tokens)
+        val guest = AuthRepositoryImpl(AuthApiService(http), tokens, DeviceSecretStore(MapSettings())).signInAsGuest()
+        assertIs<Resource.Success<*>>(guest, guest.describe())
+        val ai = com.neilb.nonocraft.data.repository.AiRepositoryImpl(com.neilb.nonocraft.data.remote.service.AiApiService(http), json)
+
+        val quota = ai.quota()
+        assertIs<Resource.Success<*>>(quota, quota.describe())
+        val q = quota.data!!
+        assertTrue(q.enabled)
+        assertEquals(3, q.features[AiFeature.Generate]?.limit)
+        assertEquals(1, q.features[AiFeature.Photo]?.limit)
+        assertEquals(true, q.features[AiFeature.Colorize]?.isProOnly)
+        assertEquals(1, q.features[AiFeature.Hint]?.remaining)
+
+        // Two diagonal pairs have two answers: the hint changes cells and uses the one free hint.
+        val ambiguous = List(6) { r -> List(6) { c -> if ((r == 0 && c == 0) || (r == 1 && c == 1)) 1 else 0 } }
+        val hint = ai.hint(ambiguous)
+        assertIs<Resource.Success<*>>(hint, hint.describe())
+        assertTrue(hint.data!!.changes.isNotEmpty())
+        assertEquals(ErrorCode.DAILY_LIMIT_REACHED, ai.hint(ambiguous).error?.code)
+
+        assertEquals(ErrorCode.PREMIUM_REQUIRED, ai.colorize(ambiguous, 3).error?.code)
+
+        // A dark disc on white, 60×60 RGB.
+        val side = 60
+        val pixels = ByteArray(side * side * 3) { i ->
+            val p = i / 3; val x = p % side - side / 2; val y = p / side - side / 2
+            (if (x * x + y * y < 20 * 20) 20 else 235).toByte()
+        }
+        val photo = ai.photo(java.util.Base64.getEncoder().encodeToString(pixels), side, side, 10, 2)
+        assertIs<Resource.Success<*>>(photo, photo.describe())
+        assertEquals(10, photo.data!!.cells.size)
+        assertEquals(0, ai.quota().data?.features?.get(AiFeature.Photo)?.remaining)
+    }
+
     @Test
     fun offlineResults() = runBlocking {
         if (!enabled) return@runBlocking
