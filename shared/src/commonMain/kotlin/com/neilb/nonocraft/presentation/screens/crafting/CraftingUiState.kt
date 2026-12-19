@@ -6,6 +6,8 @@ import com.neilb.nonocraft.domain.engine.EditorCheck
 import com.neilb.nonocraft.domain.engine.EditorTool
 import com.neilb.nonocraft.domain.engine.MirrorMode
 import com.neilb.nonocraft.domain.engine.PuzzleEditor
+import com.neilb.nonocraft.domain.model.AiFeature
+import com.neilb.nonocraft.domain.model.AiQuota
 
 /** One saved draft in the editor's drafts list. */
 data class CraftDraftItem(
@@ -29,6 +31,47 @@ data class PublishSheet(
     /** The server answered `EMAIL_NOT_VERIFIED` (D§12): show the code sheet, then publish again. */
     val needsEmailVerification: Boolean = false,
 )
+
+/** What an AI request is doing (D§5). */
+enum class AiStep { Sending, Generating, Retrying, Checking }
+
+/** One-shot outcomes the screen shows once, then sends [CraftingUiEvent.AiNoticeShown]. */
+enum class AiNotice {
+    /** The model failed and a built-in template filled the board (no quota used). */
+    TemplateUsed,
+    /** The AI hint found nothing to change. */
+    AlreadySolvable,
+    /** The board now holds the AI result (undo brings the old one back). */
+    Applied,
+}
+
+/** The editor's AI tools: prompt, photo, colorize (Pro), hint for an unsolvable drawing. */
+data class CraftingAiState(
+    /** Null until loaded, or when it can't be (offline, signed out): AI entry points stay hidden. */
+    val quota: AiQuota? = null,
+    /** The prompt sheet is open. */
+    val isPromptOpen: Boolean = false,
+    val prompt: String = "",
+    /** Non-null while a request runs. */
+    val running: AiFeature? = null,
+    val step: AiStep? = null,
+    val attempt: Int = 0,
+    val maxAttempts: Int? = null,
+    val error: ErrorCode? = null,
+    val notice: AiNotice? = null,
+    /** Cells the last AI hint changed (`r * size + c`), highlighted until the next edit. */
+    val changedCells: Set<Int> = emptySet(),
+    /** One-shot: open the photo picker, then send [CraftingUiEvent.PhotoPickerShown]. */
+    val pickPhoto: Boolean = false,
+) {
+    /** False when the server's kill switch is on or the quota couldn't load. */
+    val isAvailable: Boolean get() = quota?.enabled == true
+    val isRunning: Boolean get() = running != null
+    fun remaining(feature: AiFeature): Int = quota?.get(feature)?.remaining ?: 0
+    fun limit(feature: AiFeature): Int = quota?.get(feature)?.limit ?: 0
+    /** Shown with a Pro badge: the plan doesn't include it (colorize for free players). */
+    fun isProOnly(feature: AiFeature): Boolean = quota?.get(feature)?.isProOnly == true
+}
 
 /** The crafting editor (D§4): square board, mono or colour, free 5–15, Pro 5–30. */
 data class CraftingUiState(
@@ -60,7 +103,11 @@ data class CraftingUiState(
     val isSignedIn: Boolean = false,
     /** Non-null while the publish sheet is open. */
     val publish: PublishSheet? = null,
+    val ai: CraftingAiState = CraftingAiState(),
 ) {
+    /** Offer the AI hint: the drawing has ink but line logic can't finish it. */
+    val canAskAiHint: Boolean get() = ai.isAvailable && check?.status == EditorCheck.Status.Ambiguous
+    val canColorize: Boolean get() = ai.isAvailable && filledCount > 0
     /** Publishing needs a board line logic solves to one answer (the server checks it again). */
     val canPublish: Boolean get() = check?.isSolvable == true && filledCount > 0
     val hasTitle: Boolean get() = title.isNotBlank()
@@ -117,4 +164,26 @@ sealed interface CraftingUiEvent {
     data object DismissEmailVerification : CraftingUiEvent
     /** Sends the board; the sheet shows progress, then the error or the published state. */
     data object Publish : CraftingUiEvent
+
+    // AI (D§5)
+    /** Loads today's AI quotas (on open, and after coming back from the paywall). */
+    data object RefreshAi : CraftingUiEvent
+    data object OpenAiPrompt : CraftingUiEvent
+    data object DismissAiPrompt : CraftingUiEvent
+    data class SetAiPrompt(val prompt: String) : CraftingUiEvent
+    /** Generates a board of the current size and mode from the prompt. */
+    data object GenerateFromPrompt : CraftingUiEvent
+    /** Asks before the photo picker opens; a free player out of photos gets the paywall instead. */
+    data object StartPhoto : CraftingUiEvent
+    data object PhotoPickerShown : CraftingUiEvent
+    /**
+     * The platform picked, cropped and downsampled a photo: [pixelsBase64] is RGB, 3 bytes per
+     * pixel, [side] × [side] (see `PhotoToPuzzle.sampleSide`).
+     */
+    data class PhotoReady(val pixelsBase64: String, val side: Int) : CraftingUiEvent
+    data object Colorize : CraftingUiEvent
+    data object AskAiHint : CraftingUiEvent
+    data object CancelAi : CraftingUiEvent
+    data object AiNoticeShown : CraftingUiEvent
+    data object AiErrorShown : CraftingUiEvent
 }

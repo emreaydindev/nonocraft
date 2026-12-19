@@ -23,6 +23,22 @@ import com.neilb.nonocraft.domain.model.PurchaseResult
 import com.neilb.nonocraft.domain.model.StoreProduct
 import com.neilb.nonocraft.domain.repository.MonetizationRepository
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.model.AiBoard
+import com.neilb.nonocraft.domain.model.AiFeature
+import com.neilb.nonocraft.domain.model.AiFeatureQuota
+import com.neilb.nonocraft.domain.model.AiGenerateProgress
+import com.neilb.nonocraft.domain.model.AiHint
+import com.neilb.nonocraft.domain.model.AiQuota
+import com.neilb.nonocraft.domain.model.CellChange
+import com.neilb.nonocraft.domain.repository.AiRepository
+import com.neilb.nonocraft.domain.use_case.ai.ColorizeDrawing
+import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
+import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
+import com.neilb.nonocraft.domain.use_case.ai.PhotoToPuzzle
+import com.neilb.nonocraft.domain.use_case.ai.SuggestDrawingFix
+import com.neilb.nonocraft.presentation.screens.crafting.AiNotice
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingUiEvent as E
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
 import com.russhwolf.settings.MapSettings
@@ -66,9 +82,25 @@ private class FakePuzzles : PuzzleRepository {
     override suspend fun playPuzzle(id: String): Resource<Unit> = error("unused")
 }
 
+private class FakeAi : AiRepository {
+    var remaining = mutableMapOf(AiFeature.Generate to 3, AiFeature.Photo to 1, AiFeature.Colorize to 0, AiFeature.Hint to 1)
+    var enabled = true
+    var generated: List<AiGenerateProgress> = emptyList()
+    var hintResult: Resource<AiHint> = Resource.Success(AiHint(false, emptyList()))
+    val calls = mutableListOf<String>()
+    override suspend fun quota(): Resource<AiQuota> = Resource.Success(
+        AiQuota(enabled, false, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null)
+    )
+    override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flowOf(*generated.toTypedArray()) }
+    override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> { calls += "photo"; return Resource.Error(ErrorCode.AI_FAILED) }
+    override suspend fun colorize(cells: List<List<Int>>, colors: Int): Resource<AiBoard> { calls += "colorize"; return Resource.Error(ErrorCode.PREMIUM_REQUIRED) }
+    override suspend fun hint(cells: List<List<Int>>): Resource<AiHint> { calls += "hint"; return hintResult }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class CraftingViewModelTest {
     private val puzzles = FakePuzzles()
+    private val ai = FakeAi()
     private val dispatcher = StandardTestDispatcher()
     private val settings = MapSettings()
     private val created = mutableListOf<CraftingViewModel>()
@@ -84,6 +116,7 @@ class CraftingViewModelTest {
         val tokens = TokenManager(MapSettings()).apply { if (signedIn) accessToken = "t" else setGuestMode() }
         return CraftingViewModel(
             CraftDraftStore(settings), ObserveEntitlement(FakeMonetization(pro)), TimeProvider { 42L }, PublishPuzzle(puzzles), tokens,
+            GetAiQuota(ai), GenerateAiPuzzle(ai), PhotoToPuzzle(ai), ColorizeDrawing(ai), SuggestDrawingFix(ai),
         ).also {
             it.checkDispatcher = dispatcher
             created += it
@@ -313,5 +346,83 @@ class CraftingViewModelTest {
         advanceUntilIdle()
         assertEquals(2, puzzles.created.size, "published again after the code")
         assertEquals("pz2", vm.uiState.value.publish?.publishedId)
+    }
+
+    @Test
+    fun aGeneratedBoardReplacesTheBoardAsOneUndoStep() = test {
+        val stairs = List(5) { r -> List(5) { c -> if (c <= r) 1 else 0 } }
+        ai.generated = listOf(
+            AiGenerateProgress.Attempt(1, 5),
+            AiGenerateProgress.Done(AiBoard("Stairs", listOf("#FFFFFF", "#000000"), stairs)),
+        )
+        val vm = vm()
+        vm.onEvent(E.SetSize(5))
+        vm.tap(0, 4)
+        assertTrue(vm.uiState.value.ai.isAvailable)
+        vm.onEvent(E.OpenAiPrompt)
+        vm.onEvent(E.SetAiPrompt("stairs"))
+        vm.onEvent(E.GenerateFromPrompt)
+        advanceUntilIdle()
+        val s = vm.uiState.value
+        assertEquals(stairs, s.cells)
+        assertEquals("Stairs", s.title)
+        assertFalse(s.ai.isPromptOpen)
+        assertEquals(AiNotice.Applied, s.ai.notice)
+        assertEquals(listOf("generate:5:2"), ai.calls)
+        vm.onEvent(E.Undo)
+        assertEquals(1, vm.uiState.value.filledCount, "undo brings the drawing back")
+    }
+
+    @Test
+    fun aFreePlayerOutOfAFeatureGetsThePaywallWithoutARequest() = test {
+        ai.remaining[AiFeature.Photo] = 0
+        val vm = vm()
+        vm.onEvent(E.StartPhoto)
+        assertTrue(vm.uiState.value.showPaywall)
+        assertFalse(vm.uiState.value.ai.pickPhoto)
+        vm.onEvent(E.PaywallShown)
+        vm.tap(0, 0)
+        advanceUntilIdle()
+        vm.onEvent(E.Colorize) // not in the free plan
+        assertTrue(vm.uiState.value.showPaywall)
+        assertTrue(ai.calls.isEmpty())
+    }
+
+    @Test
+    fun theAiHintAppliesItsChangesAndMarksThem() = test {
+        val vm = vm()
+        vm.onEvent(E.SetSize(5))
+        // Two diagonal pairs: line logic can't tell them from the other diagonal.
+        vm.tap(1, 1); vm.tap(2, 2)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.canAskAiHint)
+        ai.hintResult = Resource.Success(AiHint(false, listOf(CellChange(2, 2, 1, 0))))
+        vm.onEvent(E.AskAiHint)
+        advanceUntilIdle()
+        val s = vm.uiState.value
+        assertEquals(0, s.cells[2][2])
+        assertEquals(setOf(2 * 5 + 2), s.ai.changedCells)
+        assertEquals(AiNotice.Applied, s.ai.notice)
+        vm.tap(0, 0)
+        assertTrue(vm.uiState.value.ai.changedCells.isEmpty(), "the marks go with the next edit")
+    }
+
+    @Test
+    fun theKillSwitchHidesAiAndAFailedPhotoKeepsTheBoard() = test {
+        val vm = vm()
+        vm.tap(0, 0)
+        vm.onEvent(E.StartPhoto)
+        assertTrue(vm.uiState.value.ai.pickPhoto)
+        vm.onEvent(E.PhotoPickerShown)
+        vm.onEvent(E.PhotoReady("AAAA", 60))
+        advanceUntilIdle()
+        assertEquals(ErrorCode.AI_FAILED, vm.uiState.value.ai.error)
+        assertEquals(1, vm.uiState.value.filledCount)
+
+        ai.enabled = false
+        vm.onEvent(E.RefreshAi)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.ai.isAvailable)
+        assertFalse(vm.uiState.value.canAskAiHint)
     }
 }

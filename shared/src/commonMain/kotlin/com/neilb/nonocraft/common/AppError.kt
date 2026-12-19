@@ -56,6 +56,14 @@ enum class ErrorCode {
     SESSION_CLOSED,
     INVALID_RESULT,
 
+    // AI (DECISIONS.md §5); same names as the backend.
+    /** The model or the photo conversion produced nothing usable (not counted against the quota). */
+    AI_FAILED,
+    /** The AI kill switch is on: AI entry points hide. */
+    AI_DISABLED,
+    /** The global daily AI budget is used up for everyone; back after 00:00 UTC. */
+    AI_CAPACITY_REACHED,
+
     // Offline play (DECISIONS.md §6), raised by the app.
     /** The plan's manual download limit is reached (free 10, Pro 200). */
     DOWNLOAD_LIMIT,
@@ -111,7 +119,6 @@ enum class ErrorCode {
             "CANNOT_BLOCK_SELF" to FORBIDDEN,
             "AI_UNAVAILABLE" to SERVER,
             "AI_TIMEOUT" to SERVER,
-            "AI_FAILED" to SERVER,
         )
 
         fun fromHttpStatus(status: Int): ErrorCode = when (status) {

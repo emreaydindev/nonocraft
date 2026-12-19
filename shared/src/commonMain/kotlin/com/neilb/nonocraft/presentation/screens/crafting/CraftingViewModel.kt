@@ -12,6 +12,14 @@ import com.neilb.nonocraft.domain.model.CraftDraft
 import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
+import com.neilb.nonocraft.domain.model.AiBoard
+import com.neilb.nonocraft.domain.model.AiFeature
+import com.neilb.nonocraft.domain.model.AiGenerateProgress
+import com.neilb.nonocraft.domain.use_case.ai.ColorizeDrawing
+import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
+import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
+import com.neilb.nonocraft.domain.use_case.ai.PhotoToPuzzle
+import com.neilb.nonocraft.domain.use_case.ai.SuggestDrawingFix
 import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +44,11 @@ class CraftingViewModel(
     private val time: TimeProvider,
     private val publishPuzzle: PublishPuzzle,
     private val tokenManager: TokenManager,
+    private val getAiQuota: GetAiQuota,
+    private val generateAiPuzzle: GenerateAiPuzzle,
+    private val photoToPuzzle: PhotoToPuzzle,
+    private val colorizeDrawing: ColorizeDrawing,
+    private val suggestDrawingFix: SuggestDrawingFix,
 ) : ViewModel() {
 
     /** The check runs off the main thread; tests replace it with their dispatcher. */
@@ -49,13 +62,19 @@ class CraftingViewModel(
     private var strokeValue = 0
     private var checkJob: Job? = null
     private var entered = false
+    private var aiJob: Job? = null
 
     private val _uiState = MutableStateFlow(CraftingUiState(paletteArgb = argb(PuzzleEditor.MONO_PALETTE), isSignedIn = signedIn()))
     val uiState: StateFlow<CraftingUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            observeEntitlement.isPro.collect { isPro -> _uiState.update { it.copy(isPro = isPro) } }
+            observeEntitlement.isPro.collect { isPro ->
+                val changed = isPro != _uiState.value.isPro
+                _uiState.update { it.copy(isPro = isPro) }
+                // A purchase raises the AI limits.
+                if (changed && entered) refreshAi()
+            }
         }
         viewModelScope.launch {
             drafts.drafts.collect { list -> _uiState.update { it.copy(drafts = list.map(::item)) } }
@@ -64,7 +83,7 @@ class CraftingViewModel(
 
     fun onEvent(event: CraftingUiEvent) {
         when (event) {
-            is CraftingUiEvent.Open -> if (!entered) { entered = true; open(event.draftId) }
+            is CraftingUiEvent.Open -> if (!entered) { entered = true; open(event.draftId); refreshAi() }
             is CraftingUiEvent.OpenDraft -> open(event.draftId)
             CraftingUiEvent.NewBoard -> open(null)
             is CraftingUiEvent.SetSize -> setSize(event.size)
@@ -105,6 +124,164 @@ class CraftingViewModel(
             CraftingUiEvent.DismissEmailVerification -> _uiState.update { s ->
                 s.publish?.let { s.copy(publish = it.copy(needsEmailVerification = false)) } ?: s
             }
+            CraftingUiEvent.RefreshAi -> refreshAi()
+            CraftingUiEvent.OpenAiPrompt -> if (gate(AiFeature.Generate)) updateAi { it.copy(isPromptOpen = true, error = null) }
+            CraftingUiEvent.DismissAiPrompt -> if (!_uiState.value.ai.isRunning) updateAi { it.copy(isPromptOpen = false, error = null) }
+            is CraftingUiEvent.SetAiPrompt -> updateAi { it.copy(prompt = event.prompt.take(GenerateAiPuzzle.PROMPT_MAX)) }
+            CraftingUiEvent.GenerateFromPrompt -> generate()
+            CraftingUiEvent.StartPhoto -> if (gate(AiFeature.Photo)) updateAi { it.copy(pickPhoto = true, error = null) }
+            CraftingUiEvent.PhotoPickerShown -> updateAi { it.copy(pickPhoto = false) }
+            is CraftingUiEvent.PhotoReady -> photo(event.pixelsBase64, event.side)
+            CraftingUiEvent.Colorize -> colorize()
+            CraftingUiEvent.AskAiHint -> hint()
+            CraftingUiEvent.CancelAi -> {
+                aiJob?.cancel()
+                updateAi { it.copy(running = null, step = null) }
+            }
+            CraftingUiEvent.AiNoticeShown -> updateAi { it.copy(notice = null) }
+            CraftingUiEvent.AiErrorShown -> updateAi { it.copy(error = null) }
+        }
+    }
+
+    // ---- AI (D§5) ----
+
+    private fun updateAi(change: (CraftingAiState) -> CraftingAiState) = _uiState.update { it.copy(ai = change(it.ai)) }
+
+    private fun refreshAi() {
+        viewModelScope.launch {
+            val result = getAiQuota()
+            if (result is Resource.Success) updateAi { it.copy(quota = result.data) }
+        }
+    }
+
+    /**
+     * True when [feature] may run now. Out of it (or not in the plan): free players see the paywall,
+     * since Pro raises every AI limit; Pro players get the daily-limit message.
+     */
+    private fun gate(feature: AiFeature): Boolean {
+        val s = _uiState.value
+        if (!s.ai.isAvailable || s.ai.isRunning) return false
+        if (s.ai.remaining(feature) > 0) return true
+        if (!s.isPro) _uiState.update { it.copy(showPaywall = true) }
+        else updateAi { it.copy(error = ErrorCode.DAILY_LIMIT_REACHED) }
+        return false
+    }
+
+    private fun startAi(feature: AiFeature, step: AiStep, block: suspend () -> Unit) {
+        strokeEnd()
+        aiJob?.cancel()
+        updateAi { it.copy(running = feature, step = step, attempt = 0, maxAttempts = null, error = null, notice = null) }
+        aiJob = viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                updateAi { it.copy(running = null, step = null) }
+            }
+        }
+    }
+
+    /** A refused or failed request: paywall for plan limits on a free account, else the message. */
+    private fun aiFailed(code: ErrorCode) {
+        val upsell = !_uiState.value.isPro && (code == ErrorCode.PREMIUM_REQUIRED || code == ErrorCode.DAILY_LIMIT_REACHED)
+        if (upsell) _uiState.update { it.copy(showPaywall = true) } else updateAi { it.copy(error = code) }
+        if (code == ErrorCode.AI_DISABLED) updateAi { it.copy(quota = it.quota?.copy(enabled = false), isPromptOpen = false) }
+        refreshAi()
+    }
+
+    private fun aiColors(): Int = if (_uiState.value.isColored) AI_COLORS else 2
+
+    private fun generate() {
+        val s = _uiState.value
+        if (s.ai.prompt.trim().length < GenerateAiPuzzle.PROMPT_MIN || !gate(AiFeature.Generate)) return
+        val size = s.size
+        startAi(AiFeature.Generate, AiStep.Sending) {
+            generateAiPuzzle(s.ai.prompt, size, aiColors()).collect { p ->
+                when (p) {
+                    is AiGenerateProgress.Attempt -> updateAi { it.copy(step = AiStep.Generating, attempt = p.attempt, maxAttempts = p.maxAttempts) }
+                    is AiGenerateProgress.Retry -> updateAi { it.copy(step = AiStep.Retrying, attempt = p.attempt) }
+                    AiGenerateProgress.Validating -> updateAi { it.copy(step = AiStep.Checking) }
+                    is AiGenerateProgress.Done -> {
+                        loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback })
+                        updateAi { it.copy(isPromptOpen = false, notice = if (p.board.isFallback) AiNotice.TemplateUsed else AiNotice.Applied) }
+                        refreshAi()
+                    }
+                    is AiGenerateProgress.Failed -> aiFailed(p.error.code)
+                }
+            }
+        }
+    }
+
+    private fun photo(pixelsBase64: String, side: Int) {
+        if (!gate(AiFeature.Photo)) return
+        val size = _uiState.value.size
+        val colors = if (_uiState.value.isColored) AI_COLORS else 2
+        startAi(AiFeature.Photo, AiStep.Checking) {
+            when (val r = photoToPuzzle(pixelsBase64, side, size, colors)) {
+                is Resource.Success -> {
+                    loadBoard(r.data!!, title = null)
+                    updateAi { it.copy(notice = AiNotice.Applied) }
+                    refreshAi()
+                }
+                is Resource.Error -> aiFailed(r.error.code)
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private fun colorize() {
+        val s = _uiState.value
+        if (!s.canColorize || !gate(AiFeature.Colorize)) return
+        startAi(AiFeature.Colorize, AiStep.Generating) {
+            when (val r = colorizeDrawing(s.cells, AI_COLORS)) {
+                is Resource.Success -> {
+                    loadBoard(r.data!!, title = null)
+                    updateAi { it.copy(notice = AiNotice.Applied) }
+                    refreshAi()
+                }
+                is Resource.Error -> aiFailed(r.error.code)
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private fun hint() {
+        val s = _uiState.value
+        if (!s.canAskAiHint || !gate(AiFeature.Hint)) return
+        val cells = s.cells
+        startAi(AiFeature.Hint, AiStep.Checking) {
+            when (val r = suggestDrawingFix(cells)) {
+                is Resource.Success -> {
+                    val hint = r.data!!
+                    if (hint.alreadySolvable || hint.changes.isEmpty()) {
+                        updateAi { it.copy(notice = AiNotice.AlreadySolvable) }
+                    } else if (_uiState.value.cells == cells) {
+                        val size = _uiState.value.size
+                        val fixed = cells.map { it.toMutableList() }
+                        hint.changes.forEach { ch -> if (ch.row in 0 until size && ch.col in 0 until size) fixed[ch.row][ch.col] = ch.to }
+                        edit { snap -> snap.copy(cells = fixed) }
+                        updateAi { ai -> ai.copy(notice = AiNotice.Applied, changedCells = hint.changes.map { it.row * size + it.col }.toSet()) }
+                    }
+                    refreshAi()
+                }
+                is Resource.Error -> aiFailed(r.error.code)
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    /** Puts an AI board on the editor as one undoable step; a generated title fills an empty title. */
+    private fun loadBoard(board: AiBoard, title: String?) {
+        val size = board.cells.size
+        if (size == 0 || board.cells.any { it.size != size }) {
+            updateAi { it.copy(error = ErrorCode.AI_FAILED) }
+            return
+        }
+        edit { Snapshot(size = size, palette = board.palette, cells = board.cells) }
+        _uiState.update {
+            it.copy(
+                title = if (it.title.isBlank() && !title.isNullOrBlank()) title.take(TITLE_MAX) else it.title,
+                ai = it.ai.copy(changedCells = emptySet()),
+            )
         }
     }
 
@@ -168,6 +345,7 @@ class CraftingViewModel(
                 lastSavedAt = draft?.updatedAt,
                 drafts = it.drafts,
                 check = null,
+                ai = CraftingAiState(quota = it.ai.quota),
             )
         }
         scheduleCheck(immediate = true)
@@ -196,6 +374,7 @@ class CraftingViewModel(
         val state = _uiState.value
         if (r !in 0 until state.size || c !in 0 until state.size) return
         strokeBase = snapshot()
+        if (state.ai.changedCells.isNotEmpty()) _uiState.update { it.copy(ai = it.ai.copy(changedCells = emptySet())) }
         when (state.tool) {
             EditorTool.Fill -> {
                 apply(PuzzleEditor.fill(state.cells, r, c, state.selectedColor, state.mirror))
@@ -318,6 +497,8 @@ class CraftingViewModel(
         const val DESCRIPTION_MAX = 280
         const val HISTORY_MAX = 100
         const val CHECK_DEBOUNCE_MS = 200L
+        /** Palette size (background + 4 colours) for AI boards in colour mode. */
+        const val AI_COLORS = 5
 
     }
 }

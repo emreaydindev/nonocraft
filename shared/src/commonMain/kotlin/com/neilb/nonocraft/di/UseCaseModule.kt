@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
+import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
+import com.neilb.nonocraft.domain.use_case.ai.PhotoToPuzzle
+import com.neilb.nonocraft.domain.use_case.ai.ColorizeDrawing
+import com.neilb.nonocraft.domain.use_case.ai.SuggestDrawingFix
 import com.neilb.nonocraft.domain.use_case.offline.*
 
 import com.neilb.nonocraft.domain.use_case.auth.ForgotPassword
@@ -135,6 +140,13 @@ val useCaseModule = module {
     factoryOf(::UpdateProfile)
     factoryOf(::ChangePassword)
     factoryOf(::DeleteAccount)
+
+    // AI (D§5)
+    factoryOf(::GetAiQuota)
+    factoryOf(::GenerateAiPuzzle)
+    factoryOf(::PhotoToPuzzle)
+    factoryOf(::ColorizeDrawing)
+    factoryOf(::SuggestDrawingFix)
 
     // Offline play (D§6)
     factoryOf(::OfflineAllowance)

@@ -105,7 +105,6 @@ class ErrorCodeMappingTest {
             "CANNOT_BLOCK_SELF" to ErrorCode.FORBIDDEN,
             "AI_UNAVAILABLE" to ErrorCode.SERVER,
             "AI_TIMEOUT" to ErrorCode.SERVER,
-            "AI_FAILED" to ErrorCode.SERVER,
         )
         expected.forEach { (backend, app) -> assertEquals(app, ErrorCode.fromBackendCode(backend), backend) }
         assertEquals(expected, ErrorCode.BACKEND_ALIASES)
@@ -117,6 +116,7 @@ class ErrorCodeMappingTest {
             "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "RATE_LIMITED", "PAYLOAD_TOO_LARGE", "SESSION_EXPIRED",
             "INVALID_CREDENTIALS", "EMAIL_TAKEN", "USERNAME_TAKEN", "USERNAME_RESERVED", "INAPPROPRIATE_CONTENT", "WRONG_PASSWORD", "INVALID_CODE",
             "EMAIL_NOT_VERIFIED", "INSUFFICIENT_CRYSTALS", "DAILY_LIMIT_REACHED", "PUZZLE_NOT_FOUND",
+            "AI_FAILED", "AI_DISABLED", "AI_CAPACITY_REACHED",
         ).forEach { assertEquals(it, ErrorCode.fromBackendCode(it)?.name) }
         assertEquals(null, ErrorCode.fromBackendCode("SOMETHING_NEW"))
         assertEquals(null, ErrorCode.fromBackendCode(null))
