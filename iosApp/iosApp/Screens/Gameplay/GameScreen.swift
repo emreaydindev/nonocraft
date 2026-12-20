@@ -60,6 +60,7 @@ struct GameScreen: View {
 
     @FocusState private var isKeyboardFocused: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The game is the visible page (not covered by a pushed page or popped).
     @State private var isOnScreen = false
     @Environment(\.appPreferences) private var preferences
@@ -131,7 +132,13 @@ struct GameScreen: View {
                     }
                 ) {
                     VStack(spacing: 12) {
-                        StarRating(rating: Int(result.rating))
+                        if let puzzle = state.puzzle {
+                            WinPictureReveal(
+                                grid: puzzle.grid.map { $0.map(\.intValue) }, palette: palette, animate: !reduceMotion
+                            )
+                            .padding(.bottom, 8)
+                        }
+                        CelebrationStars(rating: Int(result.rating), animate: !reduceMotion)
                         if let note = winNote(result) {
                             Text(note)
                                 .font(.app(16, .bold))
@@ -279,18 +286,22 @@ struct GameScreen: View {
         .task {
             let heavy = UIImpactFeedbackGenerator(style: .heavy)
             let tick = UISelectionFeedbackGenerator()
+            let success = UINotificationFeedbackGenerator()
             for await event in viewModel.event {
                 switch onEnum(of: event) {
+                // A mistake: a heavy buzz; a fill, cross or cursor step: a tick; the win: success.
                 case .triggerErrorHaptic: heavy.impactOccurred()
                 case .triggerTickHaptic: tick.selectionChanged()
+                case .triggerSuccessHaptic: success.notificationOccurred(.success)
+                case .playSound(let sound): AppAudio.shared.play(sound.effect)
                 // Sent only while the wrong-move warning is on.
                 case .mistakeFlash(let flash):
                     flashCell = (Int(flash.row), Int(flash.col))
                     flashOpacity = 0.75
                     // Next turn of the run loop, so the full flash renders before it fades.
                     DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.5)) { flashOpacity = 0 } }
-                // Sounds and the victory animation are not implemented on Android either.
-                case .playErrorSound, .playCorrectSound, .playVictoryAnimation: break
+                // The win overlay runs the celebration.
+                case .playVictoryAnimation: break
                 case .revived:
                     let lives = Int(viewModel.state.value.currentLives)
                     announce(L10n.format("revive_announce", lives))
@@ -573,9 +584,14 @@ private struct GameEndOverlay<Extra: View>: View {
     var secondaryAction: () -> Void = {}
     @ViewBuilder var extra: () -> Extra
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.85).ignoresSafeArea()
+            if isVictory { ConfettiLayer(animate: !reduceMotion) }
+            // Scrolls when the picture, stars and notes don't fit (large text, the iPhone Duo outer screen).
+            CenteredScrollView {
             VStack(spacing: 0) {
                 Text(title)
                     .font(.app(36, .bold))
@@ -614,6 +630,7 @@ private struct GameEndOverlay<Extra: View>: View {
                 }
             }
             .padding(24)
+            }
         }
         // VoiceOver stays inside the overlay; the board behind it is finished.
         .accessibilityElement(children: .contain)

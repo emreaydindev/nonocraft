@@ -14,6 +14,7 @@ struct RootView: View {
     /// Apple and Google sign-in on the gateway, login and sign-up screens (`SocialSignInButtons`).
     @StateObject private var auth = AuthModel({ $0.authViewModel() }, state: \.state)
     @State private var showPasswordUpdated = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -45,11 +46,21 @@ struct RootView: View {
         // Share links (universal link or nonocraft://p/{id}) wait in shared state until the dashboard shows.
         .onOpenURL { url in _ = appViewModel.openLink(url: url.absoluteString) }
         .environment(\.appPreferences, preferences.state)
+        // Sound effects and the ambient loop (D§17); the loop only plays while the app is active.
+        .onAppear { applyAudio() }
+        .onChange(of: preferences.state.soundEffects) { applyAudio() }
+        .onChange(of: preferences.state.music) { applyAudio() }
+        .onChange(of: scenePhase) { AppAudio.shared.setActive(scenePhase == .active) }
         // UMP consent on first launch (it shows only where it's required), then the ad SDK starts.
         .task { appViewModel.onAppStarted() }
         .alert(L10n.string("auth_password_updated"), isPresented: $showPasswordUpdated) {
             Button(L10n.string("common_ok"), role: .cancel) {}
         }
+    }
+
+    private func applyAudio() {
+        AppAudio.shared.apply(soundEffects: preferences.state.soundEffects, music: preferences.state.music)
+        AppAudio.shared.setActive(scenePhase == .active)
     }
 
     private var authStack: some View {
