@@ -30,6 +30,7 @@ import com.neilb.nonocraft.domain.platform.StorePurchaseResult
 import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
+import com.neilb.nonocraft.domain.model.SoundEffect
 import com.neilb.nonocraft.presentation.screens.gameplay.GameEvent
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -531,7 +532,47 @@ class GameViewModelEconomyTest {
         runCurrent()
         assertTrue(GameEvent.MistakeFlash(1, 0) in events)
         assertTrue(GameEvent.TriggerErrorHaptic in events)
-        assertTrue(GameEvent.PlayErrorSound in events)
+        assertTrue(GameEvent.PlaySound(SoundEffect.MISTAKE) in events)
+    }
+
+    @Test
+    fun fillsSoundPlainOrLineCompleteAndTheWinHasItsOwnSoundAndHaptic() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 0), listOf(1, 0, 0), listOf(0, 0, 1)))
+        val events = mutableListOf<GameEvent>()
+        backgroundScope.launch { vm.event.collect { events += it } }
+        runCurrent()
+        vm.selectColor(1)
+        fun soundsAfter(row: Int, col: Int): List<SoundEffect> {
+            events.clear()
+            vm.onCellClicked(row, col)
+            runCurrent()
+            return events.filterIsInstance<GameEvent.PlaySound>().map { it.effect }
+        }
+        assertEquals(listOf(SoundEffect.FILL), soundsAfter(0, 0))
+        assertTrue(GameEvent.TriggerTickHaptic in events)
+        assertEquals(listOf(SoundEffect.LINE_COMPLETE), soundsAfter(0, 1))
+        assertEquals(listOf(SoundEffect.LINE_COMPLETE), soundsAfter(1, 0))
+        assertEquals(listOf(SoundEffect.PUZZLE_COMPLETE), soundsAfter(2, 2))
+        assertTrue(GameEvent.TriggerSuccessHaptic in events)
+        assertTrue(GameEvent.PlayVictoryAnimation in events)
+    }
+
+    @Test
+    fun crossAndToolSwitchesSoundButReselectingTheSameToolDoesNot() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
+        val events = mutableListOf<GameEvent>()
+        backgroundScope.launch { vm.event.collect { events += it } }
+        runCurrent()
+        vm.toggleCrossMode(true)
+        vm.onCellClicked(1, 1)
+        vm.toggleCrossMode(true)
+        vm.selectColor(1)
+        vm.selectColor(1)
+        runCurrent()
+        assertEquals(
+            listOf(SoundEffect.TAP, SoundEffect.CROSS, SoundEffect.TAP),
+            events.filterIsInstance<GameEvent.PlaySound>().map { it.effect },
+        )
     }
 
     @Test
@@ -545,7 +586,7 @@ class GameViewModelEconomyTest {
         vm.moveCursor(0, 1)
         runCurrent()
         assertEquals(1, vm.state.value.mistakes)
-        assertTrue(events.none { it is GameEvent.MistakeFlash || it == GameEvent.TriggerErrorHaptic || it == GameEvent.TriggerTickHaptic || it == GameEvent.PlayErrorSound }, "$events")
+        assertTrue(events.none { it is GameEvent.MistakeFlash || it == GameEvent.TriggerErrorHaptic || it == GameEvent.TriggerTickHaptic || it is GameEvent.PlaySound }, "$events")
     }
 
     @Test

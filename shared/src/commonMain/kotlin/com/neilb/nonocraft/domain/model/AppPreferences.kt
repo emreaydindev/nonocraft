@@ -8,7 +8,7 @@ data class AppPreferences(
     val neonEffects: Boolean = true,
     val vibration: Boolean = true,
     val soundEffects: Boolean = true,
-    /** The ambient loop; nothing plays it until sound lands (S22). */
+    /** The ambient loop (D§17), off by default; pauses whenever the app is in the background. */
     val music: Boolean = false,
     /** Classic / Colored: a wrong cell flashes red. Mistakes still cost hearts when it's off. */
     val wrongMoveWarning: Boolean = true,

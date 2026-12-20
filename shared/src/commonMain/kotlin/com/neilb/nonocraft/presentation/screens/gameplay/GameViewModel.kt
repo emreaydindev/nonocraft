@@ -52,6 +52,7 @@ import com.neilb.nonocraft.domain.model.OfflineOutcome
 import com.neilb.nonocraft.domain.model.OfflineResult
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
 import com.neilb.nonocraft.domain.use_case.offline.GetDownloadedPuzzle
+import com.neilb.nonocraft.domain.model.SoundEffect
 import com.neilb.nonocraft.domain.use_case.offline.QueueOfflineResult
 import com.neilb.nonocraft.domain.use_case.offline.SyncOfflineResults
 import kotlin.uuid.ExperimentalUuidApi
@@ -60,11 +61,16 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 sealed class GameEvent {
-    data object PlayCorrectSound : GameEvent()
-    data object PlayErrorSound : GameEvent()
+    /** Play this effect (D§17). Only sent while "Sound effects" is on. */
+    data class PlaySound(val effect: SoundEffect) : GameEvent()
+
+    /** The puzzle is solved: start the win celebration (picture reveal, stars, confetti). */
     data object PlayVictoryAnimation : GameEvent()
+
+    /** Haptics (D§17: fill, mistake, win). Only sent while "Vibration" is on. */
     data object TriggerErrorHaptic : GameEvent()
     data object TriggerTickHaptic : GameEvent()
+    data object TriggerSuccessHaptic : GameEvent()
 
     /** Wrong-move warning (D§2, on by default): flash this cell red. Only sent while the setting is on. */
     data class MistakeFlash(val row: Int, val col: Int) : GameEvent()
@@ -597,8 +603,16 @@ class GameViewModel(
         }
     }
 
-    fun toggleCrossMode(isCross: Boolean) { _state.update { it.copy(isCrossMode = isCross) } }
-    fun selectColor(colorIndex: Int) { _state.update { it.copy(selectedColorIndex = colorIndex, isCrossMode = false) } }
+    fun toggleCrossMode(isCross: Boolean) {
+        if (_state.value.isCrossMode != isCross) emit(GameEvent.PlaySound(SoundEffect.TAP))
+        _state.update { it.copy(isCrossMode = isCross) }
+    }
+
+    fun selectColor(colorIndex: Int) {
+        val cs = _state.value
+        if (cs.selectedColorIndex != colorIndex || cs.isCrossMode) emit(GameEvent.PlaySound(SoundEffect.TAP))
+        _state.update { it.copy(selectedColorIndex = colorIndex, isCrossMode = false) }
+    }
     fun onActionPressed() { handleCellInteraction(_state.value.cursorRow, _state.value.cursorCol) }
 
     fun onCellClicked(row: Int, col: Int) {
@@ -630,6 +644,7 @@ class GameViewModel(
             currentGrid[row][col] = if (currentValue == 0) -1 else 0
             _state.update { it.copy(userGrid = currentGrid) }
             emit(GameEvent.TriggerTickHaptic)
+            emit(GameEvent.PlaySound(SoundEffect.CROSS))
             saveDraft()
             return
         }
@@ -637,8 +652,12 @@ class GameViewModel(
         if (targetValue == selectedColor) {
             currentGrid[row][col] = selectedColor
             _state.update { it.copy(userGrid = currentGrid) }
-            emit(GameEvent.PlayCorrectSound)
-            checkVictory(currentGrid, puzzle.grid)
+            emit(GameEvent.TriggerTickHaptic)
+            // The win has its own sound; otherwise a finished row or column sounds different from a plain fill.
+            if (!checkVictory(currentGrid, puzzle.grid)) {
+                val line = GameSounds.completesLine(currentGrid, puzzle.grid, row, col)
+                emit(GameEvent.PlaySound(if (line) SoundEffect.LINE_COMPLETE else SoundEffect.FILL))
+            }
             saveDraft()
             return
         }
@@ -650,7 +669,7 @@ class GameViewModel(
         _state.update { it.copy(userGrid = currentGrid, mistakes = mistakes) }
         emit(GameEvent.MistakeFlash(row, col))
         emit(GameEvent.TriggerErrorHaptic)
-        emit(GameEvent.PlayErrorSound)
+        emit(GameEvent.PlaySound(SoundEffect.MISTAKE))
         saveDraft()
         if (EconomyRules.isOutOfHearts(cs.mode, cs.heartsTotal, mistakes)) {
             timerJob?.cancel()
@@ -694,6 +713,7 @@ class GameViewModel(
                         )
                     }
                     emit(GameEvent.Revived)
+                    emit(GameEvent.PlaySound(SoundEffect.REVIVE))
                     startTimer()
                 }
                 is Resource.Error -> _state.update { it.copy(isReviveBusy = false, actionError = result.error.code) }
@@ -770,8 +790,7 @@ class GameViewModel(
         if (value <= 0) settledEmpty += row to col
         _state.update { it.copy(userGrid = grid, hintsUsed = it.hintsUsed + 1) }
         emit(GameEvent.HintRevealed(row, col, value))
-        emit(GameEvent.PlayCorrectSound)
-        checkVictory(grid, puzzle.grid)
+        if (!checkVictory(grid, puzzle.grid)) emit(GameEvent.PlaySound(SoundEffect.HINT))
         saveDraft()
     }
 
@@ -823,9 +842,10 @@ class GameViewModel(
         }
     }
 
-    private fun checkVictory(userGrid: List<List<Int>>, puzzleGrid: List<List<Int>>) {
+    /** Ends the game as a win when every filled cell is right; true when it did. */
+    private fun checkVictory(userGrid: List<List<Int>>, puzzleGrid: List<List<Int>>): Boolean {
         for (i in puzzleGrid.indices) for (j in puzzleGrid[i].indices) {
-            if (puzzleGrid[i][j] > 0 && userGrid[i][j] != puzzleGrid[i][j]) return
+            if (puzzleGrid[i][j] > 0 && userGrid[i][j] != puzzleGrid[i][j]) return false
         }
         timerJob?.cancel()
         val cs = _state.value
@@ -833,12 +853,14 @@ class GameViewModel(
         _state.update { it.copy(phase = GamePhase.WON, result = GameResult(rating = localRating, isConfirmed = cs.isOffline)) }
         gameId?.let(gameDrafts::clear)
         ownsDraft = false
+        emit(GameEvent.PlaySound(SoundEffect.PUZZLE_COMPLETE))
+        emit(GameEvent.TriggerSuccessHaptic)
         emit(GameEvent.PlayVictoryAnimation)
         val s = session
         if (s == null) {
             if (cs.isQueued) queueResult(OfflineOutcome.WON)
             emit(GameEvent.Rated(localRating))
-            return
+            return true
         }
         session = null
         viewModelScope.launch {
@@ -857,6 +879,7 @@ class GameViewModel(
                     sessionManager.updateStars(r.totalStars)
                     // The chapter bonus hint lands in the wallet on the server; reload it for home and the HUD.
                     if ((r.campaign?.chapterBonusHints ?: 0) > 0) getWallet()
+                    if (r.campaign?.isChapterCompleted == true) emit(GameEvent.PlaySound(SoundEffect.CHAPTER_UNLOCK))
                     emit(GameEvent.Rated(r.rating))
                     offerNextLevel()
                 }
@@ -865,6 +888,7 @@ class GameViewModel(
                 is Resource.Loading -> Unit
             }
         }
+        return true
     }
 
     /** A campaign win: reload the progress (home follows it) and offer the next open level. */
@@ -933,8 +957,8 @@ class GameViewModel(
     private fun emit(event: GameEvent) {
         val prefs = observePreferences().value
         val allowed = when (event) {
-            GameEvent.TriggerErrorHaptic, GameEvent.TriggerTickHaptic -> prefs.vibration
-            GameEvent.PlayCorrectSound, GameEvent.PlayErrorSound -> prefs.soundEffects
+            GameEvent.TriggerErrorHaptic, GameEvent.TriggerTickHaptic, GameEvent.TriggerSuccessHaptic -> prefs.vibration
+            is GameEvent.PlaySound -> prefs.soundEffects
             is GameEvent.MistakeFlash -> prefs.wrongMoveWarning
             else -> true
         }
