@@ -18,9 +18,7 @@ fun AppTheme.titleRes(): Int = when (this) {
 @StringRes
 fun AppIconStyle.titleRes(): Int = when (this) {
     AppIconStyle.CLASSIC -> R.string.icon_classic
-    AppIconStyle.NIGHT -> R.string.icon_dark
+    AppIconStyle.CLUE_GRID -> R.string.icon_clue_grid
+    AppIconStyle.PAPER -> R.string.icon_paper
     AppIconStyle.NEON_CUBE -> R.string.icon_neon
-    AppIconStyle.EIGHT_BIT -> R.string.icon_pixel
-    AppIconStyle.SYNTHWAVE -> R.string.icon_synth
-    AppIconStyle.GOLD_CROWN -> R.string.icon_gold
 }

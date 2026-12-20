@@ -312,11 +312,9 @@
     <string name="edit_profile_bio">Hakkımda</string>
     <string name="edit_profile_save">Değişiklikleri Kaydet</string>
     <string name="icon_classic">Klasik</string>
-    <string name="icon_dark">Gece Modu</string>
+    <string name="icon_clue_grid">İpucu Izgarası</string>
+    <string name="icon_paper">Kâğıt</string>
     <string name="icon_neon">Neon Küp</string>
-    <string name="icon_gold">Altın Taç</string>
-    <string name="icon_pixel">8-Bit Nostalji</string>
-    <string name="icon_synth">Synthwave</string>
     <string name="notif_daily">Günün Bulmacası Hatırlatıcısı</string>
     <string name="notif_followers">Yeni Takipçiler</string>
     <string name="notif_likes_comments">Beğeni ve Yorumlar</string>

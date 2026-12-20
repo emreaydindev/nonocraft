@@ -313,11 +313,9 @@
     <string name="edit_profile_bio">About Me</string>
     <string name="edit_profile_save">Save Changes</string>
     <string name="icon_classic">Classic</string>
-    <string name="icon_dark">Night Mode</string>
+    <string name="icon_clue_grid">Clue Grid</string>
+    <string name="icon_paper">Paper</string>
     <string name="icon_neon">Neon Cube</string>
-    <string name="icon_gold">Golden Crown</string>
-    <string name="icon_pixel">8-Bit Nostalgia</string>
-    <string name="icon_synth">Synthwave</string>
     <string name="notif_daily">Daily Puzzle Reminder</string>
     <string name="notif_followers">New Followers</string>
     <string name="notif_likes_comments">Likes and Comments</string>

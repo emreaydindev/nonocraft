@@ -6534,36 +6534,19 @@
         }
       }
     },
-    "icon_dark" : {
+    "icon_clue_grid" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Night Mode"
+            "value" : "Clue Grid"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gece Modu"
-          }
-        }
-      }
-    },
-    "icon_gold" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Golden Crown"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altın Taç"
+            "value" : "İpucu Izgarası"
           }
         }
       }
@@ -6585,36 +6568,19 @@
         }
       }
     },
-    "icon_pixel" : {
+    "icon_paper" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "8-Bit Nostalgia"
+            "value" : "Paper"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "8-Bit Nostalji"
-          }
-        }
-      }
-    },
-    "icon_synth" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synthwave"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Synthwave"
+            "value" : "Kâğıt"
           }
         }
       }

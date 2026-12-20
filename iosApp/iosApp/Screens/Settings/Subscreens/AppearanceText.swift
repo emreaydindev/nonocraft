@@ -28,11 +28,9 @@ extension AppIconStyle {
     var title: String {
         switch self {
         case .classic: L10n.string("icon_classic")
-        case .night: L10n.string("icon_dark")
+        case .clueGrid: L10n.string("icon_clue_grid")
+        case .paper: L10n.string("icon_paper")
         case .neonCube: L10n.string("icon_neon")
-        case .eightBit: L10n.string("icon_pixel")
-        case .synthwave: L10n.string("icon_synth")
-        case .goldCrown: L10n.string("icon_gold")
         }
     }
 }

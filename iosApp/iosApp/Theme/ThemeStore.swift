@@ -114,11 +114,9 @@ enum AppIconSwitcher {
     static func iconName(_ icon: AppIconStyle) -> String? {
         switch icon {
         case .classic: nil
-        case .night: "AppIcon-Night"
+        case .clueGrid: "AppIcon-ClueGrid"
+        case .paper: "AppIcon-Paper"
         case .neonCube: "AppIcon-NeonCube"
-        case .eightBit: "AppIcon-EightBit"
-        case .synthwave: "AppIcon-Synthwave"
-        case .goldCrown: "AppIcon-GoldCrown"
         }
     }
 

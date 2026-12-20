@@ -14,21 +14,17 @@ import com.neilb.nonocraft.domain.model.AppIconStyle
 object AppIconSwitcher {
     private fun aliasName(icon: AppIconStyle) = when (icon) {
         AppIconStyle.CLASSIC -> "LauncherClassic"
-        AppIconStyle.NIGHT -> "LauncherNight"
+        AppIconStyle.CLUE_GRID -> "LauncherClueGrid"
+        AppIconStyle.PAPER -> "LauncherPaper"
         AppIconStyle.NEON_CUBE -> "LauncherNeonCube"
-        AppIconStyle.EIGHT_BIT -> "LauncherEightBit"
-        AppIconStyle.SYNTHWAVE -> "LauncherSynthwave"
-        AppIconStyle.GOLD_CROWN -> "LauncherGoldCrown"
     }
 
     @DrawableRes
     fun preview(icon: AppIconStyle): Int = when (icon) {
         AppIconStyle.CLASSIC -> R.drawable.icon_preview_classic
-        AppIconStyle.NIGHT -> R.drawable.icon_preview_night
+        AppIconStyle.CLUE_GRID -> R.drawable.icon_preview_clue_grid
+        AppIconStyle.PAPER -> R.drawable.icon_preview_paper
         AppIconStyle.NEON_CUBE -> R.drawable.icon_preview_neon_cube
-        AppIconStyle.EIGHT_BIT -> R.drawable.icon_preview_eight_bit
-        AppIconStyle.SYNTHWAVE -> R.drawable.icon_preview_synthwave
-        AppIconStyle.GOLD_CROWN -> R.drawable.icon_preview_gold_crown
     }
 
     /** Does nothing when [icon] is already the launcher entry. */
