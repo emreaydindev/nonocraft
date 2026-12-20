@@ -30,7 +30,13 @@ final class RevenueCatStoreBilling: NSObject, StoreBilling, PurchasesDelegate {
     func identify(appUserId: String?) {
         guard isConfigured else { return }
         if let appUserId {
-            guard Purchases.shared.appUserID != appUserId else { return }
+            // Already this user: answer from the cached customer info, so shared code knows Pro is settled.
+            guard Purchases.shared.appUserID != appUserId else {
+                Purchases.shared.getCustomerInfo { [weak self] info, _ in
+                    if let info { self?.publish(info) }
+                }
+                return
+            }
             Purchases.shared.logIn(appUserId) { [weak self] info, _, _ in
                 if let info { self?.publish(info) }
             }

@@ -4,6 +4,7 @@ import SwiftUI
 /// The player's on-device settings (shared `PreferencesStore`), set at the root from `AppViewModel.preferences`.
 extension EnvironmentValues {
     @Entry var appPreferences = AppPreferences(
-        neonEffects: true, vibration: true, soundEffects: true, music: false, wrongMoveWarning: true
+        neonEffects: true, vibration: true, soundEffects: true, music: false, wrongMoveWarning: true,
+        theme: .dark, appIcon: .classic
     )
 }

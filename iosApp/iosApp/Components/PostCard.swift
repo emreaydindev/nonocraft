@@ -12,7 +12,7 @@ struct PostCard: View {
     var showSocialActions = true
     let onAction: (PostCardAction) -> Void
 
-    private var accent: Color { Color(argb: post.accentColor) }
+    private var accent: Color { Color(boardInkArgb: post.accentColor) }
 
     @ScaledMetric(relativeTo: .subheadline) private var avatarSize: CGFloat = 36
     @State private var showsShare = false

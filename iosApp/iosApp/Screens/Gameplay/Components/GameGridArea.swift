@@ -388,7 +388,7 @@ struct GameGridArea: View {
         // Clue strips, pinned to the edges when the grid scrolls. A slot is a cell along its line and may be
         // thinner across the strip on a zoomed board.
         // Opaque so clues stay high-contrast over the patterned background (same tone as before).
-        let clueBackground = Color(hex: 0x171717)
+        let clueBackground = Color.surfaceDark
         let rowSlot = CGFloat(v.rowClueSlot)
         let colSlot = CGFloat(v.colClueSlot)
         let rowStrip = CGRect(x: CGFloat(v.rowStripX), y: gridRect.minY, width: CGFloat(v.rowStripWidth), height: gridRect.height)

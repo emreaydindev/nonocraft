@@ -8,7 +8,7 @@ struct PostRow: View {
     let isSelected: Bool
     let action: () -> Void
 
-    private var accent: Color { Color(argb: post.accentColor) }
+    private var accent: Color { Color(boardInkArgb: post.accentColor) }
 
     var body: some View {
         Button(action: action) {

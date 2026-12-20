@@ -44,7 +44,7 @@ struct AppGlassStyle: Equatable {
 
 private enum GlassMetrics {
     static let strokeWidth: CGFloat = 1
-    static let fallbackStroke = Color.white.opacity(0.12)
+    static var fallbackStroke: Color { Color.textPrimary.opacity(0.12) }
     static let solidFill = Color.surfaceDark
     static let solidStroke = Color.borderDark
     static let highContrastStroke = Color.textPrimary.opacity(0.6)

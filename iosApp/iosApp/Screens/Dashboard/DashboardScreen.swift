@@ -174,8 +174,8 @@ struct DashboardScreen: View {
         switch route {
         case .settings:
             SettingsScreen(onLogoutSuccess: onNavigateToAuthGateway)
-        case .settingsSub(.theme): ThemeScreen()
-        case .settingsSub(.appIcon): AppIconScreen()
+        case .settingsSub(.theme): ThemeScreen(onNavigateToPremium: { push(.premium) })
+        case .settingsSub(.appIcon): AppIconScreen(onNavigateToPremium: { push(.premium) })
         case .settingsSub(.editProfile): EditProfileScreen()
         case .settingsSub(.changePassword): ChangePasswordScreen()
         case .settingsSub(.notifications): NotificationSettingsScreen()

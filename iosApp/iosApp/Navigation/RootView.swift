@@ -9,6 +9,8 @@ struct RootView: View {
     @StateObject private var store = ViewModelStore()
     /// Settings apply app-wide at once (neon backgrounds, vibration, the game's flash).
     @StateObject private var preferences = ObservedViewModel({ $0.appViewModel() }, state: \.preferences)
+    /// Theme and launcher icon in effect (a Pro choice falls back to the default without Pro, S23).
+    @StateObject private var appearance = ObservedViewModel({ $0.appViewModel() }, state: \.appearance)
     @State private var phase: Phase = .splash
     @State private var authPath: [AuthRoute] = []
     /// Apple and Google sign-in on the gateway, login and sign-up screens (`SocialSignInButtons`).
@@ -46,6 +48,10 @@ struct RootView: View {
         // Share links (universal link or nonocraft://p/{id}) wait in shared state until the dashboard shows.
         .onOpenURL { url in _ = appViewModel.openLink(url: url.absoluteString) }
         .environment(\.appPreferences, preferences.state)
+        .preferredColorScheme(ThemeStore.shared.colorScheme)
+        .onAppear { applyAppearance() }
+        .onChange(of: appearance.state.theme) { applyAppearance() }
+        .onChange(of: appearance.state.icon) { applyAppearance() }
         // Sound effects and the ambient loop (D§17); the loop only plays while the app is active.
         .onAppear { applyAudio() }
         .onChange(of: preferences.state.soundEffects) { applyAudio() }
@@ -56,6 +62,11 @@ struct RootView: View {
         .alert(L10n.string("auth_password_updated"), isPresented: $showPasswordUpdated) {
             Button(L10n.string("common_ok"), role: .cancel) {}
         }
+    }
+
+    private func applyAppearance() {
+        ThemeStore.shared.apply(appearance.state.theme)
+        AppIconSwitcher.apply(appearance.state.icon)
     }
 
     private func applyAudio() {

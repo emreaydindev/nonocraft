@@ -1,41 +1,41 @@
+import Shared
 import SwiftUI
 
 struct ThemeScreen: View {
-    // Selection is not applied or persisted yet, same as on Android.
-    @State private var selectedTheme = "dark"
+    let onNavigateToPremium: () -> Void
 
-    private let freeThemes = [
-        ThemeOption(id: "system", name: L10n.string("theme_system"), systemImage: "circle.lefthalf.filled"),
-        ThemeOption(id: "dark", name: L10n.string("theme_dark"), systemImage: "moon.fill"),
-        ThemeOption(id: "light", name: L10n.string("theme_light"), systemImage: "sun.max.fill"),
-    ]
-    private let premiumThemes = [
-        ThemeOption(id: "amoled", name: L10n.string("theme_amoled"), systemImage: "circle.fill"),
-        ThemeOption(id: "retro", name: L10n.string("theme_retro"), systemImage: "sun.horizon.fill"),
-        ThemeOption(id: "cyberpunk", name: L10n.string("theme_cyberpunk"), systemImage: "bolt.fill"),
-    ]
+    @StateObject private var model = ObservedViewModel({ $0.settingsViewModel() }, state: \.appearance)
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         SettingsForm(title: L10n.string("settings_theme")) {
             SettingsSection(L10n.string("theme_standard")) {
-                ForEach(freeThemes) { row($0, isPremium: false) }
+                ForEach(AppTheme.allCases.filter { !$0.isPro }, id: \.self) { row($0) }
             }
             SettingsSection(L10n.string("theme_exclusive")) {
-                ForEach(premiumThemes) { row($0, isPremium: true) }
+                ForEach(AppTheme.allCases.filter(\.isPro), id: \.self) { row($0) }
             }
         }
     }
 
-    private func row(_ theme: ThemeOption, isPremium: Bool) -> some View {
-        let isSelected = theme.id == selectedTheme
+    private func row(_ theme: AppTheme) -> some View {
+        let appearance = model.state
+        let isSelected = theme == appearance.theme
+        let isLocked = appearance.isLocked(theme: theme)
         return Button {
-            selectedTheme = theme.id
+            // A locked Pro theme opens the paywall instead (D§3).
+            if !model.viewModel.selectTheme(theme: theme) { onNavigateToPremium() }
         } label: {
             HStack {
-                SettingsLabel(title: theme.name, systemImage: theme.systemImage, tint: isPremium ? .gameGold : .neonCyan)
-                if isPremium { ProBadge() }
+                SettingsLabel(title: theme.title, systemImage: theme.systemImage, tint: theme.isPro ? .gameGold : .neonCyan)
+                if theme.isPro { ProBadge() }
                 Spacer()
-                if isSelected {
+                ThemeSwatch(palette: ThemePalettes.shared.of(theme: theme, systemIsDark: colorScheme == .dark))
+                if isLocked {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(Color.textMuted)
+                        .accessibilityLabel(L10n.string("common_locked"))
+                } else if isSelected {
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)
                         .foregroundStyle(Color.neonCyan)
@@ -47,8 +47,20 @@ struct ThemeScreen: View {
     }
 }
 
-private struct ThemeOption: Identifiable {
-    let id: String
-    let name: String
-    let systemImage: String
+/// Background, surface and the two accents of a theme, so the row shows what it switches to.
+private struct ThemeSwatch: View {
+    let palette: ThemePalette
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach([palette.surface, palette.primary, palette.accent], id: \.self) { argb in
+                Circle().fill(Color(argb: argb)).frame(width: 10, height: 10)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(Color(argb: palette.background), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.borderDark))
+        .accessibilityHidden(true)
+    }
 }

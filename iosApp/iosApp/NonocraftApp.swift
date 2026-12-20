@@ -6,6 +6,11 @@ struct NonocraftApp: App {
 
     init() {
         AppServices.start()
+        // The saved theme applies before the first frame (no flash of the default theme).
+        let owner = ViewModelOwner()
+        let appearance = owner.appViewModel().appearance.value
+        ThemeStore.shared.apply(appearance.theme)
+        owner.clear()
         Self.useDisplayFontForNavigationTitles()
     }
 
@@ -24,7 +29,6 @@ struct NonocraftApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .preferredColorScheme(.dark)
         }
     }
 }

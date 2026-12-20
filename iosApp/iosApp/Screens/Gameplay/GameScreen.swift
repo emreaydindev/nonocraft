@@ -54,7 +54,7 @@ struct GameScreen: View {
 
     private var paletteHex: [String] { state.puzzle?.paletteHex ?? [] }
 
-    private var palette: [Color] { paletteHex.map { Color(hexString: $0) } }
+    private var palette: [Color] { paletteHex.map { Color(boardInkHex: $0) } }
 
     private var userGrid: [[Int]] { state.userGrid.map { $0.map(\.intValue) } }
 

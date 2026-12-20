@@ -6,6 +6,7 @@ struct SettingsScreen: View {
 
     /// The on-device switches, saved in shared settings as they change.
     @StateObject private var model = ObservedViewModel({ $0.settingsViewModel() }, state: \.preferences)
+    @StateObject private var appearance = ObservedViewModel({ $0.settingsViewModel() }, state: \.appearance)
     @Environment(\.openURL) private var openURL
     private let colorPatterns = ColorPatternsReader()
 
@@ -17,17 +18,14 @@ struct SettingsScreen: View {
             SettingsSection(L10n.string("settings_group_appearance")) {
                 NavigationLink(value: AppRoute.settingsSub(.theme)) {
                     LabeledContent {
-                        Text(L10n.string("settings_theme_dark"))
+                        Text(appearance.state.theme.title)
                     } label: {
                         SettingsLabel(title: L10n.string("settings_theme"), systemImage: "paintpalette.fill", tint: .purpleAccent)
                     }
                 }
                 NavigationLink(value: AppRoute.settingsSub(.appIcon)) {
                     LabeledContent {
-                        HStack(spacing: 8) {
-                            Text(L10n.string("settings_icon_classic"))
-                            ProBadge()
-                        }
+                        Text(appearance.state.icon.title)
                     } label: {
                         SettingsLabel(title: L10n.string("settings_icon"), systemImage: "app.badge.fill", tint: .gameGold)
                     }

@@ -34,7 +34,7 @@ struct SplashScreen: View {
                 }
                 .frame(height: 140)
 
-                BrandName(size: 34, leadingColor: .white)
+                BrandName(size: 34, leadingColor: .textPrimary)
                     .kerning(1)
                     .padding(.top, 28)
                     .opacity(nameVisible ? 1 : 0)
