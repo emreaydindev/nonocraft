@@ -18,3 +18,6 @@ actual fun localDateIso(epochMillis: Long): String {
     }
     return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0))
 }
+
+actual fun utcOffsetMinutes(epochMillis: Long): Int =
+    (NSTimeZone.localTimeZone.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0)) / 60).toInt()

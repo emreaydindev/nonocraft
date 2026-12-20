@@ -290,7 +290,7 @@ class GameViewModelEconomyTest {
             time = TimeProvider { 1_000_000L },
             appScope = AppScope(this),
             watchRewardedAd = WatchRewardedAd(adsRepo, economy, sessionManager),
-            afterWinDismissed = AfterWinDismissed(adsRepo),
+            afterWinDismissed = AfterWinDismissed(adsRepo, com.neilb.nonocraft.data.local.PushStateStore(com.russhwolf.settings.MapSettings())),
             observeEntitlement = ObserveEntitlement(monetization),
             getCampaignProgress = GetCampaignProgress(campaign),
             observeCampaignProgress = ObserveCampaignProgress(campaign),

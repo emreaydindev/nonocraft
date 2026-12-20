@@ -30,6 +30,10 @@ private class FakeNotifications : NotificationRepository {
 
     override suspend fun getPreferences(): Resource<NotificationPreferences> = Resource.Success(stored)
 
+    override suspend fun registerPushToken(token: String, platform: String, tzOffsetMinutes: Int): Resource<Unit> = Resource.Success(Unit)
+
+    override suspend fun unregisterPushToken(token: String): Resource<Unit> = Resource.Success(Unit)
+
     override suspend fun updatePreferences(preferences: NotificationPreferences): Resource<NotificationPreferences> {
         sent += preferences
         if (failNextUpdate) { failNextUpdate = false; return Resource.Error(ErrorCode.NETWORK) }

@@ -7,6 +7,8 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import com.neilb.nonocraft.domain.platform.AdService
 import com.neilb.nonocraft.domain.platform.NoAdService
+import com.neilb.nonocraft.domain.platform.NoPushMessaging
+import com.neilb.nonocraft.domain.platform.PushMessaging
 import com.neilb.nonocraft.domain.platform.StoreBilling
 import com.neilb.nonocraft.domain.platform.UnavailableStoreBilling
 
@@ -18,18 +20,21 @@ val sharedModules: List<Module>
 
 /**
  * [billing] and [ads] are the native RevenueCat and Google Mobile Ads implementations; without
- * them nothing can be bought and no ad shows (tests, previews).
+ * them nothing can be bought and no ad shows (tests, previews). [push] is the platform's push
+ * service (FCM on Android); without it nothing registers for notifications.
  */
 fun initKoin(
     billing: StoreBilling = UnavailableStoreBilling,
     ads: AdService = NoAdService,
+    push: PushMessaging = NoPushMessaging,
     appDeclaration: KoinAppDeclaration = {},
 ): KoinApplication = startKoin {
     appDeclaration()
-    modules(sharedModules + monetizationModule(billing, ads))
+    modules(sharedModules + monetizationModule(billing, ads, push))
 }
 
-fun monetizationModule(billing: StoreBilling, ads: AdService): Module = module {
+fun monetizationModule(billing: StoreBilling, ads: AdService, push: PushMessaging = NoPushMessaging): Module = module {
     single<StoreBilling> { billing }
     single<AdService> { ads }
+    single<PushMessaging> { push }
 }

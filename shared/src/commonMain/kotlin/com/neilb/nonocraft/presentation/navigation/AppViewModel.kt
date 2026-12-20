@@ -23,6 +23,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.neilb.nonocraft.domain.use_case.notification.CompletePushPrompt
+import com.neilb.nonocraft.domain.use_case.notification.ObservePushPrompt
+import com.neilb.nonocraft.domain.use_case.notification.SyncPushToken
 import com.neilb.nonocraft.domain.use_case.offline.KeepOfflineInSync
 
 class AppViewModel(
@@ -37,6 +42,9 @@ class AppViewModel(
     private val getAppGate: GetAppGate,
     private val dismissUpdatePrompt: DismissUpdatePrompt,
     private val time: TimeProvider,
+    private val syncPushToken: SyncPushToken,
+    observePushPrompt: ObservePushPrompt,
+    private val completePushPrompt: CompletePushPrompt,
     observeAppearance: ObserveAppearance,
 ) : ViewModel() {
     /** Theme and launcher icon in effect (a Pro choice falls back to the default without Pro). */
@@ -95,6 +103,24 @@ class AppViewModel(
         if (offlineSyncStarted) return
         offlineSyncStarted = true
         viewModelScope.launch { keepOfflineInSync() }
+        // Every account this install signs into gets the device's push token (guests too).
+        viewModelScope.launch {
+            sessionManager.userProfile.map { it?.id }.distinctUntilChanged().collect { syncPushToken(it) }
+        }
+    }
+
+    /** The first daily is solved and notifications were never asked for: the native side asks now (D§7). */
+    val pushPrompt: StateFlow<Boolean> = observePushPrompt()
+
+    /** The permission dialog closed (or wasn't needed); registers the token if it was allowed. */
+    fun onPushPromptHandled() {
+        completePushPrompt()
+        syncPush()
+    }
+
+    /** Back in the foreground, after a token refresh or a permission change in system settings. */
+    fun syncPush() {
+        viewModelScope.launch { syncPushToken(sessionManager.userProfile.value?.id) }
     }
 
     val hasSeenTutorial: Boolean

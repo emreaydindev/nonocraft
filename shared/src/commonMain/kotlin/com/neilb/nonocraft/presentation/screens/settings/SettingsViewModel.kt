@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.settings
 
+import com.neilb.nonocraft.domain.use_case.notification.UnregisterPushToken
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
@@ -28,6 +29,7 @@ class SettingsViewModel(
     private val updatePreferences: UpdatePreferences,
     observeAppearance: ObserveAppearance,
     private val selectAppearance: SelectAppearance,
+    private val unregisterPushToken: UnregisterPushToken,
 ) : ViewModel() {
     /** Theme and icon choices with their Pro locks (Settings › App Theme / App Icon). */
     val appearance: StateFlow<Appearance> = observeAppearance(viewModelScope)
@@ -59,6 +61,8 @@ class SettingsViewModel(
 
     fun logout() {
         viewModelScope.launch {
+            // While still signed in: stop this account's pushes on this device.
+            unregisterPushToken()
             sessionManager.clearSession()
             _uiEvent.emit(SettingsUiEvent.NavigateToAuth)
         }

@@ -315,7 +315,9 @@
     <string name="icon_classic">Classic</string>
     <string name="icon_clue_grid">Clue Grid</string>
     <string name="icon_paper">Paper</string>
-    <string name="icon_neon">Neon Cube</string>
+    <string name="icon_prototype">Prototype</string>
+    <string name="icon_synth">Synthwave</string>
+    <string name="icon_gold_neon">Gold Neon</string>
     <string name="notif_daily">Daily Puzzle Reminder</string>
     <string name="notif_followers">New Followers</string>
     <string name="notif_likes_comments">Likes and Comments</string>
@@ -744,4 +746,6 @@
     <string name="app_gate_later">Later</string>
     <string name="app_gate_maintenance_title">Under maintenance</string>
     <string name="app_gate_maintenance_body">Nonocraft is being updated. Please try again in a little while.</string>
+    <string name="push_channel_daily">Daily puzzle reminder</string>
+    <string name="push_channel_daily_description">A nudge when today\'s puzzle is waiting and your streak is at risk.</string>
 </resources>

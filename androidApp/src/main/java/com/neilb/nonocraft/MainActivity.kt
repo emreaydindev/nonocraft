@@ -4,6 +4,11 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.Intent
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.android.ext.android.inject
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +43,18 @@ class MainActivity : AppCompatActivity() {
     private val appViewModel: AppViewModel by viewModel()
     private val audio: AppAudio by inject()
 
+    /** Android 13+ notification permission, asked once after the first daily solve (D§7). */
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        appViewModel.onPushPromptHandled()
+    }
+
+    private fun askForNotifications() {
+        val needsAsking = Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsAsking) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else appViewModel.onPushPromptHandled()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // A share link (App Link or nonocraft://) waits in shared state until the player is in the app.
@@ -53,6 +70,8 @@ class MainActivity : AppCompatActivity() {
             val appViewModel: AppViewModel = koinViewModel()
             val preferences by appViewModel.preferences.collectAsStateWithLifecycle()
             val appearance by appViewModel.appearance.collectAsStateWithLifecycle()
+            val pushPrompt by appViewModel.pushPrompt.collectAsStateWithLifecycle()
+            LaunchedEffect(pushPrompt) { if (pushPrompt) askForNotifications() }
             val palette = paletteFor(appearance.theme, isSystemInDarkTheme())
             if (AppPalette.current != palette) AppPalette.current = palette
             LaunchedEffect(palette.isDark) { applySystemBars(palette.isDark) }
@@ -90,6 +109,8 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         audio.setForeground(true)
+        // Notifications may have been allowed in system settings meanwhile.
+        appViewModel.syncPush()
     }
 
     override fun onStop() {

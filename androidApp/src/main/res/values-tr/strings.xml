@@ -314,7 +314,9 @@
     <string name="icon_classic">Klasik</string>
     <string name="icon_clue_grid">İpucu Izgarası</string>
     <string name="icon_paper">Kâğıt</string>
-    <string name="icon_neon">Neon Küp</string>
+    <string name="icon_prototype">Prototip</string>
+    <string name="icon_synth">Synthwave</string>
+    <string name="icon_gold_neon">Altın Neon</string>
     <string name="notif_daily">Günün Bulmacası Hatırlatıcısı</string>
     <string name="notif_followers">Yeni Takipçiler</string>
     <string name="notif_likes_comments">Beğeni ve Yorumlar</string>
@@ -743,4 +745,6 @@
     <string name="app_gate_later">Sonra</string>
     <string name="app_gate_maintenance_title">Bakımdayız</string>
     <string name="app_gate_maintenance_body">Nonocraft güncelleniyor. Lütfen biraz sonra tekrar dene.</string>
+    <string name="push_channel_daily">Günlük bulmaca hatırlatıcısı</string>
+    <string name="push_channel_daily_description">Günün bulmacası seni beklerken ve serin tehlikedeyken küçük bir hatırlatma.</string>
 </resources>

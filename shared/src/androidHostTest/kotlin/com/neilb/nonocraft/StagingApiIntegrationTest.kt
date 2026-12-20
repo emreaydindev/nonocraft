@@ -185,6 +185,24 @@ class StagingApiIntegrationTest {
         assertEquals(0, ai.quota().data?.features?.get(AiFeature.Photo)?.remaining)
     }
 
+    /** Push token (S21 continued): register twice (re-register keeps the hour), then unregister, as a guest. */
+    @Test
+    fun pushTokens() = runBlocking {
+        if (!enabled) return@runBlocking
+        val tokens = TokenManager(MapSettings())
+        val http = createHttpClient(OkHttp.create(), createJson(), tokens)
+        val guest = AuthRepositoryImpl(AuthApiService(http), tokens, DeviceSecretStore(MapSettings())).signInAsGuest()
+        assertIs<Resource.Success<*>>(guest, guest.describe())
+        val repo = com.neilb.nonocraft.data.repository.NotificationRepositoryImpl(com.neilb.nonocraft.data.remote.service.NotificationApiService(http))
+        val fakeToken = "contract-test-token-" + System.currentTimeMillis()
+        val reg = repo.registerPushToken(fakeToken, "android", 180)
+        assertIs<Resource.Success<*>>(reg, reg.describe())
+        val again = repo.registerPushToken(fakeToken, "android", 180)
+        assertIs<Resource.Success<*>>(again, again.describe())
+        val unreg = repo.unregisterPushToken(fakeToken)
+        assertIs<Resource.Success<*>>(unreg, unreg.describe())
+    }
+
     @Test
     fun offlineResults() = runBlocking {
         if (!enabled) return@runBlocking
@@ -500,6 +518,7 @@ class StagingApiIntegrationTest {
         results["notif prefs put"] = saved
         assertEquals(wanted, saved.data, saved.describe())
         assertEquals(wanted, notifications.getPreferences().data)
+
 
         results["delete puzzle"] = puzzles.deletePuzzle(published.data!!)
 

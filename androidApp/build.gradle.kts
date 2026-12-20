@@ -11,6 +11,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Push (FCM): `google-services.json` is gitignored (copied from nonocraft_secrets). Without it the
+// app still builds; push then stays off (AndroidPushMessaging finds no FirebaseApp).
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "com.neilb.nonocraft"
     compileSdk = 37
@@ -77,6 +81,11 @@ dependencies {
     implementation(libs.revenuecat.purchases)
     implementation(libs.play.services.ads)
     implementation(libs.ump)
+
+    // Push (D§7)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     // Auth
     implementation(libs.androidx.credentials)

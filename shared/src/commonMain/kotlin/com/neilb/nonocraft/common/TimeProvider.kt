@@ -14,5 +14,8 @@ fun interface TimeProvider {
     }
 }
 
+/** Minutes east of UTC of the device's time zone at [epochMillis] (push reminders, D§7). */
+expect fun utcOffsetMinutes(epochMillis: Long): Int
+
 /** `yyyy-MM-dd` of [epochMillis] in the device's time zone, always with ASCII digits. */
 expect fun localDateIso(epochMillis: Long): String

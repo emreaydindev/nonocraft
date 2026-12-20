@@ -10,7 +10,22 @@ data class NotificationPreferencesDto(
     val followNotifications: Boolean = true,
     val dailyReminder: Boolean = true,
     val announcements: Boolean = false,
+    /** Local hour of the daily reminder; only kept on registered devices. */
+    val reminderHour: Int? = null,
 )
+
+/** `POST /notifications/register`: the device token for the signed-in account. */
+@Serializable
+data class RegisterPushTokenRequest(
+    val token: String,
+    val platform: String,
+    val tzOffsetMinutes: Int,
+    val reminderHour: Int,
+)
+
+/** `POST /notifications/unregister`. */
+@Serializable
+data class UnregisterPushTokenRequest(val token: String)
 
 /** `PUT /notifications/preferences`: only booleans are read; left-out switches keep their value. */
 @Serializable

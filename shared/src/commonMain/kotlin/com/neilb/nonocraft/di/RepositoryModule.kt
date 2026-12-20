@@ -18,6 +18,7 @@ import com.neilb.nonocraft.data.repository.CampaignRepositoryImpl
 import com.neilb.nonocraft.data.local.CraftDraftStore
 import com.neilb.nonocraft.data.local.GameDraftStore
 import com.neilb.nonocraft.data.local.PreferencesStore
+import com.neilb.nonocraft.data.local.PushStateStore
 import com.neilb.nonocraft.data.local.SharedLinkStore
 import com.neilb.nonocraft.data.repository.NotificationRepositoryImpl
 import com.neilb.nonocraft.domain.repository.NotificationRepository
@@ -73,6 +74,7 @@ val repositoryModule = module {
     singleOf(::GameDraftStore) { bind<GameDraftRepository>() }
     singleOf(::CraftDraftStore) { bind<CraftDraftRepository>() }
     singleOf(::PreferencesStore) { bind<PreferencesRepository>() }
+    singleOf(::PushStateStore)
     single { SharedLinkStore() }
     singleOf(::NotificationRepositoryImpl) { bind<NotificationRepository>() }
     singleOf(::RankingRepositoryImpl) { bind<RankingRepository>() }

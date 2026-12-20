@@ -26,6 +26,10 @@ import com.neilb.nonocraft.domain.use_case.economy.StartPlaySession
 import com.neilb.nonocraft.domain.use_case.economy.GetPlaySession
 import com.neilb.nonocraft.domain.use_case.economy.UseSessionHint
 import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
+import com.neilb.nonocraft.domain.use_case.notification.CompletePushPrompt
+import com.neilb.nonocraft.domain.use_case.notification.ObservePushPrompt
+import com.neilb.nonocraft.domain.use_case.notification.SyncPushToken
+import com.neilb.nonocraft.domain.use_case.notification.UnregisterPushToken
 import com.neilb.nonocraft.domain.use_case.monetization.GetStoreProducts
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.domain.use_case.monetization.PurchaseProduct
@@ -144,6 +148,10 @@ val useCaseModule = module {
     factoryOf(::RestorePurchases)
     factoryOf(::ObserveEntitlement)
     factoryOf(::AfterWinDismissed)
+    factoryOf(::SyncPushToken)
+    factoryOf(::UnregisterPushToken)
+    factoryOf(::ObservePushPrompt)
+    factoryOf(::CompletePushPrompt)
     factoryOf(::StartAds)
     factory { WatchRewardedAd(get(), get(), get()) }
     factoryOf(::UseSessionHint)
