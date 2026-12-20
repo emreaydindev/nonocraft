@@ -3,17 +3,26 @@ package com.neilb.nonocraft.data.local
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
 
+/**
+ * Session state. The access and refresh tokens live in [secure] (Keystore-encrypted on Android,
+ * Keychain on iOS); the flags around them stay in the plain [settings] store.
+ */
 class TokenManager(
-    private val settings: Settings
+    private val settings: Settings,
+    private val secure: SecureStorage = SettingsSecureStorage(settings),
 ) {
 
+    init {
+        moveTokensToSecureStorage()
+    }
+
     var accessToken: String?
-        get() = settings.getStringOrNull(KEY_ACCESS)
-        set(value) = putOrRemove(KEY_ACCESS, value)
+        get() = secure.get(SECURE_ACCESS)
+        set(value) = putOrRemoveSecure(SECURE_ACCESS, value)
 
     var refreshToken: String?
-        get() = settings.getStringOrNull(KEY_REFRESH)
-        set(value) = putOrRemove(KEY_REFRESH, value)
+        get() = secure.get(SECURE_REFRESH)
+        set(value) = putOrRemoveSecure(SECURE_REFRESH, value)
 
     /** Has server tokens: a registered account or the silent guest account (D§12). */
     val isLoggedIn: Boolean get() = accessToken != null
@@ -54,23 +63,44 @@ class TokenManager(
         settings[KEY_GUEST] = false
     }
 
+    /** Sign-out and account deletion: the tokens and the guest flags go. */
     fun clear() {
-        settings.remove(KEY_ACCESS)
-        settings.remove(KEY_REFRESH)
+        secure.remove(SECURE_ACCESS)
+        secure.remove(SECURE_REFRESH)
         settings.remove(KEY_GUEST)
         settings.remove(KEY_ANONYMOUS)
     }
 
-    private fun putOrRemove(key: String, value: String?) {
-        if (value == null) settings.remove(key) else settings[key] = value
+    private fun putOrRemoveSecure(key: String, value: String?) {
+        if (value == null) secure.remove(key) else secure.put(key, value)
+    }
+
+    /**
+     * Runs once per install. Tokens from builds before secure storage move out of the plain store.
+     * With nothing to move, secure storage is wiped instead: on iOS the Keychain outlives an
+     * uninstall, and a reinstall must not come back signed in to the old session.
+     */
+    private fun moveTokensToSecureStorage() {
+        if (settings.getBoolean(KEY_SECURE_READY, false)) return
+        val legacyAccess = settings.getStringOrNull(KEY_ACCESS)
+        val legacyRefresh = settings.getStringOrNull(KEY_REFRESH)
+        putOrRemoveSecure(SECURE_ACCESS, legacyAccess)
+        putOrRemoveSecure(SECURE_REFRESH, legacyRefresh)
+        settings.remove(KEY_ACCESS)
+        settings.remove(KEY_REFRESH)
+        settings[KEY_SECURE_READY] = true
     }
 
     companion object {
         /** Name of the backing store; Android keeps using the existing SharedPreferences file. */
         const val STORE_NAME = "nonocraft_auth"
 
+        /** Legacy plain-text keys, read once by [moveTokensToSecureStorage]. */
         private const val KEY_ACCESS = "access_token"
         private const val KEY_REFRESH = "refresh_token"
+        private const val KEY_SECURE_READY = "tokens_in_secure_storage"
+        private const val SECURE_ACCESS = "session_access"
+        private const val SECURE_REFRESH = "session_refresh"
         private const val KEY_GUEST = "is_guest"
         private const val KEY_ANONYMOUS = "is_anonymous"
         private const val KEY_LINK_PROMPT = "pending_link_account_prompt"

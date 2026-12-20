@@ -2,6 +2,8 @@ package com.neilb.nonocraft.di
 
 import android.content.Context
 import com.neilb.nonocraft.data.local.DeviceSecretStore
+import com.neilb.nonocraft.data.local.KeystoreSecureStorage
+import com.neilb.nonocraft.data.local.SecureStorage
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.local.OfflineStore
 import com.neilb.nonocraft.data.platform.AndroidNetworkMonitor
@@ -22,6 +24,10 @@ actual val platformModule: Module = module {
         SharedPreferencesSettings(
             androidContext().getSharedPreferences(TokenManager.STORE_NAME, Context.MODE_PRIVATE)
         )
+    }
+    // Session tokens: Keystore-encrypted, never backed up (res/xml/data_extraction_rules.xml).
+    single<SecureStorage> {
+        KeystoreSecureStorage(androidContext().getSharedPreferences(KeystoreSecureStorage.STORE_NAME, Context.MODE_PRIVATE))
     }
     single {
         OfflineStore(SharedPreferencesSettings(androidContext().getSharedPreferences(OfflineStore.STORE_NAME, Context.MODE_PRIVATE)))
