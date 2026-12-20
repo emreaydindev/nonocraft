@@ -81,6 +81,7 @@ import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.GridBackground
 import com.neilb.nonocraft.presentation.theme.NeonCyan
+import com.neilb.nonocraft.presentation.theme.OnNeon
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
 import com.neilb.nonocraft.presentation.theme.TextMuted
@@ -213,7 +214,7 @@ private fun ChapterTabs(state: CampaignMapUiState, onEvent: (CampaignMapUiEvent)
                     }
                     Text(
                         text = c.number.toString(),
-                        color = if (selected) Color(0xFF0A0A0F) else if (c.isUnlocked) TextPrimary else TextMuted,
+                        color = if (selected) OnNeon else if (c.isUnlocked) TextPrimary else TextMuted,
                         fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
@@ -366,7 +367,7 @@ private fun LevelNodeView(node: LevelNode, onPlay: () -> Unit, modifier: Modifie
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val (fill, border, text) = when (node.state) {
-            LevelNodeState.CURRENT -> Triple(NeonCyan, NeonCyan, Color(0xFF0A0A0F))
+            LevelNodeState.CURRENT -> Triple(NeonCyan, NeonCyan, OnNeon)
             LevelNodeState.SOLVED -> Triple(SurfaceDark, NeonCyan.copy(alpha = 0.7f), NeonCyan)
             LevelNodeState.LOCKED -> Triple(SurfaceVariantDark, BorderDark, TextMuted)
         }

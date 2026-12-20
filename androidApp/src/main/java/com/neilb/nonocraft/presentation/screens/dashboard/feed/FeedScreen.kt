@@ -102,6 +102,7 @@ import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.GridBackground
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.PurpleAccent
+import com.neilb.nonocraft.presentation.theme.OnAccent
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.theme.TextPrimary
@@ -278,7 +279,7 @@ fun FeedScreen(
                 )
             },
             containerColor = PurpleAccent,
-            contentColor = Color.White,
+            contentColor = OnAccent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 20.dp)

@@ -1,5 +1,12 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.icons
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.neilb.nonocraft.domain.model.AppIconStyle
+import com.neilb.nonocraft.presentation.screens.settings.SettingsViewModel
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.titleRes
+import org.koin.androidx.compose.koinViewModel
 import androidx.compose.ui.semantics.contentDescription
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -38,23 +45,13 @@ import androidx.compose.ui.unit.sp
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
 import com.neilb.nonocraft.presentation.theme.*
 
-data class AppIconOption(val id: String, val name: String, val isPremium: Boolean)
-
 @Composable
 fun AppIconScreen(
     onNavigateBack: () -> Unit,
-    hasPremium: Boolean = false
+    onNavigateToPremium: () -> Unit,
+    viewModel: SettingsViewModel = koinViewModel(),
 ) {
-    var selectedIcon by remember { mutableStateOf("classic") }
-
-    val icons = listOf(
-        AppIconOption("classic", stringResource(R.string.icon_classic), false),
-        AppIconOption("dark", stringResource(R.string.icon_dark), false),
-        AppIconOption("neon", stringResource(R.string.icon_neon), true),
-        AppIconOption("gold", stringResource(R.string.icon_gold), true),
-        AppIconOption("pixel", stringResource(R.string.icon_pixel), true),
-        AppIconOption("synth", stringResource(R.string.icon_synth), true)
-    )
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize().background(BackgroundDark).navigationBarsPadding()) {
         GridBackground()
@@ -84,16 +81,13 @@ fun AppIconScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(icons) { iconOpt ->
+                items(AppIconStyle.entries) { icon ->
                     AppIconCard(
-                        option = iconOpt,
-                        isSelected = selectedIcon == iconOpt.id,
-                        hasPremium = hasPremium,
-                        onClick = {
-                            if (!iconOpt.isPremium || hasPremium) {
-                                selectedIcon = iconOpt.id
-                            }
-                        }
+                        option = icon,
+                        isSelected = appearance.icon == icon,
+                        isLocked = appearance.isLocked(icon),
+                        // A locked Pro icon opens the paywall instead (D§3).
+                        onClick = { if (!viewModel.selectAppIcon(icon)) onNavigateToPremium() }
                     )
                 }
             }
@@ -103,14 +97,14 @@ fun AppIconScreen(
 
 @Composable
 private fun AppIconCard(
-    option: AppIconOption,
+    option: AppIconStyle,
     isSelected: Boolean,
-    hasPremium: Boolean,
+    isLocked: Boolean,
     onClick: () -> Unit
 ) {
     val premiumLabel = stringResource(R.string.common_premium)
     val lockedLabel = stringResource(R.string.common_locked)
-    val isLocked = option.isPremium && !hasPremium
+    val name = stringResource(option.titleRes())
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,8 +120,8 @@ private fun AppIconCard(
             .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(
-                    option.name,
-                    premiumLabel.takeIf { option.isPremium },
+                    name,
+                    premiumLabel.takeIf { option.isPro },
                     lockedLabel.takeIf { isLocked },
                 ).joinToString(", ")
             }
@@ -137,10 +131,10 @@ private fun AppIconCard(
             modifier = Modifier
                 .size(72.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (option.id == "gold") GameGold else PurpleAccent)
                 .border(1.dp, BorderDark, RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
+            Image(painterResource(AppIconSwitcher.preview(option)), contentDescription = null, modifier = Modifier.fillMaxSize())
             if (isLocked) {
                 Box(
                     modifier = Modifier.fillMaxSize().background(BackgroundDark.copy(alpha = 0.6f)),
@@ -154,7 +148,7 @@ private fun AppIconCard(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = option.name,
+            text = name,
             color = if (isSelected) NeonCyan else TextPrimary,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
@@ -168,7 +162,7 @@ private fun AppIconCard(
             Box(modifier = Modifier.size(24.dp).clip(CircleShape).background(NeonCyan), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Check, contentDescription = null, tint = BackgroundDark, modifier = Modifier.size(16.dp))
             }
-        } else if (option.isPremium) {
+        } else if (option.isPro) {
             Text(text = stringResource(R.string.common_premium_badge), color = GameGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
         } else {
             Box(modifier = Modifier.size(24.dp))

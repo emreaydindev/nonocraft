@@ -27,6 +27,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.neilb.nonocraft.presentation.navigation.NavigationView
 import com.neilb.nonocraft.presentation.theme.NonogramTheme
+import com.neilb.nonocraft.presentation.theme.AppPalette
+import com.neilb.nonocraft.presentation.theme.AppIconSwitcher
+import com.neilb.nonocraft.domain.model.AppTheme
+import com.neilb.nonocraft.domain.model.ThemePalettes
+import androidx.compose.foundation.isSystemInDarkTheme
 
 /** AppCompatActivity so the per-app language (AppCompatDelegate) also applies below API 33. */
 class MainActivity : AppCompatActivity() {
@@ -39,16 +44,20 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) intent?.dataString?.let(appViewModel::openLink)
         applyOrientationPolicy(resources.configuration)
 
-        enableEdgeToEdge(
-            navigationBarStyle = SystemBarStyle.dark(
-                Color.Transparent.toArgb()
-            )
-        )
+        // The saved theme applies before the first frame (no flash of the default theme).
+        AppPalette.current = paletteFor(appViewModel.appearance.value.theme, systemIsDark(resources.configuration))
+        applySystemBars(AppPalette.current.isDark)
 
         setContent {
             // Settings apply app-wide at once (neon backgrounds, vibration, the game's flash).
             val appViewModel: AppViewModel = koinViewModel()
             val preferences by appViewModel.preferences.collectAsStateWithLifecycle()
+            val appearance by appViewModel.appearance.collectAsStateWithLifecycle()
+            val palette = paletteFor(appearance.theme, isSystemInDarkTheme())
+            if (AppPalette.current != palette) AppPalette.current = palette
+            LaunchedEffect(palette.isDark) { applySystemBars(palette.isDark) }
+            // A Pro icon goes back to Classic when Pro ends; it returns with Pro.
+            LaunchedEffect(appearance.icon) { AppIconSwitcher.apply(applicationContext, appearance.icon) }
             LaunchedEffect(preferences.soundEffects, preferences.music) {
                 audio.applySettings(soundEffects = preferences.soundEffects, music = preferences.music)
             }
@@ -63,6 +72,18 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun systemIsDark(config: Configuration) =
+        (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun paletteFor(theme: AppTheme, systemIsDark: Boolean) = ThemePalettes.of(theme, systemIsDark)
+
+    /** Status and navigation bar icons follow the theme (dark icons on the Light theme). */
+    private fun applySystemBars(isDark: Boolean) {
+        val transparent = Color.Transparent.toArgb()
+        val style = if (isDark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     // The ambient loop plays only while the app is in front (D§17).

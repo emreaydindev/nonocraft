@@ -99,6 +99,7 @@ import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.GridBackground
 import com.neilb.nonocraft.presentation.theme.NeonCyan
+import com.neilb.nonocraft.presentation.theme.OnNeon
 import com.neilb.nonocraft.presentation.theme.PurpleAccent
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
@@ -354,7 +355,7 @@ private fun LevelProgressCard(
                     ) {
                         Text(
                             text = stringResource(if (isDraftOfCurrentLevel) R.string.common_continue else R.string.common_start),
-                            color = Color(0xFF0A0A0F),
+                            color = OnNeon,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = AppFont,
@@ -703,7 +704,7 @@ private fun DailyChallengeCard(
                     ) {
                         Text(
                             text = stringResource(R.string.common_play),
-                            color = Color(0xFF0A0A0F),
+                            color = OnNeon,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = AppFont,
@@ -811,7 +812,7 @@ private fun DailyChallengeCard(
                             Text(
                                 text = day.number,
                                 color = when {
-                                    day.isToday -> Color(0xFF0A0A0F)
+                                    day.isToday -> OnNeon
                                     solved -> NeonCyan
                                     missed -> TextMuted
                                     else -> TextPrimary

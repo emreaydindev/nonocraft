@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.gameplay.components
 
+import com.neilb.nonocraft.domain.model.ThemePalettes
+import com.neilb.nonocraft.presentation.theme.AppPalette
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -349,9 +351,11 @@ private fun ToolItem(
     }
 }
 
+/** A puzzle colour as the board shows it in the current theme (white ink turns dark on Light). */
 fun String.toColor(): Color {
     return try {
-        Color(this.toColorInt())
+        val argb = this.toColorInt().toLong() and 0xFFFFFFFFL
+        Color(ThemePalettes.boardInk(argb, AppPalette.current))
     } catch (e: Exception) {
         Color.Gray
     }

@@ -1,5 +1,16 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Lock
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.neilb.nonocraft.domain.model.AppTheme
+import com.neilb.nonocraft.domain.model.Appearance
+import com.neilb.nonocraft.domain.model.ThemePalette
+import com.neilb.nonocraft.domain.model.ThemePalettes
+import com.neilb.nonocraft.presentation.screens.settings.SettingsViewModel
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.titleRes
+import org.koin.androidx.compose.koinViewModel
 import androidx.compose.ui.semantics.contentDescription
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -40,9 +51,13 @@ import com.neilb.nonocraft.presentation.theme.*
 
 @Composable
 fun ThemeScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToPremium: () -> Unit,
+    viewModel: SettingsViewModel = koinViewModel(),
 ) {
-    var selectedTheme by remember { mutableStateOf("dark") }
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    // A locked Pro theme opens the paywall instead (D§3).
+    val select: (AppTheme) -> Unit = { if (!viewModel.selectTheme(it)) onNavigateToPremium() }
 
     Box(modifier = Modifier.fillMaxSize().background(BackgroundDark).navigationBarsPadding()) {
         GridBackground()
@@ -77,11 +92,10 @@ fun ThemeScreen(
                     SectionLabel(text = stringResource(R.string.theme_standard), modifier = Modifier.padding(start = 4.dp))
                     DashboardCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20) {
                         Column {
-                            ThemeOptionRow(stringResource(R.string.theme_system), "system", selectedTheme, false) { selectedTheme = "system" }
-                            Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
-                            ThemeOptionRow(stringResource(R.string.theme_dark), "dark", selectedTheme, false) { selectedTheme = "dark" }
-                            Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
-                            ThemeOptionRow(stringResource(R.string.theme_light), "light", selectedTheme, false) { selectedTheme = "light" }
+                            AppTheme.entries.filter { !it.isPro }.forEachIndexed { i, theme ->
+                                if (i > 0) Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
+                                ThemeOptionRow(theme, appearance, select)
+                            }
                         }
                     }
                 }
@@ -91,11 +105,10 @@ fun ThemeScreen(
                     SectionLabel(text = stringResource(R.string.theme_exclusive), modifier = Modifier.padding(start = 4.dp))
                     DashboardCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20) {
                         Column {
-                            ThemeOptionRow(stringResource(R.string.theme_amoled), "amoled", selectedTheme, true) { selectedTheme = "amoled" }
-                            Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
-                            ThemeOptionRow(stringResource(R.string.theme_retro), "retro", selectedTheme, true) { selectedTheme = "retro" }
-                            Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
-                            ThemeOptionRow(stringResource(R.string.theme_cyberpunk), "cyberpunk", selectedTheme, true) { selectedTheme = "cyberpunk" }
+                            AppTheme.entries.filter { it.isPro }.forEachIndexed { i, theme ->
+                                if (i > 0) Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
+                                ThemeOptionRow(theme, appearance, select)
+                            }
                         }
                     }
                 }
@@ -106,14 +119,19 @@ fun ThemeScreen(
 
 @Composable
 private fun ThemeOptionRow(
-    title: String,
-    themeId: String,
-    selectedId: String,
-    isPremium: Boolean,
-    onClick: () -> Unit
+    theme: AppTheme,
+    appearance: Appearance,
+    onSelect: (AppTheme) -> Unit,
 ) {
-    val premiumTitle = stringResource(R.string.theme_premium_a11y, title)
-    val isSelected = themeId == selectedId
+    val title = stringResource(theme.titleRes())
+    val isPremium = theme.isPro
+    val isLocked = appearance.isLocked(theme)
+    val premiumTitle = listOfNotNull(
+        stringResource(R.string.theme_premium_a11y, title),
+        stringResource(R.string.common_locked).takeIf { isLocked },
+    ).joinToString(", ")
+    val isSelected = theme == appearance.theme
+    val onClick = { onSelect(theme) }
 
     Row(
         modifier = Modifier
@@ -129,6 +147,7 @@ private fun ThemeOptionRow(
             if (isPremium) {
                 Icon(Icons.Rounded.WorkspacePremium, contentDescription = stringResource(R.string.common_premium), tint = GameGold, modifier = Modifier.size(20.dp))
             }
+            ThemeSwatch(ThemePalettes.of(theme, isSystemInDarkTheme()))
             Text(
                 text = title,
                 color = if (isSelected) NeonCyan else TextPrimary,
@@ -138,7 +157,9 @@ private fun ThemeOptionRow(
             )
         }
 
-        if (isSelected) {
+        if (isLocked) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
+        } else if (isSelected) {
             Icon(Icons.Rounded.Check, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(22.dp))
         } else {
             Box(
@@ -147,6 +168,23 @@ private fun ThemeOptionRow(
                     .clip(CircleShape)
                     .border(2.dp, BorderDark, CircleShape)
             )
+        }
+    }
+}
+
+/** Background, surface and the two accents of a theme, so the row shows what it switches to. */
+@Composable
+private fun ThemeSwatch(palette: ThemePalette) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(palette.background))
+            .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
+            .padding(horizontal = 6.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        listOf(palette.surface, palette.primary, palette.accent).forEach {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(Color(it)))
         }
     }
 }

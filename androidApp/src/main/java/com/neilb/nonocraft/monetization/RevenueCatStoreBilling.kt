@@ -20,6 +20,7 @@ import com.revenuecat.purchases.PurchasesConfiguration
 import com.revenuecat.purchases.PurchasesError
 import com.revenuecat.purchases.PurchasesErrorCode
 import com.revenuecat.purchases.getOfferingsWith
+import com.revenuecat.purchases.getCustomerInfoWith
 import com.revenuecat.purchases.getProductsWith
 import com.revenuecat.purchases.logInWith
 import com.revenuecat.purchases.logOutWith
@@ -68,6 +69,9 @@ class RevenueCatStoreBilling(
             if (!purchases.isAnonymous) purchases.logOutWith(onError = { Log.w(TAG, "logOut: ${it.message}") }) { publish(it) }
         } else if (purchases.appUserID != appUserId) {
             purchases.logInWith(appUserId, onError = { Log.w(TAG, "logIn: ${it.message}") }) { info, _ -> publish(info) }
+        } else {
+            // Already this user: answer from the cached customer info, so shared code knows Pro is settled.
+            purchases.getCustomerInfoWith(onError = { Log.w(TAG, "customerInfo: ${it.message}") }) { publish(it) }
         }
     }
 

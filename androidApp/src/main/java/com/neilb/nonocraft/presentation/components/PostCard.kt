@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.components
 
+import com.neilb.nonocraft.domain.model.ThemePalettes
+import com.neilb.nonocraft.presentation.theme.AppPalette
 import com.neilb.nonocraft.presentation.text.uppercaseForDisplay
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.pluralStringResource
@@ -97,12 +99,12 @@ fun PostCard(
                             .clearAndSetSemantics { } // the initial repeats the name read next
                             .clip(CircleShape)
                             .background(SurfaceVariantDark)
-                            .border(1.dp, Color(post.accentColor).copy(alpha = 0.5f), CircleShape),
+                            .border(1.dp, Color(ThemePalettes.boardInk(post.accentColor, AppPalette.current)).copy(alpha = 0.5f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = authorName(post.author).take(1).uppercaseForDisplay(),
-                            color = Color(post.accentColor),
+                            color = Color(ThemePalettes.boardInk(post.accentColor, AppPalette.current)),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = AppFont
@@ -185,7 +187,7 @@ fun PostCard(
                                         .weight(1f)
                                         .aspectRatio(1f)
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(if (cell == 1) Color(post.accentColor) else SurfaceVariantDark)
+                                        .background(if (cell == 1) Color(ThemePalettes.boardInk(post.accentColor, AppPalette.current)) else SurfaceVariantDark)
                                 )
                             }
                         }

@@ -347,13 +347,15 @@ fun NavigationView() {
 
             composable<Route.SettingsTheme> {
                 ThemeScreen(
-                    onNavigateBack = { rootNavController.popBackStack() }
+                    onNavigateBack = { rootNavController.popBackStack() },
+                    onNavigateToPremium = { rootNavController.navigate(Route.Premium) }
                 )
             }
 
             composable<Route.SettingsAppIcon> {
                 AppIconScreen(
-                    onNavigateBack = { rootNavController.popBackStack() }
+                    onNavigateBack = { rootNavController.popBackStack() },
+                    onNavigateToPremium = { rootNavController.navigate(Route.Premium) }
                 )
             }
 

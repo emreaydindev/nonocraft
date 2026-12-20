@@ -53,9 +53,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.neilb.nonocraft.presentation.screens.auth.components.rippleClickable
 import com.neilb.nonocraft.presentation.theme.AppFont
+import com.neilb.nonocraft.util.getOppositeColor
 import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.PurpleAccent
+import com.neilb.nonocraft.presentation.theme.OnAccent
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
 import com.neilb.nonocraft.presentation.theme.TextMuted
@@ -187,7 +189,7 @@ fun RandomPuzzleDialog(
                 ) {
                     Text(
                         text = stringResource(R.string.random_create_and_start),
-                        color = Color.White,
+                        color = OnAccent,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = AppFont
@@ -280,7 +282,7 @@ private fun SelectableChip(
     ) {
         Text(
             text = text,
-            color = if (isSelected) Color.White else TextMuted,
+            color = if (isSelected) getOppositeColor(activeColor) else TextMuted,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = AppFont

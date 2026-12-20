@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.settings
 
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.titleRes
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberColorPatternSetting
 import com.neilb.nonocraft.presentation.screens.settings.components.LanguageDialog
 import com.neilb.nonocraft.presentation.screens.settings.components.AppLanguage
@@ -104,6 +105,7 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     val currentLanguage = remember { AppLanguage.current() }
@@ -188,14 +190,13 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.Palette,
                         label = stringResource(R.string.settings_theme),
-                        value = stringResource(R.string.settings_theme_dark),
+                        value = stringResource(appearance.theme.titleRes()),
                         onClick = onNavigateToTheme
                     )
                     SettingsRow(
                         icon = Icons.Rounded.AppShortcut,
                         label = stringResource(R.string.settings_icon),
-                        value = stringResource(R.string.settings_icon_classic),
-                        isPremium = true,
+                        value = stringResource(appearance.icon.titleRes()),
                         onClick = onNavigateToAppIcon
                     )
                     SettingsRow(

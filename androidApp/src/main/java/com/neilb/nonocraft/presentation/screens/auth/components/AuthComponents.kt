@@ -70,6 +70,7 @@ import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.NeonCyan
+import com.neilb.nonocraft.presentation.theme.OnNeon
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
 import com.neilb.nonocraft.presentation.theme.TextMuted
@@ -466,13 +467,13 @@ fun PrimaryAuthButton(
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
-                color = Color(0xFF0A0A0F),
+                color = OnNeon,
                 strokeWidth = 4.dp
             )
         } else {
             Text(
                 text = text,
-                color = if (enabled) Color(0xFF0A0A0F) else TextSecondary,
+                color = if (enabled) OnNeon else TextSecondary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = AppFont,

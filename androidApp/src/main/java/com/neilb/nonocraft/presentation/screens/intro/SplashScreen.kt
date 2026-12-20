@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.presentation.theme.GridBackground
+import com.neilb.nonocraft.presentation.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -204,7 +205,7 @@ fun SplashScreen(
 
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = Color.White)) { append("Nono") }
+                    withStyle(SpanStyle(color = TextPrimary)) { append("Nono") }
                     withStyle(SpanStyle(color = primaryColor)) { append("craft") }
                 },
                 style = MaterialTheme.typography.headlineLarge,
