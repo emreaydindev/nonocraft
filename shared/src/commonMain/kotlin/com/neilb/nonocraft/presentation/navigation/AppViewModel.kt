@@ -11,6 +11,12 @@ import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.model.AppPreferences
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
+import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.domain.model.AppGate
+import com.neilb.nonocraft.domain.use_case.config.DismissUpdatePrompt
+import com.neilb.nonocraft.domain.use_case.config.GetAppGate
+import com.neilb.nonocraft.domain.use_case.config.RefreshRemoteConfig
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -25,7 +31,47 @@ class AppViewModel(
     private val sharedLinks: SharedLinkStore,
     private val getPuzzle: GetPuzzle,
     private val keepOfflineInSync: KeepOfflineInSync,
+    private val refreshRemoteConfig: RefreshRemoteConfig,
+    private val getAppGate: GetAppGate,
+    private val dismissUpdatePrompt: DismissUpdatePrompt,
+    private val time: TimeProvider,
 ) : ViewModel() {
+    /**
+     * Shown over every screen: force update and maintenance block the app, "update available" is a
+     * dismissible prompt. Starts from the cached config (an offline launch below the minimum stays blocked).
+     * The platform's root overlay calls [checkRemoteConfig] at launch and on every return to the foreground.
+     */
+    private val _gateState = MutableStateFlow(AppGateState(getAppGate()))
+    val gateState: StateFlow<AppGateState> = _gateState.asStateFlow()
+
+    private var lastConfigCheckMillis = 0L
+
+    /**
+     * Fetches `/config` and updates [gate]. Called at launch and whenever the app comes back to the
+     * foreground; [force] skips the throttle (retry, launch). A failed request keeps the current gate.
+     */
+    fun checkRemoteConfig(force: Boolean = false) {
+        val now = time.nowMillis()
+        val current = _gateState.value
+        if (current.isChecking) return
+        if (!force && !current.gate.isBlocking && lastConfigCheckMillis != 0L && now - lastConfigCheckMillis < CONFIG_THROTTLE_MS) return
+        lastConfigCheckMillis = now
+        _gateState.update { it.copy(isChecking = true) }
+        viewModelScope.launch {
+            val result = refreshRemoteConfig()
+            _gateState.update {
+                AppGateState(gate = if (result is Resource.Success) getAppGate(result.data!!) else it.gate, isChecking = false)
+            }
+        }
+    }
+
+    /** "Later" on the update-available prompt. */
+    fun dismissUpdate() {
+        val current = _gateState.value.gate as? AppGate.UpdateAvailable ?: return
+        dismissUpdatePrompt(current.latestVersion)
+        _gateState.update { it.copy(gate = AppGate.Open) }
+    }
+
     /** On-device settings that apply app-wide (neon effects on backgrounds, vibration outside the game). */
     val preferences: StateFlow<AppPreferences> = observePreferences()
 
@@ -101,4 +147,12 @@ class AppViewModel(
     fun clearSharedPuzzle() {
         sharedLinks.state.value = SharedPuzzleState()
     }
+
+    private companion object {
+        /** Foreground checks at most this often while nothing blocks the app. */
+        const val CONFIG_THROTTLE_MS = 5 * 60_000L
+    }
 }
+
+/** [gate] plus whether a `/config` request is running (the maintenance retry button shows progress). */
+data class AppGateState(val gate: AppGate, val isChecking: Boolean = false)

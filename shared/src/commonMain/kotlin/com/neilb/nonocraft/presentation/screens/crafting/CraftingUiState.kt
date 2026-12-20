@@ -63,9 +63,11 @@ data class CraftingAiState(
     val changedCells: Set<Int> = emptySet(),
     /** One-shot: open the photo picker, then send [CraftingUiEvent.PhotoPickerShown]. */
     val pickPhoto: Boolean = false,
+    /** `/config` turned AI off (kill switch, D§5); hides every AI entry point before the quota says so. */
+    val isDisabledByConfig: Boolean = false,
 ) {
     /** False when the server's kill switch is on or the quota couldn't load. */
-    val isAvailable: Boolean get() = quota?.enabled == true
+    val isAvailable: Boolean get() = !isDisabledByConfig && quota?.enabled == true
     val isRunning: Boolean get() = running != null
     fun remaining(feature: AiFeature): Int = quota?.get(feature)?.remaining ?: 0
     fun limit(feature: AiFeature): Int = quota?.get(feature)?.limit ?: 0

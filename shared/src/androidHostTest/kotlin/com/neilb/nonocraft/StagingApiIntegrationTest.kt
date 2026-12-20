@@ -116,6 +116,35 @@ class StagingApiIntegrationTest {
     }
 
     /** Offline play (D§6): a downloaded level won offline syncs once; the level bundle is Pro only. */
+    /** S21: `/config` decodes on both platforms, needs no token, and has the web's legal links. */
+    @Test
+    fun remoteConfig() = runBlocking {
+        if (!enabled) return@runBlocking
+        val settings = MapSettings()
+        val json = createJson()
+        val http = createHttpClient(OkHttp.create(), json, TokenManager(MapSettings()))
+        val service = com.neilb.nonocraft.data.remote.service.ConfigApiService(http)
+        val raw = service.getConfig()
+        assertTrue(raw.success)
+        val dto = assertNotNull(raw.data)
+        assertEquals("https://nonocraft.emreaydin.dev/privacy", dto.legal?.privacy)
+        for (platform in com.neilb.nonocraft.domain.platform.AppPlatform.entries) {
+            val info = object : com.neilb.nonocraft.domain.platform.AppInfo {
+                override val platform = platform
+                override val version = "1.0.0"
+                override val languageCode = "en"
+            }
+            val repo = com.neilb.nonocraft.data.repository.ConfigRepositoryImpl(service, settings, info, json)
+            val result = repo.refresh()
+            assertIs<Resource.Success<*>>(result, result.describe())
+            val cfg = result.data!!
+            assertTrue(com.neilb.nonocraft.domain.model.AppVersion.compare(cfg.latestVersion, cfg.minVersion) >= 0)
+            // A second repository starts from the cache (offline launch).
+            val cached = com.neilb.nonocraft.data.repository.ConfigRepositoryImpl(service, settings, info, json).config.value
+            assertEquals(cfg.copy(maintenance = false), cached)
+        }
+    }
+
     @Test
     fun aiQuotaAndTools() = runBlocking {
         if (!enabled) return@runBlocking

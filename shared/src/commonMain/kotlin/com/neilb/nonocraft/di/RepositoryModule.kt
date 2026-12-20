@@ -30,6 +30,8 @@ import com.neilb.nonocraft.data.repository.ProfileRepositoryImpl
 import com.neilb.nonocraft.data.repository.PremiumRepositoryImpl
 import com.neilb.nonocraft.data.repository.PuzzleRepositoryImpl
 import com.neilb.nonocraft.data.repository.RankingRepositoryImpl
+import com.neilb.nonocraft.data.repository.ConfigRepositoryImpl
+import com.neilb.nonocraft.domain.repository.ConfigRepository
 import com.neilb.nonocraft.data.repository.SocialRepositoryImpl
 import com.neilb.nonocraft.data.repository.UserRepositoryImpl
 import com.neilb.nonocraft.data.session.SessionManager
@@ -74,6 +76,7 @@ val repositoryModule = module {
     single { SharedLinkStore() }
     singleOf(::NotificationRepositoryImpl) { bind<NotificationRepository>() }
     singleOf(::RankingRepositoryImpl) { bind<RankingRepository>() }
+    singleOf(::ConfigRepositoryImpl) { bind<ConfigRepository>() }
     singleOf(::PremiumRepositoryImpl) { bind<PremiumRepository>() }
     singleOf(::EconomyRepositoryImpl) { bind<EconomyRepository>() }
     singleOf(::OfflineRepositoryImpl) { bind<OfflineRepository>() }

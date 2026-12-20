@@ -5,6 +5,8 @@ import com.neilb.nonocraft.data.local.DeviceSecretStore
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.local.OfflineStore
 import com.neilb.nonocraft.data.platform.AndroidNetworkMonitor
+import com.neilb.nonocraft.data.platform.AndroidAppInfo
+import com.neilb.nonocraft.domain.platform.AppInfo
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
@@ -25,6 +27,7 @@ actual val platformModule: Module = module {
         OfflineStore(SharedPreferencesSettings(androidContext().getSharedPreferences(OfflineStore.STORE_NAME, Context.MODE_PRIVATE)))
     }
     single<NetworkMonitor> { AndroidNetworkMonitor(androidContext()) }
+    single<AppInfo> { AndroidAppInfo(androidContext()) }
     single {
         DeviceSecretStore(
             SharedPreferencesSettings(androidContext().getSharedPreferences(DeviceSecretStore.STORE_NAME, Context.MODE_PRIVATE))

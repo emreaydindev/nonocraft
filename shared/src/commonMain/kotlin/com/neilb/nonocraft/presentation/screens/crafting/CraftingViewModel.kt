@@ -11,6 +11,9 @@ import com.neilb.nonocraft.domain.engine.PuzzleEditor
 import com.neilb.nonocraft.domain.model.CraftDraft
 import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.use_case.config.ObserveRemoteConfig
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.model.AiBoard
 import com.neilb.nonocraft.domain.model.AiFeature
@@ -49,6 +52,7 @@ class CraftingViewModel(
     private val photoToPuzzle: PhotoToPuzzle,
     private val colorizeDrawing: ColorizeDrawing,
     private val suggestDrawingFix: SuggestDrawingFix,
+    private val observeRemoteConfig: ObserveRemoteConfig,
 ) : ViewModel() {
 
     /** The check runs off the main thread; tests replace it with their dispatcher. */
@@ -74,6 +78,13 @@ class CraftingViewModel(
                 _uiState.update { it.copy(isPro = isPro) }
                 // A purchase raises the AI limits.
                 if (changed && entered) refreshAi()
+            }
+        }
+        viewModelScope.launch {
+            // Kill switch from `/config` (checked at launch and on every return to the foreground).
+            observeRemoteConfig().map { !it.aiEnabled }.distinctUntilChanged().collect { off ->
+                updateAi { it.copy(isDisabledByConfig = off, isPromptOpen = if (off) false else it.isPromptOpen) }
+                if (!off && entered) refreshAi()
             }
         }
         viewModelScope.launch {
@@ -345,7 +356,7 @@ class CraftingViewModel(
                 lastSavedAt = draft?.updatedAt,
                 drafts = it.drafts,
                 check = null,
-                ai = CraftingAiState(quota = it.ai.quota),
+                ai = CraftingAiState(quota = it.ai.quota, isDisabledByConfig = it.ai.isDisabledByConfig),
             )
         }
         scheduleCheck(immediate = true)

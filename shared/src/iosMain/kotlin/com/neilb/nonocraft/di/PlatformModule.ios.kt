@@ -4,6 +4,8 @@ import com.neilb.nonocraft.data.local.DeviceSecretStore
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.local.OfflineStore
 import com.neilb.nonocraft.data.platform.IosNetworkMonitor
+import com.neilb.nonocraft.data.platform.IosAppInfo
+import com.neilb.nonocraft.domain.platform.AppInfo
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
 import com.russhwolf.settings.ExperimentalSettingsImplementation
 import com.russhwolf.settings.KeychainSettings
@@ -21,5 +23,6 @@ actual val platformModule: Module = module {
     single<Settings> { NSUserDefaultsSettings(NSUserDefaults(suiteName = TokenManager.STORE_NAME)) }
     single { OfflineStore(NSUserDefaultsSettings(NSUserDefaults(suiteName = OfflineStore.STORE_NAME))) }
     single<NetworkMonitor> { IosNetworkMonitor() }
+    single<AppInfo> { IosAppInfo() }
     single { DeviceSecretStore(KeychainSettings(service = DeviceSecretStore.STORE_NAME)) }
 }

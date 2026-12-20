@@ -37,6 +37,8 @@ import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
 import com.neilb.nonocraft.domain.use_case.ai.PhotoToPuzzle
 import com.neilb.nonocraft.domain.use_case.ai.SuggestDrawingFix
 import com.neilb.nonocraft.presentation.screens.crafting.AiNotice
+import com.neilb.nonocraft.data.FakeConfigRepository
+import com.neilb.nonocraft.domain.use_case.config.ObserveRemoteConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingUiEvent as E
@@ -101,6 +103,7 @@ private class FakeAi : AiRepository {
 class CraftingViewModelTest {
     private val puzzles = FakePuzzles()
     private val ai = FakeAi()
+    private val config = FakeConfigRepository()
     private val dispatcher = StandardTestDispatcher()
     private val settings = MapSettings()
     private val created = mutableListOf<CraftingViewModel>()
@@ -117,6 +120,7 @@ class CraftingViewModelTest {
         return CraftingViewModel(
             CraftDraftStore(settings), ObserveEntitlement(FakeMonetization(pro)), TimeProvider { 42L }, PublishPuzzle(puzzles), tokens,
             GetAiQuota(ai), GenerateAiPuzzle(ai), PhotoToPuzzle(ai), ColorizeDrawing(ai), SuggestDrawingFix(ai),
+            ObserveRemoteConfig(config),
         ).also {
             it.checkDispatcher = dispatcher
             created += it
@@ -424,5 +428,24 @@ class CraftingViewModelTest {
         advanceUntilIdle()
         assertFalse(vm.uiState.value.ai.isAvailable)
         assertFalse(vm.uiState.value.canAskAiHint)
+    }
+
+    @Test
+    fun remoteConfigKillSwitchHidesAiAndClosesThePrompt() = test {
+        val vm = vm()
+        assertTrue(vm.uiState.value.ai.isAvailable)
+        vm.onEvent(E.OpenAiPrompt)
+        assertTrue(vm.uiState.value.ai.isPromptOpen)
+
+        config.config.value = config.config.value.copy(aiEnabled = false)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.ai.isAvailable)
+        assertFalse(vm.uiState.value.ai.isPromptOpen)
+        assertFalse(vm.uiState.value.canAskAiHint)
+
+        // The quota still says enabled; only the config switch is back on.
+        config.config.value = config.config.value.copy(aiEnabled = true)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.ai.isAvailable)
     }
 }

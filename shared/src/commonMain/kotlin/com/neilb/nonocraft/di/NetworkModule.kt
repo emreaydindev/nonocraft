@@ -17,6 +17,7 @@ import com.neilb.nonocraft.data.remote.service.NotificationApiService
 import com.neilb.nonocraft.data.remote.service.PremiumApiService
 import com.neilb.nonocraft.data.remote.service.PuzzleApiService
 import com.neilb.nonocraft.data.remote.service.RankingApiService
+import com.neilb.nonocraft.data.remote.service.ConfigApiService
 import com.neilb.nonocraft.data.remote.service.SocialApiService
 import com.neilb.nonocraft.data.remote.service.UserApiService
 import org.koin.core.module.dsl.singleOf
@@ -37,6 +38,7 @@ val networkModule = module {
     singleOf(::DailyApiService)
     singleOf(::CampaignApiService)
     singleOf(::RankingApiService)
+    singleOf(::ConfigApiService)
     singleOf(::PremiumApiService)
     singleOf(::EconomyApiService)
     singleOf(::OfflineApiService)
