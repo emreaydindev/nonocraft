@@ -5,6 +5,10 @@ import android.content.res.Configuration
 import android.content.Intent
 import android.os.Bundle
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.android.ext.android.inject
+import androidx.compose.runtime.LaunchedEffect
+import com.neilb.nonocraft.presentation.audio.AppAudio
+import com.neilb.nonocraft.presentation.audio.LocalAppAudio
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +31,7 @@ import com.neilb.nonocraft.presentation.theme.NonogramTheme
 /** AppCompatActivity so the per-app language (AppCompatDelegate) also applies below API 33. */
 class MainActivity : AppCompatActivity() {
     private val appViewModel: AppViewModel by viewModel()
+    private val audio: AppAudio by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +49,10 @@ class MainActivity : AppCompatActivity() {
             // Settings apply app-wide at once (neon backgrounds, vibration, the game's flash).
             val appViewModel: AppViewModel = koinViewModel()
             val preferences by appViewModel.preferences.collectAsStateWithLifecycle()
-            CompositionLocalProvider(LocalAppPreferences provides preferences) {
+            LaunchedEffect(preferences.soundEffects, preferences.music) {
+                audio.applySettings(soundEffects = preferences.soundEffects, music = preferences.music)
+            }
+            CompositionLocalProvider(LocalAppPreferences provides preferences, LocalAppAudio provides audio) {
                 NonogramTheme {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
@@ -55,6 +63,17 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    // The ambient loop plays only while the app is in front (D§17).
+    override fun onStart() {
+        super.onStart()
+        audio.setForeground(true)
+    }
+
+    override fun onStop() {
+        audio.setForeground(false)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

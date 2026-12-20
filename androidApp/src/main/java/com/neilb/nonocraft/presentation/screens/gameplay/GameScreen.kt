@@ -7,6 +7,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.presentation.audio.LocalAppAudio
+import com.neilb.nonocraft.presentation.accessibility.rememberReduceMotion
+import com.neilb.nonocraft.presentation.screens.gameplay.components.CelebrationStars
+import com.neilb.nonocraft.presentation.screens.gameplay.components.ConfettiLayer
+import com.neilb.nonocraft.presentation.screens.gameplay.components.WinPictureReveal
 import com.neilb.nonocraft.domain.model.AdRewardKind
 import com.neilb.nonocraft.presentation.screens.premium.PremiumUiEvent
 import com.neilb.nonocraft.presentation.screens.premium.PremiumViewModel
@@ -95,7 +100,6 @@ import com.neilb.nonocraft.presentation.screens.gameplay.components.HeartsRow
 import com.neilb.nonocraft.presentation.screens.gameplay.components.NoCrystalsSheet
 import com.neilb.nonocraft.presentation.screens.gameplay.components.OutOfHintsSheet
 import com.neilb.nonocraft.presentation.screens.gameplay.components.ReviveSheet
-import com.neilb.nonocraft.presentation.screens.gameplay.components.StarRating
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.domain.model.GameMode
@@ -160,31 +164,21 @@ fun GameScreen(
     LaunchedEffect(state.actionError) { if (state.actionError == ErrorCode.NO_HINTS) showHintsSheet = true }
     val adErrorText = state.actionError?.takeIf { it in AD_ERRORS }?.toMessage(context)
     val haptic = LocalHapticFeedback.current
+    val audio = LocalAppAudio.current
+    val celebrate = !rememberReduceMotion()
 
     var announcement by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         viewModel.event.collect { event ->
             when (event) {
-                is GameEvent.TriggerErrorHaptic -> {
-                    // Yanlış yapıldığında ağır titreşim
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                }
-                is GameEvent.TriggerTickHaptic -> {
-                    // D-Pad ile gezinirken hafif titreşim
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                }
-                // GameContent draws the flash.
-                is GameEvent.MistakeFlash -> Unit
-                is GameEvent.PlayErrorSound -> {
-                    // TODO: Medya oynatıcı ile "hata" sesi çalınacak
-                }
-                is GameEvent.PlayCorrectSound -> {
-                    // TODO: Medya oynatıcı ile "doğru" (pop) sesi çalınacak
-                }
-                is GameEvent.PlayVictoryAnimation -> {
-                    // TODO: Başarı sesi çalınacak ve ekrana Lottie animasyonu fırlatılacak
-                    // (Örneğin üstüne bir Overlay açılıp yıldızlar patlayabilir)
-                }
+                // A mistake: a heavy buzz.
+                is GameEvent.TriggerErrorHaptic -> haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                // A fill, a cross or a cursor step: a light tick.
+                is GameEvent.TriggerTickHaptic -> haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                is GameEvent.TriggerSuccessHaptic -> haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                is GameEvent.PlaySound -> audio?.play(event.effect)
+                // GameContent draws the flash; the win dialog runs the celebration.
+                is GameEvent.MistakeFlash, is GameEvent.PlayVictoryAnimation -> Unit
                 is GameEvent.Revived -> {
                     val lives = viewModel.state.value.currentLives
                     announcement = resources.getQuantityString(R.plurals.revive_announce, lives, lives)
@@ -442,8 +436,13 @@ fun GameScreen(
                     viewModel.onWinDismissed()
                     onNavigateBack()
                 },
+                background = { ConfettiLayer(animate = celebrate) },
             ) {
-                StarRating(rating = result.rating)
+                state.puzzle?.let { puzzle ->
+                    WinPictureReveal(grid = puzzle.grid, paletteHex = puzzle.paletteHex, animate = celebrate)
+                    Spacer(Modifier.height(20.dp))
+                }
+                CelebrationStars(rating = result.rating, animate = celebrate)
                 Spacer(Modifier.height(16.dp))
                 val note = when {
                     state.isQueued -> stringResource(R.string.win_queued)
@@ -675,6 +674,7 @@ fun GameEndOverlay(
     onAction: () -> Unit,
     secondaryText: String? = null,
     onSecondary: () -> Unit = {},
+    background: @Composable () -> Unit = {},
     extra: @Composable () -> Unit = {}
 ) {
     Dialog(
@@ -691,9 +691,13 @@ fun GameEndOverlay(
             color = Color.Black.copy(alpha = 0.85f)
         ) {
             Box(contentAlignment = Alignment.Center) {
+                background()
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(24.dp)
+                    // Scrolls when the picture, stars and notes don't fit (large text, small windows).
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp)
                 ) {
                     Text(
                         text = title,

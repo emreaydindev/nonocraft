@@ -6,9 +6,11 @@ import android.os.Build
 import android.os.Vibrator
 import android.os.VibratorManager
 import org.koin.android.ext.koin.androidContext
+import com.neilb.nonocraft.presentation.audio.AppAudio
 import org.koin.dsl.module
 
 val androidServicesModule = module {
+    single { AppAudio(androidContext()) }
     single<Vibrator> {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vibratorManager =
