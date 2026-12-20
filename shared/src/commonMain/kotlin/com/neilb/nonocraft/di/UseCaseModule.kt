@@ -56,6 +56,8 @@ import com.neilb.nonocraft.domain.use_case.notification.GetNotificationPreferenc
 import com.neilb.nonocraft.domain.use_case.notification.UpdateNotificationPreferences
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
+import com.neilb.nonocraft.domain.use_case.settings.ObserveAppearance
+import com.neilb.nonocraft.domain.use_case.settings.SelectAppearance
 import com.neilb.nonocraft.domain.use_case.profile.GetFollowList
 import com.neilb.nonocraft.domain.use_case.ranking.GetLeaderboard
 import com.neilb.nonocraft.domain.use_case.config.DismissUpdatePrompt
@@ -113,6 +115,8 @@ val useCaseModule = module {
     factoryOf(::UpdateNotificationPreferences)
     factoryOf(::ObservePreferences)
     factoryOf(::UpdatePreferences)
+    factoryOf(::ObserveAppearance)
+    factoryOf(::SelectAppearance)
     factoryOf(::GetUserPuzzles)
     factoryOf(::GetFollowList)
     factoryOf(::GetLeaderboard)

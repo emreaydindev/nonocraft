@@ -1,6 +1,8 @@
 package com.neilb.nonocraft.data.local
 
+import com.neilb.nonocraft.domain.model.AppIconStyle
 import com.neilb.nonocraft.domain.model.AppPreferences
+import com.neilb.nonocraft.domain.model.AppTheme
 import com.neilb.nonocraft.domain.repository.PreferencesRepository
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,8 @@ class PreferencesStore(private val settings: Settings) : PreferencesRepository {
         settings.putBoolean(SOUND, next.soundEffects)
         settings.putBoolean(MUSIC, next.music)
         settings.putBoolean(WRONG_MOVE, next.wrongMoveWarning)
+        settings.putString(THEME, next.theme.id)
+        settings.putString(APP_ICON, next.appIcon.id)
         _preferences.value = next
     }
 
@@ -29,6 +33,8 @@ class PreferencesStore(private val settings: Settings) : PreferencesRepository {
         soundEffects = settings.getBoolean(SOUND, defaults.soundEffects),
         music = settings.getBoolean(MUSIC, defaults.music),
         wrongMoveWarning = settings.getBoolean(WRONG_MOVE, defaults.wrongMoveWarning),
+        theme = AppTheme.fromId(settings.getStringOrNull(THEME)),
+        appIcon = AppIconStyle.fromId(settings.getStringOrNull(APP_ICON)),
     )
 
     private companion object {
@@ -37,5 +43,7 @@ class PreferencesStore(private val settings: Settings) : PreferencesRepository {
         const val SOUND = "pref_sound_effects"
         const val MUSIC = "pref_music"
         const val WRONG_MOVE = "pref_wrong_move_warning"
+        const val THEME = "pref_theme"
+        const val APP_ICON = "pref_app_icon"
     }
 }

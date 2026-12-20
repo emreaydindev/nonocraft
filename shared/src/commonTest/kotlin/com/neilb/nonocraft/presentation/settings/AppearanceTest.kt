@@ -1,0 +1,128 @@
+package com.neilb.nonocraft.presentation.settings
+
+import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.data.local.PreferencesStore
+import com.neilb.nonocraft.domain.model.AppIconStyle
+import com.neilb.nonocraft.domain.model.AppTheme
+import com.neilb.nonocraft.domain.model.Entitlement
+import com.neilb.nonocraft.domain.model.PurchaseResult
+import com.neilb.nonocraft.domain.model.StoreProduct
+import com.neilb.nonocraft.domain.model.ThemePalettes
+import com.neilb.nonocraft.domain.repository.MonetizationRepository
+import com.neilb.nonocraft.domain.use_case.settings.ObserveAppearance
+import com.neilb.nonocraft.domain.use_case.settings.SelectAppearance
+import com.russhwolf.settings.MapSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+private class FakePro(pro: Boolean) : MonetizationRepository {
+    override val entitlement = MutableStateFlow(Entitlement(isPro = pro))
+    override val isPro = MutableStateFlow(pro)
+    override fun identify(userId: String?) = Unit
+    override suspend fun products(): Resource<List<StoreProduct>> = Resource.Success(emptyList())
+    override suspend fun purchase(productId: String): Resource<PurchaseResult> = error("unused")
+    override suspend fun restore(): Resource<PurchaseResult> = error("unused")
+}
+
+class AppearanceTest {
+    @Test
+    fun everyPaletteMeetsItsContrastRules() {
+        AppTheme.entries.flatMap { listOf(ThemePalettes.of(it, true), ThemePalettes.of(it, false)) }.distinct().forEach { p ->
+            listOf(p.background, p.surface, p.surfaceVariant).forEach { bg ->
+                assertTrue(ThemePalettes.contrast(p.textPrimary, bg) >= 7.0, "primary text on $bg in $p")
+                assertTrue(ThemePalettes.contrast(p.textSecondary, bg) >= 4.5, "secondary text on $bg in $p")
+                assertTrue(ThemePalettes.contrast(p.textMuted, bg) >= 4.5, "muted text on $bg in $p")
+                assertTrue(ThemePalettes.contrast(p.primary, bg) >= 3.0, "primary accent on $bg in $p")
+            }
+            assertTrue(ThemePalettes.contrast(p.onPrimary, p.primary) >= 4.5, "on-primary in $p")
+        }
+    }
+
+    @Test
+    fun systemFollowsTheDeviceAndTheOthersDoNot() {
+        assertEquals(ThemePalettes.dark, ThemePalettes.of(AppTheme.SYSTEM, systemIsDark = true))
+        assertEquals(ThemePalettes.light, ThemePalettes.of(AppTheme.SYSTEM, systemIsDark = false))
+        assertEquals(ThemePalettes.cyberpunk, ThemePalettes.of(AppTheme.CYBERPUNK, systemIsDark = false))
+        assertEquals(ThemePalettes.light, ThemePalettes.of(AppTheme.LIGHT, systemIsDark = true))
+    }
+
+    @Test
+    fun proChoicesAreRefusedWithoutProAndFreeOnesAreSaved() {
+        val settings = MapSettings()
+        val store = PreferencesStore(settings)
+        val select = SelectAppearance(store, FakePro(false))
+        assertFalse(select.theme(AppTheme.CYBERPUNK))
+        assertFalse(select.icon(AppIconStyle.GOLD_CROWN))
+        assertTrue(select.theme(AppTheme.AMOLED))
+        assertTrue(select.icon(AppIconStyle.NIGHT))
+        // Saved and read back by a fresh store.
+        val again = PreferencesStore(settings).preferences.value
+        assertEquals(AppTheme.AMOLED, again.theme)
+        assertEquals(AppIconStyle.NIGHT, again.appIcon)
+    }
+
+    @Test
+    fun aProChoiceFallsBackWhenProEndsAndReturnsWithIt() = runTest(UnconfinedTestDispatcher()) {
+        val store = PreferencesStore(MapSettings())
+        val pro = FakePro(true)
+        assertTrue(SelectAppearance(store, pro).theme(AppTheme.RETRO_WAVE))
+        assertTrue(SelectAppearance(store, pro).icon(AppIconStyle.SYNTHWAVE))
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val appearance = ObserveAppearance(store, pro)(scope.backgroundScope)
+        assertEquals(AppTheme.RETRO_WAVE, appearance.value.theme)
+        assertEquals(AppIconStyle.SYNTHWAVE, appearance.value.icon)
+
+        pro.isPro.value = false
+        // Held for a moment first, so a launch race doesn't flip the launcher icon.
+        assertEquals(AppTheme.RETRO_WAVE, appearance.value.theme)
+        testScheduler.advanceTimeBy(ObserveAppearance.FALLBACK_DELAY_MS + 1)
+        assertEquals(AppTheme.DARK, appearance.value.theme)
+        assertEquals(AppIconStyle.CLASSIC, appearance.value.icon)
+        assertEquals(AppTheme.RETRO_WAVE, appearance.value.selectedTheme)
+        assertTrue(appearance.value.isLocked(AppTheme.RETRO_WAVE))
+
+        pro.isPro.value = true
+        assertEquals(AppTheme.RETRO_WAVE, appearance.value.theme)
+    }
+
+    @Test
+    fun aShortNotProBlipAtLaunchNeverChangesTheIcon() = runTest(UnconfinedTestDispatcher()) {
+        val store = PreferencesStore(MapSettings())
+        val pro = FakePro(true)
+        SelectAppearance(store, pro).icon(AppIconStyle.GOLD_CROWN)
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val seen = mutableListOf<AppIconStyle>()
+        val appearance = ObserveAppearance(store, pro)(scope.backgroundScope)
+        scope.backgroundScope.launch { appearance.collect { seen += it.icon } }
+        pro.isPro.value = false
+        testScheduler.advanceTimeBy(1_000)
+        pro.isPro.value = true
+        testScheduler.advanceTimeBy(10_000)
+        assertEquals(listOf(AppIconStyle.GOLD_CROWN), seen.distinct())
+    }
+
+    @Test
+    fun aSavedProChoiceStaysUntilProIsKnown() {
+        val unknown = com.neilb.nonocraft.domain.model.Appearance(AppTheme.CYBERPUNK, AppIconStyle.GOLD_CROWN, isPro = false, isProKnown = false)
+        assertEquals(AppTheme.CYBERPUNK, unknown.theme)
+        assertEquals(AppIconStyle.GOLD_CROWN, unknown.icon)
+        val known = unknown.copy(isProKnown = true)
+        assertEquals(AppTheme.DARK, known.theme)
+        assertEquals(AppIconStyle.CLASSIC, known.icon)
+    }
+
+    @Test
+    fun unknownSavedIdsFallBackToDefaults() {
+        val settings = MapSettings().apply { putString("pref_theme", "neon_pink"); putString("pref_app_icon", "?") }
+        val prefs = PreferencesStore(settings).preferences.value
+        assertEquals(AppTheme.DARK, prefs.theme)
+        assertEquals(AppIconStyle.CLASSIC, prefs.appIcon)
+    }
+}

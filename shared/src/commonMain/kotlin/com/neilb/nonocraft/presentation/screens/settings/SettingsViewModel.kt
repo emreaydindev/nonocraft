@@ -8,6 +8,11 @@ import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
 import com.neilb.nonocraft.domain.model.AppPreferences
+import com.neilb.nonocraft.domain.model.AppIconStyle
+import com.neilb.nonocraft.domain.model.AppTheme
+import com.neilb.nonocraft.domain.model.Appearance
+import com.neilb.nonocraft.domain.use_case.settings.ObserveAppearance
+import com.neilb.nonocraft.domain.use_case.settings.SelectAppearance
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,7 +26,18 @@ class SettingsViewModel(
     private val startAds: StartAds,
     observePreferences: ObservePreferences,
     private val updatePreferences: UpdatePreferences,
+    observeAppearance: ObserveAppearance,
+    private val selectAppearance: SelectAppearance,
 ) : ViewModel() {
+    /** Theme and icon choices with their Pro locks (Settings › App Theme / App Icon). */
+    val appearance: StateFlow<Appearance> = observeAppearance(viewModelScope)
+
+    /** False when [theme] is Pro and the player isn't: the screen opens the paywall. */
+    fun selectTheme(theme: AppTheme): Boolean = selectAppearance.theme(theme)
+
+    /** False when [icon] is Pro and the player isn't: the screen opens the paywall. */
+    fun selectAppIcon(icon: AppIconStyle): Boolean = selectAppearance.icon(icon)
+
     /** The on-device switches (neon, vibration, sound, music, wrong-move warning); saved as they change. */
     val preferences: StateFlow<AppPreferences> = observePreferences()
 

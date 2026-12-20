@@ -46,15 +46,35 @@ class MonetizationRepositoryImpl(
     override val isPro: StateFlow<Boolean> = combine(_entitlement, economy.wallet) { e, w -> e.isPro || w?.isPro == true }
         .stateIn(appScope.scope, SharingStarted.Eagerly, false)
 
+    /**
+     * True once the store has answered for the signed-in user. iOS reports the anonymous store user
+     * first, so only answers after [identify] count.
+     */
+    private val storeAnswered = MutableStateFlow(false)
+    private var identifiedUser: String? = null
+
+    // Pro is known when either side says Pro, or both the store and the server have answered.
+    override val isProKnown: StateFlow<Boolean> = combine(_entitlement, economy.wallet, storeAnswered) { e, w, answered ->
+        e.isPro || w?.isPro == true || (answered && w != null)
+    }
+        .stateIn(appScope.scope, SharingStarted.Eagerly, false)
+
     init {
-        billing.setEntitlementListener { _entitlement.value = it }
+        billing.setEntitlementListener {
+            _entitlement.value = it
+            if (identifiedUser != null) storeAnswered.value = true
+        }
         // RevenueCat app user id = our user id; null (logged out / guest) means anonymous.
         sessionManager.userProfile.map { it?.id }.distinctUntilChanged()
             .onEach { identify(it) }
             .launchIn(appScope.scope)
     }
 
-    override fun identify(userId: String?) = billing.identify(userId)
+    override fun identify(userId: String?) {
+        if (userId != identifiedUser) storeAnswered.value = false
+        identifiedUser = userId
+        billing.identify(userId)
+    }
 
     override suspend fun products(): Resource<List<StoreProduct>> {
         val result = suspendCancellableCoroutine { cont -> billing.fetchProducts { if (cont.isActive) cont.resume(it) } }

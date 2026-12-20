@@ -11,6 +11,8 @@ import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.model.AppPreferences
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
+import com.neilb.nonocraft.domain.use_case.settings.ObserveAppearance
+import com.neilb.nonocraft.domain.model.Appearance
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.domain.model.AppGate
 import com.neilb.nonocraft.domain.use_case.config.DismissUpdatePrompt
@@ -35,7 +37,11 @@ class AppViewModel(
     private val getAppGate: GetAppGate,
     private val dismissUpdatePrompt: DismissUpdatePrompt,
     private val time: TimeProvider,
+    observeAppearance: ObserveAppearance,
 ) : ViewModel() {
+    /** Theme and launcher icon in effect (a Pro choice falls back to the default without Pro). */
+    val appearance: StateFlow<Appearance> = observeAppearance(viewModelScope)
+
     /**
      * Shown over every screen: force update and maintenance block the app, "update available" is a
      * dismissible prompt. Starts from the cached config (an offline launch below the minimum stays blocked).

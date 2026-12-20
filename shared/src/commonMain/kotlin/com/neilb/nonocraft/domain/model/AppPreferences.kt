@@ -12,6 +12,9 @@ data class AppPreferences(
     val music: Boolean = false,
     /** Classic / Colored: a wrong cell flashes red. Mistakes still cost hearts when it's off. */
     val wrongMoveWarning: Boolean = true,
+    /** Saved choice; [Appearance] falls back to the free default while a Pro theme is locked. */
+    val theme: AppTheme = AppTheme.DEFAULT,
+    val appIcon: AppIconStyle = AppIconStyle.DEFAULT,
 )
 
 /** The account's push switches, kept on the server (`/notifications/preferences`). */
