@@ -19,3 +19,7 @@ local.properties
 secrets.properties
 iosApp/Secrets.xcconfig
 audio/build/
+
+# Firebase client configs (copied from nonocraft_secrets; not committed)
+androidApp/google-services.json
+iosApp/Firebase/
