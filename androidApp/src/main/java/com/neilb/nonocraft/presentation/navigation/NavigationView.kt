@@ -68,6 +68,8 @@ fun NavigationView() {
     val launchViewModel: AppViewModel = koinViewModel()
     // Once per launch: UMP consent (first launch), then the ads SDK.
     LaunchedEffect(Unit) { launchViewModel.onAppStarted() }
+    // Force update, maintenance and "update available" from /config, over every screen.
+    AppGateOverlay(launchViewModel)
     var modeChoice by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val gameLauncher = remember {
         GameLauncher(

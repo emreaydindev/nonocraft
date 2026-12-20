@@ -738,4 +738,12 @@
     <string name="crafting_ai_crop_title">Move and zoom to frame it</string>
     <string name="crafting_ai_crop_use">Use photo</string>
     <string name="crafting_ai_changed_a11y">%1$d cells changed by AI are marked</string>
+    <string name="app_gate_update_required_title">Update required</string>
+    <string name="app_gate_update_required_body">This version of Nonocraft is no longer supported. Update to version %1$s to keep playing.</string>
+    <string name="app_gate_update_available_title">Update available</string>
+    <string name="app_gate_update_available_body">Nonocraft %1$s is available.</string>
+    <string name="app_gate_update">Update</string>
+    <string name="app_gate_later">Later</string>
+    <string name="app_gate_maintenance_title">Under maintenance</string>
+    <string name="app_gate_maintenance_body">Nonocraft is being updated. Please try again in a little while.</string>
 </resources>
