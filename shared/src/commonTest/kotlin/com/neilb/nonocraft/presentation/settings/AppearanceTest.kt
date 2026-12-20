@@ -59,7 +59,7 @@ class AppearanceTest {
         val store = PreferencesStore(settings)
         val select = SelectAppearance(store, FakePro(false))
         assertFalse(select.theme(AppTheme.CYBERPUNK))
-        assertFalse(select.icon(AppIconStyle.NEON_CUBE))
+        assertFalse(select.icon(AppIconStyle.GOLD_NEON))
         assertTrue(select.theme(AppTheme.AMOLED))
         assertTrue(select.icon(AppIconStyle.CLUE_GRID))
         // Saved and read back by a fresh store.
@@ -73,11 +73,11 @@ class AppearanceTest {
         val store = PreferencesStore(MapSettings())
         val pro = FakePro(true)
         assertTrue(SelectAppearance(store, pro).theme(AppTheme.RETRO_WAVE))
-        assertTrue(SelectAppearance(store, pro).icon(AppIconStyle.NEON_CUBE))
+        assertTrue(SelectAppearance(store, pro).icon(AppIconStyle.GOLD_NEON))
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val appearance = ObserveAppearance(store, pro)(scope.backgroundScope)
         assertEquals(AppTheme.RETRO_WAVE, appearance.value.theme)
-        assertEquals(AppIconStyle.NEON_CUBE, appearance.value.icon)
+        assertEquals(AppIconStyle.GOLD_NEON, appearance.value.icon)
 
         pro.isPro.value = false
         // Held for a moment first, so a launch race doesn't flip the launcher icon.
@@ -96,7 +96,7 @@ class AppearanceTest {
     fun aShortNotProBlipAtLaunchNeverChangesTheIcon() = runTest(UnconfinedTestDispatcher()) {
         val store = PreferencesStore(MapSettings())
         val pro = FakePro(true)
-        SelectAppearance(store, pro).icon(AppIconStyle.NEON_CUBE)
+        SelectAppearance(store, pro).icon(AppIconStyle.GOLD_NEON)
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val seen = mutableListOf<AppIconStyle>()
         val appearance = ObserveAppearance(store, pro)(scope.backgroundScope)
@@ -105,14 +105,14 @@ class AppearanceTest {
         testScheduler.advanceTimeBy(1_000)
         pro.isPro.value = true
         testScheduler.advanceTimeBy(10_000)
-        assertEquals(listOf(AppIconStyle.NEON_CUBE), seen.distinct())
+        assertEquals(listOf(AppIconStyle.GOLD_NEON), seen.distinct())
     }
 
     @Test
     fun aSavedProChoiceStaysUntilProIsKnown() {
-        val unknown = com.neilb.nonocraft.domain.model.Appearance(AppTheme.CYBERPUNK, AppIconStyle.NEON_CUBE, isPro = false, isProKnown = false)
+        val unknown = com.neilb.nonocraft.domain.model.Appearance(AppTheme.CYBERPUNK, AppIconStyle.GOLD_NEON, isPro = false, isProKnown = false)
         assertEquals(AppTheme.CYBERPUNK, unknown.theme)
-        assertEquals(AppIconStyle.NEON_CUBE, unknown.icon)
+        assertEquals(AppIconStyle.GOLD_NEON, unknown.icon)
         val known = unknown.copy(isProKnown = true)
         assertEquals(AppTheme.DARK, known.theme)
         assertEquals(AppIconStyle.CLASSIC, known.icon)

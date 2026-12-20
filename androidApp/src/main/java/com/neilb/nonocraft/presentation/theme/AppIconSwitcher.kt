@@ -16,7 +16,9 @@ object AppIconSwitcher {
         AppIconStyle.CLASSIC -> "LauncherClassic"
         AppIconStyle.CLUE_GRID -> "LauncherClueGrid"
         AppIconStyle.PAPER -> "LauncherPaper"
-        AppIconStyle.NEON_CUBE -> "LauncherNeonCube"
+        AppIconStyle.PROTOTYPE -> "LauncherPrototype"
+        AppIconStyle.SYNTHWAVE -> "LauncherSynthwave"
+        AppIconStyle.GOLD_NEON -> "LauncherGoldNeon"
     }
 
     @DrawableRes
@@ -24,7 +26,9 @@ object AppIconSwitcher {
         AppIconStyle.CLASSIC -> R.drawable.icon_preview_classic
         AppIconStyle.CLUE_GRID -> R.drawable.icon_preview_clue_grid
         AppIconStyle.PAPER -> R.drawable.icon_preview_paper
-        AppIconStyle.NEON_CUBE -> R.drawable.icon_preview_neon_cube
+        AppIconStyle.PROTOTYPE -> R.drawable.icon_preview_prototype
+        AppIconStyle.SYNTHWAVE -> R.drawable.icon_preview_synthwave
+        AppIconStyle.GOLD_NEON -> R.drawable.icon_preview_gold_neon
     }
 
     /** Does nothing when [icon] is already the launcher entry. */

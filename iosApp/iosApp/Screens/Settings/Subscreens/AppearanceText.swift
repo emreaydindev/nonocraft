@@ -30,7 +30,9 @@ extension AppIconStyle {
         case .classic: L10n.string("icon_classic")
         case .clueGrid: L10n.string("icon_clue_grid")
         case .paper: L10n.string("icon_paper")
-        case .neonCube: L10n.string("icon_neon")
+        case .prototype: L10n.string("icon_prototype")
+        case .synthwave: L10n.string("icon_synth")
+        case .goldNeon: L10n.string("icon_gold_neon")
         }
     }
 }

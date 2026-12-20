@@ -17,15 +17,18 @@ enum class AppTheme(val id: String, val isPro: Boolean) {
 
 /**
  * Launcher icons (Settings › App Icon). Each platform maps [id] to its own asset: an Android
- * `activity-alias` and an iOS alternate icon. Classic is the neon cube logo, Clue Grid and Paper are
- * the clue-grid logo prototype (cyan on dark, black on white), Neon Cube (magenta) is Pro.
- * Ids that are gone (night, eight_bit, synthwave, gold_crown) fall back to Classic through [fromId].
+ * `activity-alias` and an iOS alternate icon. Free: Classic (the neon cube logo), Clue Grid and Paper
+ * (the clue-grid logo prototype, cyan on dark and black on white), Prototype (the first purple cube).
+ * Pro: Synthwave and Gold Neon. Ids that are gone (night, eight_bit, gold_crown, neon_cube) fall back
+ * to Classic through [fromId].
  */
 enum class AppIconStyle(val id: String, val isPro: Boolean) {
     CLASSIC("classic", false),
     CLUE_GRID("clue_grid", false),
     PAPER("paper", false),
-    NEON_CUBE("neon_cube", true);
+    PROTOTYPE("prototype", false),
+    SYNTHWAVE("synthwave", true),
+    GOLD_NEON("gold_neon", true);
 
     companion object {
         val DEFAULT = CLASSIC

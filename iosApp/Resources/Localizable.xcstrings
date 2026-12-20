@@ -6551,19 +6551,19 @@
         }
       }
     },
-    "icon_neon" : {
+    "icon_gold_neon" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neon Cube"
+            "value" : "Gold Neon"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neon Küp"
+            "value" : "Altın Neon"
           }
         }
       }
@@ -6581,6 +6581,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kâğıt"
+          }
+        }
+      }
+    },
+    "icon_prototype" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prototype"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prototip"
+          }
+        }
+      }
+    },
+    "icon_synth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synthwave"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synthwave"
           }
         }
       }

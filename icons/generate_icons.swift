@@ -1,8 +1,8 @@
-// Writes the alternate app icons for both platforms from the designed logos (no artwork is drawn here).
+// Writes the alternate app icons for both platforms.
 // Run from nonocraft_mobile/: `swift icons/generate_icons.swift`
-// Classic is the existing neon cube icon; Neon Cube recolours it to magenta (Pro);
-// Clue Grid and Paper are the clue-grid logo prototype (`icons/source/`, from the design backup
-// `nonogram_old_design/theme/prototype 1`).
+// From the design (`icons/source/`, copied from the backup `nonogram_old_design/theme`):
+//   Classic (the neon cube icon), Clue Grid and Paper (prototype 1), Prototype (the first purple cube, prototype 2).
+// Asked for by the user: Synthwave (sunset + grid, drawn here) and Gold Neon (the cube recoloured gold with a bloom).
 import AppKit
 import CoreImage
 
@@ -41,8 +41,38 @@ func recolor(_ image: CIImage, matrix: [CGFloat], bias: [CGFloat]) -> CGImage {
     return ciContext.createCGImage(f.outputImage!, from: image.extent)!
 }
 
-// Neon Cube: cyan → hot magenta, background pushed to deep violet.
-let neon = recolor(classic, matrix: [0.6, 0.9, 0.2, 0.05, 0.05, 0.25, 0.5, 0.75, 0.45], bias: [0.02, 0.0, 0.04])
+// Gold Neon: cyan → gold, darks stay dark, then a bloom for the neon glow.
+let goldBase = recolor(classic, matrix: [0.3, 0.55, 0.5, 0.12, 0.36, 0.36, 0.2, 0.05, 0.04], bias: [0.0, -0.01, -0.02])
+let gold: CGImage = {
+    let bloom = CIFilter(name: "CIBloom")!
+    bloom.setValue(CIImage(cgImage: goldBase), forKey: kCIInputImageKey)
+    bloom.setValue(14, forKey: kCIInputRadiusKey)
+    bloom.setValue(0.35, forKey: kCIInputIntensityKey)
+    return ciContext.createCGImage(bloom.outputImage!, from: classic.extent)!
+}()
+
+// MARK: Synthwave
+let synthwave = canvas(1024) { c in
+    c.drawLinearGradient(gradient([0x12002B, 0x3A0A5E, 0x8A1F7A]), start: .zero, end: CGPoint(x: 0, y: 620), options: [.drawsAfterEndLocation])
+    // Sun with cut stripes.
+    c.saveGState()
+    c.addEllipse(in: CGRect(x: 262, y: 170, width: 500, height: 500)); c.clip()
+    c.drawLinearGradient(gradient([0xFFE36E, 0xFF8A3D, 0xFF2E88]), start: CGPoint(x: 0, y: 170), end: CGPoint(x: 0, y: 620), options: [])
+    c.setFillColor(rgb(0x3A0A5E))
+    var y: CGFloat = 430, h: CGFloat = 10
+    while y < 620 { c.fill(CGRect(x: 0, y: y, width: S, height: h)); y += 40; h += 6 }
+    c.restoreGState()
+    // Floor and perspective grid.
+    c.setFillColor(rgb(0x0B0018)); c.fill(CGRect(x: 0, y: 620, width: S, height: S - 620))
+    c.setStrokeColor(rgb(0x01CDFE)); c.setLineWidth(6)
+    c.move(to: CGPoint(x: 0, y: 620)); c.addLine(to: CGPoint(x: S, y: 620)); c.strokePath()
+    c.setStrokeColor(rgb(0xFF71CE, 0.9)); c.setLineWidth(5)
+    for i in -8...8 {
+        c.move(to: CGPoint(x: 512 + CGFloat(i) * 30, y: 620)); c.addLine(to: CGPoint(x: 512 + CGFloat(i) * 190, y: S)); c.strokePath()
+    }
+    var gy: CGFloat = 640, step: CGFloat = 16
+    while gy < S { c.move(to: CGPoint(x: 0, y: gy)); c.addLine(to: CGPoint(x: S, y: gy)); c.strokePath(); gy += step; step *= 1.45 }
+}
 
 // MARK: Clue-grid logo
 func load(_ name: String) -> CGImage {
@@ -51,6 +81,7 @@ func load(_ name: String) -> CGImage {
 }
 let clueGrid = load("clue-grid-dark.png")
 let paper = load("clue-grid-light.png")
+let prototype = load("prototype.png")
 
 /// The logo shrunk onto its own background colour (sampled near the top-left corner), so the brackets
 /// stay inside Android's adaptive-icon safe zone.
@@ -107,7 +138,9 @@ let icons: [(id: String, ios: String?, image: CGImage, android: CGImage)] = [
     ("classic", nil, classicImage, classicImage),
     ("clue_grid", "AppIcon-ClueGrid", clueGrid, padded(clueGrid, scale: 0.8)),
     ("paper", "AppIcon-Paper", paper, padded(paper, scale: 0.8)),
-    ("neon_cube", "AppIcon-NeonCube", neon, neon),
+    ("prototype", "AppIcon-Prototype", prototype, padded(prototype, scale: 0.85)),
+    ("synthwave", "AppIcon-Synthwave", synthwave, synthwave),
+    ("gold_neon", "AppIcon-GoldNeon", gold, gold),
 ]
 for icon in icons {
     if let set = icon.ios { write(icon.image, size: 1024, to: iosIconSet(set)) }

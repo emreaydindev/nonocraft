@@ -116,7 +116,9 @@ enum AppIconSwitcher {
         case .classic: nil
         case .clueGrid: "AppIcon-ClueGrid"
         case .paper: "AppIcon-Paper"
-        case .neonCube: "AppIcon-NeonCube"
+        case .prototype: "AppIcon-Prototype"
+        case .synthwave: "AppIcon-Synthwave"
+        case .goldNeon: "AppIcon-GoldNeon"
         }
     }
 
