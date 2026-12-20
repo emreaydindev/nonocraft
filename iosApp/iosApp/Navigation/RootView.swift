@@ -40,6 +40,8 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: phase)
+        // Force update, maintenance and "update available" from /config, over every screen.
+        .overlay { AppGateOverlay() }
         // Share links (universal link or nonocraft://p/{id}) wait in shared state until the dashboard shows.
         .onOpenURL { url in _ = appViewModel.openLink(url: url.absoluteString) }
         .environment(\.appPreferences, preferences.state)
