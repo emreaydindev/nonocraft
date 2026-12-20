@@ -57,6 +57,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import androidx.lifecycle.SavedStateHandle
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -115,18 +116,36 @@ class CraftingViewModelTest {
         try { body() } finally { created.forEach { it.viewModelScope.cancel() } }
     }
 
-    private fun TestScope.vm(pro: Boolean = false, signedIn: Boolean = true): CraftingViewModel {
+    private fun TestScope.vm(pro: Boolean = false, signedIn: Boolean = true, handle: SavedStateHandle = SavedStateHandle()): CraftingViewModel {
         val tokens = TokenManager(MapSettings()).apply { if (signedIn) accessToken = "t" else setGuestMode() }
         return CraftingViewModel(
             CraftDraftStore(settings), ObserveEntitlement(FakeMonetization(pro)), TimeProvider { 42L }, PublishPuzzle(puzzles), tokens,
             GetAiQuota(ai), GenerateAiPuzzle(ai), PhotoToPuzzle(ai), ColorizeDrawing(ai), SuggestDrawingFix(ai),
-            ObserveRemoteConfig(config),
+            ObserveRemoteConfig(config), handle,
         ).also {
             it.checkDispatcher = dispatcher
             created += it
             it.onEvent(E.Open(null))
             advanceUntilIdle()
         }
+    }
+
+    @Test
+    fun aBoardSavedOnLeavingReopensAfterProcessDeath() = test {
+        val handle = SavedStateHandle()
+        val before = vm(handle = handle)
+        drawFrame(before)
+        before.onEvent(E.Leave)
+        advanceUntilIdle()
+        val savedId = before.uiState.value.draftId
+        assertNotNull(savedId)
+
+        // Android restores the handle into a new ViewModel; the route still says "new board".
+        val restored = vm(handle = handle)
+
+        assertEquals(savedId, restored.uiState.value.draftId)
+        assertEquals(before.uiState.value.cells, restored.uiState.value.cells)
+        assertEquals(0, vm().uiState.value.filledCount)
     }
 
     /** A 5×5 frame: line logic solves it to one answer. */

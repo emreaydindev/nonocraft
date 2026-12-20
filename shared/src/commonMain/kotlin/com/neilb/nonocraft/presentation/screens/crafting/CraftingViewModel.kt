@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
@@ -53,6 +54,12 @@ class CraftingViewModel(
     private val colorizeDrawing: ColorizeDrawing,
     private val suggestDrawingFix: SuggestDrawingFix,
     private val observeRemoteConfig: ObserveRemoteConfig,
+    /**
+     * Remembers the draft on the editor ([OPEN_DRAFT_KEY]). The board is saved whenever the app
+     * leaves the foreground; after process death (often while the camera or photo picker is open)
+     * Android restores this handle and the editor reopens that draft instead of an empty board.
+     */
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
     /** The check runs off the main thread; tests replace it with their dispatcher. */
@@ -94,7 +101,11 @@ class CraftingViewModel(
 
     fun onEvent(event: CraftingUiEvent) {
         when (event) {
-            is CraftingUiEvent.Open -> if (!entered) { entered = true; open(event.draftId); refreshAi() }
+            is CraftingUiEvent.Open -> if (!entered) {
+                entered = true
+                open(event.draftId ?: savedStateHandle.get<String>(OPEN_DRAFT_KEY))
+                refreshAi()
+            }
             is CraftingUiEvent.OpenDraft -> open(event.draftId)
             CraftingUiEvent.NewBoard -> open(null)
             is CraftingUiEvent.SetSize -> setSize(event.size)
@@ -310,6 +321,7 @@ class CraftingViewModel(
                 is Resource.Success -> {
                     // The board lives on the server now; the local draft would only duplicate it.
                     s.draftId?.let(drafts::delete)
+                    savedStateHandle[OPEN_DRAFT_KEY] = null
                     _uiState.update { it.copy(draftId = null, isDirty = false, publish = PublishSheet(publishedId = result.data)) }
                 }
                 is Resource.Error -> _uiState.update {
@@ -341,6 +353,7 @@ class CraftingViewModel(
         val current = _uiState.value
         if (current.canSave) save()
         val draft = draftId?.let(drafts::get)
+        savedStateHandle[OPEN_DRAFT_KEY] = draft?.id
         undo.clear(); redo.clear(); strokeBase = null
         _uiState.update {
             CraftingUiState(
@@ -477,6 +490,7 @@ class CraftingViewModel(
         val now = time.nowMillis()
         val draft = currentDraft(s, now)
         drafts.save(draft)
+        savedStateHandle[OPEN_DRAFT_KEY] = draft.id
         _uiState.update { it.copy(draftId = draft.id, isDirty = false, lastSavedAt = now) }
     }
 
@@ -493,6 +507,7 @@ class CraftingViewModel(
 
     private fun delete(id: String) {
         drafts.delete(id)
+        if (id == savedStateHandle.get<String>(OPEN_DRAFT_KEY)) savedStateHandle[OPEN_DRAFT_KEY] = null
         if (id == _uiState.value.draftId) _uiState.update { it.copy(draftId = null, isDirty = true, lastSavedAt = null) }
     }
 
@@ -504,6 +519,7 @@ class CraftingViewModel(
     private fun argb(palette: List<String>): List<Long> = palette.map { it.hexToArgb() ?: 0xFF000000 }
 
     internal companion object {
+        const val OPEN_DRAFT_KEY = "openDraftId"
         const val TITLE_MAX = 60
         const val DESCRIPTION_MAX = 280
         const val HISTORY_MAX = 100

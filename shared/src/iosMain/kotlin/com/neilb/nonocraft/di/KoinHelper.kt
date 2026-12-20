@@ -71,7 +71,8 @@ class ViewModelOwner {
     fun premiumViewModel(): PremiumViewModel = provider[PremiumViewModel::class]
     fun playgroundViewModel(): PlaygroundViewModel = provider[PlaygroundViewModel::class]
     fun campaignMapViewModel(): CampaignMapViewModel = provider[CampaignMapViewModel::class]
-    fun craftingViewModel(): CraftingViewModel = provider[CraftingViewModel::class]
+    /** Its SavedStateHandle starts empty on iOS (no process restoration; the draft is in Library › Drafts). */
+    fun craftingViewModel(): CraftingViewModel = providerWithArguments(emptyMap())[CraftingViewModel::class]
     fun libraryViewModel(): LibraryViewModel = provider[LibraryViewModel::class]
     fun accountViewModel(): AccountViewModel = provider[AccountViewModel::class]
     fun settingsViewModel(): SettingsViewModel = provider[SettingsViewModel::class]
