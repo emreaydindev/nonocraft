@@ -40,7 +40,11 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: Nonocraft
-        UILaunchScreen: {}
+        # Launch screen: the logo at the splash's size on the default Dark background (#121212).
+        UILaunchScreen:
+          UIImageName: LaunchLogo
+          UIColorName: LaunchBackground
+          UIImageRespectsSafeAreaInsets: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # Phones stay portrait; iPad (and its multitasking windows) rotates freely (DECISIONS §15).
         UISupportedInterfaceOrientations~ipad:
