@@ -1,19 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ backup and device transfer. Session tokens never leave the device: they live in
+  nonocraft_secure, encrypted with a Keystore key that does not move to a new phone. Everything
+  else (preferences, drafts, offline puzzles, the guest device secret) is backed up, so a restored
+  phone signs its guest back in and keeps its settings.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="nonocraft_secure.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="nonocraft_secure.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>
