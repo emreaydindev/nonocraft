@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.session
 
+import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.domain.model.User
@@ -32,6 +33,14 @@ class SessionManager(
     /** A guest bought Pro: gently offer to link an account so Pro survives a device change (D§12). */
     val linkAccountPrompt: StateFlow<Boolean> = _linkAccountPrompt.asStateFlow()
 
+    private val _sessionExpired = MutableStateFlow(false)
+    /** A signed-in player's session was refused by the server: the native side says so and opens sign-in. */
+    val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
+
+    /**
+     * Loads the profile. True when it loaded. Only an auth failure signs the player out; offline,
+     * a 5xx or a 429 keeps the tokens (the session is fine, the server just didn't answer).
+     */
     suspend fun refreshSession(): Boolean {
         if (!tokenManager.isLoggedIn) {
             _userProfile.value = null
@@ -45,8 +54,10 @@ class SessionManager(
                 true
             }
             is Resource.Error -> {
-                tokenManager.clear()
-                _userProfile.value = null
+                if (result.error.code in SESSION_ENDED) {
+                    tokenManager.clear()
+                    _userProfile.value = null
+                }
                 false
             }
             is Resource.Loading -> false
@@ -100,5 +111,31 @@ class SessionManager(
 
     suspend fun refreshProfile() {
         refreshSession()
+    }
+
+    /**
+     * The server refused the session ([TokenManager.sessionRejected]). A guest gets this install's
+     * guest account back without a word (same device secret, D§12); a registered player is signed
+     * out and [sessionExpired] turns on.
+     */
+    suspend fun onSessionRejected() {
+        if (!tokenManager.isLoggedIn) return
+        val wasGuest = !tokenManager.isRegistered
+        val choseGuestMode = tokenManager.hasChosenGuestMode
+        clearSession()
+        if (wasGuest) {
+            if (choseGuestMode) tokenManager.setGuestMode()
+            ensureGuestSession()
+        } else {
+            _sessionExpired.value = true
+        }
+    }
+
+    fun acknowledgeSessionExpired() {
+        _sessionExpired.value = false
+    }
+
+    private companion object {
+        val SESSION_ENDED = setOf(ErrorCode.UNAUTHORIZED, ErrorCode.SESSION_EXPIRED)
     }
 }

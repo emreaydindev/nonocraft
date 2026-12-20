@@ -11,9 +11,17 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.plugins.ServerResponseException
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 class TokenRefreshTest {
@@ -68,5 +76,82 @@ class TokenRefreshTest {
         assertEquals(ErrorCode.UNAUTHORIZED, result.error.code)
         assertEquals(401, result.error.httpStatus)
         assertEquals("Oturum süresi dolmuş", result.error.detail)
+    }
+
+    @Test
+    fun refusedRefreshReportsTheSessionAsRejected() = runTest {
+        val tokens = tokenManager(access = "expired", refresh = "revoked")
+        var rejections = 0
+        tokens.sessionRejected.onEach { rejections++ }.launchIn(backgroundScope)
+        runCurrent()
+        val engine = MockEngine {
+            respond("""{"success":false,"error":"Unauthorized"}""", HttpStatusCode.Unauthorized, jsonHeaders)
+        }
+        val repository = UserRepositoryImpl(UserApiService(createHttpClient(engine, createJson(), tokens)))
+
+        repository.getMyProfile()
+        runCurrent()
+
+        assertEquals(1, rejections)
+    }
+
+    @Test
+    fun refreshThatFailsOnTheNetworkKeepsTheSession() = runTest {
+        val tokens = tokenManager(access = "expired", refresh = "refresh-1")
+        var rejections = 0
+        tokens.sessionRejected.onEach { rejections++ }.launchIn(backgroundScope)
+        runCurrent()
+        val engine = MockEngine { request ->
+            if (request.url.encodedPath.endsWith("auth/refresh")) throw IOException("offline")
+            respond("""{"success":false,"error":"Unauthorized"}""", HttpStatusCode.Unauthorized, jsonHeaders)
+        }
+        val repository = UserRepositoryImpl(UserApiService(createHttpClient(engine, createJson(), tokens)))
+
+        repository.getMyProfile()
+        runCurrent()
+
+        assertEquals(0, rejections)
+        assertEquals("expired", tokens.accessToken)
+        assertEquals("refresh-1", tokens.refreshToken)
+    }
+
+    @Test
+    fun readsAreRetriedOnGatewayErrorsAndDroppedConnections() = runTest {
+        var calls = 0
+        val engine = MockEngine {
+            calls++
+            when (calls) {
+                1 -> throw IOException("connection reset")
+                2 -> respond("""{"success":false}""", HttpStatusCode.ServiceUnavailable, jsonHeaders)
+                else -> respond("""{"success":true,"data":$user}""", HttpStatusCode.OK, jsonHeaders)
+            }
+        }
+        val repository = UserRepositoryImpl(UserApiService(createHttpClient(engine, createJson(), tokenManager("t", "r"))))
+
+        val result = repository.getMyProfile()
+
+        assertIs<Resource.Success<*>>(result)
+        assertEquals(3, calls)
+    }
+
+    @Test
+    fun writesAndServerBugsAreNotRetried() = runTest {
+        var calls = 0
+        val engine = MockEngine {
+            calls++
+            respond("""{"success":false}""", HttpStatusCode.ServiceUnavailable, jsonHeaders)
+        }
+        val client = createHttpClient(engine, createJson(), tokenManager("t", "r"))
+
+        assertFailsWith<ServerResponseException> { client.post("puzzles") }
+        assertEquals(1, calls)
+
+        calls = 0
+        val bug = MockEngine {
+            calls++
+            respond("""{"success":false}""", HttpStatusCode.InternalServerError, jsonHeaders)
+        }
+        assertFailsWith<ServerResponseException> { createHttpClient(bug, createJson(), tokenManager("t", "r")).get("users/me") }
+        assertEquals(1, calls)
     }
 }

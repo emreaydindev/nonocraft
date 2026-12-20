@@ -38,7 +38,8 @@ class SplashViewModel(
 
                 tokenManager.isLoggedIn -> {
                     val wasGuest = tokenManager.isAnonymous || tokenManager.hasChosenGuestMode
-                    val sessionValid = sessionManager.refreshSession() || (wasGuest && ensureGuest())
+                    // Tokens still stored after a failed check: offline or a server hiccup, not a sign-out.
+                    val sessionValid = sessionManager.refreshSession() || tokenManager.isLoggedIn || (wasGuest && ensureGuest())
                     when {
                         !hasSeenTutorial -> SplashDestination.Tutorial
                         sessionValid || wasGuest -> SplashDestination.Dashboard

@@ -4,7 +4,11 @@ import com.neilb.nonocraft.common.Constants
 import com.neilb.nonocraft.data.local.TokenManager
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpSend
+import io.ktor.http.HttpMethod
+import kotlinx.io.IOException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.plugin
 import io.ktor.client.request.post
@@ -31,6 +35,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
 private const val TIMEOUT_MILLIS = 30_000L
+private const val MAX_RETRIES = 2
+private const val RETRY_STEP_MILLIS = 600L
+
+/** Gateway and overload answers worth trying again; a 500 is a bug and won't fix itself. */
+private val RETRYABLE_STATUSES = setOf(502, 503, 504)
 
 fun createJson(): Json = Json {
     ignoreUnknownKeys = true
@@ -45,6 +54,19 @@ fun createHttpClient(engine: HttpClientEngine, json: Json, tokenManager: TokenMa
         expectSuccess = true
 
         install(ContentNegotiation) { json(json) }
+
+        // Reads (GET) are retried on a dropped connection or a 502/503/504: 0.6 s, then 1.2 s.
+        // Writes never are (a repeated POST could spend or publish twice), nor timeouts (30 s each).
+        // 429 isn't retried either: the native UI shows "slow down".
+        install(HttpRequestRetry) {
+            retryIf(MAX_RETRIES) { request, response ->
+                request.method == HttpMethod.Get && response.status.value in RETRYABLE_STATUSES
+            }
+            retryOnExceptionIf(MAX_RETRIES) { request, cause ->
+                request.method == HttpMethod.Get && cause is IOException && cause !is HttpRequestTimeoutException
+            }
+            delayMillis(respectRetryAfterHeader = false) { retry -> retry * RETRY_STEP_MILLIS }
+        }
 
         install(HttpTimeout) {
             connectTimeoutMillis = TIMEOUT_MILLIS
@@ -75,7 +97,9 @@ private const val REFRESH_PATH = "auth/refresh"
 
 /**
  * When a request comes back 401 and a refresh token is stored, exchanges it for a new token pair
- * and repeats the request once. Concurrent 401s share a single refresh.
+ * and repeats the request once. Concurrent 401s share a single refresh. When the server refuses
+ * the refresh (or there is no refresh token), [TokenManager.notifySessionRejected] fires; a
+ * refresh that fails on the network leaves the session alone.
  */
 private fun HttpClient.installTokenRefresh(tokenManager: TokenManager, refreshClient: HttpClient) {
     val refreshMutex = Mutex()
@@ -90,10 +114,17 @@ private fun HttpClient.installTokenRefresh(tokenManager: TokenManager, refreshCl
             // Another request may have refreshed while this one waited for the lock.
             val current = tokenManager.accessToken
             if (current != null && current != rejectedToken) return@withLock true
-            val refreshToken = tokenManager.refreshToken ?: return@withLock false
+            if (current == null) return@withLock false
+            val refreshToken = tokenManager.refreshToken ?: run {
+                tokenManager.notifySessionRejected()
+                return@withLock false
+            }
             try {
                 val response = refreshClient.post(REFRESH_PATH) { setBody(RefreshTokenRequest(refreshToken)) }
-                if (!response.status.isSuccess()) return@withLock false
+                if (!response.status.isSuccess()) {
+                    if (response.status.value in 400..499) tokenManager.notifySessionRejected()
+                    return@withLock false
+                }
                 val tokens = response.body<ApiResponse<LoginResponse>>().data ?: return@withLock false
                 tokenManager.accessToken = tokens.accessToken
                 tokenManager.refreshToken = tokens.refreshToken

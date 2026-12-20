@@ -2,6 +2,10 @@ package com.neilb.nonocraft.data.local
 
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * Session state. The access and refresh tokens live in [secure] (Keystore-encrypted on Android,
@@ -61,6 +65,18 @@ class TokenManager(
 
     fun clearGuestMode() {
         settings[KEY_GUEST] = false
+    }
+
+    private val _sessionRejected = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * The server refused the session for good: a 401 that no refresh could fix (the refresh token
+     * was rejected, or there was none). Network failures never land here. `SessionManager` reacts.
+     */
+    val sessionRejected: SharedFlow<Unit> = _sessionRejected.asSharedFlow()
+
+    fun notifySessionRejected() {
+        _sessionRejected.tryEmit(Unit)
     }
 
     /** Sign-out and account deletion: the tokens and the guest flags go. */

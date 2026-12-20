@@ -25,10 +25,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import com.neilb.nonocraft.domain.use_case.notification.CompletePushPrompt
 import com.neilb.nonocraft.domain.use_case.notification.ObservePushPrompt
 import com.neilb.nonocraft.domain.use_case.notification.SyncPushToken
 import com.neilb.nonocraft.domain.use_case.offline.KeepOfflineInSync
+import com.neilb.nonocraft.domain.platform.NetworkMonitor
 
 class AppViewModel(
     private val tokenManager: TokenManager,
@@ -46,7 +49,18 @@ class AppViewModel(
     observePushPrompt: ObservePushPrompt,
     private val completePushPrompt: CompletePushPrompt,
     observeAppearance: ObserveAppearance,
+    networkMonitor: NetworkMonitor,
 ) : ViewModel() {
+    /** No connection: the root shows a slim banner (downloaded and random puzzles still work). */
+    val isOffline: StateFlow<Boolean> = networkMonitor.isOnline
+        .map { !it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, !networkMonitor.isOnline.value)
+
+    /** A signed-in player's session ended on the server: show "session expired", then sign-in. */
+    val sessionExpired: StateFlow<Boolean> = sessionManager.sessionExpired
+
+    fun onSessionExpiredHandled() = sessionManager.acknowledgeSessionExpired()
+
     /** Theme and launcher icon in effect (a Pro choice falls back to the default without Pro). */
     val appearance: StateFlow<Appearance> = observeAppearance(viewModelScope)
 
@@ -103,6 +117,8 @@ class AppViewModel(
         if (offlineSyncStarted) return
         offlineSyncStarted = true
         viewModelScope.launch { keepOfflineInSync() }
+        // A 401 no refresh could fix, from any request: re-sign the guest or send the player to sign-in.
+        viewModelScope.launch { tokenManager.sessionRejected.collect { sessionManager.onSessionRejected() } }
         // Every account this install signs into gets the device's push token (guests too).
         viewModelScope.launch {
             sessionManager.userProfile.map { it?.id }.distinctUntilChanged().collect { syncPushToken(it) }
