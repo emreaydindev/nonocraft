@@ -748,4 +748,6 @@
     <string name="app_gate_maintenance_body">Nonocraft is being updated. Please try again in a little while.</string>
     <string name="push_channel_daily">Daily puzzle reminder</string>
     <string name="push_channel_daily_description">A nudge when today\'s puzzle is waiting and your streak is at risk.</string>
+    <string name="offline_banner">You\'re offline. Downloaded and random puzzles still work.</string>
+    <string name="session_expired_title">Signed out</string>
 </resources>

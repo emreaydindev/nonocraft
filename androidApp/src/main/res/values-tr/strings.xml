@@ -747,4 +747,6 @@
     <string name="app_gate_maintenance_body">Nonocraft güncelleniyor. Lütfen biraz sonra tekrar dene.</string>
     <string name="push_channel_daily">Günlük bulmaca hatırlatıcısı</string>
     <string name="push_channel_daily_description">Günün bulmacası seni beklerken ve serin tehlikedeyken küçük bir hatırlatma.</string>
+    <string name="offline_banner">Çevrim dışısın. İndirilen ve rastgele bulmacalar yine oynanır.</string>
+    <string name="session_expired_title">Oturum kapandı</string>
 </resources>

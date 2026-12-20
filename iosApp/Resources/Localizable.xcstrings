@@ -7572,6 +7572,23 @@
         }
       }
     },
+    "offline_banner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're offline. Downloaded and random puzzles still work."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrim dışısın. İndirilen ve rastgele bulmacalar yine oynanır."
+          }
+        }
+      }
+    },
     "onboarding_1_accent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10352,6 +10369,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reklam izle ve canlan"
+          }
+        }
+      }
+    },
+    "session_expired_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed out"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum kapandı"
           }
         }
       }

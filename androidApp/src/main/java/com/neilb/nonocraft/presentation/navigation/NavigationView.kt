@@ -24,6 +24,34 @@ import com.neilb.nonocraft.presentation.screens.gameplay.components.GameModeShee
 
 import android.app.Activity
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import org.koin.androidx.compose.koinViewModel
 import androidx.navigation.NavHostController
@@ -125,6 +153,37 @@ fun NavigationView() {
         )
     }
 
+    // A session the server refused (refresh token rejected): say so, then sign-in. Guests never see this.
+    val sessionExpired by launchViewModel.sessionExpired.collectAsStateWithLifecycle()
+    if (sessionExpired) {
+        val toSignIn = {
+            launchViewModel.onSessionExpiredHandled()
+            rootNavController.navigate(Route.AuthRoot) { popUpTo(rootNavController.graph.id) { inclusive = true } }
+        }
+        AlertDialog(
+            onDismissRequest = toSignIn,
+            containerColor = SurfaceDark,
+            title = { Text(stringResource(R.string.session_expired_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.error_session_expired), color = TextMuted, fontFamily = AppFont) },
+            confirmButton = {
+                TextButton(onClick = toSignIn) {
+                    Text(stringResource(R.string.common_ok), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
+            },
+        )
+    }
+
+    // Offline banner over every in-app screen but the game (it has its own OFFLINE badge).
+    val isOffline by launchViewModel.isOffline.collectAsStateWithLifecycle()
+    val inGame = currentEntry?.destination?.hasRoute<Route.Game>() == true
+    val showOfflineBanner = isOffline && inApp && !inGame
+    Column(Modifier.fillMaxSize()) {
+    OfflineBanner(visible = showOfflineBanner)
+    Box(
+        Modifier
+            .weight(1f)
+            .then(if (showOfflineBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
+    ) {
     CompositionLocalProvider(LocalGameLauncher provides gameLauncher) {
     NavHost(rootNavController, startDestination = Route.Splash) {
         composable<Route.Splash> {
@@ -415,6 +474,29 @@ fun NavigationView() {
             )
         }
     }
+    }
+    }
+    }
+}
+
+/** Slim strip under the status bar while there is no connection. */
+@Composable
+private fun OfflineBanner(visible: Boolean) {
+    AnimatedVisibility(visible = visible, enter = expandVertically(), exit = shrinkVertically()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(SurfaceDark)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(Icons.Default.CloudOff, contentDescription = null, tint = TextMuted, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.offline_banner), color = TextPrimary, fontFamily = AppFont, fontSize = 13.sp)
+        }
     }
 }
 

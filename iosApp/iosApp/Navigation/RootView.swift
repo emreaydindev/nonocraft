@@ -16,6 +16,8 @@ struct RootView: View {
     /// Apple and Google sign-in on the gateway, login and sign-up screens (`SocialSignInButtons`).
     @StateObject private var auth = AuthModel({ $0.authViewModel() }, state: \.state)
     @State private var showPasswordUpdated = false
+    @State private var isOffline = false
+    @State private var sessionExpired = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -61,6 +63,27 @@ struct RootView: View {
         .task { appViewModel.onAppStarted() }
         .alert(L10n.string("auth_password_updated"), isPresented: $showPasswordUpdated) {
             Button(L10n.string("common_ok"), role: .cancel) {}
+        }
+        // No connection: a slim strip over the dashboard (the game, a full-screen cover, has its own badge).
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if isOffline && phase == .dashboard { OfflineBanner() }
+        }
+        .animation(.easeInOut(duration: 0.2), value: isOffline)
+        .task {
+            for await offline in appViewModel.isOffline { isOffline = offline.boolValue }
+        }
+        // A session the server refused (refresh token rejected): say so, then sign-in. Guests never see this.
+        .task {
+            for await expired in appViewModel.sessionExpired { sessionExpired = expired.boolValue }
+        }
+        .alert(L10n.string("session_expired_title"), isPresented: $sessionExpired) {
+            Button(L10n.string("common_ok"), role: .cancel) {
+                appViewModel.onSessionExpiredHandled()
+                authPath = []
+                phase = .auth
+            }
+        } message: {
+            Text(L10n.string("error_session_expired"))
         }
     }
 
@@ -145,5 +168,29 @@ struct RootView: View {
     private func enterDashboard() {
         authPath = []
         phase = appViewModel.hasSeenTutorial ? .dashboard : .tutorial
+    }
+}
+
+/// Shown under the status bar while there is no connection; read out once when it appears.
+private struct OfflineBanner: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "icloud.slash")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.textMuted)
+                .accessibilityHidden(true)
+            Text(L10n.string("offline_banner"))
+                .font(.app(13))
+                .foregroundStyle(Color.textPrimary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color.surfaceDark)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .accessibilityElement(children: .combine)
+        .onAppear {
+            AccessibilityNotification.Announcement(L10n.string("offline_banner")).post()
+        }
     }
 }
