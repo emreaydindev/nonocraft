@@ -23,6 +23,8 @@ data class PlaygroundUiState(
     val hints: Int = 0,
     val unlimitedHints: Boolean = false,
     val isPro: Boolean = false,
+    /** The device's local date (`yyyy-MM-dd`); moves on at midnight while home is open. */
+    val today: String = "",
     /** Today's daily is solved (from `GET /daily/days`). */
     val isDailySolved: Boolean = false,
     /**

@@ -13,6 +13,7 @@ data class Puzzle(
     val userId: String,
     val username: String?,
     val size: Int,
+    /** Ink colours only: colour index i (1-based, as in [grid] and [Clue]) is `paletteHex[i - 1]`; no background. */
     val paletteHex: List<String>,
     val grid: List<List<Int>>,
     val type: String?,

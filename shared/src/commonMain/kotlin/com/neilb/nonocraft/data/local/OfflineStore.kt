@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.local
 
+import com.neilb.nonocraft.data.mapper.inkColours
 import com.neilb.nonocraft.domain.model.DownloadedPuzzle
 import com.neilb.nonocraft.domain.model.OfflineResult
 import com.neilb.nonocraft.domain.model.Puzzle
@@ -92,7 +93,8 @@ class OfflineStore(private val settings: Settings) {
     ) {
         fun toPuzzle() = Puzzle(
             id = id, title = title, description = description, userId = userId, username = username, size = size,
-            paletteHex = paletteHex, grid = grid, type = type, difficulty = difficulty, isPublic = true,
+            // Downloads made before the colours were normalised still hold the background first.
+            paletteHex = inkColours(paletteHex, grid), grid = grid, type = type, difficulty = difficulty, isPublic = true,
             likeCount = likeCount, commentCount = commentCount, playCount = playCount, isLiked = false, isCompleted = false,
             createdAt = createdAt, dailyDate = dailyDate,
         )

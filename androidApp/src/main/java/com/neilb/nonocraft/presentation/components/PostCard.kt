@@ -187,7 +187,7 @@ fun PostCard(
                                         .weight(1f)
                                         .aspectRatio(1f)
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(if (cell == 1) Color(ThemePalettes.boardInk(post.accentColor, AppPalette.current)) else SurfaceVariantDark)
+                                        .background(post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, AppPalette.current)) } ?: SurfaceVariantDark)
                                 )
                             }
                         }

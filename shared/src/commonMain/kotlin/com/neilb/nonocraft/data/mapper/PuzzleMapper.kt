@@ -2,6 +2,7 @@ package com.neilb.nonocraft.data.mapper
 
 import com.neilb.nonocraft.data.remote.dto.*
 import com.neilb.nonocraft.domain.model.*
+import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import com.neilb.nonocraft.presentation.mapper.toEpochMillisOrNull
 
 fun PuzzleDto.toPuzzle(): Puzzle {
@@ -12,7 +13,7 @@ fun PuzzleDto.toPuzzle(): Puzzle {
         userId = userId,
         username = username,
         size = size,
-        paletteHex = paletteHex,
+        paletteHex = inkColours(paletteHex, grid),
         grid = grid,
         type = type,
         difficulty = difficulty,
@@ -32,6 +33,21 @@ fun PuzzleDto.toPuzzle(): Puzzle {
         bestRating = bestRating,
     )
 }
+
+/**
+ * The colours the player fills with, colour 1 first. The server's palette starts with the background
+ * (`cells` are indexes into it), except in a few old puzzles that list only their colours; both are told
+ * apart by the highest index used. Colours no cell uses are dropped. A lone black ink becomes white:
+ * one-colour boards are drawn white on dark, and `ThemePalettes.boardInk` turns that dark on Light.
+ */
+internal fun inkColours(palette: List<String>, cells: List<List<Int>>): List<String> {
+    val used = cells.maxOfOrNull { row -> row.maxOrNull() ?: 0 }?.coerceAtLeast(1) ?: 1
+    val inks = (if (palette.size > used) palette.drop(1) else palette).take(used)
+    val only = inks.singleOrNull()?.hexToArgb() ?: return inks
+    return if (ThemePalettes.contrast(only, BLACK) < ThemePalettes.MIN_INK_CONTRAST) listOf("#FFFFFF") else inks
+}
+
+private const val BLACK = 0xFF000000
 
 fun CompleteResponse.toCompletionResult(): CompletionResult {
     return CompletionResult(

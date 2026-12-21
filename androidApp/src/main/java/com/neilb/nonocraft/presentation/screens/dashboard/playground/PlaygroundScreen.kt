@@ -174,6 +174,7 @@ fun PlaygroundContent(
             )
 
             DailyChallengeCard(
+                date = state.today,
                 isSolved = state.isDailySolved,
                 statusOf = state::dailyStatusOf,
                 canOpenPast = state.canOpenPastDailies,
@@ -603,6 +604,7 @@ private fun WatermarkLogo(
 
 @Composable
 private fun DailyChallengeCard(
+    date: String,
     isSolved: Boolean,
     statusOf: (String) -> DailyDayStatus,
     canOpenPast: Boolean,
@@ -620,11 +622,11 @@ private fun DailyChallengeCard(
     val daySolvedFormat = stringResource(R.string.playground_day_solved_a11y)
     val dayMissedFormat = stringResource(R.string.playground_day_missed_a11y)
     val dayProFormat = stringResource(R.string.playground_day_pro_a11y)
-    val today = remember(locale) {
+    val today = remember(locale, date) {
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(Calendar.getInstance().time)
     }
     // This week as a calendar row: the six days before today, then today.
-    val week = remember(locale, todayLabel) {
+    val week = remember(locale, todayLabel, date) {
         val keyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
         val weekdayFormat = SimpleDateFormat("EEE", locale)
         val numberFormat = SimpleDateFormat("d", locale)

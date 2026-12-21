@@ -24,14 +24,17 @@ data class PostItem(
     /** ARGB, e.g. 0xFFE24B4A. */
     val accentColor: Long,
     val pattern: List<List<Int>>,
-    /** ARGB per colour index of [pattern] (index 0 is the background); empty when unknown. */
+    /** ARGB of the ink colours: index i of [pattern] (1-based) is `palette[i - 1]`; empty when unknown. */
     val palette: List<Long> = emptyList(),
     val authorAvatarPuzzleId: String? = null,
     /** "Editor's pick": an admin pinned it. */
     val isPinned: Boolean = false,
     /** The player's best result, 1–3 stars (Library › Solved). */
     val bestRating: Int? = null,
-)
+) {
+    /** ARGB of a [pattern] cell; null for an empty one. */
+    fun inkOf(cell: Int): Long? = if (cell <= 0) null else palette.getOrNull(cell - 1) ?: accentColor
+}
 
 /** "Use as avatar" is offered on puzzles the player solved or made (others would give the picture away). */
 fun PostItem.canBeAvatar(myUserId: String?): Boolean = myUserId != null && (isSolved || authorId == myUserId)

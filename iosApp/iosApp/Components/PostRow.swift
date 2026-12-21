@@ -13,7 +13,7 @@ struct PostRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, accent: accent)
+                PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: accent)
                     .frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(post.title)
@@ -46,9 +46,16 @@ struct PostRow: View {
     }
 }
 
+extension PostItem {
+    /// The pattern's colours as the current theme shows them, colour 1 first.
+    var inkColors: [Color] { palette.map { Color(boardInkArgb: $0.int64Value) } }
+}
+
 /// The post's pixel pattern drawn small, for thumbnails.
 struct PostPatternThumbnail: View {
     let pattern: [[Int]]
+    /// Colour 1 first; [accent] fills in when a colour is unknown.
+    let inks: [Color]
     let accent: Color
 
     var body: some View {
@@ -63,7 +70,7 @@ struct PostPatternThumbnail: View {
                     let rect = CGRect(
                         x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell
                     ).insetBy(dx: cell * 0.06, dy: cell * 0.06)
-                    context.fill(Path(rect), with: .color(value == 1 ? accent : .surfaceVariantDark))
+                    context.fill(Path(rect), with: .color(value > 0 ? inks[safe: value - 1] ?? accent : .surfaceVariantDark))
                 }
             }
         }

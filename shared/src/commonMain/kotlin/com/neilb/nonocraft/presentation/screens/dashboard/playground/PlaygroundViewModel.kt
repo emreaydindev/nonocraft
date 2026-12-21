@@ -13,6 +13,7 @@ import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.economy.GetWallet
 import com.neilb.nonocraft.domain.use_case.economy.ObserveWallet
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
@@ -22,6 +23,9 @@ import com.neilb.nonocraft.domain.model.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -37,7 +41,7 @@ class PlaygroundViewModel(
     private val gameDrafts: GameDraftRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(PlaygroundUiState())
+    private val _uiState = MutableStateFlow(PlaygroundUiState(today = time.localDate()))
     val uiState: StateFlow<PlaygroundUiState> = _uiState.asStateFlow()
 
     private var tickerJob: Job? = null
@@ -53,6 +57,7 @@ class PlaygroundViewModel(
         observeCampaign()
         loadCampaign()
         observeDraft()
+        watchForNewDay()
     }
 
     fun onEvent(event: PlaygroundUiEvent) {
@@ -76,6 +81,7 @@ class PlaygroundViewModel(
     }
 
     private fun refresh() {
+        startDay(time.localDate())
         loadDaily()
         if (!tokenManager.isLoggedIn) return
         loadWallet()
@@ -85,6 +91,24 @@ class PlaygroundViewModel(
                 _uiState.update { it.copy(userSection = SectionState.Error(ErrorCode.UNKNOWN)) }
             }
         }
+    }
+
+    /** Home left open past midnight: the card, the strip and the wallet (streak, freezes) move to the new day. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun watchForNewDay() {
+        viewModelScope.launch {
+            _uiState.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { isShown ->
+                while (isShown) {
+                    delay(DAY_CHECK)
+                    if (time.localDate() != _uiState.value.today) refresh()
+                }
+            }
+        }
+    }
+
+    /** Yesterday's "solved" must not show on the new daily, also when the reload fails offline. */
+    private fun startDay(date: String) {
+        _uiState.update { if (it.today == date) it else it.copy(today = date, isDailySolved = false) }
     }
 
     private fun loadWallet() {
@@ -189,6 +213,7 @@ class PlaygroundViewModel(
 
     private companion object {
         const val STRIP_DAYS = 7
+        val DAY_CHECK = 15.seconds
         val GUEST_USER = User(
             id = "guest",
             email = "",

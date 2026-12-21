@@ -63,6 +63,7 @@ private struct PlaygroundContent: View {
                     onOpenLeaderboard: onNavigateToLeaderboard
                 )
                 DailyCard(
+                    date: state.today,
                     isSolved: state.isDailySolved,
                     statusOf: { state.dailyStatusOf(date: $0) },
                     canOpenPast: state.canOpenPastDailies,
@@ -227,6 +228,8 @@ private struct WalletStrip: View {
 // MARK: - Daily
 
 private struct DailyCard: View {
+    /// Today's local date, `yyyy-MM-dd`; the shared state moves it on at midnight.
+    let date: String
     let isSolved: Bool
     let statusOf: (String) -> DailyDayStatus
     let canOpenPast: Bool
@@ -248,10 +251,12 @@ private struct DailyCard: View {
         let isToday: Bool
     }
 
+    private var today: Date { Self.keyFormatter.date(from: date) ?? Date() }
+
     /// This week as a calendar row: the six days before today, then today.
     private var week: [Day] {
         (0...6).reversed().compactMap { daysAgo in
-            Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()).map {
+            Calendar.current.date(byAdding: .day, value: -daysAgo, to: today).map {
                 Day(
                     id: Self.keyFormatter.string(from: $0),
                     weekday: daysAgo == 0 ? L10n.string("playground_today") : $0.formatted(.dateTime.weekday(.abbreviated)),
@@ -290,7 +295,7 @@ private struct DailyCard: View {
                             .font(.app(11, .medium))
                             .kerning(1)
                             .foregroundStyle(isSolved ? Color.textMuted : Color.neonCyan)
-                        Text(Date().formatted(.dateTime.day().month(.wide)))
+                        Text(today.formatted(.dateTime.day().month(.wide)))
                             .font(.app(22, .bold))
                             .foregroundStyle(Color.textPrimary)
                     }

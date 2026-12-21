@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.components
 
+import com.neilb.nonocraft.presentation.theme.AppPalette
+import com.neilb.nonocraft.domain.model.ThemePalettes
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.pluralStringResource
 import com.neilb.nonocraft.R
@@ -72,7 +74,7 @@ fun PostRow(
     ) {
         PostPatternThumbnail(
             pattern = post.pattern,
-            accent = Color(post.accentColor),
+            inkOf = { cell -> post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, AppPalette.current)) } },
             modifier = Modifier.size(56.dp),
         )
         Column(
@@ -122,7 +124,7 @@ fun PostRow(
 @Composable
 fun PostPatternThumbnail(
     pattern: List<List<Int>>,
-    accent: Color,
+    inkOf: (Int) -> Color?,
     modifier: Modifier = Modifier,
 ) {
     Canvas(
@@ -141,7 +143,7 @@ fun PostPatternThumbnail(
         pattern.forEachIndexed { row, values ->
             values.forEachIndexed { col, value ->
                 drawRect(
-                    color = if (value == 1) accent else SurfaceVariantDark,
+                    color = inkOf(value) ?: SurfaceVariantDark,
                     topLeft = Offset(originX + col * cell + inset, originY + row * cell + inset),
                     size = Size(cell - 2 * inset, cell - 2 * inset),
                 )

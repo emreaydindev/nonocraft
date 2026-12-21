@@ -80,12 +80,13 @@ struct PostCard: View {
 
     private var preview: some View {
         let rows = post.pattern.map { $0.map(\.intValue) }
+        let inks = post.inkColors
         return VStack(spacing: 3) {
             ForEach(rows.indices, id: \.self) { row in
                 HStack(spacing: 3) {
                     ForEach(rows[row].indices, id: \.self) { col in
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(rows[row][col] == 1 ? accent : Color.surfaceVariantDark)
+                            .fill(rows[row][col] > 0 ? inks[safe: rows[row][col] - 1] ?? accent : Color.surfaceVariantDark)
                             .aspectRatio(1, contentMode: .fit)
                     }
                 }

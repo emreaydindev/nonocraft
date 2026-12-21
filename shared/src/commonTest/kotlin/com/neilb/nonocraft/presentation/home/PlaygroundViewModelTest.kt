@@ -26,6 +26,7 @@ import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -142,5 +143,28 @@ class PlaygroundViewModelTest {
         assertFalse(vm.uiState.value.hasWallet)
         assertEquals(0, economy.refreshes)
         assertNull(campaign.progress.value)
+    }
+
+    @Test
+    fun homeLeftOpenPastMidnightMovesToTheNewDay() = runTest(dispatcher) {
+        daily.todaySolved = true
+        economy.server = Wallet(crystals = 5, hints = 2, streakCount = 4)
+        val vm = viewModel()
+        val first = vm.uiState.value.today
+        assertTrue(vm.uiState.value.isDailySolved)
+        val screen = backgroundScope.launch { vm.uiState.collect {} }
+        runCurrent()
+        val calls = daily.calls
+        advanceTimeBy(60_000)
+        assertEquals(calls, daily.calls, "same day: nothing to reload")
+
+        daily.todaySolved = false
+        advanceTimeBy(24 * 60 * 60 * 1000L)
+        runCurrent()
+        assertTrue(vm.uiState.value.today > first)
+        assertFalse(vm.uiState.value.isDailySolved)
+        assertEquals(calls + 1, daily.calls)
+        screen.cancel()
+        runCurrent()
     }
 }

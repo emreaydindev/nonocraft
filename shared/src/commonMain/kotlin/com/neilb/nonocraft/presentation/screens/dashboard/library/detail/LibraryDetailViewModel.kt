@@ -281,6 +281,7 @@ class LibraryDetailViewModel(
         // drafts show their first ink colour (palette[0] is the background).
         accentColor = if (isColored) palette.getOrNull(1)?.hexToArgb() ?: DRAFT_ACCENT else DRAFT_ACCENT,
         pattern = cells,
+        palette = if (isColored) palette.drop(1).map { it.hexToArgb() ?: DRAFT_ACCENT } else emptyList(),
     )
 
     // endregion

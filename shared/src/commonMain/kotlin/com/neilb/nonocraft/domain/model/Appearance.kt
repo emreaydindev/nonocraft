@@ -131,10 +131,18 @@ object ThemePalettes {
     /**
      * A puzzle colour as a board on [surface] shows it. On a light theme, a colour that nearly
      * disappears on the surface (a mono puzzle's white ink) is drawn in the text colour instead, so the
-     * cells and their clues stay readable. Dark themes show every colour as it is.
+     * cells and their clues stay readable. On a dark theme a near-black colour of a multi-colour puzzle
+     * is drawn grey (not white, which may be another of its colours).
      */
     fun boardInk(argb: Long, palette: ThemePalette, surface: Long = palette.surface): Long =
-        if (!palette.isDark && contrast(argb or 0xFF000000, surface) < 1.6) palette.textPrimary else argb
+        when {
+            contrast(argb or 0xFF000000, surface) >= MIN_INK_CONTRAST -> argb
+            palette.isDark -> palette.textMuted
+            else -> palette.textPrimary
+        }
+
+    /** Below this a colour can't be told from what it is drawn on. */
+    const val MIN_INK_CONTRAST = 1.6
 
     /** WCAG contrast ratio of two opaque ARGB colours. */
     fun contrast(a: Long, b: Long): Double {

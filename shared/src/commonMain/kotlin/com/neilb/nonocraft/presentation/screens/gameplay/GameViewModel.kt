@@ -537,7 +537,7 @@ class GameViewModel(
         userId = "",
         username = null,
         size = size,
-        paletteHex = listOf("#FFFFFF", "#000000"),
+        paletteHex = listOf("#FFFFFF"),
         grid = grid ?: Generator.generate(size, time.nowMillis()),
         type = "random",
         difficulty = null,

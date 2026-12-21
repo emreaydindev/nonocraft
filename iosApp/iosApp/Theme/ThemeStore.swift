@@ -87,7 +87,7 @@ extension UIColor {
 
 extension Color {
     /// A puzzle colour as the board shows it in the current theme: white ink turns into the text colour
-    /// on Light (shared `ThemePalettes.boardInk`), so mono puzzles stay readable.
+    /// on Light (shared `ThemePalettes.boardInk`), so mono puzzles stay readable; near-black turns grey on dark themes.
     init(boardInkHex hex: String) {
         let digits = hex.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
         guard digits.count == 6, let value = Int64(digits, radix: 16) else { self = .gray; return }
