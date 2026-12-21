@@ -35,6 +35,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="nonocraft.emreaydin.dev" />
+                <data android:host="staging.nonocraft.emreaydin.dev" />
                 <data android:pathPrefix="/p/" />
             </intent-filter>
             <intent-filter>

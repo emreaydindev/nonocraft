@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.common.AppEnvironment
+import com.neilb.nonocraft.common.Constants
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -24,13 +26,17 @@ val sharedModules: List<Module>
  * service (FCM on Android); without it nothing registers for notifications.
  */
 fun initKoin(
+    environment: AppEnvironment = AppEnvironment.STAGING,
     billing: StoreBilling = UnavailableStoreBilling,
     ads: AdService = NoAdService,
     push: PushMessaging = NoPushMessaging,
     appDeclaration: KoinAppDeclaration = {},
-): KoinApplication = startKoin {
-    appDeclaration()
-    modules(sharedModules + monetizationModule(billing, ads, push))
+): KoinApplication {
+    Constants.environment = environment
+    return startKoin {
+        appDeclaration()
+        modules(sharedModules + monetizationModule(billing, ads, push))
+    }
 }
 
 fun monetizationModule(billing: StoreBilling, ads: AdService, push: PushMessaging = NoPushMessaging): Module = module {

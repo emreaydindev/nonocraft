@@ -1,0 +1,5 @@
+// One version for both apps (read by androidApp/build.gradle.kts and included by iosApp/Base.xcconfig).
+// APP_VERSION_NAME is x.y.z (the backend's /config minVersion compares it). Raise APP_BUILD_NUMBER on
+// every store upload; Android's versionCode is x*1_000_000 + y*10_000 + z*100 + build % 100.
+APP_VERSION_NAME = 1.0.0
+APP_BUILD_NUMBER = 1

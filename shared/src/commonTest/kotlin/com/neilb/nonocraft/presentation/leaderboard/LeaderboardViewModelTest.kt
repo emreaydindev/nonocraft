@@ -101,7 +101,7 @@ class LeaderboardViewModelTest {
     }
 
     @Test
-    fun `pages, and switching tabs loads once then reuses the tab`() = runTest(dispatcher) {
+    fun `pages and switching tabs loads once then reuses the tab`() = runTest(dispatcher) {
         val vm = vm()
         vm.loadMore(); advanceUntilIdle()
         assertEquals(listOf("a", "b", "c"), vm.uiState.value.entries.map { it.id })
@@ -118,7 +118,7 @@ class LeaderboardViewModelTest {
     }
 
     @Test
-    fun `all-time has no countdown, an unranked own row keeps a null rank`() = runTest(dispatcher) {
+    fun `all-time has no countdown and an unranked own row keeps a null rank`() = runTest(dispatcher) {
         val vm = vm()
         vm.selectTabNamed("ALL_TIME"); advanceUntilIdle()
         val state = vm.uiState.value

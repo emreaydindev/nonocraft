@@ -1,5 +1,6 @@
 package com.neilb.nonocraft
 
+import com.neilb.nonocraft.common.AppEnvironment
 import android.app.Application
 import com.neilb.nonocraft.di.androidServicesModule
 import com.neilb.nonocraft.di.androidViewModelModule
@@ -18,6 +19,7 @@ class NonocraftApplication : Application() {
         val currentActivity = CurrentActivity(this)
         AndroidPushMessaging.createChannels(this)
         initKoin(
+            environment = AppEnvironment.from(BuildConfig.APP_ENV),
             billing = RevenueCatStoreBilling(this, BuildConfig.REVENUECAT_API_KEY, currentActivity, debugLogs = BuildConfig.DEBUG),
             ads = GoogleAdService(this, currentActivity, BuildConfig.ADMOB_REWARDED_UNIT, BuildConfig.ADMOB_INTERSTITIAL_UNIT, isDebugBuild = BuildConfig.DEBUG),
             push = AndroidPushMessaging(this),

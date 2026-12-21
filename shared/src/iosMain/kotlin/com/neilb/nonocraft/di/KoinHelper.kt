@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.common.AppEnvironment
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
 import com.neilb.nonocraft.presentation.screens.comments.CommentsViewModel
@@ -41,8 +42,9 @@ import kotlin.reflect.KClass
  * Starts Koin for the iOS app; call once from `NonocraftApp.init` with the Swift RevenueCat and
  * Google Mobile Ads implementations.
  */
-fun doInitKoin(billing: StoreBilling, ads: AdService) {
-    initKoin(billing = billing, ads = ads)
+/** [environment] is Info.plist `NonocraftEnvironment` ("staging" / "production"). */
+fun doInitKoin(billing: StoreBilling, ads: AdService, environment: String?) {
+    initKoin(environment = AppEnvironment.from(environment), billing = billing, ads = ads)
 }
 
 /**

@@ -5,6 +5,29 @@ val secrets = Properties().apply {
     rootProject.file("secrets.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+/** Shared with iOS: `version.xcconfig` at the repo root (`KEY = value` lines). */
+val appVersion = rootProject.file("version.xcconfig").readLines()
+    .map { it.substringBefore("//").trim() }
+    .filter { "=" in it }
+    .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+val appVersionName = appVersion.getValue("APP_VERSION_NAME")
+val appBuildNumber = appVersion.getValue("APP_BUILD_NUMBER").toInt()
+val appVersionCode = appVersionName.split(".").map { it.toInt() }.let { (major, minor, patch) ->
+    major * 1_000_000 + minor * 10_000 + patch * 100 + appBuildNumber % 100
+}
+
+/**
+ * Release signing comes from Gradle properties outside the repo (`~/.gradle/gradle.properties` or
+ * `-P…`): nonocraft.upload.storeFile, .storePassword, .keyAlias, .keyPassword. Without them the
+ * release build is unsigned. `-Pnonocraft.localReleaseTest=true` signs it with the debug key and marks it
+ * debuggable (still shrunk by R8), so it installs on an emulator and RevenueCat accepts its test key;
+ * never upload such a build.
+ */
+fun signingProp(name: String): String? = providers.gradleProperty("nonocraft.upload.$name").orNull?.takeIf { it.isNotBlank() }
+
+/** Backend per build: debug → staging, release → production; `-Pnonocraft.env=staging` overrides release. */
+val releaseEnv = providers.gradleProperty("nonocraft.env").orNull ?: "production"
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -23,8 +46,8 @@ android {
         applicationId = "com.neilb.nonocraft"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "REVENUECAT_API_KEY", "\"${secrets.getProperty("REVENUECAT_API_KEY", "")}\"")
@@ -33,6 +56,33 @@ android {
         buildConfigField("String", "ADMOB_REWARDED_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT", "\"ca-app-pub-3940256099942544/1033173712\"")
         buildConfigField("String", "ADMOB_NATIVE_UNIT", "\"ca-app-pub-3940256099942544/2247696110\"")
+    }
+
+    signingConfigs {
+        val storeFile = signingProp("storeFile")
+        if (storeFile != null) {
+            create("upload") {
+                this.storeFile = file(storeFile)
+                storePassword = signingProp("storePassword")
+                keyAlias = signingProp("keyAlias")
+                keyPassword = signingProp("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "APP_ENV", "\"staging\"")
+        }
+        release {
+            buildConfigField("String", "APP_ENV", "\"$releaseEnv\"")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val localTest = providers.gradleProperty("nonocraft.localReleaseTest").orNull == "true"
+            isDebuggable = localTest
+            signingConfig = if (localTest) signingConfigs.getByName("debug") else signingConfigs.findByName("upload")
+        }
     }
 
     compileOptions {

@@ -1,10 +1,15 @@
 package com.neilb.nonocraft.common
 
 object Constants {
-    const val API_URL = "https://staging-api.nonocraft.emreaydin.dev/"
+    /** Set by `initKoin` from the platform build; staging until then (tests, previews). */
+    var environment: AppEnvironment = AppEnvironment.STAGING
+        internal set
+
+    val API_URL: String get() = environment.apiUrl
     const val GOOGLE_CLIENT_ID = "942802809735-rlkgqe41j2puq8v0gd838se60v5spiv5.apps.googleusercontent.com"
-    const val PRIVACY_POLICY_URL = "${API_URL}legal/privacy-policy"
-    const val TERMS_OF_SERVICE_URL = "${API_URL}legal/terms-of-service"
+    /** The public web pages (store requirement: reachable without login), on this build's web host. */
+    val PRIVACY_POLICY_URL: String get() = "https://${environment.webHost}/privacy"
+    val TERMS_OF_SERVICE_URL: String get() = "https://${environment.webHost}/terms"
     const val SUPPORT_EMAIL = "emreaydn+nonocraft-help@proton.me"
 
     /**

@@ -20,7 +20,10 @@ enum AppServices {
         let ads = GoogleAdService(rewardedUnitId: rewardedUnit, interstitialUnitId: interstitialUnit, nativeUnitId: nativeUnit)
         self.billing = billing
         self.ads = ads
-        KoinHelperKt.doInitKoin(billing: billing, ads: ads)
+        KoinHelperKt.doInitKoin(
+            billing: billing, ads: ads,
+            environment: Bundle.main.object(forInfoDictionaryKey: "NonocraftEnvironment") as? String
+        )
     }
 }
 

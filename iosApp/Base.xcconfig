@@ -1,4 +1,8 @@
-// Shared build settings for every configuration. The RevenueCat key lives in the gitignored
+// Shared build settings for every configuration. Version numbers come from ../version.xcconfig.
+#include "../version.xcconfig"
+MARKETING_VERSION = $(APP_VERSION_NAME)
+CURRENT_PROJECT_VERSION = $(APP_BUILD_NUMBER)
+// The RevenueCat key lives in the gitignored
 // Secrets.xcconfig next to this file (REVENUECAT_API_KEY = test_…); without it the store is off.
 REVENUECAT_API_KEY =
 // Google sign-in: the iOS OAuth client id (`….apps.googleusercontent.com`); also add it to the
