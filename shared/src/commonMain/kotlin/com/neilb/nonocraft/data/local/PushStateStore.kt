@@ -28,14 +28,19 @@ class PushStateStore(private val settings: Settings) {
     val registeredToken: String? get() = settings.getStringOrNull(TOKEN)
     val registeredFor: String? get() = settings.getStringOrNull(USER)
 
-    fun saveRegistration(token: String, userId: String) {
+    /** UTC offset sent with the last registration; a DST switch or travel changes it and re-registers. */
+    val registeredOffset: Int? get() = settings.getIntOrNull(OFFSET)
+
+    fun saveRegistration(token: String, userId: String, utcOffsetMinutes: Int) {
         settings.putString(TOKEN, token)
         settings.putString(USER, userId)
+        settings.putInt(OFFSET, utcOffsetMinutes)
     }
 
     fun clearRegistration() {
         settings.remove(TOKEN)
         settings.remove(USER)
+        settings.remove(OFFSET)
     }
 
     private companion object {
@@ -44,5 +49,6 @@ class PushStateStore(private val settings: Settings) {
         const val DONE = "done"
         const val TOKEN = "push_registered_token"
         const val USER = "push_registered_user"
+        const val OFFSET = "push_registered_offset"
     }
 }

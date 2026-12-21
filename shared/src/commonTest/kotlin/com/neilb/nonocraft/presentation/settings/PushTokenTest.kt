@@ -56,6 +56,21 @@ class PushTokenTest {
     }
 
     @Test
+    fun aChangedUtcOffsetRegistersAgain() = runTest {
+        val push = FakePush(); val api = RecordingNotifications(); val store = PushStateStore(MapSettings())
+        val sync = SyncPushToken(push, api, store, time)
+        sync("u1")
+        val offset = store.registeredOffset!!
+        // A DST switch or a flight: the offset saved last time no longer matches the device's.
+        store.saveRegistration("token-1", "u1", offset + 60)
+        assertTrue(sync("u1"))
+        assertEquals(listOf("token-1", "token-1"), api.registered)
+        assertEquals(offset, store.registeredOffset)
+        sync("u1")
+        assertEquals(2, api.registered.size)
+    }
+
+    @Test
     fun nothingWithoutPermissionAccountOrServer() = runTest {
         val push = FakePush(allowed = false); val api = RecordingNotifications(); val store = PushStateStore(MapSettings())
         val sync = SyncPushToken(push, api, store, time)

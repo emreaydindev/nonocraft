@@ -10,7 +10,8 @@ import com.neilb.nonocraft.domain.repository.NotificationRepository
 /**
  * Registers this device's push token for [userId] when notifications are allowed and it isn't
  * registered for that account yet (a new token or another account re-registers). Guests count:
- * the daily reminder is for everyone.
+ * the daily reminder is for everyone. A changed UTC offset (DST, travel) re-registers too, so the
+ * reminder keeps the player's local hour.
  */
 class SyncPushToken(
     private val push: PushMessaging,
@@ -21,10 +22,11 @@ class SyncPushToken(
     suspend operator fun invoke(userId: String?): Boolean {
         if (userId == null || !push.notificationsAllowed()) return false
         val token = push.token() ?: return false
-        if (store.registeredToken == token && store.registeredFor == userId) return true
-        val result = notifications.registerPushToken(token, push.platform, utcOffsetMinutes(time.nowMillis()))
+        val offset = utcOffsetMinutes(time.nowMillis())
+        if (store.registeredToken == token && store.registeredFor == userId && store.registeredOffset == offset) return true
+        val result = notifications.registerPushToken(token, push.platform, offset)
         if (result !is Resource.Success) return false
-        store.saveRegistration(token, userId)
+        store.saveRegistration(token, userId, offset)
         return true
     }
 }
