@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.navigation
 
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.blocked.BlockedUsersScreen
 import com.neilb.nonocraft.presentation.theme.TextPrimary
 import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
@@ -396,6 +397,7 @@ fun NavigationView() {
                     onNavigateToEditProfile = { rootNavController.navigate(Route.SettingsEditProfile) },
                     onNavigateToChangePassword = { rootNavController.navigate(Route.SettingsChangePassword) },
                     onNavigateToNotifications = { rootNavController.navigate(Route.SettingsNotifications) },
+                    onNavigateToBlockedUsers = { rootNavController.navigate(Route.SettingsBlockedUsers) },
                     onLogoutSuccess = {
                         rootNavController.navigate(Route.AuthRoot) {
                             popUpTo(Route.DashboardRoot) { inclusive = true }
@@ -430,6 +432,10 @@ fun NavigationView() {
                 )
             }
 
+            composable<Route.SettingsBlockedUsers> {
+                BlockedUsersScreen(onNavigateBack = { rootNavController.popBackStack() })
+            }
+
             composable<Route.SettingsNotifications> {
                 NotificationSettingsScreen(
                     onNavigateBack = { rootNavController.popBackStack() }
@@ -440,6 +446,7 @@ fun NavigationView() {
         composable<Route.Profile> {
             ProfileScreen(
                 onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
                 onNavigateToFollowList = { userId, kind -> rootNavController.navigate(Route.FollowList(userId, kind.name)) },
                 onNavigateToSignIn = {
                     rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } }

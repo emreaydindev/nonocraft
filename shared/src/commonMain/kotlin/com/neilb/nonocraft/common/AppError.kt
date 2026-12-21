@@ -20,6 +20,8 @@ enum class ErrorCode {
     // Specific, sent by the backend in the error body's `code` or raised by the app itself.
     SESSION_EXPIRED,
     INVALID_CREDENTIALS,
+    /** An admin banned the account (sign-in and refresh are refused). */
+    USER_BANNED,
     EMAIL_TAKEN,
     USERNAME_TAKEN,
     /** Reserved name (admin, support, nonocraft…); the backend also refuses the `guest_` prefix. */

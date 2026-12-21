@@ -12,6 +12,8 @@ import com.neilb.nonocraft.domain.model.LibraryList
 import com.neilb.nonocraft.domain.model.LibraryPage
 import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.repository.PlaylistRepository
+import com.neilb.nonocraft.domain.repository.SocialRepository
+import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
 import com.neilb.nonocraft.domain.use_case.playlist.DeletePlaylist
@@ -49,6 +51,7 @@ data class LibraryDetailUiState(
     val playlistName: String? = null,
     val posts: List<PostItem> = emptyList(),
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val canLoadMore: Boolean = false,
     /** The first page failed (or [ErrorCode.UNAUTHORIZED] for a guest on a list that needs an account). */
@@ -68,6 +71,7 @@ data class LibraryDetailUiState(
     val pendingResults: Int = 0,
     /** A download from this list's post menu finished (or hit the limit). */
     val notice: FeedNotice? = null,
+    val myUserId: String? = null,
 ) {
     /** Downloaded puzzles: the post menu's download entry removes the download instead. */
     val isDownloads: Boolean get() = category == LibraryCategory.DOWNLOADED
@@ -99,6 +103,8 @@ class LibraryDetailViewModel(
     private val downloadPuzzleUseCase: DownloadPuzzle,
     private val removeDownload: RemoveDownload,
     private val offlineAllowance: OfflineAllowance,
+    private val setAvatar: SetAvatar,
+    socialRepository: SocialRepository,
 ) : ViewModel() {
 
     // Same key as the `categoryId` property of the navigation route.
@@ -122,7 +128,7 @@ class LibraryDetailViewModel(
         else -> null
     }
 
-    private val _uiState = MutableStateFlow(LibraryDetailUiState(category = category))
+    private val _uiState = MutableStateFlow(LibraryDetailUiState(category = category, myUserId = sessionManager.userProfile.value?.registeredId()))
     val uiState: StateFlow<LibraryDetailUiState> = _uiState.asStateFlow()
 
     private var pageJob: Job? = null
@@ -136,13 +142,43 @@ class LibraryDetailViewModel(
             LibraryCategory.DOWNLOADED -> observeDownloaded()
             else -> refresh()
         }
+        viewModelScope.launch {
+            // Posting or deleting in the comments sheet moves the card's count.
+            socialRepository.commentCountChanges.collect { change ->
+                updatePost(change.puzzleId) { it.copy(comments = (it.comments + change.delta).coerceAtLeast(0)) }
+            }
+        }
     }
 
-    /** First page again (pull to refresh, back on screen). Drafts and dailies follow their own sources. */
+    /** Lists that come from the server and can be reloaded (drafts and downloads follow the device). */
+    private val isRemote: Boolean get() = category == LibraryCategory.PLAYLIST || serverList != null
+
+    /**
+     * Back on screen (a puzzle solved, liked or published meanwhile): the first page is fetched quietly and
+     * merged in front, so the pages below it and the scroll position stay.
+     */
+    fun onReturn() {
+        val state = _uiState.value
+        if (category == LibraryCategory.DAILIES && !state.isLoading) return loadDailies()
+        if (!isRemote || state.isLoading || state.isRefreshing || state.isLoadingMore) return
+        if (state.posts.isEmpty()) return refresh()
+        pageJob = viewModelScope.launch {
+            val page = (loadPage(offset = 0) as? Resource.Success)?.data ?: return@launch
+            ensureActive()
+            val first = page.puzzles.map { p -> p.toPostItem() }
+            val ids = first.map { p -> p.id }.toSet()
+            _uiState.update {
+                it.copy(posts = if (page.hasMore) first + it.posts.filterNot { p -> p.id in ids } else first, canLoadMore = page.hasMore && it.canLoadMore)
+            }
+        }
+    }
+
+    /** First page again (pull to refresh, retry). Drafts and downloads follow their own sources. */
     fun refresh() {
-        if (category != LibraryCategory.PLAYLIST && serverList == null) return
+        if (category == LibraryCategory.DAILIES) return loadDailies()
+        if (!isRemote) return
         pageJob?.cancel()
-        _uiState.update { it.copy(isLoading = it.posts.isEmpty(), isLoadingMore = false, error = null) }
+        _uiState.update { it.copy(isLoading = it.posts.isEmpty(), isRefreshing = it.posts.isNotEmpty(), isLoadingMore = false, error = null) }
         pageJob = viewModelScope.launch {
             val result = loadPage(offset = 0)
             ensureActive()
@@ -150,10 +186,11 @@ class LibraryDetailViewModel(
                 when (result) {
                     is Resource.Success -> {
                         val page = result.data!!
-                        it.copy(isLoading = false, posts = page.puzzles.map { p -> p.toPostItem() }, canLoadMore = page.hasMore)
+                        it.copy(isLoading = false, isRefreshing = false, posts = page.puzzles.map { p -> p.toPostItem() }, canLoadMore = page.hasMore)
                     }
                     is Resource.Error -> it.copy(
                         isLoading = false,
+                        isRefreshing = false,
                         posts = if (result.error.code == ErrorCode.UNAUTHORIZED) emptyList() else it.posts,
                         error = if (it.posts.isEmpty() || result.error.code == ErrorCode.UNAUTHORIZED) result.error.code else null,
                         canLoadMore = false,
@@ -426,6 +463,16 @@ class LibraryDetailViewModel(
         viewModelScope.launch {
             val result = downloadPuzzleUseCase(postId)
             _uiState.update { it.copy(notice = result.toDownloadNotice()) }
+        }
+    }
+
+    /** Makes a solved puzzle or one of the player's own their avatar. */
+    fun useAsAvatar(postId: String) {
+        closeMenu()
+        viewModelScope.launch {
+            val result = setAvatar(postId)
+            _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.AVATAR_SET else FeedNotice.FAILED) }
+            if (result is Resource.Success) sessionManager.refreshProfile()
         }
     }
 

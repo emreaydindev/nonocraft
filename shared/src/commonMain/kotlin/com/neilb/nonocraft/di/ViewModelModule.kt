@@ -18,6 +18,7 @@ import com.neilb.nonocraft.presentation.screens.gameplay.GameViewModel
 import com.neilb.nonocraft.presentation.screens.intro.SplashViewModel
 import com.neilb.nonocraft.presentation.screens.premium.PremiumViewModel
 import com.neilb.nonocraft.presentation.screens.settings.SettingsViewModel
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.blocked.BlockedUsersViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.ChangePasswordViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.EditProfileViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedViewModel
@@ -47,6 +48,7 @@ val viewModelModule = module {
     viewModelOf(::CraftingViewModel)
     viewModelOf(::EditProfileViewModel)
     viewModelOf(::NotificationSettingsViewModel)
+    viewModelOf(::BlockedUsersViewModel)
     viewModelOf(::ForgotPasswordViewModel)
     // Over the 22 parameters viewModelOf takes.
     viewModel {

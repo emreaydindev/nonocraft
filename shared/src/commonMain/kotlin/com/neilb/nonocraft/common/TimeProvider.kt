@@ -14,6 +14,9 @@ fun interface TimeProvider {
     }
 }
 
+/** The app's display language as a BCP 47 tag (`tr`, `en-GB`): the server picks e-mail and push copy by it (D§14). */
+expect fun appLanguageTag(): String
+
 /** Minutes east of UTC of the device's time zone at [epochMillis] (push reminders, D§7). */
 expect fun utcOffsetMinutes(epochMillis: Long): Int
 

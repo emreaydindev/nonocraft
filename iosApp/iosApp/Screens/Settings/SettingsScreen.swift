@@ -10,6 +10,8 @@ struct SettingsScreen: View {
     @Environment(\.openURL) private var openURL
     private let colorPatterns = ColorPatternsReader()
 
+    @StateObject private var export = ObservedViewModel({ $0.settingsViewModel() }, state: \.isExporting)
+    @State private var sharing: ShareItems?
     @State private var showDeleteDialog = false
     @State private var errorMessage: String?
 
@@ -75,6 +77,18 @@ struct SettingsScreen: View {
                 NavigationLink(value: AppRoute.settingsSub(.notifications)) {
                     SettingsLabel(title: L10n.string("settings_notifications"), systemImage: "bell.badge.fill", tint: .dangerRed)
                 }
+                NavigationLink(value: AppRoute.settingsSub(.blockedUsers)) {
+                    SettingsLabel(title: L10n.string("settings_blocked_users"), systemImage: "nosign")
+                }
+                Button { export.viewModel.exportData() } label: {
+                    HStack {
+                        SettingsLabel(title: L10n.string("settings_export_data"), systemImage: "square.and.arrow.down")
+                        Spacer()
+                        if export.state.boolValue { ProgressView().accessibilityLabel(L10n.string("settings_export_preparing")) }
+                    }
+                }
+                .foregroundStyle(Color.textPrimary)
+                .disabled(export.state.boolValue)
             }
             SettingsSection(L10n.string("settings_group_support")) {
                 externalLink(L10n.string("settings_contact"), systemImage: "envelope.fill", url: "mailto:\(Constants.shared.SUPPORT_EMAIL)")
@@ -109,8 +123,28 @@ struct SettingsScreen: View {
                 switch onEnum(of: event) {
                 case .navigateToAuth: onLogoutSuccess()
                 case .showError(let error): errorMessage = error.code.message(.deleteAccount)
+                case .shareExport, .exportFailed: break
                 }
             }
+        }
+        .task {
+            for await event in export.viewModel.uiEvent {
+                switch onEnum(of: event) {
+                case .shareExport(let file):
+                    if let url = DataExport.file(named: file.fileName, json: file.json) {
+                        sharing = ShareItems(items: [url])
+                    } else {
+                        errorMessage = L10n.string("share_failed")
+                    }
+                case .exportFailed(let error): errorMessage = error.code.message()
+                case .navigateToAuth, .showError: break
+                }
+            }
+        }
+        .sheet(item: $sharing) { share in
+            ActivityView(items: share.items)
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
         }
         .alert(L10n.string("delete_title"), isPresented: $showDeleteDialog) {
             Button(L10n.string("common_cancel"), role: .cancel) {}

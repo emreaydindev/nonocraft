@@ -5,7 +5,7 @@ enum AuthRoute: Hashable {
 }
 
 enum SettingsRoute: Hashable {
-    case theme, appIcon, editProfile, changePassword, notifications
+    case theme, appIcon, editProfile, changePassword, notifications, blockedUsers
 }
 
 /// Screens pushed on top of the dashboard.

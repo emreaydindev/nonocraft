@@ -24,6 +24,9 @@ fun Puzzle.toPostItem(): PostItem {
         accentColor = paletteHex.firstOrNull()?.hexToArgb() ?: FALLBACK_ACCENT,
         pattern = grid,
         palette = paletteHex.map { it.hexToArgb() ?: FALLBACK_ACCENT },
+        authorAvatarPuzzleId = creatorAvatarPuzzleId,
+        isPinned = isPinned,
+        bestRating = bestRating,
     )
 }
 

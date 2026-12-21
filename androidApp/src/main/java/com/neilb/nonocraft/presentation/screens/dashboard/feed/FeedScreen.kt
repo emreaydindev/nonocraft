@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
+import com.neilb.nonocraft.presentation.model.canBeAvatar
 import com.neilb.nonocraft.presentation.text.messageRes
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
 
@@ -307,7 +308,7 @@ fun FeedScreen(
                     )
                 }
             ) {
-                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!, onSignIn = { viewModel.closeComments(); onNavigateToSignIn() })
+                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!, onSignIn = { viewModel.closeComments(); onNavigateToSignIn() }, onNavigateToProfile = { viewModel.closeComments(); onNavigateToProfile(it) })
             }
         }
 
@@ -345,7 +346,8 @@ fun FeedScreen(
                         onBlock = activePost.authorId?.takeIf { it != uiState.myUserId }?.let {
                             { blockingPost = activePost; viewModel.closeMenu() }
                         },
-                        onDownload = { viewModel.downloadPuzzle(activePost.id) }
+                        onDownload = { viewModel.downloadPuzzle(activePost.id) },
+                        onUseAsAvatar = if (activePost.canBeAvatar(uiState.myUserId)) ({ viewModel.useAsAvatar(activePost.id) }) else null,
                     )
                 }
             }

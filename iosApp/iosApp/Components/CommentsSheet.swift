@@ -6,12 +6,14 @@ import SwiftUI
 struct CommentsSheet: View {
     let onClose: () -> Void
     let onSignIn: (() -> Void)?
+    let onProfile: ((String) -> Void)?
     @StateObject private var model: ObservedViewModel<CommentsViewModel, CommentsUiState>
     @State private var draft = ""
     @State private var reporting: Comment?
     @State private var blocking: Comment?
 
-    init(puzzleId: String, onClose: @escaping () -> Void, onSignIn: (() -> Void)?) {
+    init(puzzleId: String, onClose: @escaping () -> Void, onSignIn: (() -> Void)?, onProfile: ((String) -> Void)? = nil) {
+        self.onProfile = onProfile
         self.onClose = onClose
         self.onSignIn = onSignIn
         _model = StateObject(wrappedValue: ObservedViewModel({ $0.commentsViewModel(puzzleId: puzzleId) }, state: \.uiState))
@@ -92,15 +94,17 @@ struct CommentsSheet: View {
     private func row(_ comment: Comment) -> some View {
         let name = DisplayText.author(comment.username)
         return HStack(alignment: .top, spacing: 12) {
-            Text(name.prefix(1).uppercased(with: .current))
-                .font(.app(14, .bold))
-                .foregroundStyle(Color.neonCyan)
-                .frame(width: 36, height: 36)
-                .background(Color.surfaceVariantDark, in: Circle())
-                .accessibilityHidden(true)
+            Button { onProfile?(comment.userId) } label: {
+                UserAvatar(puzzleId: comment.avatarPuzzleId, name: name, size: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true) // the name next to it opens the same profile
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text("@\(name)").font(.subheadline.weight(.bold))
+                    Button("@\(name)") { onProfile?(comment.userId) }
+                        .font(.subheadline.weight(.bold))
+                        .buttonStyle(.plain)
+                        .accessibilityHint(L10n.format("post_menu_go_to_profile", name))
                     Text(DisplayText.relativeTime(comment.createdAtEpochMillis))
                         .font(.caption)
                         .foregroundStyle(.secondary)

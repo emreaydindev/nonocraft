@@ -346,7 +346,7 @@ class StagingApiIntegrationTest {
             assertIs<Resource.Success<*>>(report, report.describe())
             val again = social.report(com.neilb.nonocraft.domain.model.ReportTarget.COMMENT, commentId, com.neilb.nonocraft.domain.model.ReportReason.SPAM)
             assertEquals(ErrorCode.CONFLICT, again.error?.code, again.describe())
-            results["delete comment"] = social.deleteComment(commentId)
+            results["delete comment"] = social.deleteComment(commentId, post.id)
             assertTrue(social.getComments(post.id, 30, 0).data.orEmpty().none { it.id == commentId }, "deleted comment gone")
 
             val block = social.setBlocked(post.userId, true)
@@ -522,6 +522,7 @@ class StagingApiIntegrationTest {
 
         results["delete puzzle"] = puzzles.deletePuzzle(published.data!!)
 
+        results["exportData"] = checkExportAndAvatar()
         results["deleteAccount"] = users.deleteAccount()
 
         results.forEach { (call, result) -> println("${call.padEnd(18)} ${result.describe()}") }
@@ -543,5 +544,13 @@ class StagingApiIntegrationTest {
         results["ranking following"] = followingBoard
         assertTrue(followingBoard.data?.entries.orEmpty().any { it.id == myRow!!.id }, followingBoard.describe())
         assertNotNull(followingBoard.data?.me?.rank, followingBoard.describe())
+    }
+
+    /** Its own method: [authenticatedFlow] is at the JVM's method size limit. */
+    private suspend fun checkExportAndAvatar(): Resource<*> {
+        val export = users.exportData()
+        assertTrue(export.data.orEmpty().contains("exportedAt"), export.describe())
+        assertEquals(ErrorCode.PUZZLE_NOT_FOUND, users.setAvatar("not-a-puzzle").error?.code)
+        return export
     }
 }

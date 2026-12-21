@@ -7,6 +7,7 @@ import com.neilb.nonocraft.domain.repository.OfflineRepository
 
 import com.neilb.nonocraft.common.AppScope
 import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.data.local.SessionCache
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.repository.AdsRepositoryImpl
 import com.neilb.nonocraft.data.repository.AuthRepositoryImpl
@@ -59,6 +60,7 @@ val repositoryModule = module {
     single<TimeProvider> { TimeProvider.System }
     single { AppScope() }
     singleOf(::TokenManager)
+    singleOf(::SessionCache)
     singleOf(::SessionManager)
 
     singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }

@@ -4,6 +4,7 @@ import SwiftUI
 /// A player's public profile: header with stats and follow state, their published puzzles.
 struct ProfileScreen: View {
     let userId: String
+    let onNavigateToProfile: (String) -> Void
     let onNavigateToFollowList: (String, FollowListKind) -> Void
     var onNavigateToSignIn: () -> Void = {}
     @Environment(\.gameLauncher) private var gameLauncher
@@ -11,8 +12,9 @@ struct ProfileScreen: View {
     @StateObject private var model: ObservedViewModel<ProfileViewModel, ProfileUiState>
     @State private var isConfirmingBlock = false
 
-    init(userId: String, onNavigateToFollowList: @escaping (String, FollowListKind) -> Void, onNavigateToSignIn: @escaping () -> Void = {}) {
+    init(userId: String, onNavigateToProfile: @escaping (String) -> Void, onNavigateToFollowList: @escaping (String, FollowListKind) -> Void, onNavigateToSignIn: @escaping () -> Void = {}) {
         self.userId = userId
+        self.onNavigateToProfile = onNavigateToProfile
         self.onNavigateToFollowList = onNavigateToFollowList
         self.onNavigateToSignIn = onNavigateToSignIn
         _model = StateObject(wrappedValue: ObservedViewModel({ $0.profileViewModel(userId: userId) }, state: \.uiState))
@@ -191,7 +193,9 @@ struct ProfileScreen: View {
             onSignIn: {
                 viewModel.closeComments()
                 onNavigateToSignIn()
-            }
+            },
+            onUseAsAvatar: menuPost.flatMap { post in post.canBeAvatar(myUserId: uiState.myUserId) ? { viewModel.useAsAvatar(postId: post.id) } : nil },
+            onOpenProfile: onNavigateToProfile
         )
     }
 }

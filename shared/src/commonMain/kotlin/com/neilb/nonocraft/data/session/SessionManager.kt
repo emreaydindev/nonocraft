@@ -2,6 +2,7 @@ package com.neilb.nonocraft.data.session
 
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.data.local.SessionCache
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.domain.model.User
 import com.neilb.nonocraft.domain.repository.AuthRepository
@@ -25,6 +26,7 @@ class SessionManager(
     private val playlistRepository: PlaylistRepository,
     private val authRepository: AuthRepository,
     private val offlineRepository: OfflineRepository,
+    private val cache: SessionCache? = null,
 ) {
     private val _userProfile = MutableStateFlow<User?>(null)
     val userProfile: StateFlow<User?> = _userProfile.asStateFlow()
@@ -49,14 +51,21 @@ class SessionManager(
         return when (val result = getCurrentUser()) {
             is Resource.Success -> {
                 _userProfile.value = result.data
-                result.data?.let { tokenManager.isAnonymous = it.isAnonymous }
+                result.data?.let {
+                    tokenManager.isAnonymous = it.isAnonymous
+                    cache?.user = it
+                }
                 if (tokenManager.isRegistered) dismissLinkAccountPrompt()
                 true
             }
             is Resource.Error -> {
                 if (result.error.code in SESSION_ENDED) {
                     tokenManager.clear()
+                    cache?.clear()
                     _userProfile.value = null
+                } else if (_userProfile.value == null) {
+                    // Offline launch: the last known profile instead of a nameless placeholder.
+                    _userProfile.value = cache?.user
                 }
                 false
             }
@@ -89,6 +98,7 @@ class SessionManager(
     fun clearSession() {
         tokenManager.clear()
         tokenManager.clearGuestMode()
+        cache?.clear()
         _userProfile.value = null
         economyRepository.clear()
         campaignRepository.clear()
@@ -136,6 +146,6 @@ class SessionManager(
     }
 
     private companion object {
-        val SESSION_ENDED = setOf(ErrorCode.UNAUTHORIZED, ErrorCode.SESSION_EXPIRED)
+        val SESSION_ENDED = setOf(ErrorCode.UNAUTHORIZED, ErrorCode.SESSION_EXPIRED, ErrorCode.USER_BANNED)
     }
 }

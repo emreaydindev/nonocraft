@@ -179,6 +179,7 @@ struct DashboardScreen: View {
         case .settingsSub(.editProfile): EditProfileScreen()
         case .settingsSub(.changePassword): ChangePasswordScreen()
         case .settingsSub(.notifications): NotificationSettingsScreen()
+        case .settingsSub(.blockedUsers): BlockedUsersScreen()
         case .game(let id, let mode, let resume):
             GameScreen(
                 gameId: id,
@@ -213,6 +214,7 @@ struct DashboardScreen: View {
         case .profile(let userId):
             ProfileScreen(
                 userId: userId,
+                onNavigateToProfile: { if $0 != userId { push(.profile(userId: $0)) } },
                 onNavigateToFollowList: { push(.followList(userId: $0, kind: $1.name)) },
                 onNavigateToSignIn: onNavigateToAuthGateway
             )

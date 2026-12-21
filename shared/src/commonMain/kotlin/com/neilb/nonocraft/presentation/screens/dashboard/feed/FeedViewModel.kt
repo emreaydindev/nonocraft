@@ -13,6 +13,7 @@ import com.neilb.nonocraft.domain.model.FeedKind
 import com.neilb.nonocraft.domain.model.FeedRange
 import com.neilb.nonocraft.domain.use_case.feed.GetFeed
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
+import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.domain.use_case.user.SetFollowing
 import com.neilb.nonocraft.domain.model.ReportReason
 import com.neilb.nonocraft.domain.model.ReportTarget
@@ -92,7 +93,7 @@ enum class FeedTab { FEATURED, LATEST, FOLLOWING, MOST_LIKED }
 enum class TimeRange { TODAY, WEEK, MONTH, ALL_TIME }
 
 enum class FeedNotice {
-    REPORTED, BLOCKED, FAILED,
+    REPORTED, BLOCKED, FAILED, AVATAR_SET,
 
     /** Offline downloads (D§6): saved, at the plan's limit (free 10, Pro 200), or the fetch failed. */
     DOWNLOADED, DOWNLOAD_LIMIT, DOWNLOAD_FAILED,
@@ -115,6 +116,7 @@ class FeedViewModel(
     private val setBlocked: SetBlocked,
     socialRepository: SocialRepository,
     private val downloadPuzzleUseCase: DownloadPuzzle,
+    private val setAvatar: SetAvatar,
 ) : ViewModel() {
 
     // Start with the signed-in id so the profile collector's first value doesn't load the feed twice.
@@ -139,6 +141,12 @@ class FeedViewModel(
             // A block (from the post menu or a comments sheet) drops that creator's posts at once.
             socialRepository.blockedUserIds.collect { blocked ->
                 if (blocked.isNotEmpty()) _uiState.update { s -> s.copy(posts = s.posts.filterNot { it.authorId in blocked }) }
+            }
+        }
+        viewModelScope.launch {
+            // Posting or deleting in the comments sheet moves the card's count.
+            socialRepository.commentCountChanges.collect { change ->
+                updatePost(change.puzzleId) { it.copy(comments = (it.comments + change.delta).coerceAtLeast(0)) }
             }
         }
         viewModelScope.launch {
@@ -369,6 +377,16 @@ class FeedViewModel(
         viewModelScope.launch {
             val result = setBlocked(authorId, blocked = true)
             _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.BLOCKED else FeedNotice.FAILED) }
+        }
+    }
+
+    /** Makes a solved puzzle or one of the player's own their avatar. */
+    fun useAsAvatar(postId: String) {
+        closeMenu()
+        viewModelScope.launch {
+            val result = setAvatar(postId)
+            _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.AVATAR_SET else FeedNotice.FAILED) }
+            if (result is Resource.Success) sessionManager.refreshProfile()
         }
     }
 

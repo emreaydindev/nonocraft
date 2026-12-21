@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.domain.model
 
+import kotlinx.serialization.Serializable
+
 import com.neilb.nonocraft.common.Constants.Economy
 
 /** Game modes (DECISIONS.md §2). Colored is offered only for puzzles with ≥ 2 colours. */
@@ -18,6 +20,7 @@ enum class GameMode {
  * The player's wallet (DECISIONS.md §1). Times are epoch millis on the device clock, already
  * corrected by the server offset, so the refill countdown can tick locally.
  */
+@Serializable
 data class Wallet(
     val crystals: Int,
     val crystalCap: Int = Economy.CRYSTAL_CAP,

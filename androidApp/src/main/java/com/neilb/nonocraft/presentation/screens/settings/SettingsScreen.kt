@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.settings
 
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Download
+import com.neilb.nonocraft.presentation.share.DataExport
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.titleRes
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberColorPatternSetting
 import com.neilb.nonocraft.presentation.screens.settings.components.LanguageDialog
@@ -100,12 +103,14 @@ fun SettingsScreen(
     onNavigateToEditProfile: () -> Unit,
     onNavigateToChangePassword: () -> Unit,
     onNavigateToNotifications: () -> Unit,
+    onNavigateToBlockedUsers: () -> Unit,
     onLogoutSuccess: () -> Unit
 ) {
     val context = LocalContext.current
 
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    val isExporting by viewModel.isExporting.collectAsStateWithLifecycle()
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     val currentLanguage = remember { AppLanguage.current() }
@@ -114,6 +119,9 @@ fun SettingsScreen(
         viewModel.uiEvent.collectLatest { event ->
             when (event) {
                 is SettingsUiEvent.NavigateToAuth -> onLogoutSuccess()
+                is SettingsUiEvent.ShareExport ->
+                    if (!DataExport.share(context, event.fileName, event.json)) context.showToast(context.getString(R.string.share_failed))
+                is SettingsUiEvent.ExportFailed -> context.showToast(event.code.toMessage(context))
                 is SettingsUiEvent.ShowError -> context.showToast(event.code.toMessage(context, ErrorContext.DELETE_ACCOUNT))
             }
         }
@@ -263,6 +271,18 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Notifications,
                         label = stringResource(R.string.settings_notifications),
                         onClick = onNavigateToNotifications
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.Block,
+                        label = stringResource(R.string.settings_blocked_users),
+                        onClick = onNavigateToBlockedUsers
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.Download,
+                        label = stringResource(R.string.settings_export_data),
+                        value = if (isExporting) stringResource(R.string.settings_export_preparing) else null,
+                        hideTrailingIcon = true,
+                        onClick = viewModel::exportData
                     )
                 }
 

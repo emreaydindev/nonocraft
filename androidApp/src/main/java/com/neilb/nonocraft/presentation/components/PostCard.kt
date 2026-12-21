@@ -36,6 +36,9 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +62,7 @@ import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.DangerRed
+import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
 import com.neilb.nonocraft.presentation.theme.TextMuted
@@ -93,23 +97,12 @@ fun PostCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.rippleClickable { post.authorId?.let { onAction(PostAction.ProfileClick(it)) } }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clearAndSetSemantics { } // the initial repeats the name read next
-                            .clip(CircleShape)
-                            .background(SurfaceVariantDark)
-                            .border(1.dp, Color(ThemePalettes.boardInk(post.accentColor, AppPalette.current)).copy(alpha = 0.5f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = authorName(post.author).take(1).uppercaseForDisplay(),
-                            color = Color(ThemePalettes.boardInk(post.accentColor, AppPalette.current)),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = AppFont
-                        )
-                    }
+                    UserAvatar(
+                        puzzleId = post.authorAvatarPuzzleId,
+                        name = authorName(post.author),
+                        size = 36.dp,
+                        accent = Color(ThemePalettes.boardInk(post.accentColor, AppPalette.current)),
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = post.author?.let { "@$it" } ?: authorName(null),
@@ -160,6 +153,13 @@ fun PostCard(
                             .padding(12.dp)
                             .size(24.dp)
                     )
+                }
+            }
+
+            if (post.isPinned) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.PushPin, contentDescription = null, tint = GameGold, modifier = Modifier.size(16.dp))
+                    Text(stringResource(R.string.post_editors_pick), color = GameGold, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
                 }
             }
 
@@ -283,6 +283,7 @@ fun PostCard(
                         fontSize = 12.sp,
                         fontFamily = AppFont
                     )
+                    post.bestRating?.let { BestRating(it) }
                 }
 
                 Box(
@@ -313,6 +314,22 @@ fun PostCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The player's best result as three stars (Library › Solved). */
+@Composable
+private fun BestRating(rating: Int) {
+    val label = stringResource(R.string.post_best_rating_a11y, rating)
+    Row(modifier = Modifier.clearAndSetSemantics { contentDescription = label }) {
+        repeat(3) { i ->
+            Icon(
+                imageVector = if (i < rating) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = null,
+                tint = if (i < rating) GameGold else TextMuted,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }

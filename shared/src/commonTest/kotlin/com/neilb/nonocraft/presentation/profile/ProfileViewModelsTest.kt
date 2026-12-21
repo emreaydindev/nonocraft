@@ -24,6 +24,7 @@ import com.neilb.nonocraft.domain.use_case.profile.GetUserPuzzles
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.domain.use_case.social.ReportContent
 import com.neilb.nonocraft.domain.use_case.social.SetBlocked
+import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.domain.use_case.user.SetFollowing
 import com.neilb.nonocraft.presentation.library.FakePuzzleRepository
 import com.neilb.nonocraft.presentation.library.libraryPuzzle
@@ -89,6 +90,8 @@ private class FakeUsers : UserRepository {
     override suspend fun updateProfile(username: String?, bio: String?): Resource<Unit> = error("unused")
     override suspend fun changePassword(currentPassword: String, newPassword: String): Resource<Unit> = error("unused")
     override suspend fun changeEmail(newEmail: String): Resource<Unit> = error("unused")
+    override suspend fun setAvatar(puzzleId: String): Resource<Unit> { requests += "avatar $puzzleId"; return Resource.Success(Unit) }
+    override suspend fun exportData(): Resource<String> = error("unused")
     override suspend fun deleteAccount(): Resource<Unit> = error("unused")
 }
 
@@ -108,7 +111,7 @@ class ProfileViewModelsTest {
             SavedStateHandle(mapOf(ProfileViewModel.USER_ID_KEY to userId)),
             GetUserProfile(profiles), GetUserPuzzles(profiles), GetAvatar(profiles), ToggleLike(puzzles), SetFollowing(users),
             ReportContent(social), SetBlocked(social), testSession(loggedIn), social,
-            DownloadPuzzle(FakeOfflineRepository(), puzzles, OfflineAllowance(FixedProMonetization())),
+            DownloadPuzzle(FakeOfflineRepository(), puzzles, OfflineAllowance(FixedProMonetization())), SetAvatar(users),
         )
         advanceUntilIdle()
         return vm

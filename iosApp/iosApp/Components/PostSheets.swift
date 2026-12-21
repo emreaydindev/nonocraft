@@ -27,6 +27,10 @@ struct PostSheetsModel {
     var onRemoveFromPlaylist: (() -> Void)? = nil
     /// Library › Downloaded: the download row removes the download (D§6).
     var isDownloaded: Bool = false
+    /// Only solved puzzles and the player's own; nil hides the row.
+    var onUseAsAvatar: (() -> Void)? = nil
+    /// A comment's author was tapped (the comments sheet closes first).
+    var onOpenProfile: ((String) -> Void)? = nil
 }
 
 extension View {
@@ -36,7 +40,10 @@ extension View {
         self
             .sheet(isPresented: .init(get: { model.commentsPuzzleId != nil }, set: { if !$0 { model.closeComments() } })) {
                 if let puzzleId = model.commentsPuzzleId {
-                    CommentsSheet(puzzleId: puzzleId, onClose: model.closeComments, onSignIn: model.onSignIn)
+                    CommentsSheet(puzzleId: puzzleId, onClose: model.closeComments, onSignIn: model.onSignIn, onProfile: { userId in
+                        model.closeComments()
+                        model.onOpenProfile?(userId)
+                    })
                         .presentationDetents([.medium, .large])
                         .presentationDragIndicator(.visible)
                 }
@@ -74,6 +81,9 @@ private struct PostMenuSheetContent: View {
                     row(L10n.string("post_menu_remove_download"), systemImage: "trash", action: model.onDownload)
                 } else {
                     row(L10n.string("post_menu_download"), systemImage: "arrow.down.to.line", action: model.onDownload)
+                }
+                if let useAsAvatar = model.onUseAsAvatar {
+                    row(L10n.string("post_menu_use_as_avatar"), systemImage: "person.crop.circle", action: useAsAvatar)
                 }
                 row(L10n.format("post_menu_go_to_profile", author), systemImage: "person.fill", action: model.onGoToProfile)
             }

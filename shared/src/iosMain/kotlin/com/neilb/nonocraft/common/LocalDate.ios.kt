@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.common
 
+import platform.Foundation.NSBundle
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSDate
@@ -21,3 +22,5 @@ actual fun localDateIso(epochMillis: Long): String {
 
 actual fun utcOffsetMinutes(epochMillis: Long): Int =
     (NSTimeZone.localTimeZone.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0)) / 60).toInt()
+
+actual fun appLanguageTag(): String = NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String ?: "en"

@@ -27,6 +27,7 @@ fun FeedNotice.messageRes(): Int = when (this) {
     FeedNotice.REPORTED -> R.string.report_done
     FeedNotice.BLOCKED -> R.string.block_done
     FeedNotice.FAILED -> R.string.action_failed
+    FeedNotice.AVATAR_SET -> R.string.avatar_set_done
     FeedNotice.DOWNLOADED -> R.string.download_done
     FeedNotice.DOWNLOAD_LIMIT -> R.string.error_download_limit
     FeedNotice.DOWNLOAD_FAILED -> R.string.download_failed
@@ -48,6 +49,7 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
         R.string.error_invalid_code
     where == ErrorContext.EDIT_PROFILE && this == ErrorCode.CONFLICT -> R.string.error_username_taken
     where == ErrorContext.GAME && this == ErrorCode.NOT_FOUND -> R.string.error_puzzle_not_found
+    this == ErrorCode.USER_BANNED -> R.string.error_user_banned
     this == ErrorCode.INVALID_CREDENTIALS -> R.string.error_invalid_credentials
     this == ErrorCode.EMAIL_TAKEN -> R.string.error_email_taken
     this == ErrorCode.USERNAME_TAKEN -> R.string.error_username_taken

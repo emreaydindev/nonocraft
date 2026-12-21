@@ -13,8 +13,12 @@ data class Comment(
     /** Written by the signed-in player: they may delete it, not report it. */
     val isOwn: Boolean,
     val authorIsPro: Boolean,
-    val createdAtEpochMillis: Long?
+    val createdAtEpochMillis: Long?,
+    val avatarPuzzleId: String? = null,
 )
+
+/** The player posted ([delta] 1) or deleted (-1) a comment on [puzzleId]. */
+data class CommentCountChange(val puzzleId: String, val delta: Int)
 
 data class CommentLikeResult(val isLiked: Boolean, val likeCount: Int)
 
@@ -34,4 +38,4 @@ enum class ReportReason(val apiName: String) {
     OTHER("other"),
 }
 
-data class BlockedUser(val id: String, val username: String?)
+data class BlockedUser(val id: String, val username: String?, val avatarPuzzleId: String? = null)

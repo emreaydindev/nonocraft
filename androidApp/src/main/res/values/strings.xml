@@ -750,4 +750,13 @@
     <string name="push_channel_daily_description">A nudge when today\'s puzzle is waiting and your streak is at risk.</string>
     <string name="offline_banner">You\'re offline. Downloaded and random puzzles still work.</string>
     <string name="session_expired_title">Signed out</string>
+    <string name="error_user_banned">This account has been banned. Contact support if you think this is a mistake.</string>
+    <string name="settings_blocked_users">Blocked Users</string>
+    <string name="settings_export_data">Download My Data</string>
+    <string name="settings_export_preparing">Preparing…</string>
+    <string name="blocked_users_empty">You haven\'t blocked anyone.</string>
+    <string name="post_editors_pick">Editor\'s pick</string>
+    <string name="post_menu_use_as_avatar">Use as avatar</string>
+    <string name="avatar_set_done">Your avatar is updated.</string>
+    <string name="post_best_rating_a11y">Best result: %1$d of 3 stars</string>
 </resources>

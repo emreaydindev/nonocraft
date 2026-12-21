@@ -18,6 +18,7 @@ import com.neilb.nonocraft.domain.use_case.profile.GetUserPuzzles
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.domain.use_case.social.ReportContent
 import com.neilb.nonocraft.domain.use_case.social.SetBlocked
+import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.domain.use_case.user.SetFollowing
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.mapper.toPostItem
@@ -76,9 +77,10 @@ class ProfileViewModel(
     private val setFollowing: SetFollowing,
     private val reportContent: ReportContent,
     private val setBlocked: SetBlocked,
-    sessionManager: SessionManager,
+    private val sessionManager: SessionManager,
     socialRepository: SocialRepository,
     private val downloadPuzzleUseCase: DownloadPuzzle,
+    private val setAvatar: SetAvatar,
 ) : ViewModel() {
 
     private val userId: String = savedStateHandle.get<String>(USER_ID_KEY).orEmpty()
@@ -91,6 +93,12 @@ class ProfileViewModel(
 
     init {
         reload(refresh = false)
+        viewModelScope.launch {
+            // Posting or deleting in the comments sheet moves the card's count.
+            socialRepository.commentCountChanges.collect { change ->
+                updatePost(change.puzzleId) { it.copy(comments = (it.comments + change.delta).coerceAtLeast(0)) }
+            }
+        }
         viewModelScope.launch {
             sessionManager.userProfile.collect { user -> _uiState.update { it.copy(myUserId = user?.registeredId()) } }
         }
@@ -303,6 +311,19 @@ class ProfileViewModel(
             }
             // The server drops follows both ways on a block: fetch the real counts.
             if (result is Resource.Success) reload(refresh = true)
+        }
+    }
+
+    /** Makes a solved puzzle or one of the player's own their avatar. */
+    fun useAsAvatar(postId: String) {
+        closeMenu()
+        viewModelScope.launch {
+            val result = setAvatar(postId)
+            _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.AVATAR_SET else FeedNotice.FAILED) }
+            if (result is Resource.Success) {
+                sessionManager.refreshProfile()
+                if (_uiState.value.isOwnProfile) reload(refresh = true)
+            }
         }
     }
 

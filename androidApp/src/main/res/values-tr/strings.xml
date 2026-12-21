@@ -427,8 +427,8 @@
         <item quantity="other">%1$d Pixelart</item>
     </plurals>
     <plurals name="library_level_count">
-        <item quantity="one">%1$d Bölüm</item>
-        <item quantity="other">%1$d Bölüm</item>
+        <item quantity="one">%1$d seviye</item>
+        <item quantity="other">%1$d seviye</item>
     </plurals>
     <plurals name="library_design_count">
         <item quantity="one">%1$d Tasarım</item>
@@ -749,4 +749,13 @@
     <string name="push_channel_daily_description">Günün bulmacası seni beklerken ve serin tehlikedeyken küçük bir hatırlatma.</string>
     <string name="offline_banner">Çevrim dışısın. İndirilen ve rastgele bulmacalar yine oynanır.</string>
     <string name="session_expired_title">Oturum kapandı</string>
+    <string name="error_user_banned">Bu hesap yasaklandı. Bir hata olduğunu düşünüyorsan destek ekibine yaz.</string>
+    <string name="settings_blocked_users">Engellenen Kullanıcılar</string>
+    <string name="settings_export_data">Verilerimi İndir</string>
+    <string name="settings_export_preparing">Hazırlanıyor…</string>
+    <string name="blocked_users_empty">Kimseyi engellemedin.</string>
+    <string name="post_editors_pick">Editörün seçimi</string>
+    <string name="post_menu_use_as_avatar">Avatar yap</string>
+    <string name="avatar_set_done">Avatarın güncellendi.</string>
+    <string name="post_best_rating_a11y">En iyi sonuç: 3 yıldızdan %1$d</string>
 </resources>

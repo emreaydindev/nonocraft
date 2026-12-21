@@ -39,6 +39,7 @@ import com.neilb.nonocraft.domain.use_case.feed.GetFeed
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
+import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.domain.use_case.user.SetFollowing
 import com.neilb.nonocraft.domain.model.ReportReason
 import com.neilb.nonocraft.domain.use_case.social.ReportContent
@@ -128,6 +129,8 @@ class FeedViewModelTest {
         override suspend fun updateProfile(username: String?, bio: String?): Resource<Unit> = error("unused")
         override suspend fun changePassword(currentPassword: String, newPassword: String): Resource<Unit> = error("unused")
         override suspend fun changeEmail(newEmail: String): Resource<Unit> = error("unused")
+        override suspend fun setAvatar(puzzleId: String): Resource<Unit> { requests += "avatar $puzzleId"; return Resource.Success(Unit) }
+        override suspend fun exportData(): Resource<String> = error("unused")
         override suspend fun deleteAccount(): Resource<Unit> = error("unused")
     }
 
@@ -144,7 +147,7 @@ class FeedViewModelTest {
             GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(),
         )
         if (loggedIn) session.refreshSession()
-        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social, DownloadPuzzle(offline, Puzzles(), OfflineAllowance(FixedProMonetization())))
+        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social, DownloadPuzzle(offline, Puzzles(), OfflineAllowance(FixedProMonetization())), SetAvatar(Users()))
         advanceUntilIdle()
         return vm
     }

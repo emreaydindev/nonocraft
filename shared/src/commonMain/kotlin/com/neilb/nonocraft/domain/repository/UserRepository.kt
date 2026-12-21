@@ -10,5 +10,9 @@ interface UserRepository {
     suspend fun changeEmail(newEmail: String): Resource<Unit>
     suspend fun followUser(userId: String): Resource<Unit>
     suspend fun unfollowUser(userId: String): Resource<Unit>
+    /** The puzzle drawn as the player's avatar. */
+    suspend fun setAvatar(puzzleId: String): Resource<Unit>
+    /** Everything stored about the account, as JSON text (GDPR/KVKK access, D§16). */
+    suspend fun exportData(): Resource<String>
     suspend fun deleteAccount(): Resource<Unit>
 }

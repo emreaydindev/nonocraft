@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.data.remote
 
 import com.neilb.nonocraft.common.Constants
+import com.neilb.nonocraft.common.appLanguageTag
 import com.neilb.nonocraft.data.local.TokenManager
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
@@ -78,6 +79,7 @@ fun createHttpClient(engine: HttpClientEngine, json: Json, tokenManager: TokenMa
             url(Constants.API_URL)
             contentType(ContentType.Application.Json)
             header(HttpHeaders.Accept, ContentType.Application.Json.toString())
+            header(HttpHeaders.AcceptLanguage, appLanguageTag())
             tokenManager.accessToken?.let { bearerAuth(it) }
         }
     }
@@ -87,6 +89,7 @@ fun createHttpClient(engine: HttpClientEngine, json: Json, tokenManager: TokenMa
         defaultRequest {
             url(Constants.API_URL)
             contentType(ContentType.Application.Json)
+            header(HttpHeaders.AcceptLanguage, appLanguageTag())
         }
     }
     client.installTokenRefresh(tokenManager, refreshClient)

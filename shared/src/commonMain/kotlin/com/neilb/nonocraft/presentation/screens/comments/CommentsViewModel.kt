@@ -172,7 +172,7 @@ class CommentsViewModel(
         val comment = state.comments[index]
         _uiState.update { it.copy(comments = it.comments.filterNot { c -> c.id == commentId }) }
         viewModelScope.launch {
-            when (deleteComment(commentId)) {
+            when (deleteComment(commentId, puzzleId)) {
                 is Resource.Success -> _uiState.update { it.copy(notice = CommentsNotice.DELETED) }
                 is Resource.Error -> _uiState.update {
                     val restored = it.comments.toMutableList().apply { add(index.coerceAtMost(size), comment) }

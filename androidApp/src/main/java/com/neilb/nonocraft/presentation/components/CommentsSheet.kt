@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -93,7 +95,7 @@ import org.koin.androidx.compose.koinViewModel
  * Each puzzle gets its own [CommentsViewModel]; [onSignIn] opens the sign-in flow for guests.
  */
 @Composable
-fun CommentsSheetContent(puzzleId: String, onSignIn: (() -> Unit)? = null) {
+fun CommentsSheetContent(puzzleId: String, onSignIn: (() -> Unit)? = null, onNavigateToProfile: (userId: String) -> Unit = {}) {
     // The id goes in as default args, so Koin's SavedStateHandle (built from the extras) carries it.
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val baseExtras = (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras ?: CreationExtras.Empty
@@ -159,6 +161,7 @@ fun CommentsSheetContent(puzzleId: String, onSignIn: (() -> Unit)? = null) {
                     onDelete = viewModel::delete,
                     onReport = { reporting = it },
                     onBlock = { blocking = it },
+                    onProfile = onNavigateToProfile,
                 )
             }
         }
@@ -206,6 +209,7 @@ private fun CommentList(
     onDelete: (String) -> Unit,
     onReport: (Comment) -> Unit,
     onBlock: (Comment) -> Unit,
+    onProfile: (String) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val nearEnd by remember {
@@ -229,6 +233,7 @@ private fun CommentList(
                 onDelete = { onDelete(comment.id) },
                 onReport = { onReport(comment) },
                 onBlock = { onBlock(comment) },
+                onProfile = { onProfile(comment.userId) },
             )
         }
         if (isLoadingMore) {
@@ -248,12 +253,14 @@ private fun CommentRow(
     onDelete: () -> Unit,
     onReport: () -> Unit,
     onBlock: () -> Unit,
+    onProfile: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val name = authorName(comment.username)
     val deleteLabel = stringResource(R.string.comments_delete)
     val reportLabel = stringResource(R.string.common_report)
     val blockLabel = stringResource(R.string.block_user, name)
+    val profileLabel = stringResource(R.string.post_menu_go_to_profile, name)
 
     Row(
         modifier = Modifier
@@ -262,9 +269,13 @@ private fun CommentRow(
             // One TalkBack stop per comment; the long-press menu items are offered as actions.
             .semantics(mergeDescendants = true) {
                 customActions = if (comment.isOwn) {
-                    listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+                    listOf(
+                        CustomAccessibilityAction(profileLabel) { onProfile(); true },
+                        CustomAccessibilityAction(deleteLabel) { onDelete(); true },
+                    )
                 } else {
                     listOf(
+                        CustomAccessibilityAction(profileLabel) { onProfile(); true },
                         CustomAccessibilityAction(reportLabel) { onReport(); true },
                         CustomAccessibilityAction(blockLabel) { onBlock(); true },
                     )
@@ -272,15 +283,17 @@ private fun CommentRow(
             },
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier.size(36.dp).clearAndSetSemantics { }.clip(CircleShape).background(SurfaceVariantDark),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(name.take(1).uppercaseForDisplay(), color = TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
-        }
+        // Avatar and name open the profile; TalkBack gets it as an action of the comment.
+        UserAvatar(
+            puzzleId = comment.avatarPuzzleId, name = name, size = 36.dp,
+            modifier = Modifier.clip(CircleShape).rippleClickable(onProfile),
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("@$name", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                Text(
+                    "@$name", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                    modifier = Modifier.pointerInput(comment.userId) { detectTapGestures { onProfile() } },
+                )
                 Text(relativeTime(comment.createdAtEpochMillis), color = TextMuted, fontSize = 12.sp, fontFamily = AppFont)
             }
             Text(comment.text, color = TextPrimary, fontSize = 15.sp, fontFamily = AppFont)

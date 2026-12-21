@@ -25,7 +25,7 @@ enum PuzzleShare {
 }
 
 /// The system share sheet, shown from SwiftUI's own `.sheet`.
-private struct ActivityView: UIViewControllerRepresentable {
+struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
@@ -33,7 +33,7 @@ private struct ActivityView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
-private struct ShareItems: Identifiable {
+struct ShareItems: Identifiable {
     let id = UUID()
     let items: [Any]
 }

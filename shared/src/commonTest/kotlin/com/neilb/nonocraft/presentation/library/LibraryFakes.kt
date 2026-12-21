@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.library
 
+import com.neilb.nonocraft.domain.model.User
+import com.neilb.nonocraft.domain.repository.UserRepository
 import com.neilb.nonocraft.data.FakeOfflineRepository
 
 import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
@@ -89,4 +91,17 @@ class FakePuzzleRepository(var likeAnswer: (String) -> Resource<LikeResult>) : P
     override suspend fun deletePuzzle(id: String): Resource<Unit> = error("unused")
     override suspend fun completePuzzle(id: String): Resource<CompletionResult> = error("unused")
     override suspend fun playPuzzle(id: String): Resource<Unit> = error("unused")
+}
+
+/** Accepts any avatar; nothing else is used. */
+object FakeAvatarUsers : UserRepository {
+    override suspend fun setAvatar(puzzleId: String): Resource<Unit> = Resource.Success(Unit)
+    override suspend fun exportData(): Resource<String> = error("unused")
+    override suspend fun getMyProfile(): Resource<User> = error("unused")
+    override suspend fun updateProfile(username: String?, bio: String?): Resource<Unit> = error("unused")
+    override suspend fun changePassword(currentPassword: String, newPassword: String): Resource<Unit> = error("unused")
+    override suspend fun changeEmail(newEmail: String): Resource<Unit> = error("unused")
+    override suspend fun followUser(userId: String): Resource<Unit> = error("unused")
+    override suspend fun unfollowUser(userId: String): Resource<Unit> = error("unused")
+    override suspend fun deleteAccount(): Resource<Unit> = error("unused")
 }

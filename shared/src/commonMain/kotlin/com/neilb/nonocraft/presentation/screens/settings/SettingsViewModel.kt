@@ -8,6 +8,7 @@ import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
+import com.neilb.nonocraft.domain.use_case.user.ExportMyData
 import com.neilb.nonocraft.domain.model.AppPreferences
 import com.neilb.nonocraft.domain.model.AppIconStyle
 import com.neilb.nonocraft.domain.model.AppTheme
@@ -17,8 +18,10 @@ import com.neilb.nonocraft.domain.use_case.settings.SelectAppearance
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
@@ -30,6 +33,7 @@ class SettingsViewModel(
     observeAppearance: ObserveAppearance,
     private val selectAppearance: SelectAppearance,
     private val unregisterPushToken: UnregisterPushToken,
+    private val exportMyData: ExportMyData,
 ) : ViewModel() {
     /** Theme and icon choices with their Pro locks (Settings › App Theme / App Icon). */
     val appearance: StateFlow<Appearance> = observeAppearance(viewModelScope)
@@ -68,6 +72,24 @@ class SettingsViewModel(
         }
     }
 
+    private val _isExporting = MutableStateFlow(false)
+    val isExporting: StateFlow<Boolean> = _isExporting.asStateFlow()
+
+    /** Downloads the account's data; the screen offers the file in the share sheet (GDPR/KVKK, D§16). */
+    fun exportData() {
+        if (_isExporting.value) return
+        _isExporting.value = true
+        viewModelScope.launch {
+            val result = exportMyData()
+            _isExporting.value = false
+            when (result) {
+                is Resource.Success -> _uiEvent.emit(SettingsUiEvent.ShareExport(EXPORT_FILE_NAME, result.data.orEmpty()))
+                is Resource.Error -> _uiEvent.emit(SettingsUiEvent.ExportFailed(result.error.code))
+                is Resource.Loading -> {}
+            }
+        }
+    }
+
     fun deleteAccount() {
         viewModelScope.launch {
             val result = deleteAccountUseCase()
@@ -79,9 +101,16 @@ class SettingsViewModel(
             }
         }
     }
+
+    private companion object {
+        const val EXPORT_FILE_NAME = "nonocraft-data.json"
+    }
 }
 
 sealed interface SettingsUiEvent {
     object NavigateToAuth : SettingsUiEvent
     data class ShowError(val code: ErrorCode) : SettingsUiEvent
+    /** The data export is ready: save or share it as [fileName]. */
+    data class ShareExport(val fileName: String, val json: String) : SettingsUiEvent
+    data class ExportFailed(val code: ErrorCode) : SettingsUiEvent
 }

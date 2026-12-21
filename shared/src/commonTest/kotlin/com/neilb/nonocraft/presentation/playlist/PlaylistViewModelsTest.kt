@@ -78,6 +78,7 @@ class PlaylistViewModelsTest {
         CraftDraftStore(MapSettings()), testSession(loggedIn = true),
         ObserveDownloads(FakeOfflineRepository()), DownloadPuzzle(FakeOfflineRepository(), FakePuzzleRepository { error("unused") }, OfflineAllowance(FixedProMonetization())),
         RemoveDownload(FakeOfflineRepository()), OfflineAllowance(FixedProMonetization()),
+        com.neilb.nonocraft.domain.use_case.user.SetAvatar(com.neilb.nonocraft.presentation.library.FakeAvatarUsers), com.neilb.nonocraft.presentation.social.FakeSocialRepository(),
     )
 
     @Test

@@ -21,6 +21,12 @@ struct PostCard: View {
         DashboardCard(cornerRadius: 20) {
             VStack(spacing: 16) {
                 header
+                if post.isPinned {
+                    Label(L10n.string("post_editors_pick"), systemImage: "pin.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color.gameGold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 preview
                 if showSocialActions { stats }
                 footer
@@ -33,14 +39,7 @@ struct PostCard: View {
         AdaptiveStack(spacing: 8) {
             Button { onAction(.profile) } label: {
                 HStack(spacing: 12) {
-                    Text(DisplayText.author(post.author).prefix(1).uppercased(with: .current))
-                        .font(.app(14, .bold))
-                        .foregroundColor(accent)
-                        .frame(width: avatarSize, height: avatarSize)
-                        .background(Color.surfaceVariantDark)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(accent.opacity(0.5), lineWidth: 1))
-                        .accessibilityHidden(true) // the initial repeats the name read next
+                    UserAvatar(puzzleId: post.authorAvatarPuzzleId, name: DisplayText.author(post.author), size: avatarSize, accent: accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(DisplayText.handle(post.author))
                             .font(.app(14, .bold))
@@ -157,6 +156,17 @@ struct PostCard: View {
                 Text([DisplayText.boardSize(post.size), post.difficulty?.label].compactMap { $0 }.joined(separator: " · "))
                     .font(.footnote)
                     .foregroundColor(.textMuted)
+                if let rating = post.bestRating?.intValue {
+                    HStack(spacing: 2) {
+                        ForEach(0..<3, id: \.self) { i in
+                            Image(systemName: i < rating ? "star.fill" : "star")
+                                .foregroundStyle(i < rating ? Color.gameGold : Color.textMuted)
+                        }
+                    }
+                    .font(.caption)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.format("post_best_rating_a11y", rating))
+                }
             }
             Spacer(minLength: 0)
             Button { onAction(.play) } label: {

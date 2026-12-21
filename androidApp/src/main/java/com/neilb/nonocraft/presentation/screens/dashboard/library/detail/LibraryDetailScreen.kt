@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.presentation.model.canBeAvatar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.neilb.nonocraft.presentation.text.messageRes
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.pluralStringResource
@@ -122,6 +125,13 @@ fun LibraryDetailScreen(
         Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
         viewModel.dismissNotice()
     }
+    // Back from a game or another screen: solved, liked and published puzzles show up.
+    var hasShown by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(viewModel) {
+        if (hasShown) viewModel.onReturn()
+        hasShown = true
+        onPauseOrDispose { }
+    }
     // Next page when the end of the list comes into view.
     LaunchedEffect(listState) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index to listState.layoutInfo.totalItemsCount }
@@ -203,7 +213,7 @@ fun LibraryDetailScreen(
                         fontSize = 15.sp
                     )
                 }
-            } else {
+            } else PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().wrapContentWidth().widthIn(max = ReadableWidth),
@@ -254,7 +264,7 @@ fun LibraryDetailScreen(
                     )
                 }
             ) {
-                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!)
+                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!, onNavigateToProfile = { viewModel.closeComments(); onNavigateToProfile(it) })
             }
         }
 
@@ -292,6 +302,7 @@ fun LibraryDetailScreen(
                         onDownload = { viewModel.downloadPuzzle(activePost.id) },
                         onRemoveFromPlaylist = if (uiState.isPlaylist) ({ viewModel.removeFromPlaylist(activePost.id) }) else null,
                         isDownloaded = uiState.isDownloads,
+                        onUseAsAvatar = if (activePost.canBeAvatar(uiState.myUserId)) ({ viewModel.useAsAvatar(activePost.id) }) else null,
                     )
                 }
             }

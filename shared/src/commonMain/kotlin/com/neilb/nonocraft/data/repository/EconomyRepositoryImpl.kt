@@ -8,6 +8,7 @@ import com.neilb.nonocraft.domain.model.AdReward
 import com.neilb.nonocraft.domain.model.AdRewardKind
 import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.data.local.SessionCache
 import com.neilb.nonocraft.data.mapper.toDomain
 import com.neilb.nonocraft.data.mapper.toHintBoard
 import com.neilb.nonocraft.data.remote.dto.CompleteSessionRequest
@@ -33,15 +34,19 @@ import kotlinx.coroutines.flow.update
 class EconomyRepositoryImpl(
     private val api: EconomyApiService,
     private val time: TimeProvider,
+    private val cache: SessionCache? = null,
 ) : EconomyRepository {
 
     private val _wallet = MutableStateFlow<Wallet?>(null)
     override val wallet: StateFlow<Wallet?> = _wallet.asStateFlow()
 
-    private fun publish(dto: WalletDto?): Wallet? = dto?.toDomain(time.nowMillis())?.also { _wallet.value = it }
+    private fun publish(dto: WalletDto?): Wallet? = dto?.toDomain(time.nowMillis())?.also { _wallet.value = it; cache?.wallet = it }
 
     override suspend fun refreshWallet(): Resource<Wallet> =
-        safeApiCall { api.getWallet(time.localDate()) }.mapData { publish(it)!! }
+        safeApiCall { api.getWallet(time.localDate()) }.mapData { publish(it)!! }.also {
+            // Offline launch: the last known wallet (it settles the refills that came due since).
+            if (it is Resource.Error && _wallet.value == null) _wallet.value = cache?.wallet
+        }
 
     override suspend fun startSession(puzzleId: String, mode: GameMode): Resource<PlaySession> =
         safeApiCall { api.startSession(puzzleId, StartSessionRequest(mode.apiName, time.localDate())) }
@@ -51,10 +56,10 @@ class EconomyRepositoryImpl(
         safeApiCall { api.getSession(sessionId) }.mapData { it.toDomain() }
 
     override suspend fun complete(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<SessionResult> =
-        safeApiCall { api.complete(sessionId, CompleteSessionRequest(timeSeconds, mistakes)) }.mapData { it.toDomain() }
+        retryOnce { safeApiCall { api.complete(sessionId, CompleteSessionRequest(timeSeconds, mistakes)) } }.mapData { it.toDomain() }
 
     override suspend fun fail(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<FailResult> =
-        safeApiCall { api.fail(sessionId, FailSessionRequest(timeSeconds, mistakes)) }
+        retryOnce { safeApiCall { api.fail(sessionId, FailSessionRequest(timeSeconds, mistakes)) } }
             .mapData { dto -> publish(dto.wallet); dto.toDomain(time.nowMillis()) }
 
     override suspend fun abandon(sessionId: String): Resource<Unit> = safeApiCall { api.abandon(sessionId) }
@@ -85,7 +90,17 @@ class EconomyRepositoryImpl(
             }
         }
 
+    /**
+     * A result whose answer got lost (timeout, dropped connection) goes out once more: the server answers a
+     * repeated complete or fail with the stored outcome (`replayed`), so nothing is counted twice.
+     */
+    private suspend fun <T> retryOnce(call: suspend () -> Resource<T>): Resource<T> {
+        val first = call()
+        return if (first is Resource.Error && first.error.code == ErrorCode.NETWORK) call() else first
+    }
+
     override fun clear() {
+        cache?.wallet = null
         _wallet.value = null
     }
 }

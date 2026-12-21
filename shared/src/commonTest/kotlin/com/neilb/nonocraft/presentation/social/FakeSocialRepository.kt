@@ -5,10 +5,12 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.domain.model.BlockedUser
 import com.neilb.nonocraft.domain.model.Comment
+import com.neilb.nonocraft.domain.model.CommentCountChange
 import com.neilb.nonocraft.domain.model.CommentLikeResult
 import com.neilb.nonocraft.domain.model.ReportReason
 import com.neilb.nonocraft.domain.model.ReportTarget
 import com.neilb.nonocraft.domain.repository.SocialRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -20,6 +22,9 @@ class FakeSocialRepository : SocialRepository {
     var failNext: ErrorCode? = null
     private val blocked = MutableStateFlow<Set<String>>(emptySet())
     override val blockedUserIds: StateFlow<Set<String>> = blocked
+
+    private val counts = MutableSharedFlow<CommentCountChange>(extraBufferCapacity = 16)
+    override val commentCountChanges = counts
 
     private fun <T> answer(ok: () -> T): Resource<T> {
         val fail = failNext ?: return Resource.Success(ok())
@@ -37,13 +42,14 @@ class FakeSocialRepository : SocialRepository {
         return answer {
             val id = "c${comments.size + 1}"
             comments.add(0, comment(id, "me", text, puzzleId = puzzleId, own = true))
+            counts.tryEmit(CommentCountChange(puzzleId, 1))
             id
         }
     }
 
-    override suspend fun deleteComment(commentId: String): Resource<Unit> {
+    override suspend fun deleteComment(commentId: String, puzzleId: String): Resource<Unit> {
         requests += "DELETE comments/$commentId"
-        return answer { comments.removeAll { it.id == commentId }; Unit }
+        return answer { comments.removeAll { it.id == commentId }; counts.tryEmit(CommentCountChange(puzzleId, -1)); Unit }
     }
 
     override suspend fun toggleCommentLike(commentId: String): Resource<CommentLikeResult> {

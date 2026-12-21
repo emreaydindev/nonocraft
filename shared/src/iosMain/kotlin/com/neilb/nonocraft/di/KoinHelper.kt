@@ -23,6 +23,9 @@ import com.neilb.nonocraft.presentation.screens.dashboard.library.LibraryViewMod
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.playground.PlaygroundViewModel
 import com.neilb.nonocraft.presentation.screens.settings.SettingsViewModel
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.blocked.BlockedUsersViewModel
+import com.neilb.nonocraft.domain.model.Avatar
+import com.neilb.nonocraft.domain.use_case.profile.GetAvatar
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.notifications.NotificationSettingsViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.ChangePasswordViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.account.EditProfileViewModel
@@ -46,6 +49,9 @@ import kotlin.reflect.KClass
 fun doInitKoin(billing: StoreBilling, ads: AdService, environment: String?) {
     initKoin(environment = AppEnvironment.from(environment), billing = billing, ads = ads)
 }
+
+/** The avatar drawn from [puzzleId] (cached), for rows whose ViewModel doesn't load avatars; null when it fails. */
+suspend fun loadAvatar(puzzleId: String): Avatar? = KoinPlatform.getKoin().get<GetAvatar>()(puzzleId).data
 
 /**
  * Owns the ViewModels of one SwiftUI screen. Swift keeps it alive for as long as the screen exists
@@ -81,6 +87,8 @@ class ViewModelOwner {
     fun editProfileViewModel(): EditProfileViewModel = provider[EditProfileViewModel::class]
     fun changePasswordViewModel(): ChangePasswordViewModel = provider[ChangePasswordViewModel::class]
     fun notificationSettingsViewModel(): NotificationSettingsViewModel = provider[NotificationSettingsViewModel::class]
+
+    fun blockedUsersViewModel(): BlockedUsersViewModel = provider[BlockedUsersViewModel::class]
 
     fun feedViewModel(): FeedViewModel = provider[FeedViewModel::class]
     fun leaderboardViewModel(): LeaderboardViewModel = provider[LeaderboardViewModel::class]

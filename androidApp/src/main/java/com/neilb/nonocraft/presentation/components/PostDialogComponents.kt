@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -103,6 +104,8 @@ fun PostMenuSheetContent(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     /** Library › Downloaded: the download row removes the download (D§6). */
     isDownloaded: Boolean = false,
+    /** Null hides the row (only solved puzzles and the player's own can be an avatar). */
+    onUseAsAvatar: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -122,6 +125,9 @@ fun PostMenuSheetContent(
             onClick = onDownload
         )
 
+        onUseAsAvatar?.let {
+            MenuRowItem(icon = Icons.Rounded.AccountCircle, text = stringResource(R.string.post_menu_use_as_avatar), onClick = it)
+        }
         post.author?.let { author ->
             MenuRowItem(icon = Icons.Rounded.Person, text = stringResource(R.string.post_menu_go_to_profile, author), onClick = onGoToProfile)
         }

@@ -269,7 +269,9 @@ struct FeedScreen: View {
             onSignIn: {
                 viewModel.closeComments()
                 onNavigateToSignIn()
-            }
+            },
+            onUseAsAvatar: menuPost.flatMap { post in post.canBeAvatar(myUserId: uiState.myUserId) ? { viewModel.useAsAvatar(postId: post.id) } : nil },
+            onOpenProfile: onNavigateToProfile
         )
     }
 }

@@ -37,6 +37,7 @@ import kotlinx.serialization.Serializable
     @Serializable data object SettingsEditProfile : Route
     @Serializable data object SettingsChangePassword : Route
     @Serializable data object SettingsNotifications : Route
+    @Serializable data object SettingsBlockedUsers : Route
 
     @Serializable data class Profile(val userId: String) : Route
     /** [kind]: a FollowListKind name (`FOLLOWERS` / `FOLLOWING`). */

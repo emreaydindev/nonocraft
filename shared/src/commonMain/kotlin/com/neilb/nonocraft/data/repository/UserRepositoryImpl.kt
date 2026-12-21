@@ -3,6 +3,7 @@ package com.neilb.nonocraft.data.repository
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.mapper.toUser
 import com.neilb.nonocraft.data.remote.safeApiCall
+import com.neilb.nonocraft.data.remote.safeApiCallRaw
 import com.neilb.nonocraft.data.remote.service.UserApiService
 import com.neilb.nonocraft.domain.model.User
 import com.neilb.nonocraft.domain.repository.UserRepository
@@ -32,6 +33,10 @@ class UserRepositoryImpl(
     override suspend fun followUser(userId: String) = safeApiCall { api.followUser(userId) }
 
     override suspend fun unfollowUser(userId: String) = safeApiCall { api.unfollowUser(userId) }
+
+    override suspend fun setAvatar(puzzleId: String) = safeApiCall { api.updateAvatar(puzzleId) }
+
+    override suspend fun exportData() = safeApiCallRaw { api.exportData() }
 
     override suspend fun deleteAccount() = safeApiCall { api.deleteAccount() }
 }

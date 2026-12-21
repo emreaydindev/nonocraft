@@ -1,5 +1,6 @@
 package com.neilb.nonocraft
 
+import com.neilb.nonocraft.common.appLanguageOverride
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.Intent
@@ -57,6 +58,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Requests carry the app's language (Accept-Language); a change recreates the activity.
+        appLanguageOverride = resources.configuration.locales[0]?.toLanguageTag()
         // A share link (App Link or nonocraft://) waits in shared state until the player is in the app.
         if (savedInstanceState == null) intent?.dataString?.let(appViewModel::openLink)
         applyOrientationPolicy(resources.configuration)

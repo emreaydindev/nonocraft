@@ -32,7 +32,10 @@ data class PuzzleDto(
     val createdAt: String? = null,
     @JsonNames("daily_date") val dailyDate: String? = null,
     val timeLimitSeconds: Long? = null,
-    val maxLives: Int? = null
+    val maxLives: Int? = null,
+    val creatorAvatarPuzzleId: String? = null,
+    val isPinned: Boolean? = null,
+    val bestRating: Int? = null,
 )
 
 @Serializable

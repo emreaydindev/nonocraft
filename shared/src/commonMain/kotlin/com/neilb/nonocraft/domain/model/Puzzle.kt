@@ -28,7 +28,12 @@ data class Puzzle(
     val createdAt: String?,
     val dailyDate: String?,
     val timeLimitSeconds: Long? = null,
-    val maxLives: Int = 3
+    val maxLives: Int = 3,
+    val creatorAvatarPuzzleId: String? = null,
+    /** An admin's pick, first in Featured (D§10). */
+    val isPinned: Boolean = false,
+    /** The caller's best result, 1–3 stars; only Library › Solved carries it. */
+    val bestRating: Int? = null,
 )
 
 data class CompletionResult(

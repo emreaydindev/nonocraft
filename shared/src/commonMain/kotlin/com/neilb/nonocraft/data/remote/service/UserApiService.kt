@@ -10,6 +10,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 
 class UserApiService(private val client: HttpClient) {
 
@@ -19,8 +20,11 @@ class UserApiService(private val client: HttpClient) {
     suspend fun updateProfile(request: Map<String, String?>): ApiResponse<Unit> =
         client.put("users/me") { setBody(request.withoutNulls()) }.unitBody()
 
-    suspend fun updateAvatar(request: Map<String, String?>): ApiResponse<UserDto> =
-        client.put("users/me/avatar") { setBody(request.withoutNulls()) }.body()
+    suspend fun updateAvatar(puzzleId: String): ApiResponse<Unit> =
+        client.put("users/me/avatar") { setBody(mapOf("puzzleId" to puzzleId)) }.unitBody()
+
+    /** The account's data as one JSON document (not wrapped like the other answers). */
+    suspend fun exportData(): String = client.get("users/me/export").bodyAsText()
 
     suspend fun changePassword(request: Map<String, String>): ApiResponse<Unit> =
         client.put("users/me/password") { setBody(request) }.unitBody()

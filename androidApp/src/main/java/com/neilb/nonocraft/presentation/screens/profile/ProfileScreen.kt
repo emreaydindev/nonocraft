@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.presentation.model.canBeAvatar
 import com.neilb.nonocraft.presentation.text.messageRes
 import com.neilb.nonocraft.presentation.screens.leaderboard.WeeklyBadge
 
@@ -98,6 +99,7 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onNavigateToFollowList: (userId: String, kind: FollowListKind) -> Unit,
     onNavigateToSignIn: () -> Unit,
+    onNavigateToProfile: (String) -> Unit,
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val gameLauncher = LocalGameLauncher.current
@@ -210,7 +212,7 @@ fun ProfileScreen(
                 containerColor = BackgroundDark,
                 dragHandle = { SheetHandle() },
             ) {
-                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!, onSignIn = { viewModel.closeComments(); onNavigateToSignIn() })
+                CommentsSheetContent(puzzleId = uiState.activeCommentPostId!!, onSignIn = { viewModel.closeComments(); onNavigateToSignIn() }, onNavigateToProfile = { viewModel.closeComments(); if (it != uiState.userId) onNavigateToProfile(it) })
             }
         }
 
@@ -232,6 +234,7 @@ fun ProfileScreen(
                         onReport = { reportingPostId = activePost.id; viewModel.closeMenu() },
                         onBlock = if (uiState.isOwnProfile) null else ({ confirmBlock = true; viewModel.closeMenu() }),
                         onDownload = { viewModel.downloadPuzzle(activePost.id) },
+                        onUseAsAvatar = if (activePost.canBeAvatar(uiState.myUserId)) ({ viewModel.useAsAvatar(activePost.id) }) else null,
                     )
                 }
             }

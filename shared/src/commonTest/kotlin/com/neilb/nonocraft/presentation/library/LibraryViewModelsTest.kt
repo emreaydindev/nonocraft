@@ -14,6 +14,9 @@ import com.neilb.nonocraft.domain.model.LibraryList
 import com.neilb.nonocraft.domain.model.LikeResult
 import com.neilb.nonocraft.domain.model.Puzzle
 import com.neilb.nonocraft.domain.repository.DailyRepository
+import com.neilb.nonocraft.domain.use_case.user.SetAvatar
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
+import com.neilb.nonocraft.presentation.social.FakeSocialRepository
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryCounts
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
@@ -69,6 +72,7 @@ class LibraryViewModelsTest {
     private val drafts = CraftDraftStore(MapSettings())
     private val playlists = FakePlaylistRepository()
     private val offline = FakeOfflineRepository()
+    private val social = FakeSocialRepository()
 
     private suspend fun TestScope.detail(categoryId: String, loggedIn: Boolean = true): LibraryDetailViewModel {
         val vm = LibraryDetailViewModel(
@@ -76,7 +80,7 @@ class LibraryViewModelsTest {
             GetPlaylist(playlists), GetPlaylistPuzzles(playlists), RenamePlaylist(playlists), DeletePlaylist(playlists),
             SetPuzzleInPlaylist(playlists), playlists, GetLibraryPage(library), ToggleLike(puzzles), drafts, testSession(loggedIn),
             ObserveDownloads(offline), DownloadPuzzle(offline, puzzles, OfflineAllowance(FixedProMonetization())), RemoveDownload(offline),
-            OfflineAllowance(FixedProMonetization()),
+            OfflineAllowance(FixedProMonetization()), SetAvatar(FakeAvatarUsers), social,
         )
         advanceUntilIdle()
         return vm
@@ -94,6 +98,26 @@ class LibraryViewModelsTest {
         assertEquals(listOf("l1", "l2", "l3"), vm.ids)
         assertFalse(vm.uiState.value.canLoadMore)
         assertEquals(listOf("LIKED me 0", "LIKED me 2"), library.calls)
+    }
+
+    @Test
+    fun comingBackKeepsLoadedPagesAndCommentsMoveTheCount() = runTest(dispatcher) {
+        val vm = detail("liked")
+        vm.loadMore(); advanceUntilIdle()
+        vm.onReturn(); advanceUntilIdle()
+        assertEquals(listOf("l1", "l2", "l3"), vm.ids)
+        assertEquals("LIKED me 0", library.calls.last())
+
+        val before = vm.uiState.value.posts.first().comments
+        social.createComment("l1", "hi"); advanceUntilIdle()
+        assertEquals(before + 1, vm.uiState.value.posts.first().comments)
+    }
+
+    @Test
+    fun useAsAvatarSaysSo() = runTest(dispatcher) {
+        val vm = detail("completed")
+        vm.useAsAvatar("s1"); advanceUntilIdle()
+        assertEquals(FeedNotice.AVATAR_SET, vm.uiState.value.notice)
     }
 
     @Test

@@ -26,7 +26,10 @@ fun PuzzleDto.toPuzzle(): Puzzle {
         createdAt = createdAt,
         dailyDate = dailyDate,
         timeLimitSeconds = timeLimitSeconds,
-        maxLives = maxLives ?: 3
+        maxLives = maxLives ?: 3,
+        creatorAvatarPuzzleId = creatorAvatarPuzzleId,
+        isPinned = isPinned ?: false,
+        bestRating = bestRating,
     )
 }
 
@@ -66,6 +69,7 @@ fun CommentDto.toComment(): Comment = Comment(
     isOwn = isOwn ?: false,
     authorIsPro = isPremium ?: false,
     createdAtEpochMillis = createdAt?.toEpochMillisOrNull(),
+    avatarPuzzleId = avatarPuzzleId,
 )
 
-fun BlockedUserDto.toBlockedUser(): BlockedUser = BlockedUser(id = id, username = username)
+fun BlockedUserDto.toBlockedUser(): BlockedUser = BlockedUser(id = id, username = username, avatarPuzzleId = avatarPuzzleId)

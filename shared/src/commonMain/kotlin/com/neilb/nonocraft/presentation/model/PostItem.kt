@@ -26,7 +26,15 @@ data class PostItem(
     val pattern: List<List<Int>>,
     /** ARGB per colour index of [pattern] (index 0 is the background); empty when unknown. */
     val palette: List<Long> = emptyList(),
+    val authorAvatarPuzzleId: String? = null,
+    /** "Editor's pick": an admin pinned it. */
+    val isPinned: Boolean = false,
+    /** The player's best result, 1–3 stars (Library › Solved). */
+    val bestRating: Int? = null,
 )
+
+/** "Use as avatar" is offered on puzzles the player solved or made (others would give the picture away). */
+fun PostItem.canBeAvatar(myUserId: String?): Boolean = myUserId != null && (isSolved || authorId == myUserId)
 
 enum class Difficulty {
     EASY, MEDIUM, HARD;

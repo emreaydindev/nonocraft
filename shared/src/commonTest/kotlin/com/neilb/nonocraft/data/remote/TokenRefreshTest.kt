@@ -63,6 +63,17 @@ class TokenRefreshTest {
     }
 
     @Test
+    fun requestsCarryTheAppLanguage() = runTest {
+        var language: String? = null
+        val engine = MockEngine { request ->
+            language = request.headers[HttpHeaders.AcceptLanguage]
+            respond("{\"success\":true,\"data\":$user}", HttpStatusCode.OK, jsonHeaders)
+        }
+        UserRepositoryImpl(UserApiService(createHttpClient(engine, createJson(), tokenManager("a", "r")))).getMyProfile()
+        assertEquals(com.neilb.nonocraft.common.appLanguageTag(), language)
+    }
+
+    @Test
     fun failedRefreshSurfacesTheOriginalError() = runTest {
         val tokens = tokenManager(access = "expired", refresh = "revoked")
         val engine = MockEngine {

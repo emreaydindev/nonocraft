@@ -46,6 +46,7 @@ import com.neilb.nonocraft.domain.use_case.social.GetComments
 import com.neilb.nonocraft.domain.use_case.social.PostComment
 import com.neilb.nonocraft.domain.use_case.social.ReportContent
 import com.neilb.nonocraft.domain.use_case.social.SetBlocked
+import com.neilb.nonocraft.domain.use_case.social.GetBlockedUsers
 import com.neilb.nonocraft.domain.use_case.playlist.CreatePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.DeletePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylist
@@ -74,6 +75,8 @@ import com.neilb.nonocraft.domain.use_case.social.ToggleCommentLike
 import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.use_case.user.ChangePassword
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
+import com.neilb.nonocraft.domain.use_case.user.ExportMyData
+import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import com.neilb.nonocraft.domain.use_case.user.UpdateProfile
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
@@ -105,6 +108,7 @@ val useCaseModule = module {
     factoryOf(::ToggleCommentLike)
     factoryOf(::ReportContent)
     factoryOf(::SetBlocked)
+    factoryOf(::GetBlockedUsers)
     factoryOf(::GetPlaylists)
     factoryOf(::GetPlaylist)
     factoryOf(::GetPlaylistPuzzles)
@@ -160,6 +164,8 @@ val useCaseModule = module {
     factoryOf(::UpdateProfile)
     factoryOf(::ChangePassword)
     factoryOf(::DeleteAccount)
+    factoryOf(::SetAvatar)
+    factoryOf(::ExportMyData)
 
     // AI (D§5)
     factoryOf(::GetAiQuota)

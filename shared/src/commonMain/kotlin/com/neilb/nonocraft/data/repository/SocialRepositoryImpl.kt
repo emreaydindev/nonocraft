@@ -9,12 +9,16 @@ import com.neilb.nonocraft.data.remote.safeApiCall
 import com.neilb.nonocraft.data.remote.service.SocialApiService
 import com.neilb.nonocraft.domain.model.BlockedUser
 import com.neilb.nonocraft.domain.model.Comment
+import com.neilb.nonocraft.domain.model.CommentCountChange
 import com.neilb.nonocraft.domain.model.CommentLikeResult
 import com.neilb.nonocraft.domain.model.ReportReason
 import com.neilb.nonocraft.domain.model.ReportTarget
 import com.neilb.nonocraft.domain.repository.SocialRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -25,14 +29,19 @@ class SocialRepositoryImpl(
     private val blocked = MutableStateFlow<Set<String>>(emptySet())
     override val blockedUserIds: StateFlow<Set<String>> = blocked.asStateFlow()
 
+    private val commentCounts = MutableSharedFlow<CommentCountChange>(extraBufferCapacity = 16)
+    override val commentCountChanges: SharedFlow<CommentCountChange> = commentCounts.asSharedFlow()
+
     override suspend fun getComments(puzzleId: String, limit: Int, offset: Int): Resource<List<Comment>> =
         safeApiCall { api.getComments(puzzleId, limit, offset) }.mapNullable { list -> list.orEmpty().map { it.toComment() } }
 
     override suspend fun createComment(puzzleId: String, text: String): Resource<String> =
         safeApiCall { api.createComment(puzzleId, CreateCommentRequest(text)) }.mapNullable { it?.id.orEmpty() }
+            .also { if (it is Resource.Success) commentCounts.tryEmit(CommentCountChange(puzzleId, 1)) }
 
-    override suspend fun deleteComment(commentId: String): Resource<Unit> =
+    override suspend fun deleteComment(commentId: String, puzzleId: String): Resource<Unit> =
         safeApiCall { api.deleteComment(commentId) }
+            .also { if (it is Resource.Success) commentCounts.tryEmit(CommentCountChange(puzzleId, -1)) }
 
     override suspend fun toggleCommentLike(commentId: String): Resource<CommentLikeResult> =
         safeApiCall { api.toggleCommentLike(commentId) }

@@ -37,6 +37,7 @@ struct LibraryDetailContent: View {
 
     @StateObject private var model: ObservedViewModel<LibraryDetailViewModel, LibraryDetailUiState>
     @State private var renameText = ""
+    @State private var hasAppeared = false
     @State private var isRenaming = false
     @State private var isConfirmingDelete = false
 
@@ -117,6 +118,15 @@ struct LibraryDetailContent: View {
                 ToolbarItem(placement: .topBarTrailing) { playlistMenu }
             }
         }
+        .refreshable {
+            viewModel.refresh()
+            while model.state.isRefreshing { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        // Back from a game or another screen: solved, liked and published puzzles show up.
+        .onAppear {
+            if hasAppeared { viewModel.onReturn() }
+            hasAppeared = true
+        }
         .postSheets(sheets)
         .onChange(of: uiState.isPlaylistGone) { _, gone in if gone { onPlaylistGone() } }
         .noticeToast(uiState.playlistActionFailed ? L10n.string("action_failed") : nil) { viewModel.dismissPlaylistActionFailed() }
@@ -186,7 +196,9 @@ struct LibraryDetailContent: View {
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
             onRemoveFromPlaylist: uiState.isPlaylist ? { if let menuPost { viewModel.removeFromPlaylist(postId: menuPost.id) } } : nil,
-            isDownloaded: uiState.isDownloads
+            isDownloaded: uiState.isDownloads,
+            onUseAsAvatar: menuPost.flatMap { post in post.canBeAvatar(myUserId: uiState.myUserId) ? { viewModel.useAsAvatar(postId: post.id) } : nil },
+            onOpenProfile: onNavigateToProfile
         )
     }
 }

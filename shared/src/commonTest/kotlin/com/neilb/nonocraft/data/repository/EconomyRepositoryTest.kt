@@ -65,6 +65,35 @@ class EconomyRepositoryTest {
     }
 
     @Test
+    fun aLostResultIsSentOnceMoreAndARefusedOneIsNot() = runTest {
+        var calls = 0
+        val lost = repo {
+            if (++calls == 1) throw kotlinx.io.IOException("dropped")
+            respond("{\"success\":true,\"data\":{\"sessionId\":\"s1\",\"rating\":3,\"starsAwarded\":4,\"totalStars\":9,\"bestRating\":3,\"isNewBest\":true,\"replayed\":true}}", HttpStatusCode.OK, json)
+        }
+        assertIs<Resource.Success<*>>(lost.complete("s1", 60, 0))
+        assertEquals(2, calls)
+
+        calls = 0
+        val refused = repo { calls++; respond("{\"success\":false,\"code\":\"INVALID_RESULT\"}", HttpStatusCode.UnprocessableEntity, json) }
+        assertEquals(ErrorCode.INVALID_RESULT, refused.complete("s1", 1, 0).error?.code)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun offlineLaunchShowsTheLastWallet() = runTest {
+        val cache = com.neilb.nonocraft.data.local.SessionCache(MapSettings())
+        cache.wallet = com.neilb.nonocraft.domain.model.Wallet(crystals = 2, hints = 4)
+        val tokens = TokenManager(MapSettings()).apply { accessToken = "t" }
+        val engine = MockEngine { throw kotlinx.io.IOException("offline") }
+        val r = EconomyRepositoryImpl(EconomyApiService(createHttpClient(engine, createJson(), tokens)), time, cache)
+        r.refreshWallet()
+        assertEquals(4, r.wallet.value?.hints)
+        r.clear()
+        assertNull(cache.wallet)
+    }
+
+    @Test
     fun startSessionSendsModeAndPublishesTheWallet() = runTest {
         val r = repo {
             respond(
