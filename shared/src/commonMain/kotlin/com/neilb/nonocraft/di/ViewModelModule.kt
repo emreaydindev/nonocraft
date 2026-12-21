@@ -27,6 +27,7 @@ import com.neilb.nonocraft.presentation.screens.profile.ProfileViewModel
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.notifications.NotificationSettingsViewModel
 import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListViewModel
 import com.neilb.nonocraft.presentation.screens.leaderboard.LeaderboardViewModel
+import com.neilb.nonocraft.presentation.screens.avatar.AvatarPickerViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -38,6 +39,7 @@ val viewModelModule = module {
     viewModelOf(::FollowListViewModel)
     viewModelOf(::LeaderboardViewModel)
     viewModelOf(::AccountViewModel)
+    viewModelOf(::AvatarPickerViewModel)
     viewModelOf(::AppViewModel)
     viewModelOf(::AuthViewModel)
     viewModelOf(::EmailVerificationViewModel)
@@ -55,7 +57,7 @@ val viewModelModule = module {
         GameViewModel(
             get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
             get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-            get(), get(), get(), get(),
+            get(), get(), get(), get(), get(),
         )
     }
     viewModelOf(::LibraryViewModel)

@@ -17,7 +17,7 @@ interface AiRepository {
     /** [pixelsBase64]: RGB, 3 bytes per pixel, row-major, already cropped to a square. */
     suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard>
 
-    suspend fun colorize(cells: List<List<Int>>, colors: Int): Resource<AiBoard>
+    suspend fun colorize(cells: List<List<Int>>, colors: Int, title: String?): Resource<AiBoard>
 
     suspend fun hint(cells: List<List<Int>>): Resource<AiHint>
 }

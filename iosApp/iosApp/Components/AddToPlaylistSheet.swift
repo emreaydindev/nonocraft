@@ -32,7 +32,7 @@ struct AddToPlaylistSheet: View {
                     ForEach(state.playlists, id: \.id) { playlist in
                         Button { viewModel.toggle(playlistId: playlist.id) } label: {
                             HStack {
-                                Label(playlist.name, systemImage: "music.note.list")
+                                Label { Text(playlist.name) } icon: { Image(systemName: "square.stack.fill").foregroundStyle(Color(argb: playlist.coverColor)) }
                                 Spacer()
                                 Text(L10n.format("playlist_puzzle_count", Int(playlist.postCount)))
                                     .foregroundStyle(Color.textMuted)
@@ -52,7 +52,7 @@ struct AddToPlaylistSheet: View {
                         newName = ""
                         isCreating = true
                     }
-                    .foregroundStyle(Color.purpleAccent)
+                    .foregroundStyle(Color.neonCyan)
                     .disabled(state.isCreating)
                 }
             }
@@ -73,7 +73,7 @@ struct AddToPlaylistSheet: View {
                 }
             }
         }
-        .tint(.purpleAccent)
+        .tint(.neonCyan)
         .noticeToast(failureText) { viewModel.dismissActionFailed() }
     }
 

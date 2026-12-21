@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.leaderboard
 
+import com.neilb.nonocraft.presentation.text.authorHandle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -319,7 +320,7 @@ private fun RankRow(entry: LeaderboardEntry, state: LeaderboardUiState, onOpen: 
             PuzzleAvatar(avatar = state.avatarOf(entry), name = entry.username, size = 40.dp, accent = if (entry.isPremium) GameGold else NeonCyan)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "@${entry.username}",
+                    authorHandle(entry.username),
                     color = if (entry.isPremium) GameGold else TextPrimary,
                     fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,

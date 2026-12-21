@@ -51,6 +51,9 @@ let gold: CGImage = {
     return ciContext.createCGImage(bloom.outputImage!, from: classic.extent)!
 }()
 
+let goldLogo = recolor(CIImage(contentsOf: URL(fileURLWithPath: root + "/iosApp/Resources/Assets.xcassets/Logo.imageset/logo.png"))!,
+                       matrix: [0.3, 0.55, 0.5, 0.12, 0.36, 0.36, 0.2, 0.05, 0.04], bias: [0.0, -0.01, -0.02])
+
 // MARK: Synthwave
 let synthwave = canvas(1024) { c in
     c.drawLinearGradient(gradient([0x12002B, 0x3A0A5E, 0x8A1F7A]), start: .zero, end: CGPoint(x: 0, y: 620), options: [.drawsAfterEndLocation])
@@ -140,13 +143,23 @@ let icons: [(id: String, ios: String?, image: CGImage, android: CGImage)] = [
     ("paper", "AppIcon-Paper", paper, padded(paper, scale: 0.8)),
     ("prototype", "AppIcon-Prototype", prototype, padded(prototype, scale: 0.85)),
     ("synthwave", "AppIcon-Synthwave", synthwave, synthwave),
-    ("gold_neon", "AppIcon-GoldNeon", gold, gold),
+    // Same cube size as the classic adaptive icon (0.5 of the layer), so launchers don't crop it.
+    ("gold_neon", "AppIcon-GoldNeon", gold, padded(gold, scale: 0.65)),
 ]
 for icon in icons {
     if let set = icon.ios { write(icon.image, size: 1024, to: iosIconSet(set)) }
     iosPreview(icon.id, icon.image)
     write(icon.image, size: 240, to: "\(res)/drawable-nodpi/icon_preview_\(icon.id).png", roundCorners: true)
     guard icon.id != "classic" else { continue }
+    // The logo inside the app (splash, sign-in, home) follows the icon: the gold cube on transparent,
+    // the others as a rounded tile. `Logo` / `ic_neon_cube_logo` stay the classic one.
+    let logo = icon.id == "gold_neon" ? goldLogo : icon.image
+    let isTile = icon.id != "gold_neon"
+    write(logo, size: 512, to: "\(res)/drawable-nodpi/logo_\(icon.id).png", roundCorners: isTile)
+    let logoDir = "iosApp/Resources/Assets.xcassets/Logo-\(icon.id).imageset"
+    write(logo, size: 512, to: logoDir + "/logo.png", roundCorners: isTile)
+    try! #"{"images":[{"filename":"logo.png","idiom":"universal"}],"info":{"author":"xcode","version":1}}"#
+        .write(toFile: root + "/" + logoDir + "/Contents.json", atomically: true, encoding: .utf8)
     // Adaptive icon: the full artwork as the background layer (launchers crop the outer sixth),
     // plus a 192 px rounded legacy icon for Android 7.
     write(icon.android, size: 432, to: "\(res)/drawable-nodpi/ic_launcher_\(icon.id)_art.png")

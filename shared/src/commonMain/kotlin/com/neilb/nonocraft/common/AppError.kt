@@ -36,6 +36,8 @@ enum class ErrorCode {
     PUZZLE_NOT_FOUND,
     /** Publishing a board line logic can't solve to one answer (DECISIONS.md §4). */
     PUZZLE_NOT_UNIQUE,
+    /** Publishing a puzzle with a row or column that has no filled cell. */
+    PUZZLE_EMPTY_LINE,
     GOOGLE_SIGN_IN_FAILED,
     /** A Pro-only feature, e.g. a past daily (DECISIONS.md §7). */
     PREMIUM_REQUIRED,

@@ -35,18 +35,14 @@ struct SettingsScreen: View {
                 Toggle(isOn: toggle(\.neonEffects, model.viewModel.setNeonEffects)) {
                     SettingsLabel(title: L10n.string("settings_neon"), systemImage: "sparkles")
                 }
-                // iOS keeps the per-app language in the app's page in Settings; it relaunches the app on change.
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                Picker(selection: language) {
+                    Text(L10n.string("settings_language_system")).tag("")
+                    ForEach(L10n.languages, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
                 } label: {
-                    LabeledContent {
-                        Text(L10n.string(Bundle.main.preferredLocalizations.first == "tr" ? "settings_language_tr" : "settings_language_en"))
-                    } label: {
-                        SettingsLabel(title: L10n.string("settings_language"), systemImage: "globe")
-                    }
+                    SettingsLabel(title: L10n.string("settings_language"), systemImage: "globe")
                 }
-                .foregroundStyle(.primary)
-                .accessibilityHint(L10n.string("settings_language_opens_settings"))
+                .pickerStyle(.menu)
+                .tint(.textMuted)
             }
             SettingsSection(L10n.string("settings_group_game")) {
                 Toggle(isOn: toggle(\.vibration, model.viewModel.setVibration)) {
@@ -55,9 +51,12 @@ struct SettingsScreen: View {
                 Toggle(isOn: toggle(\.soundEffects, model.viewModel.setSoundEffects)) {
                     SettingsLabel(title: L10n.string("settings_sound"), systemImage: "speaker.wave.2.fill")
                 }
-                // Off by default (D§17); the ambient loop plays once sound lands.
+                // Off by default (D§17), and only heard while solving.
                 Toggle(isOn: toggle(\.music, model.viewModel.setMusic)) {
-                    SettingsLabel(title: L10n.string("settings_music"), systemImage: "music.note")
+                    VStack(alignment: .leading, spacing: 2) {
+                        SettingsLabel(title: L10n.string("settings_music"), systemImage: "music.note")
+                        Text(L10n.string("settings_music_detail")).font(.caption).foregroundStyle(Color.textMuted)
+                    }
                 }
                 Toggle(isOn: toggle(\.wrongMoveWarning, model.viewModel.setWrongMoveWarning)) {
                     SettingsLabel(title: L10n.string("settings_wrong_move_alert"), systemImage: "exclamationmark.triangle.fill", tint: .dangerRed)
@@ -157,6 +156,11 @@ struct SettingsScreen: View {
         } message: {
             Text(errorMessage ?? "")
         }
+    }
+
+    /// Empty follows the iPhone.
+    private var language: Binding<String> {
+        Binding(get: { L10n.chosen ?? "" }, set: { L10n.setLanguage($0.isEmpty ? nil : $0) })
     }
 
     private func toggle(_ value: KeyPath<AppPreferences, Bool>, _ set: @escaping (Bool) -> Void) -> Binding<Bool> {

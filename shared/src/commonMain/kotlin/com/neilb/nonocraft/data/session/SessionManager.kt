@@ -100,6 +100,7 @@ class SessionManager(
         tokenManager.clearGuestMode()
         cache?.clear()
         _userProfile.value = null
+        _solvedPuzzleIds.value = emptySet()
         economyRepository.clear()
         campaignRepository.clear()
         // The draft belongs to the signed-out account's game.
@@ -108,6 +109,12 @@ class SessionManager(
         // Unsent offline results were that account's games (downloads stay: they are public puzzles).
         offlineRepository.clearQueue()
     }
+
+    private val _solvedPuzzleIds = MutableStateFlow<Set<String>>(emptySet())
+    /** Puzzles solved since the app started: lists loaded before the solve mark them without a reload. */
+    val solvedPuzzleIds: StateFlow<Set<String>> = _solvedPuzzleIds.asStateFlow()
+
+    fun markSolved(puzzleId: String) = _solvedPuzzleIds.update { it + puzzleId }
 
     /** The server's new ranking-star total after a solve, without another profile request. */
     fun updateStars(totalStars: Int) {

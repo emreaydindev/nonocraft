@@ -23,6 +23,7 @@ private struct CampaignMapContent: View {
     let state: CampaignMapUiState
     let onEvent: (CampaignMapUiEvent) -> Void
     let onNavigateToGame: (String) -> Void
+    @State private var isLockedMessageShown = false
 
     var body: some View {
         Group {
@@ -45,7 +46,13 @@ private struct CampaignMapContent: View {
                             ChapterHeader(state: state, chapter: chapter, onEvent: onEvent)
                                 .padding(.horizontal, 18)
                                 .frame(maxWidth: 640)
-                            LevelPath(nodes: state.nodes, onPlay: { onNavigateToGame(CampaignProgress.companion.puzzleIdOf(level: Int32($0))) })
+                            LevelPath(nodes: state.nodes, accent: chapter.accent) { node in
+                                if node.state == .locked {
+                                    isLockedMessageShown = true
+                                } else {
+                                    onNavigateToGame(CampaignProgress.companion.puzzleIdOf(level: node.level))
+                                }
+                            }
                                 .frame(maxWidth: 480)
                             if state.isGuest {
                                 Text(L10n.string("campaign_guest_note"))
@@ -65,6 +72,11 @@ private struct CampaignMapContent: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { ScreenBackground { EmptyView() } }
+        .alert(
+            L10n.format("campaign_locked_message", state.progress?.currentLevel?.intValue ?? 1), isPresented: $isLockedMessageShown
+        ) {
+            Button(L10n.string("common_ok"), role: .cancel) {}
+        }
         .navigationTitle(L10n.string("campaign_title"))
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -97,6 +109,35 @@ private struct StarCount: View {
     }
 }
 
+extension CampaignChapter {
+    /// The chapter's own colour in the current theme.
+    var accent: Color {
+        let theme = theme
+        let appTheme = ThemeStore.shared.theme
+        return Color(uiColor: UIColor { traits in
+            let isDark = ThemePalettes.shared.of(theme: appTheme, systemIsDark: traits.userInterfaceStyle != .light).isDark
+            return UIColor(argb: theme.accent(isDark: isDark))
+        })
+    }
+
+    var themeTitle: String { L10n.string("chapter_\(theme.id)") }
+
+    var themeSymbol: String {
+        switch theme {
+        case .firstPixels: "square.grid.3x3.fill"
+        case .neonGarden: "leaf.fill"
+        case .deepSea: "water.waves"
+        case .desertSun: "sun.max.fill"
+        case .frozenPeaks: "mountain.2.fill"
+        case .nightCity: "building.2.fill"
+        case .lostJungle: "tree.fill"
+        case .clockwork: "gearshape.2.fill"
+        case .outerSpace: "sparkles"
+        case .grandGallery: "photo.artframe"
+        }
+    }
+}
+
 /// One chip per chapter; locked chapters can be looked at but not played.
 private struct ChapterChips: View {
     let state: CampaignMapUiState
@@ -111,14 +152,15 @@ private struct ChapterChips: View {
                         onEvent(CampaignMapUiEventSelectChapter(number: chapter.number))
                     } label: {
                         HStack(spacing: 4) {
-                            if !chapter.isUnlocked { Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold)) }
+                            Image(systemName: chapter.isUnlocked ? chapter.themeSymbol : "lock.fill").font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(selected ? Color.backgroundDark : (chapter.isUnlocked ? chapter.accent : .textMuted))
                             Text("\(chapter.number)").font(.app(15, .bold))
                         }
-                        .foregroundStyle(selected ? Color.onNeon : (chapter.isUnlocked ? Color.textPrimary : Color.textMuted))
+                        .foregroundStyle(selected ? Color.backgroundDark : (chapter.isUnlocked ? Color.textPrimary : Color.textMuted))
                         .padding(.horizontal, 14)
                         .frame(minWidth: 44, minHeight: 44)
-                        .background(selected ? Color.neonCyan : Color.surfaceDark, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? Color.neonCyan : Color.borderDark, lineWidth: 0.5))
+                        .background(selected ? chapter.accent : Color.surfaceDark, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? chapter.accent : Color.borderDark, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(chapterLabel(chapter))
@@ -131,7 +173,7 @@ private struct ChapterChips: View {
     }
 
     private func chapterLabel(_ chapter: CampaignChapter) -> String {
-        let name = L10n.format("campaign_chapter", Int(chapter.number))
+        let name = L10n.format("campaign_chapter", Int(chapter.number)) + ", " + chapter.themeTitle
         return chapter.isUnlocked ? name : name + ", " + L10n.string("common_locked")
     }
 }
@@ -148,7 +190,7 @@ private struct ChapterHeader: View {
     }
 
     var body: some View {
-        DashboardCard(borderColor: .neonCyan.opacity(0.22), cornerRadius: 22) {
+        DashboardCard(borderColor: chapter.accent.opacity(0.45), cornerRadius: 22) {
             VStack(spacing: 10) {
                 HStack {
                     Button { onEvent(CampaignMapUiEventPreviousChapter.shared) } label: {
@@ -157,10 +199,22 @@ private struct ChapterHeader: View {
                     .disabled(!state.canGoBack)
                     .accessibilityLabel(L10n.string("campaign_previous_chapter"))
                     VStack(spacing: 4) {
-                        Text(L10n.format("campaign_chapter", Int(chapter.number)))
-                            .font(.app(22, .bold))
-                            .foregroundStyle(Color.neonCyan)
-                            .accessibilityAddTraits(.isHeader)
+                        Image(systemName: chapter.themeSymbol)
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(chapter.accent)
+                            .frame(height: 34)
+                            .accessibilityHidden(true)
+                        VStack(spacing: 0) {
+                            Text(L10n.format("campaign_chapter", Int(chapter.number)))
+                                .font(.app(12, .medium))
+                                .foregroundStyle(Color.textSecondary)
+                            Text(chapter.themeTitle)
+                                .font(.app(24, .bold))
+                                .foregroundStyle(chapter.accent)
+                                .multilineTextAlignment(.center)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
                         HStack(spacing: 10) {
                             Text(L10n.format("campaign_chapter_progress", Int(chapter.completedCount), Int(chapter.levelCount)))
                                 .font(.footnote)
@@ -186,6 +240,10 @@ private struct ChapterHeader: View {
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 12)
+            .background {
+                LinearGradient(colors: [chapter.accent.opacity(0.18), .clear], startPoint: .top, endPoint: .bottom)
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
+            }
         }
     }
 }
@@ -193,7 +251,8 @@ private struct ChapterHeader: View {
 /// The chapter's levels as a winding neon path, first level at the top.
 private struct LevelPath: View {
     let nodes: [LevelNode]
-    let onPlay: (Int) -> Void
+    let accent: Color
+    let onTap: (LevelNode) -> Void
 
     private let rowHeight: CGFloat = 104
     private let nodeSize: CGFloat = 64
@@ -208,11 +267,11 @@ private struct LevelPath: View {
                         path.move(to: center(i, width))
                         path.addLine(to: center(i + 1, width))
                     }
-                    .stroke(lit ? Color.neonCyan.opacity(0.55) : Color.borderDark,
+                    .stroke(lit ? accent.opacity(0.55) : Color.borderDark,
                             style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: lit ? [] : [6, 5]))
                 }
                 ForEach(Array(nodes.enumerated()), id: \.element.level) { i, node in
-                    LevelNodeView(node: node, size: nodeSize) { onPlay(Int(node.level)) }
+                    LevelNodeView(node: node, accent: accent, size: nodeSize) { onTap(node) }
                         .position(x: center(i, width).x, y: center(i, width).y + 10)
                         .id(node.level)
                 }
@@ -228,6 +287,7 @@ private struct LevelPath: View {
 
 private struct LevelNodeView: View {
     let node: LevelNode
+    let accent: Color
     let size: CGFloat
     let onPlay: () -> Void
 
@@ -249,15 +309,15 @@ private struct LevelNodeView: View {
                     if node.state == .locked {
                         Image(systemName: "lock.fill").font(.system(size: 20)).foregroundStyle(Color.textMuted)
                     } else {
-                        Text("\(node.level)").font(.app(20, .bold)).foregroundStyle(node.state == .current ? Color.onNeon : Color.neonCyan)
+                        Text("\(node.level)").font(.app(20, .bold)).foregroundStyle(node.state == .current ? Color.backgroundDark : accent)
                     }
                 }
                 .frame(width: size, height: size)
                 .padding(node.state == .current ? 4 : 0)
                 .overlay {
-                    if node.state == .current { Circle().stroke(Color.neonCyan.opacity(0.25), lineWidth: 6) }
+                    if node.state == .current { Circle().stroke(accent.opacity(0.25), lineWidth: 6) }
                 }
-                .shadow(color: node.state == .current ? Color.neonCyan.opacity(0.5) : .clear, radius: 10)
+                .shadow(color: node.state == .current ? accent.opacity(0.5) : .clear, radius: 10)
                 HStack(spacing: 1) {
                     ForEach(0..<3, id: \.self) { i in
                         Image(systemName: "star.fill")
@@ -269,7 +329,6 @@ private struct LevelNodeView: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(node.state == .locked)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
@@ -277,7 +336,7 @@ private struct LevelNodeView: View {
 
     private var fill: Color {
         switch node.state {
-        case .current: .neonCyan
+        case .current: accent
         case .solved: .surfaceDark
         case .locked: .surfaceVariantDark
         }
@@ -285,8 +344,8 @@ private struct LevelNodeView: View {
 
     private var border: Color {
         switch node.state {
-        case .current: .neonCyan
-        case .solved: .neonCyan.opacity(0.7)
+        case .current: accent
+        case .solved: accent.opacity(0.7)
         case .locked: .borderDark
         }
     }

@@ -66,8 +66,8 @@ class AiRepositoryImpl(
     override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> =
         safeApiCall { api.photo(AiPhotoRequest(pixelsBase64, width, height, size, colors)) }.mapData { it.toDomain() }
 
-    override suspend fun colorize(cells: List<List<Int>>, colors: Int): Resource<AiBoard> =
-        safeApiCall { api.colorize(AiColorizeRequest(cells, colors)) }.mapData { it.toDomain() }
+    override suspend fun colorize(cells: List<List<Int>>, colors: Int, title: String?): Resource<AiBoard> =
+        safeApiCall { api.colorize(AiColorizeRequest(cells, colors, title)) }.mapData { it.toDomain() }
 
     override suspend fun hint(cells: List<List<Int>>): Resource<AiHint> =
         safeApiCall { api.hint(AiHintRequest(cells)) }.mapData { dto ->

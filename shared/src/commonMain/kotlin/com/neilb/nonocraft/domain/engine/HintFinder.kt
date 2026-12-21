@@ -4,9 +4,9 @@ import com.neilb.nonocraft.domain.model.Clue
 
 /**
  * Offline hints (random generator). Same rule as the backend `nextHint`
- * (`nonocraft_backend/src/features/sessions/hint.ts`): the line with the most new deductions wins,
- * a filled cell is preferred over a cross, wrong entries count as unknown, and when line logic
- * finds nothing the first unknown filled cell is revealed. Online games ask the server instead.
+ * (`nonocraft_backend/src/features/sessions/hint.ts`): a hint always shows a cell to fill, never an empty
+ * one. Of the lines where logic already proves a fill, the one with the most new deductions wins; wrong
+ * entries count as unknown, and when no line proves a fill the first unknown filled cell is revealed. Online games ask the server instead.
  */
 object HintFinder {
 
@@ -35,12 +35,9 @@ object HintFinder {
         val rowClues = solution.map { cluesOf(it) }
         val colClues = (0 until cols).map { c -> cluesOf(solution.map { it[c] }) }
         var best: List<Hint> = emptyList()
-        var bestScore = 0.0
 
         fun consider(cells: List<Hint>) {
-            if (cells.isEmpty()) return
-            val score = cells.size + if (cells.any { it.value > 0 }) 0.5 else 0.0
-            if (score > bestScore) { best = cells; bestScore = score }
+            if (cells.size > best.size && cells.any { it.value > 0 }) best = cells
         }
 
         for (r in 0 until rows) {
@@ -54,7 +51,7 @@ object HintFinder {
         }
 
         if (best.isNotEmpty()) {
-            val pick = best.firstOrNull { it.value > 0 } ?: best.first()
+            val pick = best.first { it.value > 0 }
             return pick.copy(value = solution[pick.row][pick.col])
         }
         for (r in 0 until rows) for (c in 0 until cols) {

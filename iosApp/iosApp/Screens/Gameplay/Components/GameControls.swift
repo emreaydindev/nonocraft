@@ -1,6 +1,8 @@
+import Shared
 import SwiftUI
 
-/// Thumb stick that moves the board cursor one cell every 150 ms while held past 40 % of its travel.
+/// Thumb stick that moves the board cursor. The shared `StickPacer` sets the pace: one cell per flick, then
+/// a steady step while held, the same as on Android.
 struct AnalogStick: View {
     let onMove: (_ dRow: Int, _ dCol: Int) -> Void
     let onFocusChange: (Bool) -> Void
@@ -75,13 +77,13 @@ struct AnalogStick: View {
     private func startRepeating() {
         repeatTask?.cancel()
         repeatTask = Task { @MainActor in
+            let pacer = StickPacer()
             while !Task.isCancelled {
-                let offset = thumbOffset
-                if hypot(offset.width, offset.height) > maxRadius * 0.4 {
-                    let vertical = abs(offset.height) > abs(offset.width)
-                    onMove(vertical ? (offset.height > 0 ? 1 : -1) : 0, vertical ? 0 : (offset.width > 0 ? 1 : -1))
+                let now = Int64(ProcessInfo.processInfo.systemUptime * 1000)
+                if let step = pacer.update(x: Float(thumbOffset.width / maxRadius), y: Float(thumbOffset.height / maxRadius), nowMillis: now) {
+                    onMove(Int(step.dRow), Int(step.dCol))
                 }
-                try? await Task.sleep(for: .milliseconds(150))
+                try? await Task.sleep(for: .milliseconds(16))
             }
         }
     }
@@ -100,6 +102,8 @@ struct AnalogStick: View {
 /// The controls inside are flat (no glass on glass); only the bar itself is glass.
 struct GameControlBar: View {
     let palette: [Color]
+    /// 1-based palette colours this puzzle really uses; the others get no button.
+    let usedColors: [Int]
     let colorLabels: [String]
     var showColorPatterns = false
     let selectedColorIndex: Int
@@ -123,6 +127,7 @@ struct GameControlBar: View {
             VStack(spacing: 12) {
                 ToolPaletteBar(
                     palette: palette,
+                    usedColors: usedColors,
                     colorLabels: colorLabels,
                     showColorPatterns: showColorPatterns,
                     selectedColorIndex: selectedColorIndex,
@@ -221,6 +226,7 @@ struct GameActionButtons: View {
 
 struct ToolPaletteBar: View {
     let palette: [Color]
+    let usedColors: [Int]
     let colorLabels: [String]
     var showColorPatterns = false
     let selectedColorIndex: Int
@@ -243,8 +249,9 @@ struct ToolPaletteBar: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(.dangerRed)
             }
-            ForEach(Array(palette.enumerated()), id: \.offset) { index, color in
-                let colorIndex = index + 1
+            ForEach(usedColors, id: \.self) { colorIndex in
+                let index = colorIndex - 1
+                let color = palette[safe: index] ?? .neonCyan
                 ToolItem(
                     tint: color, isSelected: !isCrossMode && selectedColorIndex == colorIndex,
                     label: colorLabels[safe: index] ?? L10n.format("game_color_n", colorIndex), action: { onColorSelected(colorIndex) }
@@ -258,7 +265,7 @@ struct ToolPaletteBar: View {
                             }
                         }
                         .overlay {
-                            if showColorPatterns && palette.count > 1 {
+                            if showColorPatterns && usedColors.count > 1 {
                                 Canvas { context, size in
                                     PaletteGlyph.draw(
                                         colorIndex, in: CGRect(origin: .zero, size: size).insetBy(dx: 5, dy: 5),

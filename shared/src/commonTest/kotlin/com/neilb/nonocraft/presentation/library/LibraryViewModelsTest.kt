@@ -80,7 +80,7 @@ class LibraryViewModelsTest {
             GetPlaylist(playlists), GetPlaylistPuzzles(playlists), RenamePlaylist(playlists), DeletePlaylist(playlists),
             SetPuzzleInPlaylist(playlists), playlists, GetLibraryPage(library), ToggleLike(puzzles), drafts, testSession(loggedIn),
             ObserveDownloads(offline), DownloadPuzzle(offline, puzzles, OfflineAllowance(FixedProMonetization())), RemoveDownload(offline),
-            OfflineAllowance(FixedProMonetization()), SetAvatar(FakeAvatarUsers), social,
+            OfflineAllowance(FixedProMonetization()), SetAvatar(FakeAvatarUsers), com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle(puzzles), com.neilb.nonocraft.domain.use_case.social.ReportContent(social), social,
         )
         advanceUntilIdle()
         return vm

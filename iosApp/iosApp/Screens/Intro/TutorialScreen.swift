@@ -76,7 +76,7 @@ struct TutorialScreen: View {
                     .padding(.vertical, 7)
                     .background(Color.surfaceDark)
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(Color.borderDark, lineWidth: 0.5))
+                    .overlay(Capsule().stroke(Color.borderDark, lineWidth: 1))
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -258,7 +258,7 @@ private struct TutorialCell: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 8)
             .fill(fill)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.borderDark, lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.borderDark, lineWidth: 1))
             .frame(width: 50, height: 50)
             .overlay {
                 if state == .cross {

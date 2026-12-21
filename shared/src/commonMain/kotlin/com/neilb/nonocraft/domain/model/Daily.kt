@@ -10,6 +10,9 @@ data class DailyDay(
     val difficulty: String?,
     val isCompleted: Boolean,
     val isToday: Boolean,
+    /** The picture, only for a solved day. */
+    val grid: List<List<Int>>? = null,
+    val paletteHex: List<String> = emptyList(),
 )
 
 /** How a day looks in the home strip. */

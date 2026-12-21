@@ -9,7 +9,7 @@ import kotlin.math.min
  * What the player chose to look at on a zoomable board, independent of the window: the zoom factor over
  * the fitted board and the cell (in cell units, fractional) at the centre of the visible grid. Saving this
  * instead of pixel offsets keeps the same part of the board in view across a resize, fold or rotation.
- * [scale] ≤ 0 means "the default zoom"; a negative centre means "the middle of the board".
+ * [scale] ≤ 0 means "the default zoom"; a negative centre means "the top left corner", where the player starts reading the clues.
  */
 data class BoardZoom(
     val scale: Float = 0f,
@@ -122,7 +122,7 @@ class BoardViewport(
 
     /** Whether the player moved away from the default view (shows "reset zoom"). */
     val isAtDefault: Boolean = kotlin.math.abs(scale - defaultScale) < 0.01f &&
-        kotlin.math.abs(zoom.centerCol - size / 2f) < 0.05f && kotlin.math.abs(zoom.centerRow - size / 2f) < 0.05f
+        scrollX < 0.05f * cell && scrollY < 0.05f * cell
 
     /** The cell under a point, or null over the clues, outside the grid or outside its visible window. */
     fun cellAt(x: Float, y: Float): BoardCell? {
@@ -191,7 +191,7 @@ class BoardViewport(
 
     private fun scrollFor(center: Float, overflows: Boolean, visible: Float): Float {
         if (!overflows) return 0f
-        val c = if (center < 0f) size / 2f else center
+        val c = if (center < 0f) 0f else center
         return (c * cell - visible / 2f).coerceIn(0f, gridExtent - visible)
     }
 

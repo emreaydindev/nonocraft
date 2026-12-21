@@ -12,4 +12,7 @@ data class DailyDayDto(
     val difficulty: String? = null,
     val isCompleted: Boolean = false,
     val isToday: Boolean = false,
+    /** Only on days the caller solved. */
+    @Serializable(with = GridSerializer::class) val grid: List<List<Int>> = emptyList(),
+    @Serializable(with = PaletteHexSerializer::class) val paletteHex: List<String> = emptyList(),
 )

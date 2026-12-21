@@ -1,5 +1,18 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import com.neilb.nonocraft.presentation.theme.OnNeon
+import com.neilb.nonocraft.presentation.theme.DangerRed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material.icons.rounded.ViewColumn
+import androidx.compose.material.icons.rounded.TableRows
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
+import android.text.format.DateUtils
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberColorPatternSetting
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberBoardSpeech
 import com.neilb.nonocraft.presentation.screens.gameplay.components.drawPaletteGlyph
@@ -44,7 +57,6 @@ import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -193,7 +205,7 @@ fun CraftingContent(
                 Button(
                     onClick = { onEvent(CraftingUiEvent.OpenPublish) },
                     enabled = state.canPublish,
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                    colors = neonButtonColors(),
                     contentPadding = PaddingValues(horizontal = 14.dp),
                     modifier = if (state.canPublish) Modifier else Modifier.semantics { stateDescription = publishUnavailable },
                 ) {
@@ -281,6 +293,7 @@ private fun CheckStatus(check: EditorCheck?) {
     val (icon, color, text) = when (check?.status) {
         null -> Triple(null, TextMuted, stringResource(R.string.crafting_check_running))
         EditorCheck.Status.Empty -> Triple(null, TextMuted, stringResource(R.string.crafting_check_empty))
+        EditorCheck.Status.EmptyLines -> Triple(Icons.Rounded.WarningAmber, GameGold, pluralStringResource(R.plurals.crafting_check_empty_lines, check.emptyLineCount, check.emptyLineCount))
         EditorCheck.Status.Solvable -> Triple(Icons.Rounded.CheckCircle, BrightGreen, stringResource(R.string.crafting_check_ok))
         EditorCheck.Status.Ambiguous -> Triple(Icons.Rounded.WarningAmber, GameGold, stringResource(R.string.crafting_check_ambiguous, check.unresolved.size))
     }
@@ -345,6 +358,9 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
             // A light "paper" background (palette[0]) so black and dark colours stay visible.
             val color = if (v > 0) palette.getOrElse(v) { Color.Black } else palette.firstOrNull() ?: Color.White
             drawRect(color, Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap))
+            if (v == 0 && (r in state.markedEmptyRows || c in state.markedEmptyCols)) {
+                drawRect(Color(0xFFFFC83D).copy(alpha = 0.45f), Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap))
+            }
             if (patterns && v > 0) {
                 drawPaletteGlyph(v, Rect(Offset(c * cell, r * cell), Size(cell, cell)).deflate(cell * 0.28f), PaletteGlyph.contrastOn(color))
             }
@@ -408,18 +424,26 @@ private fun EditorCellSemantics(state: CraftingUiState, unresolved: Collection<I
 private fun Controls(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit) {
     DashboardCard {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            var confirmClear by rememberSaveable { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ToolButton(Icons.Rounded.Edit, R.string.crafting_tool_pen, state.tool == EditorTool.Pen) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Pen)) }
-                    ToolButton(Icons.Rounded.CleaningServices, R.string.crafting_tool_eraser, state.tool == EditorTool.Eraser) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Eraser)) }
-                    ToolButton(Icons.Rounded.FormatColorFill, R.string.crafting_tool_fill, state.tool == EditorTool.Fill) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Fill)) }
-                    MirrorButton(state.mirror) { onEvent(CraftingUiEvent.SetMirror(it)) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ToolButton(Icons.AutoMirrored.Rounded.Undo, R.string.crafting_undo, false, enabled = state.canUndo) { onEvent(CraftingUiEvent.Undo) }
-                    ToolButton(Icons.AutoMirrored.Rounded.Redo, R.string.crafting_redo, false, enabled = state.canRedo) { onEvent(CraftingUiEvent.Redo) }
-                    ToolButton(Icons.Rounded.DeleteSweep, R.string.crafting_clear, false, enabled = state.filledCount > 0) { onEvent(CraftingUiEvent.Clear) }
-                }
+                ToolButton(Icons.Rounded.Edit, R.string.crafting_tool_pen, state.tool == EditorTool.Pen) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Pen)) }
+                ToolButton(Icons.Rounded.CleaningServices, R.string.crafting_tool_eraser, state.tool == EditorTool.Eraser) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Eraser)) }
+                ToolButton(Icons.Rounded.FormatColorFill, R.string.crafting_tool_fill, state.tool == EditorTool.Fill) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Fill)) }
+                ToolButton(Icons.Rounded.TableRows, R.string.crafting_tool_row, state.tool == EditorTool.Row) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Row)) }
+                ToolButton(Icons.Rounded.ViewColumn, R.string.crafting_tool_column, state.tool == EditorTool.Column) { onEvent(CraftingUiEvent.SelectTool(EditorTool.Column)) }
+                MirrorButton(state.mirror) { onEvent(CraftingUiEvent.SetMirror(it)) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ToolButton(Icons.AutoMirrored.Rounded.Undo, R.string.crafting_undo, false, enabled = state.canUndo) { onEvent(CraftingUiEvent.Undo) }
+                ToolButton(Icons.AutoMirrored.Rounded.Redo, R.string.crafting_redo, false, enabled = state.canRedo) { onEvent(CraftingUiEvent.Redo) }
+                Spacer(Modifier.weight(1f))
+                ToolButton(Icons.Rounded.Delete, R.string.crafting_clear, false, enabled = state.filledCount > 0, tint = DangerRed) { confirmClear = true }
+            }
+            if (confirmClear) {
+                ConfirmDialog(
+                    title = R.string.crafting_clear_title, message = R.string.crafting_clear_message, confirm = R.string.crafting_clear_confirm,
+                    onDismiss = { confirmClear = false },
+                ) { onEvent(CraftingUiEvent.Clear) }
             }
             if (state.isColored) {
                 val speech = rememberBoardSpeech()
@@ -467,7 +491,6 @@ private fun Controls(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit)
             }
         }
     }
-    AiToolsCard(state, onEvent)
     DashboardCard {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -482,6 +505,8 @@ private fun Controls(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit)
             )
         }
     }
+    // After the title: Colorize uses it.
+    AiToolsCard(state, onEvent)
 }
 
 @Composable
@@ -491,19 +516,56 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedLabelColor = NeonCyan, unfocusedLabelColor = TextMuted, cursorColor = NeonCyan,
 )
 
+/** Tap to use; a long press names the button. */
 @Composable
-private fun ToolButton(icon: ImageVector, label: Int, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = if (selected) NeonCyan.copy(alpha = 0.18f) else Color.Transparent,
-            contentColor = if (selected) NeonCyan else TextPrimary,
-            disabledContentColor = TextMuted.copy(alpha = 0.5f),
-        ),
-        modifier = Modifier.semantics { this.selected = selected },
-    ) { Icon(icon, stringResource(label)) }
+private fun ToolButton(icon: ImageVector, label: Int, selected: Boolean, enabled: Boolean = true, tint: Color = TextPrimary, onClick: () -> Unit) {
+    ToolHint(stringResource(label)) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = if (selected) NeonCyan.copy(alpha = 0.18f) else Color.Transparent,
+                contentColor = if (selected) NeonCyan else tint,
+                disabledContentColor = TextMuted.copy(alpha = 0.5f),
+            ),
+            modifier = Modifier.semantics { this.selected = selected },
+        ) { Icon(icon, stringResource(label)) }
+    }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ToolHint(text: String, content: @Composable () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = {
+            PlainTooltip(containerColor = SurfaceVariantDark, contentColor = TextPrimary) { Text(text, fontFamily = AppFont, fontSize = 14.sp) }
+        },
+        state = rememberTooltipState(),
+        content = content,
+    )
+}
+
+@Composable
+private fun ConfirmDialog(title: Int, message: Int, confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceDark,
+        title = { Text(stringResource(title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(message), color = TextSecondary, fontFamily = AppFont) },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); onConfirm() }) { Text(stringResource(confirm), color = DangerRed, fontFamily = AppFont, fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel), color = TextSecondary, fontFamily = AppFont) } },
+    )
+}
+
+/** The cyan main button; switched off, its label stays readable. */
+@Composable
+internal fun neonButtonColors() = ButtonDefaults.buttonColors(
+    containerColor = NeonCyan, contentColor = OnNeon,
+    disabledContainerColor = SurfaceVariantDark, disabledContentColor = TextSecondary,
+)
 
 @Composable
 private fun MirrorButton(mirror: MirrorMode, onChange: (MirrorMode) -> Unit) {
@@ -517,6 +579,7 @@ private fun MirrorButton(mirror: MirrorMode, onChange: (MirrorMode) -> Unit) {
         }
     )
     val on = mirror != MirrorMode.Off
+    ToolHint(label) {
     IconButton(
         onClick = { onChange(next) },
         colors = IconButtonDefaults.iconButtonColors(
@@ -530,6 +593,7 @@ private fun MirrorButton(mirror: MirrorMode, onChange: (MirrorMode) -> Unit) {
                 Text(if (mirror == MirrorMode.Both) "+" else "↕", color = NeonCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
+    }
     }
 }
 
@@ -553,6 +617,13 @@ private fun Chip(text: String, selected: Boolean, locked: Boolean = false, modif
 
 @Composable
 private fun DraftsList(state: CraftingUiState, onOpen: (String) -> Unit, onNew: () -> Unit, onDelete: (String) -> Unit) {
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    deleting?.let { id ->
+        ConfirmDialog(
+            title = R.string.crafting_delete_title, message = R.string.crafting_delete_message, confirm = R.string.crafting_delete,
+            onDismiss = { deleting = null },
+        ) { onDelete(id) }
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -585,12 +656,14 @@ private fun DraftsList(state: CraftingUiState, onOpen: (String) -> Unit, onNew: 
                         Column(Modifier.weight(1f)) {
                             Text(d.title.ifBlank { stringResource(R.string.crafting_untitled) }, color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                "${d.size}×${d.size} · " + stringResource(if (d.isColored) R.string.crafting_mode_color else R.string.crafting_mode_mono),
+                                "${d.size}×${d.size} · " + DateUtils.formatDateTime(
+                                    LocalContext.current, d.updatedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
+                                ),
                                 color = TextMuted, fontFamily = AppFont, fontSize = 12.sp,
                             )
                         }
-                        IconButton(onClick = { onDelete(d.id) }) {
-                            Icon(Icons.Rounded.Delete, stringResource(R.string.crafting_delete), tint = TextSecondary)
+                        IconButton(onClick = { deleting = d.id }) {
+                            Icon(Icons.Rounded.Delete, stringResource(R.string.crafting_delete), tint = DangerRed)
                         }
                     }
                 }
@@ -626,13 +699,13 @@ private fun PublishSheetContent(state: CraftingUiState, sheet: PublishSheet, onE
                     Icon(Icons.Rounded.CheckCircle, null, tint = BrightGreen)
                     Text(stringResource(R.string.crafting_published), color = TextPrimary, fontFamily = AppFont, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
-                Button(onClick = { onEvent(CraftingUiEvent.DismissPublish) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark)) {
+                Button(onClick = { onEvent(CraftingUiEvent.DismissPublish) }, modifier = Modifier.fillMaxWidth(), colors = neonButtonColors()) {
                     Text(stringResource(R.string.crafting_publish_done), fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
             }
             !state.isSignedIn -> {
                 Text(stringResource(R.string.crafting_publish_sign_in), color = TextSecondary, fontFamily = AppFont)
-                Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark)) {
+                Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth(), colors = neonButtonColors()) {
                     Text(stringResource(R.string.crafting_publish_sign_in_button), fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
             }
@@ -653,7 +726,6 @@ private fun PublishSheetContent(state: CraftingUiState, sheet: PublishSheet, onE
                 OutlinedTextField(
                     value = state.title, onValueChange = { onEvent(CraftingUiEvent.SetTitle(it)) },
                     label = { Text(stringResource(R.string.crafting_title_hint)) }, singleLine = true, enabled = !sheet.isPublishing,
-                    isError = !state.hasTitle,
                     supportingText = if (!state.hasTitle) { { Text(stringResource(R.string.crafting_publish_needs_title)) } } else null,
                     colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
                 )
@@ -669,7 +741,7 @@ private fun PublishSheetContent(state: CraftingUiState, sheet: PublishSheet, onE
                     onClick = { onEvent(CraftingUiEvent.Publish) },
                     enabled = state.hasTitle && !sheet.isPublishing,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                    colors = neonButtonColors(),
                 ) {
                     if (sheet.isPublishing) CircularProgressIndicator(Modifier.size(18.dp), color = BackgroundDark, strokeWidth = 2.dp)
                     else Text(stringResource(R.string.crafting_publish), fontFamily = AppFont, fontWeight = FontWeight.Bold)

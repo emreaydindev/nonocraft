@@ -2,8 +2,8 @@ import AVFoundation
 import Shared
 
 /// Sound effects and the ambient loop (D§17). The session is `.ambient`: it follows the silent switch and
-/// mixes with the player's own music. The loop plays only while the Music setting is on and the app is
-/// active, and doesn't start while another app is already playing audio.
+/// mixes with the player's own music. The loop plays only during a puzzle, while the Music setting is on and the
+/// app is active, and doesn't start while another app is already playing audio.
 @MainActor
 final class AppAudio {
     static let shared = AppAudio()
@@ -14,6 +14,7 @@ final class AppAudio {
     private var effectsOn = true
     private var musicOn = false
     private var isActive = false
+    private var isInPuzzle = false
     private var isConfigured = false
 
     private init() {}
@@ -37,6 +38,12 @@ final class AppAudio {
     /// The scene phase: the loop pauses whenever the app isn't active.
     func setActive(_ active: Bool) {
         isActive = active
+        updateMusic()
+    }
+
+    /// The loop belongs to solving: menus, Explore and Settings are quiet (D§17).
+    func setInPuzzle(_ inPuzzle: Bool) {
+        isInPuzzle = inPuzzle
         updateMusic()
     }
 
@@ -68,7 +75,7 @@ final class AppAudio {
     }
 
     private func updateMusic() {
-        guard musicOn, isActive else {
+        guard musicOn, isActive, isInPuzzle else {
             music?.pause()
             if !musicOn { music = nil }
             return

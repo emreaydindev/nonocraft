@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.components
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import com.neilb.nonocraft.presentation.text.authorName
 import com.neilb.nonocraft.presentation.text.uppercaseForDisplay
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.res.pluralStringResource
@@ -93,11 +97,13 @@ import com.neilb.nonocraft.presentation.theme.TextPrimary
 fun PostMenuSheetContent(
     post: PostItem,
     onPlay: () -> Unit,
-    onSave: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onDownload: () -> Unit,
     onGoToProfile: () -> Unit,
-    onReport: () -> Unit,
+    /** Null hides the row (own posts). */
+    onReport: (() -> Unit)?,
+    /** Own puzzles only. */
+    onDelete: (() -> Unit)? = null,
     /** Null hides the row (own posts, demo posts). */
     onBlock: (() -> Unit)? = null,
     /** Set inside one of your playlists. */
@@ -113,7 +119,6 @@ fun PostMenuSheetContent(
             .padding(bottom = 24.dp)
     ) {
         MenuRowItem(icon = Icons.Rounded.PlayArrow, text = stringResource(R.string.post_menu_play_now), onClick = onPlay)
-        MenuRowItem(icon = Icons.Rounded.BookmarkBorder, text = stringResource(R.string.post_menu_save), onClick = onSave)
         MenuRowItem(icon = Icons.AutoMirrored.Rounded.PlaylistAdd, text = stringResource(R.string.post_menu_add_to_playlist), onClick = onAddToPlaylist)
         if (onRemoveFromPlaylist != null) {
             MenuRowItem(icon = Icons.Rounded.PlaylistRemove, text = stringResource(R.string.post_menu_remove_from_playlist), onClick = onRemoveFromPlaylist)
@@ -129,13 +134,27 @@ fun PostMenuSheetContent(
             MenuRowItem(icon = Icons.Rounded.AccountCircle, text = stringResource(R.string.post_menu_use_as_avatar), onClick = it)
         }
         post.author?.let { author ->
-            MenuRowItem(icon = Icons.Rounded.Person, text = stringResource(R.string.post_menu_go_to_profile, author), onClick = onGoToProfile)
+            MenuRowItem(icon = Icons.Rounded.Person, text = stringResource(R.string.post_menu_go_to_profile, authorName(author)), onClick = onGoToProfile)
         }
-        MenuRowItem(icon = Icons.Rounded.Report, text = stringResource(R.string.common_report), tint = DangerRed, onClick = onReport)
+        onReport?.let { MenuRowItem(icon = Icons.Rounded.Report, text = stringResource(R.string.common_report), tint = DangerRed, onClick = it) }
+        onDelete?.let { MenuRowItem(icon = Icons.Rounded.DeleteOutline, text = stringResource(R.string.post_menu_delete), tint = DangerRed, onClick = it) }
         if (onBlock != null && post.author != null) {
             MenuRowItem(icon = Icons.Rounded.Block, text = stringResource(R.string.block_user, post.author!!), tint = DangerRed, onClick = onBlock)
         }
     }
+}
+
+/** "Delete this puzzle?" with what that does. */
+@Composable
+fun DeletePostDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceDark,
+        title = { Text(stringResource(R.string.post_delete_title, title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(R.string.post_delete_body), color = TextMuted, fontFamily = AppFont) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.common_delete), color = DangerRed, fontFamily = AppFont, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel), color = TextMuted, fontFamily = AppFont) } },
+    )
 }
 
 /**
@@ -237,9 +256,9 @@ fun PlaylistSelectionDialog(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Bookmark,
+                                imageVector = Icons.Rounded.CollectionsBookmark,
                                 contentDescription = null,
-                                tint = PurpleAccent,
+                                tint = Color(playlist.coverColor),
                                 modifier = Modifier.size(20.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {

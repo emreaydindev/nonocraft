@@ -13,6 +13,7 @@ fun AppTheme.titleRes(): Int = when (this) {
     AppTheme.AMOLED -> R.string.theme_amoled
     AppTheme.CYBERPUNK -> R.string.theme_cyberpunk
     AppTheme.RETRO_WAVE -> R.string.theme_retro
+    AppTheme.GOLD -> R.string.theme_gold
 }
 
 @StringRes

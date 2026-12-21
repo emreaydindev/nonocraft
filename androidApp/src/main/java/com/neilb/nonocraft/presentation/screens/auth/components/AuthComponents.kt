@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.auth.components
 
+import com.neilb.nonocraft.presentation.theme.logoRes
+import com.neilb.nonocraft.presentation.theme.LocalAppIcon
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -94,8 +96,7 @@ fun AuthLogoRow(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painter = painterResource(
-                    id = R.drawable.ic_neon_cube_logo),
+                painter = painterResource(LocalAppIcon.current.logoRes()),
                 contentDescription = null,
                 modifier = Modifier
                     .size(32.dp)
@@ -203,9 +204,9 @@ fun AuthDivider(label: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.weight(1f).height(0.5.dp).background(BorderDark))
+        Box(Modifier.weight(1f).height(1.dp).background(BorderDark))
         Text(label, color = TextSecondary, fontSize = 12.sp, fontFamily = AppFont)
-        Box(Modifier.weight(1f).height(0.5.dp).background(BorderDark))
+        Box(Modifier.weight(1f).height(1.dp).background(BorderDark))
     }
 }
 
@@ -254,7 +255,7 @@ fun AuthTextField(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(13.dp))
                         .background(SurfaceDark)
-                        .border(0.5.dp, borderColor, RoundedCornerShape(13.dp))
+                        .border(1.dp, borderColor, RoundedCornerShape(13.dp))
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -520,7 +521,7 @@ fun GhostAuthButton(
             .fillMaxWidth()
             .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(16.dp))
-            .border(0.5.dp, BorderDark, RoundedCornerShape(16.dp))
+            .border(1.dp, BorderDark, RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -550,7 +551,7 @@ fun InfoBanner(
             .fillMaxWidth()
             .clip(RoundedCornerShape(13.dp))
             .background(bgColor)
-            .border(0.5.dp, brdColor, RoundedCornerShape(13.dp))
+            .border(1.dp, brdColor, RoundedCornerShape(13.dp))
             // Read out when it appears (errors and confirmations after submitting a form).
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = 14.dp, vertical = 12.dp),

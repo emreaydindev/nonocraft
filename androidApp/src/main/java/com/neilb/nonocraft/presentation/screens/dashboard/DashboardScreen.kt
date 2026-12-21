@@ -133,7 +133,8 @@ fun DashboardScreen(
                         onNavigateToPlaylist = onNavigateToPlaylist,
                         onNavigateToGame = onNavigateToGame,
                         onNavigateToProfile = onNavigateToProfile,
-                        onNavigateToDraft = onNavigateToDraft
+                        onNavigateToDraft = onNavigateToDraft,
+                        onNavigateToSignIn = onNavigateToAuthGateway
                     )
 
                     DashboardTab.ACCOUNT -> AccountScreen(

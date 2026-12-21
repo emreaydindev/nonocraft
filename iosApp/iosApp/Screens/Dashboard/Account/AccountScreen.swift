@@ -9,6 +9,7 @@ struct AccountScreen: View {
     var onNavigateToProfile: (String) -> Void = { _ in }
     var onNavigateToFollowList: (String, FollowListKind) -> Void = { _, _ in }
 
+    @State private var picksAvatar = false
     @StateObject private var model = ObservedViewModel({ $0.accountViewModel() }, state: \.uiState)
 
     var body: some View {
@@ -17,7 +18,7 @@ struct AccountScreen: View {
                 DashboardCard(cornerRadius: 24) {
                     ProfileHeader(
                         uiState: model.state,
-                        onNavigateToCrafting: onNavigateToCrafting,
+                        onEditAvatar: { if model.state.isGuest { onNavigateToAuthGateway() } else { picksAvatar = true } },
                         onNavigateToAuthGateway: onNavigateToAuthGateway,
                         onFollowList: { kind in if let id = model.state.userId { onNavigateToFollowList(id, kind) } }
                     )
@@ -49,6 +50,13 @@ struct AccountScreen: View {
         // Follows and likes elsewhere change the numbers: fetch fresh ones each time the tab shows.
         .onAppear { model.viewModel.refresh() }
         .navigationTitle(L10n.string("account_title"))
+        .sheet(isPresented: $picksAvatar) {
+            AvatarPickerSheet(onClose: { picksAvatar = false }, onDraw: {
+                picksAvatar = false
+                onNavigateToCrafting()
+            })
+            .presentationDetents([.medium, .large])
+        }
         // Large title on the same row as the toolbar button instead of a row below it.
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
@@ -96,7 +104,7 @@ private struct PremiumBanner: View {
 
 private struct ProfileHeader: View {
     let uiState: AccountUiState
-    let onNavigateToCrafting: () -> Void
+    let onEditAvatar: () -> Void
     let onNavigateToAuthGateway: () -> Void
     let onFollowList: (FollowListKind) -> Void
 
@@ -109,8 +117,17 @@ private struct ProfileHeader: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Button(action: onNavigateToCrafting) {
+            Button(action: onEditAvatar) {
                 PuzzleAvatar(avatar: uiState.avatar, name: avatarName, size: 80, accent: uiState.isPro ? .gameGold : .neonCyan)
+                    .overlay(alignment: .bottomTrailing) {
+                        if !uiState.isGuest {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Color.onNeon)
+                                .frame(width: 26, height: 26)
+                                .background(Color.neonCyan, in: Circle())
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.string("account_edit_avatar"))

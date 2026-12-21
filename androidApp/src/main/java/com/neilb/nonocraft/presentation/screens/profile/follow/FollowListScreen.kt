@@ -1,5 +1,12 @@
 package com.neilb.nonocraft.presentation.screens.profile.follow
 
+import com.neilb.nonocraft.presentation.components.EmptyState
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.neilb.nonocraft.presentation.text.authorHandle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +87,12 @@ fun FollowListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
+    var hasShown by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(viewModel) {
+        if (hasShown) viewModel.onReturn()
+        hasShown = true
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(listState) {
         snapshotFlow {
@@ -131,10 +144,11 @@ fun FollowListScreen(
                     ) {
                         if (uiState.users.isEmpty()) {
                             item {
-                                Text(
-                                    text = stringResource(if (uiState.kind == FollowListKind.FOLLOWERS) R.string.follow_list_empty_followers else R.string.follow_list_empty_following),
-                                    color = TextMuted, fontFamily = AppFont, textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                val isFollowers = uiState.kind == FollowListKind.FOLLOWERS
+                                EmptyState(
+                                    icon = Icons.Rounded.Group,
+                                    title = stringResource(if (isFollowers) R.string.follow_list_empty_followers else R.string.follow_list_empty_following),
+                                    body = stringResource(if (isFollowers) R.string.follow_list_empty_followers_body else R.string.follow_list_empty_following_body),
                                 )
                             }
                         }
@@ -175,7 +189,7 @@ private fun UserRow(user: UserSummary, uiState: FollowListUiState, onOpen: () ->
                 PuzzleAvatar(avatar = uiState.avatarOf(user), name = user.username, size = 44.dp, accent = if (user.isPremium) GameGold else NeonCyan)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "@${user.username}",
+                        authorHandle(user.username),
                         color = if (user.isPremium) GameGold else TextPrimary,
                         fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,

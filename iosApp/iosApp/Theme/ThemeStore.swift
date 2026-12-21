@@ -11,6 +11,13 @@ final class ThemeStore {
 
     private(set) var theme: AppTheme = .dark
     private(set) var colors = ThemeColors(theme: .dark)
+    /// The launcher icon in effect; the logo inside the app matches it.
+    private(set) var icon: AppIconStyle = .classic
+    var logo: String { icon == .classic ? "Logo" : "Logo-\(icon.id)" }
+
+    func apply(_ icon: AppIconStyle) {
+        if icon != self.icon { self.icon = icon }
+    }
 
     func apply(_ theme: AppTheme) {
         guard theme != self.theme else { return }

@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.account
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.rounded.Edit
+import com.neilb.nonocraft.presentation.theme.OnNeon
 import com.neilb.nonocraft.presentation.screens.leaderboard.WeeklyBadge
 import com.neilb.nonocraft.presentation.text.uppercaseForDisplay
 import androidx.compose.ui.semantics.contentDescription
@@ -78,6 +83,8 @@ fun AccountScreen(
     val uiState by viewModel.uiState.collectAsState()
     // Follows and likes elsewhere change the numbers: fetch fresh ones each time the tab shows.
     LaunchedEffect(Unit) { viewModel.refresh() }
+    var picksAvatar by rememberSaveable { mutableStateOf(false) }
+    if (picksAvatar) AvatarPickerSheet(onDismiss = { picksAvatar = false }, onDraw = { picksAvatar = false; onNavigateToCrafting() })
 
     Box(
         modifier = Modifier
@@ -111,7 +118,7 @@ fun AccountScreen(
                 ProfileHeader(
                     uiState = uiState,
                     onNavigateToAuthGateway = onNavigateToAuthGateway,
-                    onNavigateToCrafting = onNavigateToCrafting,
+                    onEditAvatar = { if (uiState.isGuest) onNavigateToAuthGateway() else picksAvatar = true },
                     onFollowList = { kind -> uiState.userId?.let { onNavigateToFollowList(it, kind) } },
                 )
             }
@@ -147,7 +154,7 @@ fun AccountScreen(
 @Composable
 private fun ProfileHeader(
     uiState: AccountUiState,
-    onNavigateToCrafting: () -> Unit,
+    onEditAvatar: () -> Unit,
     onNavigateToAuthGateway: () -> Unit,
     onFollowList: (FollowListKind) -> Unit,
 ) {
@@ -158,8 +165,7 @@ private fun ProfileHeader(
     ) {
         Box(
             modifier = Modifier
-                .clip(CircleShape)
-                .rippleClickable(onNavigateToCrafting)
+                .rippleClickable(onEditAvatar)
                 .clearAndSetSemantics { contentDescription = editAvatarLabel },
         ) {
             PuzzleAvatar(
@@ -168,6 +174,10 @@ private fun ProfileHeader(
                 size = 80.dp,
                 accent = if (uiState.isPro) GameGold else NeonCyan,
             )
+            if (!uiState.isGuest) Box(
+                modifier = Modifier.align(Alignment.BottomEnd).size(26.dp).clip(CircleShape).background(NeonCyan),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Edit, contentDescription = null, tint = OnNeon, modifier = Modifier.size(15.dp)) }
         }
 
         Spacer(Modifier.height(12.dp))

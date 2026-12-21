@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
+import com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -93,7 +94,7 @@ enum class FeedTab { FEATURED, LATEST, FOLLOWING, MOST_LIKED }
 enum class TimeRange { TODAY, WEEK, MONTH, ALL_TIME }
 
 enum class FeedNotice {
-    REPORTED, BLOCKED, FAILED, AVATAR_SET,
+    REPORTED, BLOCKED, FAILED, AVATAR_SET, DELETED,
 
     /** Offline downloads (D§6): saved, at the plan's limit (free 10, Pro 200), or the fetch failed. */
     DOWNLOADED, DOWNLOAD_LIMIT, DOWNLOAD_FAILED,
@@ -117,6 +118,7 @@ class FeedViewModel(
     socialRepository: SocialRepository,
     private val downloadPuzzleUseCase: DownloadPuzzle,
     private val setAvatar: SetAvatar,
+    private val deletePuzzle: DeletePuzzle,
 ) : ViewModel() {
 
     // Start with the signed-in id so the profile collector's first value doesn't load the feed twice.
@@ -132,6 +134,12 @@ class FeedViewModel(
 
     init {
         reload(LoadKind.INITIAL)
+        viewModelScope.launch {
+            // Solved from here: the card shows the picture at once.
+            sessionManager.solvedPuzzleIds.collect { solved ->
+                if (solved.isNotEmpty()) _uiState.update { s -> s.copy(posts = s.posts.map { if (it.id in solved) it.copy(isSolved = true) else it }) }
+            }
+        }
         viewModelScope.launch {
             observeEntitlement.isPro.collect { isPro ->
                 _uiState.update { it.copy(showsNativeAds = !isPro) }
@@ -377,6 +385,18 @@ class FeedViewModel(
         viewModelScope.launch {
             val result = setBlocked(authorId, blocked = true)
             _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.BLOCKED else FeedNotice.FAILED) }
+        }
+    }
+
+    /** Deletes the player's own puzzle; the card leaves the list once the server agreed. */
+    fun deletePost(postId: String) {
+        closeMenu()
+        viewModelScope.launch {
+            val result = deletePuzzle(postId)
+            _uiState.update {
+                if (result is Resource.Success) it.copy(posts = it.posts.filterNot { p -> p.id == postId }, notice = FeedNotice.DELETED)
+                else it.copy(notice = FeedNotice.FAILED)
+            }
         }
     }
 

@@ -76,6 +76,7 @@ import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.use_case.user.ChangePassword
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
 import com.neilb.nonocraft.domain.use_case.user.ExportMyData
+import com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle
 import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import com.neilb.nonocraft.domain.use_case.user.UpdateProfile
@@ -165,6 +166,7 @@ val useCaseModule = module {
     factoryOf(::ChangePassword)
     factoryOf(::DeleteAccount)
     factoryOf(::SetAvatar)
+    factoryOf(::DeletePuzzle)
     factoryOf(::ExportMyData)
 
     // AI (D§5)

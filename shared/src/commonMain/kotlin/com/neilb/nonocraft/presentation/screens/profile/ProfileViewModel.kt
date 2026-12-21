@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -61,6 +62,8 @@ data class ProfileUiState(
     val isOwnProfile: Boolean get() = profile?.isSelf == true || (myUserId != null && myUserId == userId)
     /** The caller blocked this user: no puzzles, an Unblock button instead of Follow. */
     val isBlocked: Boolean get() = profile?.isBlocked == true
+    /** A blocked player's picture and bio are hidden too. */
+    val visibleAvatar: Avatar? get() = avatar.takeUnless { isBlocked }
     val showsFollowButton: Boolean get() = profile != null && !isOwnProfile && !isBlocked
 }
 
@@ -81,6 +84,7 @@ class ProfileViewModel(
     socialRepository: SocialRepository,
     private val downloadPuzzleUseCase: DownloadPuzzle,
     private val setAvatar: SetAvatar,
+    private val deletePuzzle: DeletePuzzle,
 ) : ViewModel() {
 
     private val userId: String = savedStateHandle.get<String>(USER_ID_KEY).orEmpty()
@@ -93,6 +97,12 @@ class ProfileViewModel(
 
     init {
         reload(refresh = false)
+        viewModelScope.launch {
+            // Solved from here: the card shows the picture at once.
+            sessionManager.solvedPuzzleIds.collect { solved ->
+                if (solved.isNotEmpty()) _uiState.update { s -> s.copy(posts = s.posts.map { if (it.id in solved) it.copy(isSolved = true) else it }) }
+            }
+        }
         viewModelScope.launch {
             // Posting or deleting in the comments sheet moves the card's count.
             socialRepository.commentCountChanges.collect { change ->
@@ -311,6 +321,19 @@ class ProfileViewModel(
             }
             // The server drops follows both ways on a block: fetch the real counts.
             if (result is Resource.Success) reload(refresh = true)
+        }
+    }
+
+    /** Deletes the player's own puzzle; the card leaves the list once the server agreed. */
+    fun deletePost(postId: String) {
+        closeMenu()
+        viewModelScope.launch {
+            val result = deletePuzzle(postId)
+            _uiState.update {
+                if (result is Resource.Success) it.copy(posts = it.posts.filterNot { p -> p.id == postId }, notice = FeedNotice.DELETED)
+                else it.copy(notice = FeedNotice.FAILED)
+            }
+            if (result is Resource.Success) refresh()
         }
     }
 

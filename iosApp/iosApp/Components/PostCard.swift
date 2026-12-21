@@ -10,7 +10,12 @@ struct PostCard: View {
     var showFollowButton = true
     /// Like, comment and the post menu; off for local drafts, which aren't posts yet.
     var showSocialActions = true
+    /// The signed-in player: their own puzzles show the picture before it is solved.
+    var myUserId: String?
     let onAction: (PostCardAction) -> Void
+
+    private var showsPicture: Bool { post.showsPicture(myUserId: myUserId) }
+    private var isSolved: Bool { post.isSolved || post.bestRating != nil }
 
     private var accent: Color { Color(boardInkArgb: post.accentColor) }
 
@@ -78,7 +83,31 @@ struct PostCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var preview: some View {
+    @ViewBuilder private var preview: some View {
+        if showsPicture { picture } else { hiddenPicture }
+    }
+
+    /// An unsolved puzzle: its colours as a pattern and a question mark, never the answer.
+    private var hiddenPicture: some View {
+        CoverArt(cells: post.coverCells(rows: 7, cols: 14), opacity: 0.55)
+            .aspectRatio(2, contentMode: .fit)
+            .overlay {
+                Text(verbatim: "?")
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.neonCyan)
+                    .frame(width: 56, height: 56)
+                    .background(Color.backgroundDark, in: Circle())
+                    .overlay(Circle().stroke(Color.neonCyan, lineWidth: 2))
+            }
+            .padding(16)
+            .background(Color.backgroundDark)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.borderDark, lineWidth: 1))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L10n.string("post_hidden_a11y"))
+    }
+
+    private var picture: some View {
         let rows = post.pattern.map { $0.map(\.intValue) }
         let inks = post.inkColors
         return VStack(spacing: 3) {
@@ -157,21 +186,29 @@ struct PostCard: View {
                 Text([DisplayText.boardSize(post.size), post.difficulty?.label].compactMap { $0 }.joined(separator: " · "))
                     .font(.footnote)
                     .foregroundColor(.textMuted)
-                if let rating = post.bestRating?.intValue {
-                    HStack(spacing: 2) {
-                        ForEach(0..<3, id: \.self) { i in
-                            Image(systemName: i < rating ? "star.fill" : "star")
-                                .foregroundStyle(i < rating ? Color.gameGold : Color.textMuted)
+                if isSolved {
+                    HStack(spacing: 6) {
+                        Label(L10n.string("post_solved"), systemImage: "checkmark.circle.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.brightGreen)
+                        if let rating = post.bestRating?.intValue {
+                            HStack(spacing: 2) {
+                                ForEach(0..<3, id: \.self) { i in
+                                    Image(systemName: i < rating ? "star.fill" : "star")
+                                        .foregroundStyle(i < rating ? Color.gameGold : Color.textMuted)
+                                }
+                            }
+                            .font(.caption)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(L10n.format("post_best_rating_a11y", rating))
                         }
                     }
-                    .font(.caption)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L10n.format("post_best_rating_a11y", rating))
+                    .padding(.top, 2)
                 }
             }
             Spacer(minLength: 0)
             Button { onAction(.play) } label: {
-                Label(L10n.string("common_play"), systemImage: "play.fill")
+                Label(L10n.string(post.isDraft ? "common_edit" : isSolved ? "post_play_again" : "common_play"), systemImage: post.isDraft ? "pencil" : isSolved ? "arrow.counterclockwise" : "play.fill")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Color.onNeon)
             }

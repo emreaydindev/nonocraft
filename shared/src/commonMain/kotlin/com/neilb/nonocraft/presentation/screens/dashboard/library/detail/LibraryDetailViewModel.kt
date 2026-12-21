@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.domain.use_case.social.ReportContent
+import com.neilb.nonocraft.domain.model.ReportTarget
+import com.neilb.nonocraft.domain.model.ReportReason
+import com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -104,6 +108,8 @@ class LibraryDetailViewModel(
     private val removeDownload: RemoveDownload,
     private val offlineAllowance: OfflineAllowance,
     private val setAvatar: SetAvatar,
+    private val deletePuzzle: DeletePuzzle,
+    private val reportContent: ReportContent,
     socialRepository: SocialRepository,
 ) : ViewModel() {
 
@@ -141,6 +147,15 @@ class LibraryDetailViewModel(
             LibraryCategory.DRAFTS -> observeDrafts()
             LibraryCategory.DOWNLOADED -> observeDownloaded()
             else -> refresh()
+        }
+        viewModelScope.launch {
+            // Solved from here: the card shows the picture at once.
+            sessionManager.solvedPuzzleIds.collect { solved ->
+                if (solved.isNotEmpty()) _uiState.update { s -> s.copy(posts = s.posts.map { if (it.id in solved) it.copy(isSolved = true) else it }) }
+            }
+        }
+        viewModelScope.launch {
+            sessionManager.userProfile.collect { user -> _uiState.update { it.copy(myUserId = user?.registeredId()) } }
         }
         viewModelScope.launch {
             // Posting or deleting in the comments sheet moves the card's count.
@@ -275,6 +290,7 @@ class LibraryDetailViewModel(
         likes = 0,
         comments = 0,
         isLiked = false,
+        isDraft = true,
         difficulty = null,
         size = size,
         // Mono drafts draw in black on the paper editor, which would vanish on the dark card; colour
@@ -374,10 +390,12 @@ class LibraryDetailViewModel(
                             likes = 0,
                             comments = 0,
                             isLiked = false,
+                            isSolved = day.isCompleted,
                             difficulty = Difficulty.fromApi(day.difficulty),
                             size = day.size,
                             accentColor = if (day.isCompleted) SOLVED_ACCENT else OPEN_ACCENT,
-                            pattern = List(day.size) { List(day.size) { 0 } },
+                            pattern = day.grid ?: List(day.size) { List(day.size) { 0 } },
+                            palette = day.paletteHex.mapNotNull { it.hexToArgb() },
                         )
                     },
                 )
@@ -467,6 +485,18 @@ class LibraryDetailViewModel(
         }
     }
 
+    /** Deletes the player's own puzzle; the card leaves the list once the server agreed. */
+    fun deletePost(postId: String) {
+        closeMenu()
+        viewModelScope.launch {
+            val result = deletePuzzle(postId)
+            _uiState.update {
+                if (result is Resource.Success) it.copy(posts = it.posts.filterNot { p -> p.id == postId }, notice = FeedNotice.DELETED)
+                else it.copy(notice = FeedNotice.FAILED)
+            }
+        }
+    }
+
     /** Makes a solved puzzle or one of the player's own their avatar. */
     fun useAsAvatar(postId: String) {
         closeMenu()
@@ -474,6 +504,15 @@ class LibraryDetailViewModel(
             val result = setAvatar(postId)
             _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.AVATAR_SET else FeedNotice.FAILED) }
             if (result is Resource.Success) sessionManager.refreshProfile()
+        }
+    }
+
+    /** Reports the puzzle whose menu is open. */
+    fun reportPost(postId: String, reason: ReportReason) {
+        closeMenu()
+        viewModelScope.launch {
+            val result = reportContent(ReportTarget.PUZZLE, postId, reason)
+            _uiState.update { it.copy(notice = if (result is Resource.Success) FeedNotice.REPORTED else FeedNotice.FAILED) }
         }
     }
 

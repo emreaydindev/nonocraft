@@ -147,7 +147,7 @@ class FeedViewModelTest {
             GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(),
         )
         if (loggedIn) session.refreshSession()
-        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social, DownloadPuzzle(offline, Puzzles(), OfflineAllowance(FixedProMonetization())), SetAvatar(Users()))
+        val vm = FeedViewModel(GetFeed(Feed()), ToggleLike(Puzzles()), SetFollowing(Users()), session, ObserveEntitlement(Pro()), ReportContent(social), SetBlocked(social), social, DownloadPuzzle(offline, Puzzles(), OfflineAllowance(FixedProMonetization())), SetAvatar(Users()), com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle(Puzzles()))
         advanceUntilIdle()
         return vm
     }

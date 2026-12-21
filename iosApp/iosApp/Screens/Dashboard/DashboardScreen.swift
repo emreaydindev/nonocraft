@@ -56,7 +56,8 @@ struct DashboardScreen: View {
                         onNavigateToPlaylist: { push(.libraryDetail(id: $0)) },
                         onNavigateToGame: { push(.game(id: $0)) },
                         onNavigateToProfile: { push(.profile(userId: $0)) },
-                        onNavigateToDraft: { push(.crafting(draftId: $0)) }
+                        onNavigateToDraft: { push(.crafting(draftId: $0)) },
+                        onNavigateToSignIn: onNavigateToAuthGateway
                     )
                 }
             }

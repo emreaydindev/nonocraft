@@ -59,12 +59,14 @@ private struct PlaygroundContent: View {
                     crystals: Int(state.crystals),
                     crystalCap: Int(state.crystalCap),
                     unlimitedCrystals: state.unlimitedCrystals,
+                    hints: state.unlimitedHints ? nil : Int(state.hints),
                     refillSecondsLeft: state.crystalRefillSecondsLeft?.int64Value,
                     onOpenLeaderboard: onNavigateToLeaderboard
                 )
                 DailyCard(
                     date: state.today,
                     isSolved: state.isDailySolved,
+                    isLoading: state.isDailyLoading,
                     statusOf: { state.dailyStatusOf(date: $0) },
                     canOpenPast: state.canOpenPastDailies,
                     streakCount: Int(state.streakCount),
@@ -79,7 +81,10 @@ private struct PlaygroundContent: View {
                 // Like Android: the mascot fills the gap and the level card and random row sit at the bottom.
                 Color.clear
                     .frame(maxWidth: .infinity, minHeight: 24, maxHeight: .infinity)
+                    // Between the grid and the cards, as on Android: behind both cards, with the grid faded out
+                    // around it.
                     .overlay { WatermarkLogo() }
+                    .zIndex(-1)
                 LevelProgressCard(
                     currentLevel: state.currentLevelNumber.map { Int(truncating: $0) },
                     isCampaignFinished: state.isCampaignFinished,
@@ -145,6 +150,8 @@ private struct WalletStrip: View {
     let crystals: Int
     let crystalCap: Int
     let unlimitedCrystals: Bool
+    /// Nil with Pro: hints are unlimited there and need no counter.
+    let hints: Int?
     let refillSecondsLeft: Int64?
     let onOpenLeaderboard: () -> Void
 
@@ -196,6 +203,18 @@ private struct WalletStrip: View {
                     .accessibilityLabel(unlimitedCrystals ? L10n.string("crystals_unlimited_a11y") : L10n.format("playground_crystals_a11y", crystals, crystalCap))
                 }
 
+                if hasWallet, let hints {
+                    HStack(spacing: 6) {
+                        Image(systemName: "lightbulb.fill").foregroundStyle(Color.purpleAccent)
+                        Text("\(hints)")
+                            .font(.app(17, .bold))
+                            .foregroundStyle(Color.textPrimary)
+                            .contentTransition(.numericText())
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.format("playground_hints_a11y", hints))
+                }
+
                 Spacer(minLength: 0)
 
                 if hasWallet, !unlimitedCrystals, crystals < crystalCap, let refillSecondsLeft {
@@ -231,6 +250,7 @@ private struct DailyCard: View {
     /// Today's local date, `yyyy-MM-dd`; the shared state moves it on at midnight.
     let date: String
     let isSolved: Bool
+    let isLoading: Bool
     let statusOf: (String) -> DailyDayStatus
     let canOpenPast: Bool
     let streakCount: Int
@@ -308,7 +328,7 @@ private struct DailyCard: View {
                         Label(L10n.string("playground_solved"), systemImage: "checkmark.seal.fill")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.neonCyan)
-                    } else {
+                    } else if !isLoading {
                         CompactPlayButton(title: L10n.string("common_play"), action: onPlayToday)
                     }
                 }
@@ -379,7 +399,7 @@ private struct DailyCard: View {
                         .foregroundStyle(day.isToday ? Color.neonCyan : Color.textMuted)
                         .lineLimit(1)
                         .fixedSize()
-                    // Today: filled cyan. Solved: cyan ring. Missed: dimmed with a red ring.
+                    // Today: filled cyan. Solved: cyan ring. Missed: just dimmed.
                     Text(day.number)
                         .font(.app(15, .bold))
                         .foregroundStyle(day.isToday ? Color.onNeon : solved ? Color.neonCyan : missed ? Color.textMuted : Color.textPrimary)
@@ -389,9 +409,7 @@ private struct DailyCard: View {
                             in: Circle()
                         )
                         .overlay {
-                            if !day.isToday && (solved || missed) {
-                                Circle().strokeBorder(solved ? Color.neonCyan : Color.dangerRed.opacity(0.6), lineWidth: solved ? 1.5 : 1)
-                            }
+                            if !day.isToday && solved { Circle().strokeBorder(Color.neonCyan, lineWidth: 1.5) }
                         }
                 }
                 .frame(maxWidth: .infinity)
@@ -405,12 +423,19 @@ private struct DailyCard: View {
 
 private struct WatermarkLogo: View {
     var body: some View {
-        Image("Logo")
+        Image(ThemeStore.shared.logo)
             .resizable()
             .scaledToFit()
             .frame(maxWidth: 180, maxHeight: 180)
-            .opacity(0.08)
+            .opacity(0.14)
             .padding(.vertical, 8)
+            .background {
+                RadialGradient(
+                    colors: [.backgroundDark, .backgroundDark.opacity(0.85), .backgroundDark.opacity(0)],
+                    center: .center, startRadius: 0, endRadius: 150
+                )
+                .frame(width: 300, height: 300)
+            }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -473,7 +498,7 @@ private struct LevelProgressCard: View {
                 .padding(.top, 10)
 
                 if hasDraft {
-                    Rectangle().fill(Color.borderDark).frame(height: 0.5)
+                    Rectangle().fill(Color.borderDark).frame(height: 1)
                         .padding(.vertical, 14)
                     // The unfinished game on this device (S4 restores its board).
                     Button(action: onResumeDraft) {
@@ -528,7 +553,7 @@ private struct RandomPuzzleRow: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
             .background(Color.surfaceDark, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.borderDark, lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.borderDark, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

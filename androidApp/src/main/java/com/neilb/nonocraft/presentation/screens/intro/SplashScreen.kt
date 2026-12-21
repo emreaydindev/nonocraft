@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.intro
 
+import com.neilb.nonocraft.presentation.theme.logoRes
+import com.neilb.nonocraft.presentation.theme.LocalAppIcon
 import com.neilb.nonocraft.presentation.accessibility.rememberReduceMotion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -192,7 +194,7 @@ fun SplashScreen(
         ) {
 
             Image(
-                painter = painterResource(id = R.drawable.ic_neon_cube_logo),
+                painter = painterResource(LocalAppIcon.current.logoRes()),
                 contentDescription = null, // the name is read from the wordmark below
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

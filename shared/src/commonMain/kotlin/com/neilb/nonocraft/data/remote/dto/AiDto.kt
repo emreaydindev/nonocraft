@@ -21,7 +21,7 @@ data class AiGenerateRequest(val description: String, val size: Int, val colors:
 data class AiPhotoRequest(val pixels: String, val width: Int, val height: Int, val size: Int, val colors: Int)
 
 @Serializable
-data class AiColorizeRequest(val grid: List<List<Int>>, val colors: Int)
+data class AiColorizeRequest(val grid: List<List<Int>>, val colors: Int, val title: String? = null)
 
 @Serializable
 data class AiHintRequest(val grid: List<List<Int>>)

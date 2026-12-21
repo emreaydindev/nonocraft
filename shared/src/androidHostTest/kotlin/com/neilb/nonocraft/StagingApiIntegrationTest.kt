@@ -171,7 +171,7 @@ class StagingApiIntegrationTest {
         assertTrue(hint.data!!.changes.isNotEmpty())
         assertEquals(ErrorCode.DAILY_LIMIT_REACHED, ai.hint(ambiguous).error?.code)
 
-        assertEquals(ErrorCode.PREMIUM_REQUIRED, ai.colorize(ambiguous, 3).error?.code)
+        assertEquals(ErrorCode.PREMIUM_REQUIRED, ai.colorize(ambiguous, 3, null).error?.code)
 
         // A dark disc on white, 60×60 RGB.
         val side = 60

@@ -223,7 +223,7 @@ class CraftingViewModel(
                     is AiGenerateProgress.Retry -> updateAi { it.copy(step = AiStep.Retrying, attempt = p.attempt) }
                     AiGenerateProgress.Validating -> updateAi { it.copy(step = AiStep.Checking) }
                     is AiGenerateProgress.Done -> {
-                        loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback })
+                        loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback }, isNewPicture = true)
                         updateAi { it.copy(isPromptOpen = false, notice = if (p.board.isFallback) AiNotice.TemplateUsed else AiNotice.Applied) }
                         refreshAi()
                     }
@@ -240,7 +240,7 @@ class CraftingViewModel(
         startAi(AiFeature.Photo, AiStep.Checking) {
             when (val r = photoToPuzzle(pixelsBase64, side, size, colors)) {
                 is Resource.Success -> {
-                    loadBoard(r.data!!, title = null)
+                    loadBoard(r.data!!, title = null, isNewPicture = true)
                     updateAi { it.copy(notice = AiNotice.Applied) }
                     refreshAi()
                 }
@@ -254,7 +254,7 @@ class CraftingViewModel(
         val s = _uiState.value
         if (!s.canColorize || !gate(AiFeature.Colorize)) return
         startAi(AiFeature.Colorize, AiStep.Generating) {
-            when (val r = colorizeDrawing(s.cells, AI_COLORS)) {
+            when (val r = colorizeDrawing(s.cells, AI_COLORS, s.title.ifBlank { s.ai.prompt })) {
                 is Resource.Success -> {
                     loadBoard(r.data!!, title = null)
                     updateAi { it.copy(notice = AiNotice.Applied) }
@@ -292,19 +292,28 @@ class CraftingViewModel(
     }
 
     /** Puts an AI board on the editor as one undoable step; a generated title fills an empty title. */
-    private fun loadBoard(board: AiBoard, title: String?) {
+    private fun loadBoard(board: AiBoard, title: String?, isNewPicture: Boolean = false) {
         val size = board.cells.size
         if (size == 0 || board.cells.any { it.size != size }) {
             updateAi { it.copy(error = ErrorCode.AI_FAILED) }
             return
         }
+        if (isNewPicture && _uiState.value.draftId != null && _uiState.value.canSave) save()
         edit { Snapshot(size = size, palette = board.palette, cells = board.cells) }
+        if (isNewPicture) leaveSavedDraft()
         _uiState.update {
             it.copy(
                 title = if (it.title.isBlank() && !title.isNullOrBlank()) title.take(TITLE_MAX) else it.title,
                 ai = it.ai.copy(changedCells = emptySet()),
             )
         }
+    }
+
+    /** A new picture over a saved draft becomes its own draft; the saved one stays as it was. */
+    private fun leaveSavedDraft() {
+        if (_uiState.value.draftId == null) return
+        savedStateHandle[OPEN_DRAFT_KEY] = null
+        _uiState.update { it.copy(draftId = null, title = "", description = "", lastSavedAt = null) }
     }
 
     private fun signedIn(): Boolean = tokenManager.isRegistered
@@ -404,6 +413,11 @@ class CraftingViewModel(
                 apply(PuzzleEditor.fill(state.cells, r, c, state.selectedColor, state.mirror))
                 strokeValue = -1 // a fill doesn't continue on move
             }
+            EditorTool.Row, EditorTool.Column -> {
+                val line = if (state.tool == EditorTool.Row) state.cells[r] else state.cells.map { it[c] }
+                strokeValue = if (line.all { it == state.selectedColor }) 0 else state.selectedColor
+                strokeMove(r, c)
+            }
             EditorTool.Eraser -> { strokeValue = 0; strokeMove(r, c) }
             EditorTool.Pen -> {
                 strokeValue = if (state.cells[r][c] == state.selectedColor) 0 else state.selectedColor
@@ -415,7 +429,13 @@ class CraftingViewModel(
     private fun strokeMove(r: Int, c: Int) {
         if (strokeBase == null || strokeValue < 0) return
         val state = _uiState.value
-        apply(PuzzleEditor.paint(state.cells, r, c, strokeValue, state.mirror))
+        apply(
+            when (state.tool) {
+                EditorTool.Row, EditorTool.Column ->
+                    PuzzleEditor.paintLine(state.cells, r, c, isRow = state.tool == EditorTool.Row, strokeValue, state.mirror)
+                else -> PuzzleEditor.paint(state.cells, r, c, strokeValue, state.mirror)
+            },
+        )
     }
 
     private fun strokeEnd() {
@@ -458,6 +478,7 @@ class CraftingViewModel(
     private fun restore(s: Snapshot) {
         _uiState.update {
             it.copy(
+                ai = it.ai.copy(changedCells = emptySet()),
                 size = s.size,
                 palette = s.palette,
                 paletteArgb = argb(s.palette),

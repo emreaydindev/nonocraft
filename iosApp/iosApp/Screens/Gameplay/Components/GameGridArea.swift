@@ -24,6 +24,15 @@ struct GameGridArea: View {
     let colClues: [[GridClue]]
     let cursor: (row: Int, col: Int)?
     let onCellTouched: (Int, Int) -> Void
+    /// A finger's stroke starts / ends; every cell in between is one move for the game's rules.
+    var onStrokeStart: () -> Void = {}
+    var onStrokeEnd: () -> Void = {}
+    /// Finished rows and columns: their clues are dimmed.
+    var rowsDone: [Bool] = []
+    var colsDone: [Bool] = []
+    /// First big board on this device: an animated pinch, until it is tapped away or used.
+    var showsZoomHint = false
+    var onZoomHintDone: () -> Void = {}
     var cellActions: BoardCellActions? = nil
     var showColorPatterns = false
     /// Settings › Neon effects: a soft glow around filled cells and the board.
@@ -31,6 +40,9 @@ struct GameGridArea: View {
     /// Wrong-move warning: this cell is painted red at `flashOpacity` (the caller animates it out).
     var flashCell: (row: Int, col: Int)? = nil
     var flashOpacity: Double = 0
+    /// The cell a hint just opened, ringed in gold at `hintOpacity`.
+    var hintCell: (row: Int, col: Int)? = nil
+    var hintOpacity: Double = 0
 
     @State private var zoom = BoardZoom.companion.DEFAULT
     @State private var lastTouched: (Int, Int)?
@@ -73,6 +85,7 @@ struct GameGridArea: View {
         }
     }
 
+    private var hintKey: Int { hintCell.map { $0.row * 1000 + $0.col } ?? -1 }
     private var cursorKey: Int { cursor.map { $0.row * 1000 + $0.col } ?? -1 }
 
     var body: some View {
@@ -98,10 +111,16 @@ struct GameGridArea: View {
                 if v.isZoomable {
                     zoomControls(v, available: available)
                 }
+                if showsZoomHint, isZoomable, !voiceOverOn {
+                    PinchHint(onDone: onZoomHintDone)
+                }
             }
             .coordinateSpace(.named(Self.space))
             .clipped()
             // The keyboard / stick cursor never leaves the visible part of a zoomed board.
+            .onChange(of: hintKey) { _, _ in
+                if let hintCell { zoom = viewport(available, zoom).revealing(row: Int32(hintCell.row), col: Int32(hintCell.col)) }
+            }
             .onChange(of: cursorKey) { _, _ in
                 if let cursor { zoom = viewport(available, zoom).revealing(row: Int32(cursor.row), col: Int32(cursor.col)) }
             }
@@ -124,6 +143,7 @@ struct GameGridArea: View {
                 let cell = viewport(available, zoom).cellAt(x: Float(value.location.x), y: Float(value.location.y)).map { (Int($0.row), Int($0.col)) }
                 if value.translation == .zero, lastTouched == nil, pending == nil, pendingTask == nil {
                     // First touch of the stroke.
+                    onStrokeStart()
                     guard isZoomable, let cell else { report(cell); return }
                     pending = cell
                     pendingTask = Task { @MainActor in
@@ -162,6 +182,7 @@ struct GameGridArea: View {
 
     private func beginTransform() {
         isTransforming = true
+        if showsZoomHint { onZoomHintDone() }
         pending = nil
         pendingTask?.cancel()
     }
@@ -173,6 +194,7 @@ struct GameGridArea: View {
     }
 
     private func endStroke() {
+        onStrokeEnd()
         pending = nil
         pendingTask?.cancel()
         pendingTask = nil
@@ -183,15 +205,25 @@ struct GameGridArea: View {
     // MARK: Overlays
 
     /// The wrong-move flash, clipped to the visible grid.
-    @ViewBuilder
     private func flashOverlay(_ v: BoardViewport) -> some View {
-        if let flashCell {
+        ZStack(alignment: .topLeading) {
+            mark(flashCell, opacity: flashOpacity, v) { Rectangle().fill(Color.dangerRed) }
+            mark(hintCell, opacity: hintOpacity, v) {
+                Rectangle()
+                    .fill(Color.gameGold.opacity(0.35))
+                    .overlay(Rectangle().strokeBorder(Color.gameGold, lineWidth: max(3, CGFloat(v.cell) * 0.12)))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mark(_ at: (row: Int, col: Int)?, opacity: Double, _ v: BoardViewport, @ViewBuilder shape: () -> some View) -> some View {
+        if let at {
             let cell = CGFloat(v.cell)
-            Rectangle()
-                .fill(Color.dangerRed)
+            shape()
                 .frame(width: cell, height: cell)
-                .offset(x: CGFloat(v.originX - v.gridLeft) + CGFloat(flashCell.col) * cell, y: CGFloat(v.originY - v.gridTop) + CGFloat(flashCell.row) * cell)
-                .opacity(flashOpacity)
+                .offset(x: CGFloat(v.originX - v.gridLeft) + CGFloat(at.col) * cell, y: CGFloat(v.originY - v.gridTop) + CGFloat(at.row) * cell)
+                .opacity(opacity)
                 .frame(width: CGFloat(v.gridVisibleWidth), height: CGFloat(v.gridVisibleHeight), alignment: .topLeading)
                 .clipped()
                 .offset(x: CGFloat(v.gridLeft), y: CGFloat(v.gridTop))
@@ -387,10 +419,10 @@ struct GameGridArea: View {
         let colStrip = CGRect(x: gridRect.minX, y: CGFloat(v.colStripY), width: gridRect.width, height: CGFloat(v.colStripHeight))
 
         // With colour patterns on, each clue number moves up and its colour's shape sits under it.
-        func drawClue(_ clue: GridClue, in rect: CGRect, context: inout GraphicsContext) {
+        func drawClue(_ clue: GridClue, in rect: CGRect, isDone: Bool, context: inout GraphicsContext) {
             guard clue.count > 0 else { return }
             let side = min(rect.width, rect.height)
-            let color = palette[safe: clue.colorIndex - 1] ?? .neonCyan
+            let color = (palette[safe: clue.colorIndex - 1] ?? .neonCyan).opacity(isDone ? 0.35 : 1)
             let font = Font.appFixed(max(side * (patterns ? 0.42 : 0.5), 8), .bold)
             let text = Text("\(clue.count)").font(font).foregroundColor(color)
             if patterns {
@@ -414,7 +446,7 @@ struct GameGridArea: View {
             guard let clues = rowClues[safe: row] else { continue }
             for (index, clue) in clues.enumerated() {
                 let slotsFromGrid = CGFloat(clues.count - index)
-                drawClue(clue, in: CGRect(x: gridRect.minX - slotsFromGrid * rowSlot, y: origin.y + CGFloat(row) * cell, width: rowSlot, height: cell), context: &rowStripContext)
+                drawClue(clue, in: CGRect(x: gridRect.minX - slotsFromGrid * rowSlot, y: origin.y + CGFloat(row) * cell, width: rowSlot, height: cell), isDone: rowsDone[safe: row] ?? false, context: &rowStripContext)
             }
         }
 
@@ -425,7 +457,7 @@ struct GameGridArea: View {
             guard let clues = colClues[safe: col] else { continue }
             for (index, clue) in clues.enumerated() {
                 let slotsFromGrid = CGFloat(clues.count - index)
-                drawClue(clue, in: CGRect(x: origin.x + CGFloat(col) * cell, y: gridRect.minY - slotsFromGrid * colSlot, width: cell, height: colSlot), context: &colStripContext)
+                drawClue(clue, in: CGRect(x: origin.x + CGFloat(col) * cell, y: gridRect.minY - slotsFromGrid * colSlot, width: cell, height: colSlot), isDone: colsDone[safe: col] ?? false, context: &colStripContext)
             }
         }
 
@@ -446,6 +478,58 @@ struct GameGridArea: View {
         if v.scrollY > 0 {
             context.fill(Path(CGRect(x: gridRect.minX, y: gridRect.minY - 1, width: gridRect.width, height: 2)), with: .color(.neonCyan.opacity(0.6)))
         }
+    }
+}
+
+/// Two fingers spreading over the board: shows that a big board zooms. A tap anywhere closes it.
+private struct PinchHint: View {
+    let onDone: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isOpen = false
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.55)
+            VStack(spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(Color.neonCyan.opacity(0.7), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+                        .frame(width: isOpen ? 116 : 52, height: isOpen ? 116 : 52)
+                    finger.offset(x: isOpen ? 56 : 22, y: isOpen ? -56 : -22)
+                    finger.offset(x: isOpen ? -56 : -22, y: isOpen ? 56 : 22)
+                }
+                .frame(width: 170, height: 170)
+                VStack(spacing: 6) {
+                    Text(L10n.string("game_zoom_hint_title")).font(.app(20, .bold)).foregroundStyle(.white)
+                    Text(L10n.string("game_zoom_hint_body")).font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                }
+                .multilineTextAlignment(.center)
+                Text(L10n.string("game_zoom_hint_ok"))
+                    .font(.app(16, .bold))
+                    .foregroundStyle(Color.onNeon)
+                    .padding(.horizontal, 28)
+                    .frame(minHeight: 44)
+                    .background(Color.neonCyan, in: Capsule())
+            }
+            .padding(16)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onDone)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .onAppear {
+            guard !reduceMotion else { isOpen = true; return }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { isOpen = true }
+        }
+    }
+
+    private var finger: some View {
+        Circle()
+            .fill(.white.opacity(0.9))
+            .overlay(Circle().stroke(Color.neonCyan, lineWidth: 3))
+            .frame(width: 38, height: 38)
+            .shadow(color: .neonCyan.opacity(0.6), radius: 8)
     }
 }
 

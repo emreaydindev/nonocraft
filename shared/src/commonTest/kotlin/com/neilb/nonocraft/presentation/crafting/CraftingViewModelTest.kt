@@ -96,7 +96,7 @@ private class FakeAi : AiRepository {
     )
     override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flowOf(*generated.toTypedArray()) }
     override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> { calls += "photo"; return Resource.Error(ErrorCode.AI_FAILED) }
-    override suspend fun colorize(cells: List<List<Int>>, colors: Int): Resource<AiBoard> { calls += "colorize"; return Resource.Error(ErrorCode.PREMIUM_REQUIRED) }
+    override suspend fun colorize(cells: List<List<Int>>, colors: Int, title: String?): Resource<AiBoard> { calls += "colorize:$title"; return Resource.Error(ErrorCode.PREMIUM_REQUIRED) }
     override suspend fun hint(cells: List<List<Int>>): Resource<AiHint> { calls += "hint"; return hintResult }
 }
 
@@ -216,12 +216,12 @@ class CraftingViewModelTest {
     fun liveCheckSettlesAfterEdits() = test {
         val vm = vm()
         vm.onEvent(E.SetSize(5))
-        vm.tap(0, 0); vm.tap(1, 1)
+        for (i in 0 until 5) vm.tap(i, i)
         assertNull(vm.uiState.value.check, "pending while the debounce runs")
         advanceUntilIdle()
         assertEquals(EditorCheck.Status.Ambiguous, vm.uiState.value.check?.status)
         vm.onEvent(E.SelectTool(EditorTool.Fill))
-        vm.tap(4, 4)
+        vm.tap(4, 0)
         advanceUntilIdle()
         assertEquals(EditorCheck.Status.Solvable, vm.uiState.value.check?.status)
     }
@@ -415,8 +415,8 @@ class CraftingViewModelTest {
     fun theAiHintAppliesItsChangesAndMarksThem() = test {
         val vm = vm()
         vm.onEvent(E.SetSize(5))
-        // Two diagonal pairs: line logic can't tell them from the other diagonal.
-        vm.tap(1, 1); vm.tap(2, 2)
+        // A diagonal: line logic can't tell it from any other order of the rows.
+        for (i in 0 until 5) vm.tap(i, i)
         advanceUntilIdle()
         assertTrue(vm.uiState.value.canAskAiHint)
         ai.hintResult = Resource.Success(AiHint(false, listOf(CellChange(2, 2, 1, 0))))
@@ -466,5 +466,59 @@ class CraftingViewModelTest {
         config.config.value = config.config.value.copy(aiEnabled = true)
         advanceUntilIdle()
         assertTrue(vm.uiState.value.ai.isAvailable)
+    }
+
+    @Test
+    fun everyRowAndColumnNeedsACellAndTheLineToolsFillOne() = test {
+        val vm = vm()
+        vm.onEvent(E.SetSize(5))
+        vm.onEvent(E.SelectTool(EditorTool.Row))
+        vm.tap(1, 3)
+        advanceUntilIdle()
+        val check = vm.uiState.value.check!!
+        assertEquals(EditorCheck.Status.EmptyLines, check.status)
+        assertEquals(setOf(0, 2, 3, 4), check.emptyRows)
+        assertEquals(List(5) { 1 }, vm.uiState.value.cells[1])
+        assertEquals(setOf(0, 2, 3, 4), vm.uiState.value.markedEmptyRows)
+        assertFalse(vm.uiState.value.canPublish)
+        vm.onEvent(E.SelectTool(EditorTool.Column))
+        vm.tap(0, 0)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.canPublish)
+        vm.tap(4, 0) // the same column again clears it
+        assertEquals(4, vm.uiState.value.filledCount)
+    }
+
+    @Test
+    fun aNewPictureLeavesTheSavedDraftAlone() = test {
+        val stairs = List(5) { r -> List(5) { c -> if (c <= r) 1 else 0 } }
+        ai.generated = listOf(AiGenerateProgress.Done(AiBoard("Stairs", listOf("#FFFFFF", "#000000"), stairs)))
+        val vm = vm()
+        vm.tap(0, 0)
+        vm.onEvent(E.SetTitle("Mine"))
+        vm.onEvent(E.Save)
+        val saved = vm.uiState.value.draftId!!
+        vm.onEvent(E.SetAiPrompt("stairs"))
+        vm.onEvent(E.GenerateFromPrompt)
+        advanceUntilIdle()
+        assertEquals("Stairs", vm.uiState.value.title)
+        vm.onEvent(E.Leave)
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.drafts.size)
+        assertEquals(1, vm.uiState.value.drafts.first { it.id == saved }.filledCount)
+    }
+
+    @Test
+    fun clearingAlsoRemovesTheAiMarks() = test {
+        val vm = vm()
+        vm.onEvent(E.SetSize(5))
+        for (i in 0 until 5) vm.tap(i, i)
+        advanceUntilIdle()
+        ai.hintResult = Resource.Success(AiHint(false, listOf(CellChange(2, 3, 0, 1))))
+        vm.onEvent(E.AskAiHint)
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.ai.changedCells.size)
+        vm.onEvent(E.Clear)
+        assertTrue(vm.uiState.value.ai.changedCells.isEmpty())
     }
 }

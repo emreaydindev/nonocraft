@@ -93,7 +93,7 @@ fun ThemeScreen(
                     DashboardCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20) {
                         Column {
                             AppTheme.entries.filter { !it.isPro }.forEachIndexed { i, theme ->
-                                if (i > 0) Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
+                                if (i > 0) Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BorderDark))
                                 ThemeOptionRow(theme, appearance, select)
                             }
                         }
@@ -106,7 +106,7 @@ fun ThemeScreen(
                     DashboardCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20) {
                         Column {
                             AppTheme.entries.filter { it.isPro }.forEachIndexed { i, theme ->
-                                if (i > 0) Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(BorderDark))
+                                if (i > 0) Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BorderDark))
                                 ThemeOptionRow(theme, appearance, select)
                             }
                         }

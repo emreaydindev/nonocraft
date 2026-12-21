@@ -24,8 +24,11 @@ struct CommentsSheet: View {
 
     var body: some View {
         NavigationStack {
-            content
-                .safeAreaInset(edge: .bottom) { composer }
+            // Below the list, not over it: at the medium height the glass box used to cover the first comment.
+            VStack(spacing: 0) {
+                content.frame(maxHeight: .infinity)
+                composer
+            }
                 .navigationTitle(L10n.string("post_comments_title"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -101,7 +104,7 @@ struct CommentsSheet: View {
             .accessibilityHidden(true) // the name next to it opens the same profile
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Button("@\(name)") { onProfile?(comment.userId) }
+                    Button(DisplayText.handle(comment.username)) { onProfile?(comment.userId) }
                         .font(.subheadline.weight(.bold))
                         .buttonStyle(.plain)
                         .accessibilityHint(L10n.format("post_menu_go_to_profile", name))

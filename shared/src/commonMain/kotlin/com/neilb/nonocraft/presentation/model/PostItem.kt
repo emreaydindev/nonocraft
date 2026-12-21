@@ -31,10 +31,24 @@ data class PostItem(
     val isPinned: Boolean = false,
     /** The player's best result, 1–3 stars (Library › Solved). */
     val bestRating: Int? = null,
+    /** A drawing kept on this device, not a published puzzle. */
+    val isDraft: Boolean = false,
 ) {
     /** ARGB of a [pattern] cell; null for an empty one. */
     fun inkOf(cell: Int): Long? = if (cell <= 0) null else palette.getOrNull(cell - 1) ?: accentColor
 }
+
+/** The answer stays hidden until the player solved the puzzle, unless it is their own. */
+fun PostItem.showsPicture(myUserId: String?): Boolean =
+    pattern.any { row -> row.any { it > 0 } } &&
+        (isDraft || isSolved || bestRating != null || (myUserId != null && authorId == myUserId))
+
+/** What a hidden puzzle shows instead: a pattern in its colours that says nothing about the picture. */
+fun PostItem.cover(rows: Int, cols: Int): List<List<Long?>> =
+    coverPattern(id, palette.ifEmpty { listOf(accentColor) }, rows, cols)
+
+/** The player's own puzzle on the server (it can be deleted, not reported). */
+fun PostItem.isOwn(myUserId: String?): Boolean = !isDraft && myUserId != null && authorId == myUserId
 
 /** "Use as avatar" is offered on puzzles the player solved or made (others would give the picture away). */
 fun PostItem.canBeAvatar(myUserId: String?): Boolean = myUserId != null && (isSolved || authorId == myUserId)

@@ -14,7 +14,7 @@ import com.neilb.nonocraft.domain.model.SoundEffect
 /**
  * Sound effects and the ambient loop (D§17). Effects go through [SoundPool] and never take audio
  * focus; the loop is a [MediaPlayer] that asks for focus, pauses on a loss or a call, ducks when
- * asked, and only plays while the Music setting is on and the app is in the foreground. It doesn't
+ * asked, and only plays during a puzzle, while the Music setting is on and the app is in the foreground. It doesn't
  * start over the player's own music (another app already playing).
  */
 class AppAudio(context: Context) {
@@ -35,6 +35,7 @@ class AppAudio(context: Context) {
     private var effectsOn = true
     private var musicOn = false
     private var foreground = false
+    private var inPuzzle = false
     private var hasFocus = false
     private var music: MediaPlayer? = null
     private var focusRequest: AudioFocusRequest? = null
@@ -79,8 +80,14 @@ class AppAudio(context: Context) {
         updateMusic()
     }
 
+    /** The loop belongs to solving: menus, Explore and Settings are quiet (D§17). */
+    fun setInPuzzle(isInPuzzle: Boolean) {
+        inPuzzle = isInPuzzle
+        updateMusic()
+    }
+
     private fun updateMusic() {
-        if (musicOn && foreground) startMusic() else stopMusic()
+        if (musicOn && foreground && inPuzzle) startMusic() else stopMusic()
     }
 
     private fun startMusic() {

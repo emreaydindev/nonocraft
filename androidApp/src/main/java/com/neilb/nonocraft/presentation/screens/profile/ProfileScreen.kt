@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.presentation.components.DeletePostDialog
+import com.neilb.nonocraft.presentation.model.isOwn
+import com.neilb.nonocraft.presentation.text.authorHandle
 import com.neilb.nonocraft.presentation.model.canBeAvatar
 import com.neilb.nonocraft.presentation.text.messageRes
 import com.neilb.nonocraft.presentation.screens.leaderboard.WeeklyBadge
@@ -107,6 +110,7 @@ fun ProfileScreen(
     val context = LocalContext.current
     val listState = rememberLazyListState()
     var reportingPostId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingPost by remember { mutableStateOf<PostItem?>(null) }
     var confirmBlock by remember { mutableStateOf(false) }
     val name = uiState.profile?.username.orEmpty()
 
@@ -184,6 +188,7 @@ fun ProfileScreen(
                         items(uiState.posts, key = { it.id }) { post ->
                             Box(modifier = Modifier.widthIn(max = ContentMaxWidth)) {
                                 PostCard(
+                                    myUserId = uiState.myUserId,
                                     post = post,
                                     showFollowButton = false,
                                     onAction = { action ->
@@ -228,10 +233,10 @@ fun ProfileScreen(
                     PostMenuSheetContent(
                         post = activePost,
                         onPlay = { viewModel.closeMenu(); gameLauncher.choose(activePost.id, activePost.pattern) },
-                        onSave = viewModel::closeMenu,
                         onAddToPlaylist = viewModel::openPlaylistDialog,
                         onGoToProfile = viewModel::closeMenu,
-                        onReport = { reportingPostId = activePost.id; viewModel.closeMenu() },
+                        onReport = if (activePost.isOwn(uiState.myUserId)) null else ({ reportingPostId = activePost.id; viewModel.closeMenu() }),
+                        onDelete = if (activePost.isOwn(uiState.myUserId)) ({ deletingPost = activePost; viewModel.closeMenu() }) else null,
                         onBlock = if (uiState.isOwnProfile) null else ({ confirmBlock = true; viewModel.closeMenu() }),
                         onDownload = { viewModel.downloadPuzzle(activePost.id) },
                         onUseAsAvatar = if (activePost.canBeAvatar(uiState.myUserId)) ({ viewModel.useAsAvatar(activePost.id) }) else null,
@@ -261,6 +266,9 @@ fun ProfileScreen(
         if (uiState.showSignInPrompt) {
             SignInPrompt(onSignIn = { viewModel.dismissSignInPrompt(); onNavigateToSignIn() }, onDismiss = viewModel::dismissSignInPrompt)
         }
+        deletingPost?.let { post ->
+            DeletePostDialog(post.title, onConfirm = { viewModel.deletePost(post.id); deletingPost = null }, onDismiss = { deletingPost = null })
+        }
         uiState.activePlaylistPostId?.let { puzzleId ->
             AddToPlaylistDialog(puzzleId = puzzleId, onDismiss = viewModel::closePlaylistDialog)
         }
@@ -283,9 +291,9 @@ private fun ProfileHeaderCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Pro players get the gold highlight (D§: Pro perks).
-            PuzzleAvatar(avatar = uiState.avatar, name = profile.username, size = 80.dp, accent = if (profile.isPremium) GameGold else NeonCyan)
+            PuzzleAvatar(avatar = uiState.visibleAvatar, name = profile.username, size = 80.dp, accent = if (profile.isPremium) GameGold else NeonCyan)
             Text(
-                text = "@${profile.username}",
+                text = authorHandle(profile.username),
                 color = if (profile.isPremium) GameGold else TextPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
@@ -294,7 +302,7 @@ private fun ProfileHeaderCard(
                 modifier = Modifier.padding(top = 12.dp),
             )
             profile.weeklyBadge?.let { WeeklyBadge(it, Modifier.padding(top = 6.dp)) }
-            Text(
+            if (!uiState.isBlocked && (profile.bio != null || uiState.isOwnProfile)) Text(
                 text = profile.bio ?: stringResource(R.string.common_bio_placeholder),
                 color = TextMuted,
                 fontSize = 14.sp,

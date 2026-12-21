@@ -67,6 +67,10 @@ struct GameScreen: View {
     /// Wrong-move warning: the cell that flashes red and how much of the flash is left.
     @State private var flashCell: (row: Int, col: Int)?
     @State private var flashOpacity: Double = 0
+    /// The cell a hint opened, ringed for a moment.
+    @State private var hintCell: (row: Int, col: Int)?
+    @State private var hintOpacity: Double = 0
+    @State private var isSharing = false
     private let colorPatterns = ColorPatternsReader()
 
     var body: some View {
@@ -114,75 +118,29 @@ struct GameScreen: View {
         }
         .overlay {
             if state.isVictory, let result = state.result {
-                GameEndOverlay(
-                    title: L10n.string("game_congrats"), subtitle: L10n.string("game_congrats_subtitle"),
-                    buttonText: L10n.string(state.nextLevelId != nil ? "game_next_level" : "common_continue"), isVictory: true,
-                    action: {
-                        // May show an interstitial (D§11) as the game closes; ATT is asked after the first win.
-                        viewModel.onWinDismissed()
-                        TrackingPrompt.requestAfterWin()
-                        if let next = state.nextLevelId { onPlayNext(next, state.mode.apiName) } else { onNavigateBack() }
-                    },
-                    // A campaign win offers the next level first and home second.
-                    secondaryText: state.nextLevelId != nil ? L10n.string("common_back") : nil,
-                    secondaryAction: {
-                        viewModel.onWinDismissed()
-                        TrackingPrompt.requestAfterWin()
-                        onNavigateBack()
-                    }
-                ) {
-                    VStack(spacing: 12) {
-                        if let puzzle = state.puzzle {
-                            WinPictureReveal(
-                                grid: puzzle.grid.map { $0.map(\.intValue) }, palette: palette, animate: !reduceMotion
-                            )
-                            .padding(.bottom, 8)
-                        }
-                        CelebrationStars(rating: Int(result.rating), animate: !reduceMotion)
-                        if let note = winNote(result) {
-                            Text(note)
-                                .font(.app(16, .bold))
-                                .foregroundStyle(Color.gameGold)
-                                .multilineTextAlignment(.center)
-                        }
-                        if let chapter = chapterNote(result) {
-                            Text(chapter)
-                                .font(.app(15, .bold))
-                                .foregroundStyle(Color.neonCyan)
-                                .multilineTextAlignment(.center)
-                        }
-                    }
-                }
+                winCard(result)
             } else if state.isGameOver {
-                GameEndOverlay(
-                    title: L10n.string("game_over"),
-                    subtitle: L10n.string(state.mode == .hardcore ? "game_over_hardcore" : "game_over_subtitle"),
-                    buttonText: L10n.string("game_try_again"), isVictory: false, action: { viewModel.retry() },
-                    secondaryText: L10n.string("common_back"), secondaryAction: onNavigateBack
-                ) {
-                    if state.crystalsLost > 0 {
-                        Text(L10n.string("game_over_crystal_lost"))
-                            .font(.subheadline)
-                            .foregroundStyle(Color.neonCyan)
-                    }
+                gameOverCard
+            } else if state.phase == .outOfHearts {
+                GameDialogCard(accent: .dangerRed) {
+                    ReviveCard(
+                        needsAd: state.reviveNeedsAd,
+                        isBusy: state.isReviveBusy,
+                        showsCrystalCost: !state.isPro && !state.isOffline,
+                        adsAvailable: state.adsAvailable,
+                        isAdRunning: state.adInProgress == .revive,
+                        errorText: adErrorText,
+                        onRevive: {
+                            viewModel.dismissActionError()
+                            viewModel.revive()
+                        },
+                        onGiveUp: { viewModel.declineRevive() }
+                    )
                 }
             }
         }
-        .sheet(isPresented: Binding(get: { state.phase == .outOfHearts }, set: { _ in })) {
-            ReviveSheet(
-                needsAd: state.reviveNeedsAd,
-                isBusy: state.isReviveBusy,
-                showsCrystalCost: !state.isPro && !state.isOffline,
-                adsAvailable: state.adsAvailable,
-                isAdRunning: state.adInProgress == .revive,
-                errorText: adErrorText,
-                onRevive: {
-                    viewModel.dismissActionError()
-                    viewModel.revive()
-                },
-                onGiveUp: { viewModel.declineRevive() }
-            )
-        }
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: state.phase)
+        .modifier(ShareChoiceModifier(isPresented: $isSharing) { shareContent! })
         .sheet(
             isPresented: Binding(get: { showsNoCrystals }, set: { _ in }),
             onDismiss: {
@@ -255,13 +213,13 @@ struct GameScreen: View {
         .onChange(of: state.isGameOver) { _, isGameOver in
             if isGameOver { announce(L10n.string("game_over_announcement")) }
         }
-        .navigationTitle(state.puzzle?.title ?? "")
+        .navigationTitle(screenTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let puzzle = state.puzzle, !isFinished {
                 ToolbarItem(placement: .principal) {
                     GameTitle(
-                        title: puzzle.title,
+                        title: screenTitle,
                         timeLimitSeconds: puzzle.timeLimitSeconds?.int64Value,
                         timeElapsed: state.timeElapsed
                     )
@@ -269,9 +227,9 @@ struct GameScreen: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     HeartsIndicator(
                         current: Int(state.currentLives),
-                        total: Int(state.heartsTotal),
+                        total: Int(state.heartsShown),
                         isHardcore: state.mode == .hardcore,
-                        isOffline: state.isOffline
+                        isOffline: state.showsOfflineBadge
                     )
                 }
             }
@@ -306,6 +264,9 @@ struct GameScreen: View {
                     let lives = Int(viewModel.state.value.currentLives)
                     announce(L10n.format("revive_announce", lives))
                 case .hintRevealed(let hint):
+                    hintCell = (Int(hint.row), Int(hint.col))
+                    hintOpacity = 1
+                    DispatchQueue.main.async { withAnimation(.easeIn(duration: 0.7).delay(1.1)) { hintOpacity = 0 } }
                     announce(L10n.format(hint.value > 0 ? "hint_announce_fill" : "hint_announce_cross", Int(hint.row) + 1, Int(hint.col) + 1))
                 case .rated(let rated):
                     announce(L10n.format("rating_a11y", Int(rated.rating)))
@@ -321,10 +282,142 @@ struct GameScreen: View {
         }
     }
 
-    private var isFinished: Bool { state.isVictory || state.isGameOver }
+    private var isFinished: Bool { state.isVictory || state.isGameOver || state.phase == .outOfHearts }
+
+    /// What the title bar shows. A random board has no name, and a daily's name would give the answer away
+    /// before it is solved, so it shows its day.
+    private var screenTitle: String {
+        guard let puzzle = state.puzzle else { return "" }
+        if state.isRandom { return L10n.string("game_title_random") }
+        if state.isDaily, let day = puzzle.dailyDate { return L10n.format("game_title_daily", DayText.short(day)) }
+        return puzzle.title
+    }
+
+    private var shareContent: ShareContent? { state.puzzle.flatMap { $0.toShareContent() } }
+
+    private func leaveWin(_ then: () -> Void) {
+        // May show an interstitial (D§11) as the game closes; ATT is asked after the first win.
+        viewModel.onWinDismissed()
+        TrackingPrompt.requestAfterWin()
+        then()
+    }
+
+    private func winCard(_ result: GameResult) -> some View {
+        GameDialogCard(accent: .neonCyan, showsConfetti: true) {
+            Text(L10n.string("game_congrats"))
+                .font(.app(28, .bold))
+                .kerning(2)
+                .foregroundStyle(Color.neonCyan)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            if let puzzle = state.puzzle {
+                WinPictureReveal(grid: puzzle.grid.map { $0.map(\.intValue) }, palette: palette, animate: !reduceMotion, side: 176)
+                    .padding(.top, 18)
+                if !puzzle.title.isEmpty {
+                    Text(puzzle.title)
+                        .font(.app(20, .bold))
+                        .foregroundStyle(Color.textPrimary)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 12)
+                }
+            }
+            CelebrationStars(rating: Int(result.rating), animate: !reduceMotion)
+                .padding(.top, 14)
+            HStack(spacing: 18) {
+                let seconds = state.timeElapsed
+                Label(String(format: "%02lld:%02lld", seconds / 60, seconds % 60), systemImage: "clock")
+                    .monospacedDigit()
+                    .accessibilityLabel(L10n.format("win_time_a11y", Countdown.speech(seconds)))
+                Label(
+                    state.mistakes == 0 ? L10n.string("win_no_mistakes") : L10n.format("win_mistakes", Int(state.mistakes)),
+                    systemImage: state.mistakes == 0 ? "checkmark" : "xmark"
+                )
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.textSecondary)
+            .padding(.top, 14)
+            if let note = winNote(result) {
+                Text(note)
+                    .font(.app(15, .bold))
+                    .foregroundStyle(Color.gameGold)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 12)
+            }
+            if let chapter = chapterNote(result) {
+                Text(chapter)
+                    .font(.app(15, .bold))
+                    .foregroundStyle(Color.neonCyan)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
+            }
+            VStack(spacing: 10) {
+                GameDialogButton(title: L10n.string(state.nextLevelId != nil ? "game_next_level" : "common_continue"), tint: .neonCyan) {
+                    leaveWin { if let next = state.nextLevelId { onPlayNext(next, state.mode.apiName) } else { onNavigateBack() } }
+                }
+                HStack(spacing: 10) {
+                    GameDialogButton(title: L10n.string(state.isRandom ? "win_new_random" : "win_play_again"), icon: "arrow.counterclockwise") {
+                        TrackingPrompt.requestAfterWin()
+                        viewModel.playAgain()
+                    }
+                    if shareContent != nil {
+                        GameDialogButton(title: L10n.string("win_share"), icon: "square.and.arrow.up") { isSharing = true }
+                    }
+                }
+                // A campaign win offers the next level first and home last.
+                if state.nextLevelId != nil {
+                    dialogBack { leaveWin(onNavigateBack) }
+                }
+            }
+            .padding(.top, 22)
+        }
+    }
+
+    private var gameOverCard: some View {
+        GameDialogCard(accent: .dangerRed) {
+            Image(systemName: "heart.slash.fill")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(Color.dangerRed)
+                .accessibilityHidden(true)
+            Text(L10n.string("game_over"))
+                .font(.app(28, .bold))
+                .kerning(2)
+                .foregroundStyle(Color.dangerRed)
+                .padding(.top, 12)
+                .accessibilityAddTraits(.isHeader)
+            Text(L10n.string(state.mode == .hardcore ? "game_over_hardcore" : "game_over_subtitle"))
+                .font(.app(16))
+                .foregroundStyle(Color.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+            if state.crystalsLost > 0 {
+                Label {
+                    Text(state.crystalsLeft.map { L10n.format("game_over_crystals_left", $0.intValue) } ?? L10n.string("game_over_crystal_lost"))
+                } icon: {
+                    Image(systemName: "diamond.fill")
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.neonCyan)
+                .padding(.top, 14)
+            }
+            VStack(spacing: 10) {
+                GameDialogButton(title: L10n.string("game_try_again"), icon: "arrow.counterclockwise", tint: .neonCyan) { viewModel.retry() }
+                dialogBack(onNavigateBack)
+            }
+            .padding(.top, 22)
+        }
+    }
+
+    private func dialogBack(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(L10n.string("common_back")).font(.app(16)).foregroundStyle(Color.textSecondary).frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
 
     private func updateScreenActive() {
         viewModel.setScreenActive(isActive: isOnScreen && scenePhase == .active)
+        AppAudio.shared.setInPuzzle(isOnScreen)
     }
 
     private func winNote(_ result: GameResult) -> String? {
@@ -361,11 +454,19 @@ struct GameScreen: View {
                     colClues: state.colClues.map { $0.map(GridClue.init) },
                     cursor: state.isCursorVisible ? (Int(state.cursorRow), Int(state.cursorCol)) : nil,
                     onCellTouched: { row, col in viewModel.onCellClicked(row: Int32(row), col: Int32(col)) },
+                    onStrokeStart: { viewModel.onStrokeStart() },
+                    onStrokeEnd: { viewModel.onStrokeEnd() },
+                    rowsDone: state.rowsDone.map(\.boolValue),
+                    colsDone: state.colsDone.map(\.boolValue),
+                    showsZoomHint: state.showsZoomHint,
+                    onZoomHintDone: { viewModel.dismissZoomHint() },
                     cellActions: cellActions,
                     showColorPatterns: colorPatterns.isEnabled,
                     neonGlow: preferences.neonEffects,
                     flashCell: flashCell,
-                    flashOpacity: flashOpacity
+                    flashOpacity: flashOpacity,
+                    hintCell: hintCell,
+                    hintOpacity: hintOpacity
                 )
                 // Less margin on small screens (iPhone Duo outer screen) so the clues get the room.
                 .padding(min(proxy.size.width, proxy.size.height) < 420 ? 8 : 16)
@@ -501,6 +602,7 @@ struct GameScreen: View {
     private var controlBar: some View {
         GameControlBar(
             palette: palette,
+            usedColors: state.usedColors.map(\.intValue),
             colorLabels: paletteHex.indices.map { index in
                 paletteHex.count > 1 ? BoardSpeech.colorLabel(index + 1, paletteHex: paletteHex).capitalizedFirst : L10n.string("game_fill")
             },
@@ -532,6 +634,20 @@ extension GridClue {
 
 private extension String {
     var capitalizedFirst: String { prefix(1).uppercased(with: .current) + dropFirst() }
+}
+
+/// "2026-12-22" → "Dec 22" / "22 Ara" in the app's language.
+enum DayText {
+    static func short(_ isoDay: String) -> String {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: isoDay) else { return isoDay }
+        let out = DateFormatter()
+        out.locale = L10n.locale
+        out.setLocalizedDateFormatFromTemplate("dMMM")
+        return out.string(from: date)
+    }
 }
 
 extension Array {
@@ -574,68 +690,56 @@ private struct GameTitle: View {
     }
 }
 
-private struct GameEndOverlay<Extra: View>: View {
-    let title: String
-    let subtitle: String
-    let buttonText: String
-    let isVictory: Bool
-    let action: () -> Void
-    var secondaryText: String?
-    var secondaryAction: () -> Void = {}
-    @ViewBuilder var extra: () -> Extra
+/// Win, Game Over and revive: a card over the half-dark board, which stays visible behind it. Scrolls when
+/// its content doesn't fit (large text, the iPhone Duo outer screen).
+struct GameDialogCard<Content: View>: View {
+    let accent: Color
+    var showsConfetti = false
+    @ViewBuilder var content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.85).ignoresSafeArea()
-            if isVictory { ConfettiLayer(animate: !reduceMotion) }
-            // Scrolls when the picture, stars and notes don't fit (large text, the iPhone Duo outer screen).
+            Color.black.opacity(0.6).ignoresSafeArea()
             CenteredScrollView {
-            VStack(spacing: 0) {
-                Text(title)
-                    .font(.app(36, .bold))
-                    .kerning(4)
-                    .foregroundColor(isVictory ? .neonCyan : .dangerRed)
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                Text(subtitle)
-                    .font(.app(16))
-                    .foregroundColor(.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 12)
-                extra()
-                    .padding(.top, 24)
-                Button(action: action) {
-                    Text(buttonText)
-                        .font(.app(16, .bold))
-                        .foregroundColor(isVictory ? .backgroundDark : .textPrimary)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 12)
-                        .frame(minWidth: 200, minHeight: 56)
-                        .background(isVictory ? Color.neonCyan : Color.surfaceDark)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 32)
-                if let secondaryText {
-                    Button(action: secondaryAction) {
-                        Text(secondaryText)
-                            .font(.body)
-                            .foregroundStyle(Color.textSecondary)
-                            .frame(minWidth: 120, minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 8)
-                }
+                VStack(spacing: 0, content: content)
+                    .padding(24)
+                    .frame(maxWidth: 400)
+                    .background(Color.surfaceDark, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(accent.opacity(0.45), lineWidth: 1.5))
+                    .shadow(color: accent.opacity(0.25), radius: 24)
+                    .padding(20)
             }
-            .padding(24)
-            }
+            if showsConfetti { ConfettiLayer(animate: !reduceMotion) }
         }
-        // VoiceOver stays inside the overlay; the board behind it is finished.
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .transition(.opacity)
+    }
+}
+
+/// Buttons inside a `GameDialogCard`: one filled, the others quiet.
+struct GameDialogButton: View {
+    let title: String
+    var icon: String?
+    var tint: Color?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon).font(.system(size: 15, weight: .semibold)) }
+                Text(title).font(.app(16, .bold)).multilineTextAlignment(.center)
+            }
+            .foregroundStyle(tint == nil ? Color.textPrimary : Color.onNeon)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(tint ?? .surfaceVariantDark, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

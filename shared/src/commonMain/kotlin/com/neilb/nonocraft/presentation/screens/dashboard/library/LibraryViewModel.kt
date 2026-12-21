@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library
 
+import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.Resource
@@ -61,7 +62,7 @@ class LibraryViewModel(
     observeDownloads: ObserveDownloads,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LibraryUiState(isSignedIn = sessionManager.userProfile.value != null))
+    private val _uiState = MutableStateFlow(LibraryUiState(isSignedIn = sessionManager.userProfile.value?.registeredId() != null))
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
 
     private val _uiEvent = Channel<LibraryUiEvent>()
@@ -79,9 +80,10 @@ class LibraryViewModel(
         }
         viewModelScope.launch {
             // Load on start and again whenever the account changes (sign-in, sign-out).
-            sessionManager.userProfile.map { it?.id }.distinctUntilChanged().collect { userId ->
-                _uiState.update { it.copy(isSignedIn = userId != null) }
-                if (userId != null) getPlaylists()
+            // A silent guest account has counts, but playlists need a real one.
+            sessionManager.userProfile.map { it?.id to it?.registeredId() }.distinctUntilChanged().collect { (_, registeredId) ->
+                _uiState.update { it.copy(isSignedIn = registeredId != null) }
+                if (registeredId != null) getPlaylists()
                 loadCounts()
             }
         }

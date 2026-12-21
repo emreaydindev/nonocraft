@@ -188,7 +188,7 @@ private struct LeaderboardRow: View {
                         .background(medal?.opacity(0.18) ?? .surfaceDark, in: RoundedRectangle(cornerRadius: 10))
                     PuzzleAvatar(avatar: avatar, name: entry.username, size: avatarSize, accent: entry.isPremium ? .gameGold : .neonCyan)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("@\(entry.username)")
+                        Text(DisplayText.handle(entry.username))
                             .font(.app(15, .bold))
                             .foregroundStyle(entry.isPremium ? Color.gameGold : .textPrimary)
                             .lineLimit(1)
@@ -219,7 +219,7 @@ private struct LeaderboardRow: View {
     private var accessibilityText: String {
         [
             rank.map { L10n.format("leaderboard_rank_a11y", $0) } ?? L10n.string("leaderboard_unranked"),
-            "@\(entry.username)",
+            DisplayText.handle(entry.username),
             entry.isSelf ? L10n.string("profile_you") : nil,
             L10n.format("playground_stars_a11y", Int(entry.stars)),
             entry.weeklyBadge.map { L10n.format("weekly_badge_a11y", $0.intValue) },

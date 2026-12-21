@@ -1,7 +1,13 @@
 package com.neilb.nonocraft.domain.engine
 
 /** Drawing tools of the crafting editor. */
-enum class EditorTool { Pen, Eraser, Fill }
+enum class EditorTool {
+    Pen, Eraser, Fill,
+    /** Paints (or clears) the whole row under the finger. */
+    Row,
+    /** Paints (or clears) the whole column under the finger. */
+    Column,
+}
 
 /** Mirror drawing: every stroke is repeated across the vertical axis, the horizontal axis, or both. */
 enum class MirrorMode { Off, Horizontal, Vertical, Both }
@@ -12,8 +18,12 @@ data class EditorCheck(
     /** Cells line logic can't decide (`r * size + c`); empty when solvable. */
     val unresolved: Set<Int> = emptySet(),
     val filledCount: Int = 0,
+    /** Rows and columns (0-based) without a filled cell; a puzzle needs at least one in each. */
+    val emptyRows: Set<Int> = emptySet(),
+    val emptyCols: Set<Int> = emptySet(),
 ) {
-    enum class Status { Empty, Solvable, Ambiguous }
+    enum class Status { Empty, EmptyLines, Solvable, Ambiguous }
+    val emptyLineCount: Int get() = emptyRows.size + emptyCols.size
     val isSolvable: Boolean get() = status == Status.Solvable
 }
 
@@ -60,6 +70,14 @@ object PuzzleEditor {
         return cells.mapIndexed { y, row -> row.mapIndexed { x, v -> if ((y to x) in targets) value else v } }
     }
 
+    /** Sets a whole row ([isRow]) or column, and its mirror image, to [value]. */
+    fun paintLine(cells: List<List<Int>>, r: Int, c: Int, isRow: Boolean, value: Int, mirror: MirrorMode = MirrorMode.Off): List<List<Int>> {
+        val size = cells.size
+        if (r !in 0 until size || c !in 0 until size) return cells
+        val lines = mirrored(size, r, c, mirror).mapTo(mutableSetOf()) { (y, x) -> if (isRow) y else x }
+        return cells.mapIndexed { y, row -> row.mapIndexed { x, v -> if ((if (isRow) y else x) in lines) value else v } }
+    }
+
     /** Flood fill (4-neighbour) of the region under each mirrored seed with [value]. */
     fun fill(cells: List<List<Int>>, r: Int, c: Int, value: Int, mirror: MirrorMode = MirrorMode.Off): List<List<Int>> {
         val size = cells.size
@@ -88,6 +106,11 @@ object PuzzleEditor {
     fun check(cells: List<List<Int>>): EditorCheck {
         val filled = cells.sumOf { row -> row.count { it > 0 } }
         if (filled == 0) return EditorCheck(EditorCheck.Status.Empty)
+        val emptyRows = cells.indices.filterTo(mutableSetOf()) { r -> cells[r].none { it > 0 } }
+        val emptyCols = cells.indices.filterTo(mutableSetOf()) { c -> cells.none { it[c] > 0 } }
+        if (emptyRows.isNotEmpty() || emptyCols.isNotEmpty()) {
+            return EditorCheck(EditorCheck.Status.EmptyLines, filledCount = filled, emptyRows = emptyRows, emptyCols = emptyCols)
+        }
         val p = Nonogram("craft", "", cells)
         val result = LineSolver.solveGrid(p.rowClues, p.colClues)
         if (result.solved) return EditorCheck(EditorCheck.Status.Solvable, filledCount = filled)

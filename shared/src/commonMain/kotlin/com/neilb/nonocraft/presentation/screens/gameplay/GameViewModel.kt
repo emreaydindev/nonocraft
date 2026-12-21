@@ -48,6 +48,7 @@ import com.neilb.nonocraft.domain.repository.GameDraftRepository
 import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
 import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
+import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
 import com.neilb.nonocraft.domain.model.OfflineOutcome
 import com.neilb.nonocraft.domain.model.OfflineResult
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
@@ -128,6 +129,9 @@ data class GameUiState(
     val rowClues: List<List<Clue>> = emptyList(),
     val colClues: List<List<Clue>> = emptyList(),
     val userGrid: List<List<Int>> = emptyList(),
+    /** Finished rows and columns, by index; their clues are drawn dimmed. */
+    val rowsDone: List<Boolean> = emptyList(),
+    val colsDone: List<Boolean> = emptyList(),
     val mode: GameMode = GameMode.CLASSIC,
     /** Random generator or guest: no server, no crystals, no ranking stars, free hints, no revive. */
     val isOffline: Boolean = false,
@@ -139,6 +143,8 @@ data class GameUiState(
     val isPro: Boolean = false,
     /** Hearts for this puzzle including a revive (3 / 5 Pro / 0 Hardcore). */
     val heartsTotal: Int = Economy.HEARTS_FREE,
+    /** Extra hearts from revives inside [heartsTotal]. */
+    val revivesUsed: Int = 0,
     val mistakes: Int = 0,
     val hintsAllowed: Boolean = true,
     val hintsLeft: Int = 0,
@@ -155,6 +161,8 @@ data class GameUiState(
     val adInProgress: AdRewardKind? = null,
     /** Crystals lost by the last fail (0 or 1). */
     val crystalsLost: Int = 0,
+    /** Crystals left after the last fail; null when unknown or unlimited. */
+    val crystalsLeft: Int? = null,
     /** For the 0-crystal sheet: seconds until the next crystal (ticks locally). */
     val crystalRefillSecondsLeft: Long? = null,
     val result: GameResult? = null,
@@ -170,12 +178,23 @@ data class GameUiState(
     val campaignLevel: Int? = null,
     /** After a campaign win: the next open level's game id, once the server progress confirms it. */
     val nextLevelId: String? = null,
+    /** First zoomable board on this device: show the pinch animation until it is dismissed. */
+    val showsZoomHint: Boolean = false,
 ) {
     val isLoading: Boolean get() = phase == GamePhase.LOADING
     val isGameOver: Boolean get() = phase == GamePhase.FAILED
     val isVictory: Boolean get() = phase == GamePhase.WON
     val showsHearts: Boolean get() = mode != GameMode.HARDCORE
     val currentLives: Int get() = (heartsTotal - mistakes).coerceAtLeast(0)
+    /** Hearts to draw: a revive refills one of the starting hearts, it doesn't add a place for another. */
+    val heartsShown: Int get() = maxOf(heartsTotal - revivesUsed, currentLives)
+    /** The random generator: no title, and playing without the server is normal, not "offline". */
+    val isRandom: Boolean get() = puzzle?.type == "random"
+    val isDaily: Boolean get() = puzzle?.dailyDate != null || puzzle?.type == "daily"
+    /** The "offline" badge: a downloaded puzzle without a connection. Random and guest games don't show it. */
+    val showsOfflineBadge: Boolean get() = isQueued
+    /** The colours this puzzle really uses (1-based); the tool bar offers only these. */
+    val usedColors: List<Int> get() = puzzle?.grid?.flatten()?.filter { it > 0 }?.distinct()?.sorted() ?: emptyList()
     val hintsRemaining: Int get() = hintsLeft
     /** Colored mode is only offered for puzzles with ≥ 2 colours (D§2). */
     val colourCount: Int get() = puzzle?.let { EconomyRules.colourCount(it.grid) } ?: 0
@@ -209,6 +228,7 @@ class GameViewModel(
     private val queueOfflineResult: QueueOfflineResult,
     private val syncOfflineResults: SyncOfflineResults,
     private val network: NetworkMonitor,
+    private val updatePreferences: UpdatePreferences,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GameUiState())
@@ -223,8 +243,20 @@ class GameViewModel(
     private var timerJob: Job? = null
     private var cursorHideJob: Job? = null
     private var countdownJob: Job? = null
-    private var isPlaceHeld = false
-    private var isPlaceBlocked = false
+    /** One press or drag. Its first cell decides what the whole stroke does. */
+    private class Stroke {
+        var visited = 0
+        /** Cross tool: true clears crosses, false places them; null until the first cell. */
+        var clears: Boolean? = null
+        /** A mistake ends the stroke, so sliding on can't cost more hearts. */
+        var isBlocked = false
+    }
+
+    /** The finger's stroke on the board, and the held Fill button's stroke. */
+    private var touchStroke: Stroke? = null
+    private var placeStroke: Stroke? = null
+    /** The player made a move here (crosses the game placed itself don't count). */
+    private var hasMoved = false
     private var winDismissHandled = false
     /** Cells marked by a mistake (or revealed empty by a hint): tapping them again never costs another heart. */
     private val settledEmpty = mutableSetOf<Pair<Int, Int>>()
@@ -398,6 +430,7 @@ class GameViewModel(
                 isOffline = false,
                 isPro = s.isPro,
                 heartsTotal = s.heartsTotal,
+                revivesUsed = s.revivesUsed,
                 hintsAllowed = s.hintsAllowed,
                 hintsLeft = wallet?.hints ?: 0,
                 unlimitedHints = wallet?.unlimitedHints ?: s.isPro,
@@ -483,6 +516,9 @@ class GameViewModel(
         settledEmpty.clear()
         draft?.settledCells?.forEach { settledEmpty += (it / puzzle.size) to (it % puzzle.size) }
         ownsDraft = draft != null
+        hasMoved = false
+        touchStroke = null
+        placeStroke = null
         winDismissHandled = false
         val wallet = observeWallet().value
         val isPro = observeEntitlement.isPro.value || base.isPro
@@ -492,7 +528,7 @@ class GameViewModel(
             adsAvailable = !isPro && watchRewardedAd.isAvailable && (wallet?.rewardedAdsLeft ?: 1) > 0,
             phase = GamePhase.PLAYING,
             puzzle = puzzle,
-            userGrid = draft?.userGrid ?: List(puzzle.size) { List(puzzle.size) { 0 } },
+            userGrid = emptyList(),
             timeElapsed = draft?.timeElapsed ?: 0L,
             mistakes = draft?.mistakes ?: 0,
             hintsUsed = draft?.hintsUsed ?: 0,
@@ -502,7 +538,12 @@ class GameViewModel(
             cursorCol = puzzle.size / 2,
             campaignLevel = gameId?.let(CampaignProgress::levelOf),
             nextLevelId = null,
+            selectedColorIndex = puzzle.grid.flatten().filter { it > 0 }.minOrNull() ?: 1,
+            showsZoomHint = BoardViewport.isZoomable(puzzle.size) && !observePreferences().value.zoomHintSeen,
         )
+        val board = (draft?.userGrid ?: List(puzzle.size) { List(puzzle.size) { 0 } }).map { it.toMutableList() }
+        crossLeftovers(board, puzzle.grid, puzzle.grid.indices, puzzle.grid.indices)
+        setBoard(board, puzzle.grid)
         // A draft saved on the revive sheet (process death) comes back to it, or fails.
         val cs = _state.value
         if (EconomyRules.isOutOfHearts(cs.mode, cs.heartsTotal, cs.mistakes)) {
@@ -528,6 +569,31 @@ class GameViewModel(
                 delay(1.seconds)
             }
         }
+    }
+
+    private fun setBoard(board: List<List<Int>>, solution: List<List<Int>>) {
+        _state.update { cs ->
+            cs.copy(
+                userGrid = board,
+                rowsDone = solution.indices.map { BoardLines.isRowDone(board, solution, it) },
+                colsDone = solution.indices.map { BoardLines.isColDone(board, solution, it) },
+            )
+        }
+    }
+
+    /** Crosses what is left in lines that are finished. Those cells are settled: they can't be changed any more. */
+    private fun crossLeftovers(board: List<MutableList<Int>>, solution: List<List<Int>>, rows: Iterable<Int>, cols: Iterable<Int>) {
+        for ((r, c) in BoardLines.leftovers(board, solution, rows, cols)) {
+            board[r][c] = -1
+            settledEmpty += r to c
+        }
+    }
+
+    /** The pinch animation was seen or tapped away; it doesn't come back on this device. */
+    fun dismissZoomHint() {
+        if (!_state.value.showsZoomHint) return
+        _state.update { it.copy(showsZoomHint = false) }
+        updatePreferences { it.copy(zoomHintSeen = true) }
     }
 
     private fun randomPuzzle(id: String, size: Int, grid: List<List<Int>>? = null): Puzzle = Puzzle(
@@ -559,7 +625,7 @@ class GameViewModel(
 
     private fun startTimer() {
         timerJob?.cancel()
-        if (!isScreenActive) return
+        if (!isScreenActive || _state.value.adInProgress != null) return
         timerJob = viewModelScope.launch {
             while (_state.value.phase == GamePhase.PLAYING) {
                 delay(1000L.milliseconds)
@@ -596,12 +662,13 @@ class GameViewModel(
     }
 
     fun setPlacePressed(isPressed: Boolean) {
-        isPlaceHeld = isPressed
-        if (isPressed) {
-            isPlaceBlocked = false
-            onActionPressed()
-        }
+        placeStroke = if (isPressed) Stroke() else null
+        if (isPressed) onActionPressed()
     }
+
+    /** A finger lands on the board / leaves it. Cells touched in between belong to one stroke. */
+    fun onStrokeStart() { touchStroke = Stroke() }
+    fun onStrokeEnd() { touchStroke = null }
 
     fun toggleCrossMode(isCross: Boolean) {
         if (_state.value.isCrossMode != isCross) emit(GameEvent.PlaySound(SoundEffect.TAP))
@@ -613,11 +680,11 @@ class GameViewModel(
         if (cs.selectedColorIndex != colorIndex || cs.isCrossMode) emit(GameEvent.PlaySound(SoundEffect.TAP))
         _state.update { it.copy(selectedColorIndex = colorIndex, isCrossMode = false) }
     }
-    fun onActionPressed() { handleCellInteraction(_state.value.cursorRow, _state.value.cursorCol) }
+    fun onActionPressed() { handleCellInteraction(_state.value.cursorRow, _state.value.cursorCol, placeStroke) }
 
     fun onCellClicked(row: Int, col: Int) {
         _state.update { it.copy(cursorRow = row, cursorCol = col) }
-        handleCellInteraction(row, col)
+        handleCellInteraction(row, col, touchStroke)
     }
 
     fun moveCursor(dRow: Int, dCol: Int) {
@@ -627,31 +694,48 @@ class GameViewModel(
         if (nr != cs.cursorRow || nc != cs.cursorCol) {
             _state.update { it.copy(cursorRow = nr, cursorCol = nc) }
             emit(GameEvent.TriggerTickHaptic)
-            if (isPlaceHeld && !isPlaceBlocked) onActionPressed()
+            if (placeStroke != null) onActionPressed()
         }
     }
 
-    private fun handleCellInteraction(row: Int, col: Int) {
+    /**
+     * A move on one cell. Filled cells are final: a fill is checked at once, so there is nothing to undo.
+     * Inside a [stroke] the cross tool only does what its first cell did (place or clear), and the fill
+     * tool passes over crosses; a single tap may still fill a crossed cell.
+     */
+    private fun handleCellInteraction(row: Int, col: Int, stroke: Stroke?) {
         val cs = _state.value
         val puzzle = cs.puzzle ?: return
         if (cs.phase != GamePhase.PLAYING) return
         val currentGrid = cs.userGrid.map { it.toMutableList() }
         val targetValue = puzzle.grid[row][col]
         val currentValue = currentGrid[row][col]
+        val isFirstOfStroke = stroke == null || stroke.visited == 0
+        if (stroke != null) {
+            if (stroke.isBlocked) return
+            stroke.visited++
+            if (stroke.clears == null) stroke.clears = currentValue == -1 && row to col !in settledEmpty
+        }
         if (currentValue != 0 && currentValue != -1) return
         if (row to col in settledEmpty) return
         if (cs.isCrossMode) {
-            currentGrid[row][col] = if (currentValue == 0) -1 else 0
+            val clears = stroke?.clears ?: (currentValue == -1)
+            if (clears != (currentValue == -1)) return
+            currentGrid[row][col] = if (clears) 0 else -1
+            hasMoved = true
             _state.update { it.copy(userGrid = currentGrid) }
             emit(GameEvent.TriggerTickHaptic)
             emit(GameEvent.PlaySound(SoundEffect.CROSS))
             saveDraft()
             return
         }
+        if (currentValue == -1 && !isFirstOfStroke) return
+        hasMoved = true
         val selectedColor = cs.selectedColorIndex
         if (targetValue == selectedColor) {
             currentGrid[row][col] = selectedColor
-            _state.update { it.copy(userGrid = currentGrid) }
+            crossLeftovers(currentGrid, puzzle.grid, listOf(row), listOf(col))
+            setBoard(currentGrid, puzzle.grid)
             emit(GameEvent.TriggerTickHaptic)
             // The win has its own sound; otherwise a finished row or column sounds different from a plain fill.
             if (!checkVictory(currentGrid, puzzle.grid)) {
@@ -662,7 +746,7 @@ class GameViewModel(
             return
         }
         // A mistake costs a heart; the cell is marked so it can't cost another.
-        isPlaceBlocked = true
+        stroke?.isBlocked = true
         currentGrid[row][col] = -1
         settledEmpty += row to col
         val mistakes = cs.mistakes + 1
@@ -708,6 +792,7 @@ class GameViewModel(
                         it.copy(
                             phase = GamePhase.PLAYING,
                             heartsTotal = revived.heartsTotal,
+                            revivesUsed = revived.revivesUsed,
                             canRevive = revived.canRevive,
                             isReviveBusy = false,
                         )
@@ -738,7 +823,11 @@ class GameViewModel(
         val cs = _state.value
         viewModelScope.launch {
             val result = failPlaySession(s.id, cs.timeElapsed, cs.mistakes)
-            if (result is Resource.Success) _state.update { it.copy(crystalsLost = result.data!!.crystalsLost) }
+            if (result is Resource.Success) {
+                val failed = result.data!!
+                val left = failed.wallet?.takeIf { !it.unlimitedCrystals }?.crystals
+                _state.update { it.copy(crystalsLost = failed.crystalsLost, crystalsLeft = left) }
+            }
         }
     }
 
@@ -788,7 +877,10 @@ class GameViewModel(
         val grid = _state.value.userGrid.map { it.toMutableList() }
         grid[row][col] = if (value > 0) value else -1
         if (value <= 0) settledEmpty += row to col
-        _state.update { it.copy(userGrid = grid, hintsUsed = it.hintsUsed + 1) }
+        hasMoved = true
+        crossLeftovers(grid, puzzle.grid, listOf(row), listOf(col))
+        setBoard(grid, puzzle.grid)
+        _state.update { it.copy(hintsUsed = it.hintsUsed + 1) }
         emit(GameEvent.HintRevealed(row, col, value))
         if (!checkVictory(grid, puzzle.grid)) emit(GameEvent.PlaySound(SoundEffect.HINT))
         saveDraft()
@@ -807,9 +899,12 @@ class GameViewModel(
     private fun watchAd(kind: AdRewardKind) {
         if (_state.value.adInProgress != null) return
         _state.update { it.copy(adInProgress = kind) }
+        // Watching an ad is not playing: the clock waits.
+        timerJob?.cancel()
         viewModelScope.launch {
             val result = watchRewardedAd(kind)
             _state.update { it.copy(adInProgress = null) }
+            if (_state.value.phase == GamePhase.PLAYING) startTimer()
             when (result) {
                 is Resource.Success -> {
                     val reward = result.data!!
@@ -842,6 +937,18 @@ class GameViewModel(
         }
     }
 
+    /** Whether the player had solved this puzzle before this game ("New best!" only makes sense then). */
+    private fun wasSolvedBefore(cs: GameUiState): Boolean =
+        cs.puzzle?.let { it.isCompleted || it.bestRating != null } == true ||
+            cs.campaignLevel?.let { observeCampaignProgress().value?.bestRating(it) } != null
+
+    /** Win dialog › Play again: the same puzzle once more, for a better rating. */
+    fun playAgain() {
+        if (_state.value.phase != GamePhase.WON) return
+        onWinDismissed()
+        retry()
+    }
+
     /** Ends the game as a win when every filled cell is right; true when it did. */
     private fun checkVictory(userGrid: List<List<Int>>, puzzleGrid: List<List<Int>>): Boolean {
         for (i in puzzleGrid.indices) for (j in puzzleGrid[i].indices) {
@@ -849,6 +956,7 @@ class GameViewModel(
         }
         timerJob?.cancel()
         val cs = _state.value
+        val solvedBefore = wasSolvedBefore(cs)
         val localRating = EconomyRules.rating(cs.mode, cs.mistakes, cs.hintsUsed)
         _state.update { it.copy(phase = GamePhase.WON, result = GameResult(rating = localRating, isConfirmed = cs.isOffline)) }
         gameId?.let(gameDrafts::clear)
@@ -870,13 +978,14 @@ class GameViewModel(
                     _state.update {
                         it.copy(
                             result = GameResult(
-                                r.rating, r.starsEarned, r.isNewBest, r.totalStars, isConfirmed = true,
+                                r.rating, r.starsEarned, r.isNewBest && solvedBefore, r.totalStars, isConfirmed = true,
                                 completedChapter = r.campaign?.takeIf { c -> c.isChapterCompleted }?.chapter,
                                 chapterBonusHints = r.campaign?.chapterBonusHints ?: 0,
                             ),
                         )
                     }
                     sessionManager.updateStars(r.totalStars)
+                    cs.puzzle?.id?.let(sessionManager::markSolved)
                     // The chapter bonus hint lands in the wallet on the server; reload it for home and the HUD.
                     if ((r.campaign?.chapterBonusHints ?: 0) > 0) getWallet()
                     if (r.campaign?.isChapterCompleted == true) emit(GameEvent.PlaySound(SoundEffect.CHAPTER_UNLOCK))
@@ -925,7 +1034,7 @@ class GameViewModel(
         val puzzle = cs.puzzle ?: return
         val id = gameId ?: return
         if (cs.phase != GamePhase.PLAYING && cs.phase != GamePhase.OUT_OF_HEARTS) return
-        if (!ownsDraft && cs.userGrid.all { row -> row.all { it == 0 } }) return
+        if (!ownsDraft && !hasMoved) return
         val filled = puzzle.grid.sumOf { row -> row.count { it > 0 } }
         val correct = puzzle.grid.indices.sumOf { r ->
             puzzle.grid[r].indices.count { c -> puzzle.grid[r][c] > 0 && cs.userGrid[r][c] == puzzle.grid[r][c] }

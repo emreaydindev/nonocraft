@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.blocked
 
+import com.neilb.nonocraft.presentation.text.authorHandle
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -109,7 +110,7 @@ fun BlockedUsersScreen(onNavigateBack: () -> Unit, viewModel: BlockedUsersViewMo
                         ) {
                             UserAvatar(puzzleId = user.avatarPuzzleId, name = name, size = 44.dp)
                             Text(
-                                "@$name", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                                authorHandle(name), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = { viewModel.unblock(user.id) }, enabled = user.id !in state.pending) {

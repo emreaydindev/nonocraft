@@ -84,11 +84,11 @@ fun NotificationSettingsScreen(
                 DashboardCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 20) {
                     Column {
                         NotificationSwitchRow(stringResource(R.string.notif_daily), prefs.dailyReminder, enabled, viewModel::setDailyReminder)
-                        HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
+                        HorizontalDivider(color = BorderDark, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
                         NotificationSwitchRow(stringResource(R.string.notif_followers), prefs.newFollowers, enabled, viewModel::setNewFollowers)
-                        HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
+                        HorizontalDivider(color = BorderDark, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
                         NotificationSwitchRow(stringResource(R.string.notif_likes_comments), prefs.likesAndComments, enabled, viewModel::setLikesAndComments)
-                        HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
+                        HorizontalDivider(color = BorderDark, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
                         NotificationSwitchRow(stringResource(R.string.notif_announcements), prefs.announcements, enabled, viewModel::setAnnouncements)
                     }
                 }

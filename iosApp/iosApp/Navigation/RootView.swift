@@ -50,6 +50,7 @@ struct RootView: View {
         // Share links (universal link or nonocraft://p/{id}) wait in shared state until the dashboard shows.
         .onOpenURL { url in _ = appViewModel.openLink(url: url.absoluteString) }
         .environment(\.appPreferences, preferences.state)
+        .environment(\.locale, L10n.locale)
         .preferredColorScheme(ThemeStore.shared.colorScheme)
         .onAppear { applyAppearance() }
         .onChange(of: appearance.state.theme) { applyAppearance() }
@@ -89,6 +90,16 @@ struct RootView: View {
 
     private func applyAppearance() {
         ThemeStore.shared.apply(appearance.state.theme)
+        ThemeStore.shared.apply(appearance.state.icon)
+        // The windows too: open sheets, covers and glass keep the old light or dark look otherwise.
+        let style: UIUserInterfaceStyle = switch ThemeStore.shared.colorScheme {
+        case .light: .light
+        case .dark: .dark
+        default: .unspecified
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.windows.forEach { $0.overrideUserInterfaceStyle = style }
+        }
         AppIconSwitcher.apply(appearance.state.icon)
     }
 

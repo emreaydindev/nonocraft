@@ -36,16 +36,16 @@ class PuzzleEditorTest {
     fun checkTellsSolvableFromAmbiguous() {
         assertEquals(EditorCheck.Status.Empty, PuzzleEditor.check(PuzzleEditor.empty(5)).status)
         assertTrue(PuzzleEditor.check(board("11111", "10001", "10101", "10001", "11111")).isSolvable)
-        // Two diagonal cells: clues 1/1 on rows and columns fit both diagonals.
-        val diag = PuzzleEditor.check(board("10000", "01000", "00000", "00000", "00000"))
+        // A diagonal: every row and column has the clue 1, which fits any order.
+        val diag = PuzzleEditor.check(board("10000", "01000", "00100", "00010", "00001"))
         assertEquals(EditorCheck.Status.Ambiguous, diag.status)
-        assertEquals(setOf(0, 1, 5, 6), diag.unresolved)
+        assertEquals((0 until 25).toSet(), diag.unresolved)
     }
 
     @Test
     fun colourBoardsAreCheckedWithTheirColours() {
-        // Same shape as the ambiguous diagonal, but colours tell the cells apart.
-        val b = board("12000", "21000", "00000", "00000", "00000")
+        // Two colours next to each other need no gap between them.
+        val b = board("12333", "21333", "33333", "33333", "33333")
         assertTrue(PuzzleEditor.check(b).isSolvable)
     }
 

@@ -4,6 +4,7 @@ import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.PreferencesStore
 import com.neilb.nonocraft.domain.model.AppIconStyle
 import com.neilb.nonocraft.domain.model.AppTheme
+import com.neilb.nonocraft.domain.model.ChapterTheme
 import com.neilb.nonocraft.domain.model.Entitlement
 import com.neilb.nonocraft.domain.model.PurchaseResult
 import com.neilb.nonocraft.domain.model.StoreProduct
@@ -124,5 +125,29 @@ class AppearanceTest {
         val prefs = PreferencesStore(settings).preferences.value
         assertEquals(AppTheme.DARK, prefs.theme)
         assertEquals(AppIconStyle.CLASSIC, prefs.appIcon)
+    }
+
+    @Test
+    fun darkPuzzleColoursAreLightenedOnDarkThemesAndLeftAloneOnLight() {
+        for (theme in AppTheme.entries) {
+            val p = ThemePalettes.of(theme, systemIsDark = true)
+            for (ink in listOf(0xFF000000, 0xFF0B1F4B, 0xFF5B2A0C, 0xFF7A0000)) {
+                val shown = ThemePalettes.boardInk(ink, p)
+                if (p.isDark) assertTrue(ThemePalettes.contrast(shown, p.surface) >= 3.2, "$ink in $theme") else assertEquals(ink, shown)
+            }
+        }
+        // Navy stays blue.
+        val navy = ThemePalettes.boardInk(0xFF0B1F4B, ThemePalettes.dark)
+        assertTrue((navy and 0xFF) > ((navy shr 16) and 0xFF))
+    }
+
+    @Test
+    fun chapterColoursAreReadable() {
+        assertEquals(10, ChapterTheme.entries.size)
+        for (theme in ChapterTheme.entries) for (app in AppTheme.entries) {
+            val p = ThemePalettes.of(app, systemIsDark = true)
+            assertTrue(ThemePalettes.contrast(theme.accent(p.isDark), p.surface) >= 4.5, "$theme on $app")
+            assertTrue(ThemePalettes.contrast(theme.accent(p.isDark), p.background) >= 4.5, "$theme text on $app")
+        }
     }
 }

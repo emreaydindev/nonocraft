@@ -72,6 +72,8 @@ fun DailyDayDto.toDailyDay(): DailyDay = DailyDay(
     difficulty = difficulty,
     isCompleted = isCompleted,
     isToday = isToday,
+    grid = grid.ifEmpty { null },
+    paletteHex = if (grid.isEmpty()) emptyList() else inkColours(paletteHex, grid),
 )
 
 fun CommentDto.toComment(): Comment = Comment(

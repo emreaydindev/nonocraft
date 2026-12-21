@@ -1,5 +1,16 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
+import java.text.NumberFormat
+import com.neilb.nonocraft.presentation.components.CoverArt
+import com.neilb.nonocraft.presentation.components.EmptyState
+import com.neilb.nonocraft.presentation.model.cover
+import com.neilb.nonocraft.presentation.theme.BrightGreen
+import com.neilb.nonocraft.presentation.theme.PurpleAccent
 import com.neilb.nonocraft.domain.model.Playlist
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
@@ -34,7 +45,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -94,6 +105,7 @@ import com.neilb.nonocraft.presentation.theme.TextPrimary
 /** One Library section: a card in the phone grid, a row in the list pane of the two-pane layout. */
 private data class LibrarySection(
     val id: String,
+    val count: Int,
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
@@ -113,6 +125,7 @@ fun LibraryScreen(
     onNavigateToProfile: (String) -> Unit,
     /** Opens a local crafting draft in the editor. */
     onNavigateToDraft: (draftId: String) -> Unit,
+    onNavigateToSignIn: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     // Counts again when the tab comes back (a like, solve or publish elsewhere changes them).
@@ -143,27 +156,27 @@ fun LibraryScreen(
     }
 
     val sections = listOf(
-        LibrarySection("liked", stringResource(R.string.library_liked), pluralStringResource(R.plurals.library_pixelart_count, uiState.likedArtsCount, uiState.likedArtsCount), Icons.Rounded.Favorite, DangerRed) {
+        LibrarySection("liked", uiState.likedArtsCount, stringResource(R.string.library_liked), pluralStringResource(R.plurals.library_pixelart_count, uiState.likedArtsCount, uiState.likedArtsCount), Icons.Rounded.Favorite, DangerRed) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("liked"))
         },
         LibrarySection(
-            "downloaded", stringResource(R.string.library_downloaded), pluralStringResource(R.plurals.library_level_count, uiState.downloadedLevelsCount, uiState.downloadedLevelsCount), Icons.Rounded.Download, GameGold,
+            "downloaded", uiState.downloadedLevelsCount, stringResource(R.string.library_downloaded), pluralStringResource(R.plurals.library_level_count, uiState.downloadedLevelsCount, uiState.downloadedLevelsCount), Icons.Rounded.Download, GameGold,
         ) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("downloaded"))
         },
-        LibrarySection("shared", stringResource(R.string.library_shared), pluralStringResource(R.plurals.library_design_count, uiState.sharedArtsCount, uiState.sharedArtsCount), Icons.Rounded.Palette, NeonCyan) {
+        LibrarySection("shared", uiState.sharedArtsCount, stringResource(R.string.library_shared), pluralStringResource(R.plurals.library_design_count, uiState.sharedArtsCount, uiState.sharedArtsCount), Icons.Rounded.Palette, NeonCyan) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("shared"))
         },
-        LibrarySection("drafts", stringResource(R.string.library_drafts), pluralStringResource(R.plurals.library_saved_count, uiState.draftArtsCount, uiState.draftArtsCount), Icons.Rounded.Edit, TextMuted) {
+        LibrarySection("drafts", uiState.draftArtsCount, stringResource(R.string.library_drafts), pluralStringResource(R.plurals.library_saved_count, uiState.draftArtsCount, uiState.draftArtsCount), Icons.Rounded.Edit, TextMuted) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("drafts"))
         },
         LibrarySection(
-            "completed", stringResource(R.string.library_completed), pluralStringResource(R.plurals.library_level_count, uiState.completedLevelsCount, uiState.completedLevelsCount), Icons.Rounded.CheckCircle, Color(0xFF4CAF50)
+            "completed", uiState.completedLevelsCount, stringResource(R.string.library_completed), pluralStringResource(R.plurals.library_level_count, uiState.completedLevelsCount, uiState.completedLevelsCount), Icons.Rounded.CheckCircle, BrightGreen
         ) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("completed"))
         },
         LibrarySection(
-            "dailies", stringResource(R.string.library_dailies), pluralStringResource(R.plurals.library_solution_count, uiState.completedDailiesCount, uiState.completedDailiesCount), Icons.Rounded.Today, Color(0xFFB388FF)
+            "dailies", uiState.completedDailiesCount, stringResource(R.string.library_dailies), pluralStringResource(R.plurals.library_solution_count, uiState.completedDailiesCount, uiState.completedDailiesCount), Icons.Rounded.Today, PurpleAccent
         ) {
             viewModel.handleAction(LibraryAction.OnCategoryClick("dailies"))
         },
@@ -186,13 +199,14 @@ fun LibraryScreen(
                     playlists = uiState.playlists,
                     selectedId = selectedId,
                     onCreatePlaylist = onCreatePlaylist,
+                    onSignIn = onNavigateToSignIn,
                     onPlaylistClick = onPlaylistClick,
                     modifier = Modifier.width(ListPaneWidth).fillMaxHeight()
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(0.5.dp)
+                        .width(1.dp)
                         .background(BorderDark)
                 )
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -217,6 +231,7 @@ fun LibraryScreen(
                 playlists = uiState.playlists,
                 selectedId = null,
                 onCreatePlaylist = onCreatePlaylist,
+                onSignIn = onNavigateToSignIn,
                 onPlaylistClick = onPlaylistClick,
                 modifier = Modifier.fillMaxSize()
             )
@@ -225,6 +240,7 @@ fun LibraryScreen(
                 sections = sections,
                 playlists = uiState.playlists,
                 onCreatePlaylist = onCreatePlaylist,
+                onSignIn = onNavigateToSignIn,
                 onPlaylistClick = onPlaylistClick
             )
         }
@@ -269,6 +285,7 @@ private fun LibraryCardGrid(
     sections: List<LibrarySection>,
     playlists: List<Playlist>,
     onCreatePlaylist: (() -> Unit)?,
+    onSignIn: () -> Unit,
     onPlaylistClick: (String) -> Unit
 ) {
     LazyVerticalGrid(
@@ -285,58 +302,19 @@ private fun LibraryCardGrid(
         items(sections, key = { it.id }) { section ->
             LibraryGridCard(
                 title = section.title,
+                count = section.count,
                 subtitle = section.subtitle,
                 icon = section.icon,
                 iconTint = section.tint,
-                isPremium = section.isPremium,
                 onClick = section.onClick
             )
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) {
-            PlaylistsTitle(modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+            PlaylistsTitle(onCreatePlaylist.takeIf { playlists.isNotEmpty() }, modifier = Modifier.padding(top = 20.dp))
         }
 
-        if (onCreatePlaylist != null) item {
-            DashboardCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1.1f)
-                    .rippleClickable(onCreatePlaylist),
-                cornerRadius = 24
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(SurfaceVariantDark),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = TextPrimary,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.playlist_new),
-                        color = TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = AppFont,
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
-                }
-            }
-        }
+        if (playlists.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { NoPlaylists(onCreatePlaylist, onSignIn) }
 
         items(playlists, key = { it.id }) { playlist ->
             PlaylistGridCard(
@@ -357,6 +335,7 @@ private fun LibraryRowList(
     playlists: List<Playlist>,
     selectedId: String?,
     onCreatePlaylist: (() -> Unit)?,
+    onSignIn: () -> Unit,
     onPlaylistClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -378,7 +357,8 @@ private fun LibraryRowList(
                 onClick = section.onClick
             )
         }
-        item { PlaylistsTitle(modifier = Modifier.padding(top = 20.dp)) }
+        item { PlaylistsTitle(null, modifier = Modifier.padding(top = 20.dp)) }
+        if (playlists.isEmpty() && onCreatePlaylist == null) item { NoPlaylists(null, onSignIn) }
         if (onCreatePlaylist != null) item {
             LibraryRow(
                 title = stringResource(R.string.playlist_new),
@@ -394,7 +374,7 @@ private fun LibraryRowList(
             LibraryRow(
                 title = playlist.name,
                 subtitle = pluralStringResource(R.plurals.playlist_puzzle_count, playlist.postCount, playlist.postCount),
-                icon = Icons.Rounded.QueueMusic,
+                icon = Icons.Rounded.CollectionsBookmark,
                 tint = Color(playlist.coverColor),
                 isSelected = playlist.id == selectedId,
                 isSelectable = selectedId != null,
@@ -418,16 +398,43 @@ private fun LibraryTitle() {
     )
 }
 
+/** "Playlists", with the button for a new one when there is no empty state offering it. */
 @Composable
-private fun PlaylistsTitle(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.library_playlists),
-        color = TextPrimary,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.Bold,
-        fontFamily = AppFont,
-        modifier = modifier.semantics { heading() }
-    )
+private fun PlaylistsTitle(onCreate: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.library_playlists),
+            color = TextPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = AppFont,
+            modifier = Modifier.weight(1f).semantics { heading() }
+        )
+        if (onCreate != null) {
+            TextButton(onClick = onCreate) {
+                Icon(Icons.Rounded.Add, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(20.dp))
+                Text(
+                    stringResource(R.string.playlist_new), color = NeonCyan, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+/** No playlists yet: what they are for, and the way to the first one (signing in, for guests). */
+@Composable
+private fun NoPlaylists(onCreate: (() -> Unit)?, onSignIn: () -> Unit) {
+    DashboardCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24) {
+        EmptyState(
+            icon = Icons.Rounded.CollectionsBookmark,
+            title = stringResource(R.string.library_playlists_empty),
+            body = stringResource(if (onCreate != null) R.string.library_playlists_empty_body else R.string.library_playlists_guest_body),
+            tint = PurpleAccent,
+            action = stringResource(if (onCreate != null) R.string.playlist_new else R.string.account_sign_in_or_up),
+            onAction = onCreate ?: onSignIn,
+        )
+    }
 }
 
 @Composable
@@ -447,7 +454,7 @@ private fun LibraryRow(
             .fillMaxWidth()
             .clip(shape)
             .background(if (isSelected) SurfaceVariantDark else SurfaceDark)
-            .border(if (isSelected) 1.5.dp else 0.5.dp, if (isSelected) NeonCyan else BorderDark, shape)
+            .border(if (isSelected) 1.5.dp else 1.dp, if (isSelected) NeonCyan else BorderDark, shape)
             // A pane picker in the two-pane layout (read as a selected tab); a plain button otherwise.
             .then(
                 if (isSelectable) Modifier.selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
@@ -507,128 +514,81 @@ private fun ProBadge() {
     }
 }
 
+/** A section tile: its colour washes in from the corner, the count is the big thing to read. */
 @Composable
 private fun LibraryGridCard(
     title: String,
+    count: Int,
     subtitle: String,
     icon: ImageVector,
     iconTint: Color,
-    isPremium: Boolean = false,
     onClick: () -> Unit
 ) {
-    val proLabel = stringResource(R.string.common_pro)
     DashboardCard(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(1.1f)
+            .aspectRatio(1.35f)
             .rippleClickable(onClick)
-            // Title first, then the count and the Pro mark (the badge is drawn above the title).
-            .clearAndSetSemantics {
-                contentDescription = listOfNotNull(title, subtitle, proLabel.takeIf { isPremium }).joinToString(", ")
-            },
+            .clearAndSetSemantics { contentDescription = "$title, $subtitle" },
+        borderColor = iconTint.copy(alpha = 0.35f),
         cornerRadius = 24
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp),
+                .background(Brush.linearGradient(listOf(iconTint.copy(alpha = 0.22f), iconTint.copy(alpha = 0.03f))))
+                .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(iconTint.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                if (isPremium) {
-                    ProBadge()
-                }
-            }
-
-            Column {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.weight(1f))
                 Text(
-                    text = title,
-                    color = TextPrimary,
-                    fontSize = 16.sp,
+                    text = NumberFormat.getIntegerInstance().format(count),
+                    color = if (count > 0) TextPrimary else TextMuted,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont
                 )
-                Text(
-                    text = subtitle,
-                    color = TextMuted,
-                    fontSize = 13.sp,
-                    fontFamily = AppFont,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
             }
+            Text(text = title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
         }
     }
 }
 
+/** A playlist with its own pixel cover, always the same one for the same list. */
 @Composable
 private fun PlaylistGridCard(
     playlist: Playlist,
     onClick: () -> Unit
 ) {
     DashboardCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(1.1f)
-            .rippleClickable(onClick),
+        modifier = Modifier.fillMaxWidth().rippleClickable(onClick),
         cornerRadius = 24
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.Start
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(playlist.coverColor).copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.QueueMusic,
-                    contentDescription = null,
-                    tint = Color(playlist.coverColor),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Column {
+        Column {
+            CoverArt(
+                cells = remember(playlist.id) { playlist.cover(rows = 5, cols = 8) },
+                modifier = Modifier.fillMaxWidth().aspectRatio(1.6f).background(Color(playlist.coverColor).copy(alpha = 0.10f)).padding(10.dp),
+                alpha = 0.85f,
+                empty = Color(playlist.coverColor).copy(alpha = 0.08f),
+            )
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(
                     text = playlist.name,
                     color = TextPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = pluralStringResource(R.plurals.playlist_puzzle_count, playlist.postCount, playlist.postCount),
                     color = TextMuted,
                     fontSize = 13.sp,
                     fontFamily = AppFont,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
         }

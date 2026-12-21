@@ -6,6 +6,7 @@ import SwiftUI
 struct PostRow: View {
     let post: PostItem
     let isSelected: Bool
+    var myUserId: String?
     let action: () -> Void
 
     private var accent: Color { Color(boardInkArgb: post.accentColor) }
@@ -13,8 +14,16 @@ struct PostRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: accent)
-                    .frame(width: 56, height: 56)
+                Group {
+                    if post.showsPicture(myUserId: myUserId) {
+                        PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: accent)
+                    } else {
+                        CoverArt(cells: post.coverCells(rows: 6, cols: 6), opacity: 0.55)
+                            .padding(6)
+                            .background(Color.backgroundDark, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+                .frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(post.title)
                         .font(.app(15, .bold))
@@ -36,7 +45,7 @@ struct PostRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(
                 RoundedRectangle(cornerRadius: 16)
-                    .stroke(isSelected ? Color.neonCyan : Color.borderDark, lineWidth: isSelected ? 1.5 : 0.5)
+                    .stroke(isSelected ? Color.neonCyan : Color.borderDark, lineWidth: isSelected ? 1.5 : 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }

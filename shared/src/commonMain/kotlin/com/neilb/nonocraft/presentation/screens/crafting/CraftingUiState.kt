@@ -112,6 +112,9 @@ data class CraftingUiState(
     val canColorize: Boolean get() = ai.isAvailable && filledCount > 0
     /** Publishing needs a board line logic solves to one answer (the server checks it again). */
     val canPublish: Boolean get() = check?.isSolvable == true && filledCount > 0
+    /** Empty rows and columns to point at on the board: only the last few, not on a drawing just started. */
+    val markedEmptyRows: Set<Int> get() = check?.emptyRows?.takeIf { check.emptyLineCount <= MAX_MARKED_LINES }.orEmpty()
+    val markedEmptyCols: Set<Int> get() = check?.emptyCols?.takeIf { check.emptyLineCount <= MAX_MARKED_LINES }.orEmpty()
     val hasTitle: Boolean get() = title.isNotBlank()
     val isColored: Boolean get() = palette.size > 2
     val maxSize: Int get() = if (isPro) Constants.Economy.BOARD_MAX_PRO else Constants.Economy.BOARD_MAX_FREE
@@ -123,6 +126,7 @@ data class CraftingUiState(
 
     companion object {
         const val DEFAULT_SIZE = 10
+        private const val MAX_MARKED_LINES = 4
     }
 }
 

@@ -73,25 +73,22 @@ private struct CraftingContent: View {
         .navigationTitle(L10n.string("crafting_title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button(L10n.string("crafting_drafts"), systemImage: "folder") { showDrafts = true }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(L10n.string("crafting_save")) { onEvent(CraftingUiEventSave.shared) }
+                Button(L10n.string("crafting_save"), systemImage: "square.and.arrow.down") { onEvent(CraftingUiEventSave.shared) }
                     .disabled(!state.canSave)
-                    .tint(.neonCyan)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button(L10n.string("crafting_publish")) { onEvent(CraftingUiEventOpenPublish.shared) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.neonCyan)
-                    .foregroundStyle(Color.backgroundDark)
-                    .disabled(!state.canPublish)
+                Button { onEvent(CraftingUiEventOpenPublish.shared) } label: {
+                    Text(L10n.string("crafting_publish")).font(.app(15, .bold))
+                }
+                    .neonProminent(isEnabled: state.canPublish)
                     .accessibilityHint(state.canPublish ? "" : L10n.string("crafting_publish_unavailable"))
             }
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {
                     Text(L10n.string("crafting_title")).font(.app(16, .bold)).foregroundStyle(Color.textPrimary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     if let status = saveStatus {
                         Text(status).font(.caption2).foregroundStyle(Color.textMuted)
                     }
@@ -108,7 +105,6 @@ private struct CraftingContent: View {
                 .presentationDetents([.medium, .large])
                 .interactiveDismissDisabled(state.ai.isRunning)
         }
-        .modifier(AiPhotoFlow(state: state, onEvent: onEvent))
         .sheet(isPresented: $showDrafts) {
             DraftsSheet(
                 state: state,
@@ -152,8 +148,9 @@ private struct CraftingContent: View {
         VStack(spacing: 12) {
             ToolBar(state: state, onEvent: onEvent)
             OptionsCard(state: state, onEvent: onEvent)
-            AiToolsCard(state: state, onEvent: onEvent)
+            // The title comes first: Colorize uses it.
             DetailsCard(state: state, onEvent: onEvent)
+            AiToolsCard(state: state, onEvent: onEvent)
         }
     }
 }
@@ -191,7 +188,7 @@ private struct CheckLine: View {
     private var icon: String? {
         switch check?.status {
         case .solvable: return "checkmark.circle.fill"
-        case .ambiguous: return "exclamationmark.triangle.fill"
+        case .ambiguous, .emptyLines: return "exclamationmark.triangle.fill"
         default: return nil
         }
     }
@@ -199,7 +196,7 @@ private struct CheckLine: View {
     private var color: Color {
         switch check?.status {
         case .solvable: return .brightGreen
-        case .ambiguous: return .gameGold
+        case .ambiguous, .emptyLines: return .gameGold
         default: return .textMuted
         }
     }
@@ -209,6 +206,7 @@ private struct CheckLine: View {
         switch check.status {
         case .empty: return L10n.string("crafting_check_empty")
         case .solvable: return L10n.string("crafting_check_ok")
+        case .emptyLines: return L10n.format("crafting_check_empty_lines", Int(check.emptyLineCount))
         case .ambiguous: return L10n.format("crafting_check_ambiguous", check.unresolved.count)
         }
     }
@@ -228,6 +226,8 @@ private struct EditorBoard: View {
         let palette = state.paletteArgb.map { Color(argb: $0.int64Value) }
         let unresolved: Set<Int> = state.check?.status == .ambiguous
             ? Set(state.check!.unresolved.map { Int(truncating: $0) }) : []
+        let emptyRows = Set(state.markedEmptyRows.map { Int(truncating: $0) })
+        let emptyCols = Set(state.markedEmptyCols.map { Int(truncating: $0) })
         let changed: Set<Int> = Set(state.ai.changedCells.map { Int(truncating: $0) })
         // Shapes only tell colours apart, so a one-colour drawing needs none.
         let patterns = patternSetting.isEnabled && state.isColored
@@ -242,6 +242,9 @@ private struct EditorBoard: View {
                         let colour = v > 0 ? (v < palette.count ? palette[v] : .black) : (palette.first ?? .white)
                         let rect = CGRect(x: CGFloat(c) * cell + gap, y: CGFloat(r) * cell + gap, width: cell - 2 * gap, height: cell - 2 * gap)
                         ctx.fill(Path(rect), with: .color(colour))
+                        if v == 0, emptyRows.contains(r) || emptyCols.contains(c) {
+                            ctx.fill(Path(rect), with: .color(Color(hex: 0xFFC83D).opacity(0.45)))
+                        }
                         if patterns, v > 0 {
                             PaletteGlyph.draw(v, in: rect.insetBy(dx: cell * 0.28, dy: cell * 0.28), color: PaletteGlyph.contrast(on: colour), context: &ctx)
                         }
@@ -330,18 +333,36 @@ private struct ToolBar: View {
     let state: CraftingUiState
     let onEvent: (CraftingUiEvent) -> Void
     private let patternSetting = ColorPatternsReader()
+    /// The name of the button under a long press, shown for a moment.
+    @State private var hint: String?
+    @State private var isConfirmingClear = false
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 4) {
+            HStack(spacing: 0) {
                 tool(.pen, "pencil", "crafting_tool_pen")
+                Spacer(minLength: 0)
                 tool(.eraser, "eraser", "crafting_tool_eraser")
+                Spacer(minLength: 0)
                 tool(.fill, "drop.fill", "crafting_tool_fill")
+                Spacer(minLength: 0)
+                tool(.row, "arrow.left.and.right.square.fill", "crafting_tool_row")
+                Spacer(minLength: 0)
+                tool(.column, "arrow.up.and.down.square.fill", "crafting_tool_column")
+                Spacer(minLength: 0)
                 mirrorButton
-                Spacer(minLength: 4)
+            }
+            HStack(spacing: 4) {
                 iconButton("arrow.uturn.backward", "crafting_undo", enabled: state.canUndo) { onEvent(CraftingUiEventUndo.shared) }
                 iconButton("arrow.uturn.forward", "crafting_redo", enabled: state.canRedo) { onEvent(CraftingUiEventRedo.shared) }
-                iconButton("trash", "crafting_clear", enabled: state.filledCount > 0) { onEvent(CraftingUiEventClear.shared) }
+                Spacer(minLength: 4)
+                iconButton("trash", "crafting_clear", enabled: state.filledCount > 0, tint: .dangerRed) { isConfirmingClear = true }
+                    .confirmationDialog(L10n.string("crafting_clear_title"), isPresented: $isConfirmingClear, titleVisibility: .visible) {
+                        Button(L10n.string("crafting_clear_confirm"), role: .destructive) { onEvent(CraftingUiEventClear.shared) }
+                        Button(L10n.string("common_cancel"), role: .cancel) {}
+                    } message: {
+                        Text(L10n.string("crafting_clear_message"))
+                    }
             }
             if state.isColored {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -373,19 +394,50 @@ private struct ToolBar: View {
         }
         .padding(12)
         .appGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(alignment: .top) {
+            if let hint {
+                Text(hint)
+                    .font(.app(14, .semibold))
+                    .foregroundStyle(Color.textPrimary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Color.surfaceVariantDark, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.neonCyan.opacity(0.6), lineWidth: 1))
+                    .offset(y: -44)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: hint)
+        .task(id: hint) {
+            guard hint != nil, (try? await Task.sleep(for: .seconds(1.6))) != nil else { return }
+            hint = nil
+        }
+    }
+
+    /// Tap runs [action]; a long press names the button instead.
+    private func hintButton(_ key: String, isEnabled: Bool = true, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
+        label()
+            .contentShape(Rectangle())
+            .onTapGesture { if isEnabled { action() } }
+            .onLongPressGesture(minimumDuration: 0.35) { hint = L10n.string(key) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L10n.string(key))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { if isEnabled { action() } }
+            .disabled(!isEnabled && UIAccessibility.isVoiceOverRunning)
     }
 
     private func tool(_ tool: EditorTool, _ symbol: String, _ key: String) -> some View {
         let selected = state.tool == tool
-        return Button { onEvent(CraftingUiEventSelectTool(tool: tool)) } label: {
+        return hintButton(key) { onEvent(CraftingUiEventSelectTool(tool: tool)) } label: {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .foregroundStyle(selected ? Color.neonCyan : Color.textPrimary)
                 .background(selected ? Color.neonCyan.opacity(0.18) : .clear, in: Circle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.string(key))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -409,27 +461,22 @@ private struct ToolBar: View {
         case .both: "square.grid.2x2"
         default: "arrow.left.and.right.righttriangle.left.righttriangle.right"
         }
-        return Button { onEvent(CraftingUiEventSetMirror(mirror: next)) } label: {
+        return hintButton(key) { onEvent(CraftingUiEventSetMirror(mirror: next)) } label: {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .foregroundStyle(on ? Color.neonCyan : Color.textPrimary)
                 .background(on ? Color.neonCyan.opacity(0.18) : .clear, in: Circle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.string(key))
     }
 
-    private func iconButton(_ symbol: String, _ key: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func iconButton(_ symbol: String, _ key: String, enabled: Bool, tint: Color = .textPrimary, action: @escaping () -> Void) -> some View {
+        hintButton(key, isEnabled: enabled, action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
                 .frame(width: 44, height: 44)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(enabled ? Color.textPrimary : Color.textMuted.opacity(0.5))
-        .disabled(!enabled)
-        .accessibilityLabel(L10n.string(key))
+        .foregroundStyle(enabled ? tint : Color.textMuted.opacity(0.5))
     }
 }
 
@@ -502,6 +549,12 @@ private struct DraftsSheet: View {
     let onOpen: (String) -> Void
     let onNew: () -> Void
     let onDelete: (String) -> Void
+    @State private var deleting: CraftDraftItem?
+
+    private func detail(_ d: CraftDraftItem) -> String {
+        let saved = Date(timeIntervalSince1970: Double(d.updatedAt) / 1000)
+        return "\(d.size)×\(d.size) · " + saved.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(L10n.locale))
+    }
 
     var body: some View {
         NavigationStack {
@@ -520,19 +573,30 @@ private struct DraftsSheet: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(d.title.isEmpty ? L10n.string("crafting_untitled") : d.title)
                                             .font(.app(15, .semibold)).foregroundStyle(Color.textPrimary).lineLimit(1)
-                                        Text("\(d.size)×\(d.size) · " + L10n.string(d.isColored ? "crafting_mode_color" : "crafting_mode_mono"))
+                                        Text(detail(d))
                                             .font(.caption).foregroundStyle(Color.textMuted)
                                     }
                                     Spacer()
                                     if d.id == state.draftId { Image(systemName: "checkmark").foregroundStyle(Color.neonCyan) }
+                                    Button { deleting = d } label: {
+                                        Image(systemName: "trash").foregroundStyle(Color.dangerRed).frame(width: 44, height: 44)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel(L10n.string("crafting_delete"))
                                 }
                             }
                             .swipeActions {
-                                Button(L10n.string("crafting_delete"), systemImage: "trash", role: .destructive) { onDelete(d.id) }
+                                Button(L10n.string("crafting_delete"), systemImage: "trash") { deleting = d }.tint(.dangerRed)
                             }
                         }
                     }
                 }
+            }
+            .alert(L10n.string("crafting_delete_title"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { d in
+                Button(L10n.string("crafting_delete"), role: .destructive) { onDelete(d.id) }
+                Button(L10n.string("common_cancel"), role: .cancel) {}
+            } message: { _ in
+                Text(L10n.string("crafting_delete_message"))
             }
             .navigationTitle(L10n.string("crafting_drafts"))
             .navigationBarTitleDisplayMode(.inline)
@@ -579,9 +643,13 @@ private struct PublishSheetView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if sheet.publishedId != nil {
-                        Label(L10n.string("crafting_published"), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(Color.textPrimary)
-                            .symbolRenderingMode(.multicolor)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brightGreen)
+                            Text(L10n.string("crafting_published"))
+                                .foregroundStyle(Color.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
                         primary(L10n.string("crafting_publish_done")) { onEvent(CraftingUiEventDismissPublish.shared) }
                     } else if !state.isSignedIn {
                         Text(L10n.string("crafting_publish_sign_in")).foregroundStyle(Color.textSecondary)
@@ -597,7 +665,7 @@ private struct PublishSheetView: View {
                             }
                             .textFieldStyle(.roundedBorder)
                             if !state.hasTitle {
-                                Text(L10n.string("crafting_publish_needs_title")).font(.caption).foregroundStyle(.red)
+                                Text(L10n.string("crafting_publish_needs_title")).font(.caption).foregroundStyle(Color.textMuted)
                             }
                         }
                         SyncedTextField(placeholder: L10n.string("crafting_description_hint"), value: state.description_, axis: .vertical) {
@@ -610,15 +678,12 @@ private struct PublishSheetView: View {
                         }
                         Button { onEvent(CraftingUiEventPublish.shared) } label: {
                             Group {
-                                if sheet.isPublishing { ProgressView().tint(Color.backgroundDark) }
+                                if sheet.isPublishing { ProgressView().tint(Color.neonCyan) }
                                 else { Text(L10n.string("crafting_publish")).font(.app(16, .bold)) }
                             }
                             .frame(maxWidth: .infinity, minHeight: 32)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.neonCyan)
-                        .foregroundStyle(Color.backgroundDark)
-                        .disabled(!state.hasTitle || sheet.isPublishing)
+                        .neonProminent(isEnabled: state.hasTitle && !sheet.isPublishing)
                     }
                 }
                 .padding(20)
@@ -632,9 +697,17 @@ private struct PublishSheetView: View {
         Button(action: action) {
             Text(title).font(.app(16, .bold)).frame(maxWidth: .infinity, minHeight: 32)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.neonCyan)
-        .foregroundStyle(Color.backgroundDark)
+        .neonProminent()
+    }
+}
+
+extension View {
+    /// The cyan main button; switched off, its label stays readable instead of dark on dark.
+    func neonProminent(isEnabled: Bool = true) -> some View {
+        buttonStyle(.borderedProminent)
+            .tint(.neonCyan)
+            .foregroundStyle(isEnabled ? Color.onNeon : Color.textSecondary)
+            .disabled(!isEnabled)
     }
 }
 

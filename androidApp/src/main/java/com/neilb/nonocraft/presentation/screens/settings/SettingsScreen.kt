@@ -239,6 +239,7 @@ fun SettingsScreen(
                         icon = Icons.Rounded.MusicNote,
                         label = stringResource(R.string.settings_music),
                         isChecked = preferences.music,
+                        detail = stringResource(R.string.settings_music_detail),
                         onCheckedChange = viewModel::setMusic
                     )
                     SettingsSwitchRow(
@@ -448,7 +449,7 @@ private fun SettingsRow(
             }
         }
     }
-    HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
+    HorizontalDivider(color = BorderDark, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
 }
 
 @Composable
@@ -456,6 +457,7 @@ private fun SettingsSwitchRow(
     icon: ImageVector,
     label: String,
     isChecked: Boolean,
+    detail: String? = null,
     onCheckedChange: (Boolean) -> Unit
 ) {
     // The whole row is the switch, so TalkBack reads the label with the state in one stop.
@@ -478,14 +480,16 @@ private fun SettingsSwitchRow(
                 tint = TextMuted,
                 modifier = Modifier.size(22.dp)
             )
-            Text(
-                text = label,
-                color = TextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = AppFont,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    color = TextPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = AppFont,
+                )
+                if (detail != null) Text(text = detail, color = TextMuted, fontSize = 12.sp, fontFamily = AppFont)
+            }
         }
 
         Switch(
@@ -500,5 +504,5 @@ private fun SettingsSwitchRow(
             )
         )
     }
-    HorizontalDivider(color = BorderDark, thickness = 0.5.dp, modifier = Modifier.padding(horizontal = 16.dp))
+    HorizontalDivider(color = BorderDark, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
 }

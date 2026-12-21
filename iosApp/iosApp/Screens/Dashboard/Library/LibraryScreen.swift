@@ -11,6 +11,7 @@ struct LibraryScreen: View {
     let onNavigateToProfile: (String) -> Void
     /// Opens a local crafting draft in the editor.
     let onNavigateToDraft: (String) -> Void
+    var onNavigateToSignIn: () -> Void = {}
 
     @StateObject private var model = ObservedViewModel({ $0.libraryViewModel() }, state: \.uiState)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -29,43 +30,43 @@ struct LibraryScreen: View {
 
     private struct Section: Identifiable {
         let id: String
+        let count: Int
         let title: String
         let subtitle: String
         let icon: String
         let tint: Color
-        var isPremium = false
         let action: () -> Void
     }
 
     private var sections: [Section] {
         [
             Section(
-                id: "liked", title: L10n.string("library_liked"), subtitle: L10n.format("library_pixelart_count", uiState.likedArtsCount),
+                id: "liked", count: Int(uiState.likedArtsCount), title: L10n.string("library_liked"), subtitle: L10n.format("library_pixelart_count", uiState.likedArtsCount),
                 icon: "heart.fill", tint: .dangerRed
             ) { send(LibraryActionOnCategoryClick(categoryId: "liked")) },
             Section(
-                id: "downloaded", title: L10n.string("library_downloaded"), subtitle: L10n.format("library_level_count", uiState.downloadedLevelsCount),
+                id: "downloaded", count: Int(uiState.downloadedLevelsCount), title: L10n.string("library_downloaded"), subtitle: L10n.format("library_level_count", uiState.downloadedLevelsCount),
                 icon: "arrow.down.to.line", tint: .gameGold
             ) {
                 send(LibraryActionOnCategoryClick(categoryId: "downloaded"))
             },
             Section(
-                id: "shared", title: L10n.string("library_shared"), subtitle: L10n.format("library_design_count", uiState.sharedArtsCount),
+                id: "shared", count: Int(uiState.sharedArtsCount), title: L10n.string("library_shared"), subtitle: L10n.format("library_design_count", uiState.sharedArtsCount),
                 icon: "paintpalette.fill", tint: .neonCyan
             ) { send(LibraryActionOnCategoryClick(categoryId: "shared")) },
             Section(
-                id: "drafts", title: L10n.string("library_drafts"), subtitle: L10n.format("library_saved_count", uiState.draftArtsCount),
+                id: "drafts", count: Int(uiState.draftArtsCount), title: L10n.string("library_drafts"), subtitle: L10n.format("library_saved_count", uiState.draftArtsCount),
                 icon: "pencil", tint: .textMuted
             ) {
                 send(LibraryActionOnCategoryClick(categoryId: "drafts"))
             },
             Section(
-                id: "completed", title: L10n.string("library_completed"), subtitle: L10n.format("library_level_count", uiState.completedLevelsCount),
-                icon: "checkmark.circle.fill", tint: Color(hex: 0x4CAF50)
+                id: "completed", count: Int(uiState.completedLevelsCount), title: L10n.string("library_completed"), subtitle: L10n.format("library_level_count", uiState.completedLevelsCount),
+                icon: "checkmark.circle.fill", tint: .brightGreen
             ) { send(LibraryActionOnCategoryClick(categoryId: "completed")) },
             Section(
-                id: "dailies", title: L10n.string("library_dailies"), subtitle: L10n.format("library_solution_count", uiState.completedDailiesCount),
-                icon: "calendar", tint: Color(hex: 0xB388FF)
+                id: "dailies", count: Int(uiState.completedDailiesCount), title: L10n.string("library_dailies"), subtitle: L10n.format("library_solution_count", uiState.completedDailiesCount),
+                icon: "calendar", tint: .purpleAccent
             ) { send(LibraryActionOnCategoryClick(categoryId: "dailies")) },
         ]
     }
@@ -84,7 +85,7 @@ struct LibraryScreen: View {
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(L10n.string("crafting_title"), systemImage: "paintbrush.pointed.fill", action: onNavigateToCrafting)
+                CreateButton(action: onNavigateToCrafting)
             }
         }
         // Counts again when the tab comes back (a like, solve or publish elsewhere changes them).
@@ -135,14 +136,16 @@ struct LibraryScreen: View {
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(sections) { section in
                     LibraryGridCard(
-                        title: section.title, subtitle: section.subtitle, icon: section.icon,
-                        tint: section.tint, isPremium: section.isPremium, action: section.action
+                        title: section.title, count: section.count, subtitle: section.subtitle, icon: section.icon,
+                        tint: section.tint, action: section.action
                     )
                 }
             }
 
             playlistsHeader
                 .padding(.top, 24)
+
+            if uiState.playlists.isEmpty { noPlaylists }
 
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(uiState.playlists, id: \.id) { playlist in
@@ -166,7 +169,7 @@ struct LibraryScreen: View {
 
             Rectangle()
                 .fill(Color.borderDark)
-                .frame(width: 0.5)
+                .frame(width: 1)
                 .ignoresSafeArea(edges: .bottom)
 
             LibraryDetailContent(
@@ -190,7 +193,7 @@ struct LibraryScreen: View {
             ForEach(sections) { section in
                 LibrarySectionRow(
                     title: section.title, subtitle: section.subtitle, isSelected: isTwoPane && selectedId == section.id,
-                    isPremium: section.isPremium, action: section.action
+                    action: section.action
                 ) {
                     LibrarySectionIcon(systemName: section.icon, tint: section.tint, shape: Circle())
                 }
@@ -198,6 +201,8 @@ struct LibraryScreen: View {
 
             playlistsHeader
                 .padding(.top, 16)
+
+            if uiState.playlists.isEmpty { noPlaylists }
 
             ForEach(uiState.playlists, id: \.id) { playlist in
                 let tint = Color(argb: playlist.coverColor)
@@ -207,7 +212,7 @@ struct LibraryScreen: View {
                 ) {
                     send(LibraryActionOnPlaylistClick(playlistId: playlist.id))
                 } icon: {
-                    LibrarySectionIcon(systemName: "music.note.list", tint: tint, shape: RoundedRectangle(cornerRadius: 12))
+                    LibrarySectionIcon(systemName: "square.stack.fill", tint: tint, shape: RoundedRectangle(cornerRadius: 12))
                 }
             }
         }
@@ -223,12 +228,27 @@ struct LibraryScreen: View {
                 .foregroundStyle(Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            // Guests have no playlists (they need an account).
-            if uiState.isSignedIn {
+            // The empty state has its own button.
+            if uiState.isSignedIn && !uiState.playlists.isEmpty {
                 Button(L10n.string("playlist_new"), systemImage: "plus") { send(LibraryActionOnCreatePlaylist.shared) }
                     .labelStyle(.iconOnly)
                     .font(.title3.weight(.semibold))
                     .buttonStyle(.appGlass)
+            }
+        }
+    }
+
+    /// No playlists yet: what they are for, and the way to the first one (signing in, for guests).
+    private var noPlaylists: some View {
+        DashboardCard(cornerRadius: 24) {
+            EmptyState(
+                icon: "square.stack.fill",
+                title: L10n.string("library_playlists_empty"),
+                message: L10n.string(uiState.isSignedIn ? "library_playlists_empty_body" : "library_playlists_guest_body"),
+                tint: .purpleAccent,
+                action: L10n.string(uiState.isSignedIn ? "playlist_new" : "account_sign_in_or_up")
+            ) {
+                if uiState.isSignedIn { send(LibraryActionOnCreatePlaylist.shared) } else { onNavigateToSignIn() }
             }
         }
     }
@@ -238,91 +258,80 @@ struct LibraryScreen: View {
     }
 }
 
-private struct LibraryCardFrame<Content: View>: View {
-    let action: () -> Void
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        Button(action: action) {
-            DashboardCard(cornerRadius: 24) {
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .aspectRatio(1.1, contentMode: .fit)
-            }
-        }
-        .buttonStyle(.plain)
-    }
-}
-
+/// A section tile: its colour washes in from the corner, the count is the big thing to read.
 private struct LibraryGridCard: View {
     let title: String
+    let count: Int
     let subtitle: String
     let icon: String
     let tint: Color
-    var isPremium = false
     let action: () -> Void
 
     var body: some View {
-        LibraryCardFrame(action: action) {
+        Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
+                HStack {
                     Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(tint)
-                        .frame(width: 48, height: 48)
-                        .background(tint.opacity(0.15))
-                        .clipShape(Circle())
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(tint)
                         .accessibilityHidden(true)
                     Spacer()
-                    if isPremium {
-                        ProBadge()
-                    }
+                    Text(count, format: .number.locale(L10n.locale))
+                        .font(.app(28, .bold))
+                        .foregroundStyle(count > 0 ? Color.textPrimary : Color.textMuted)
                 }
                 Spacer(minLength: 8)
                 Text(title)
                     .font(.app(16, .bold))
-                    .foregroundColor(.textPrimary)
+                    .foregroundStyle(Color.textPrimary)
                     .multilineTextAlignment(.leading)
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundColor(.textMuted)
-                    .padding(.top, 4)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .aspectRatio(1.35, contentMode: .fit)
+            .background(LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .background(Color.surfaceDark)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(tint.opacity(0.35), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
-        // Title first, then the count and the Pro mark (the badge is drawn above the title).
-        .accessibilityLabel([title, subtitle, isPremium ? L10n.string("common_premium") : nil].compactMap { $0 }.joined(separator: ", "))
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(subtitle)")
     }
 }
 
+/// A playlist with its own pixel cover, always the same one for the same list.
 private struct PlaylistGridCard: View {
     let playlist: Playlist
     let action: () -> Void
 
     var body: some View {
         let tint = Color(argb: playlist.coverColor)
-        LibraryCardFrame(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: "music.note.list")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(tint)
-                    .frame(width: 48, height: 48)
-                    .background(tint.opacity(0.15))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                Spacer(minLength: 8)
-                Text(playlist.name)
-                    .font(.app(15, .bold))
-                    .foregroundColor(.textPrimary)
-                    .lineLimit(1)
-                Text(L10n.format("playlist_puzzle_count", playlist.postCount))
-                    .font(.subheadline)
-                    .foregroundColor(.textMuted)
-                    .padding(.top, 4)
+        Button(action: action) {
+            DashboardCard(cornerRadius: 24) {
+                VStack(alignment: .leading, spacing: 0) {
+                    CoverArt(cells: playlist.coverCells(rows: 5, cols: 8), opacity: 0.85, empty: tint.opacity(0.08))
+                        .padding(10)
+                        .aspectRatio(1.6, contentMode: .fit)
+                        .background(tint.opacity(0.10))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(playlist.name)
+                            .font(.app(15, .bold))
+                            .foregroundStyle(Color.textPrimary)
+                            .lineLimit(1)
+                        Text(L10n.format("playlist_puzzle_count", playlist.postCount))
+                            .font(.subheadline)
+                            .foregroundStyle(Color.textMuted)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -389,7 +398,7 @@ private struct LibrarySectionRow<Icon: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(
                 RoundedRectangle(cornerRadius: 16)
-                    .stroke(isSelected ? Color.neonCyan : Color.borderDark, lineWidth: isSelected ? 1.5 : 0.5)
+                    .stroke(isSelected ? Color.neonCyan : Color.borderDark, lineWidth: isSelected ? 1.5 : 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }

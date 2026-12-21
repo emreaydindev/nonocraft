@@ -111,7 +111,7 @@ class ProfileViewModelsTest {
             SavedStateHandle(mapOf(ProfileViewModel.USER_ID_KEY to userId)),
             GetUserProfile(profiles), GetUserPuzzles(profiles), GetAvatar(profiles), ToggleLike(puzzles), SetFollowing(users),
             ReportContent(social), SetBlocked(social), testSession(loggedIn), social,
-            DownloadPuzzle(FakeOfflineRepository(), puzzles, OfflineAllowance(FixedProMonetization())), SetAvatar(users),
+            DownloadPuzzle(FakeOfflineRepository(), puzzles, OfflineAllowance(FixedProMonetization())), SetAvatar(users), com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle(puzzles),
         )
         advanceUntilIdle()
         return vm

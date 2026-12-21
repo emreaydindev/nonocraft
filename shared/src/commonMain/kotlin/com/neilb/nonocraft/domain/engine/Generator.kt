@@ -37,7 +37,8 @@ object Generator {
         val picked = family ?: families[(rand.next() * families.size).toInt()]
         val strictFlips = maxOf(3, (size * size * 0.08).roundToInt())
         for (attempt in 0 until maxAttempts) {
-            val grid = drawShape(picked, size, rand)
+            val grid = fitToBoard(drawShape(picked, size, rand))
+            bridgeEmptyLines(grid)
             val fill = fillRatio(grid)
             if (fill < MIN_FILL || fill > MAX_FILL) continue
             val budget = if (attempt * 2 < maxAttempts) strictFlips else size * size
@@ -46,7 +47,7 @@ object Generator {
                 val res = LineSolver.solveGrid(p.rowClues, p.colClues)
                 if (res.solved) {
                     val after = fillRatio(grid)
-                    if (after >= MIN_FILL && after <= MAX_FILL) return GeneratedShape(picked, grid.map { it.toList() })
+                    if (after >= MIN_FILL && after <= MAX_FILL && hasNoEmptyLines(grid)) return GeneratedShape(picked, grid.map { it.toList() })
                     break
                 }
                 if (flips == budget) break
@@ -93,6 +94,41 @@ object Generator {
     }
 
     private fun fillRatio(grid: Array<IntArray>): Double = grid.sumOf { it.sum() }.toDouble() / (grid.size * grid.size)
+
+    /** Every row and every column has at least one filled cell (DECISIONS §4: no empty lines). */
+    private fun hasNoEmptyLines(grid: Array<IntArray>): Boolean =
+        grid.all { row -> row.any { it > 0 } } && grid.indices.all { c -> grid.any { it[c] > 0 } }
+
+    /** Stretches the drawing to the edges of the board, so it leaves no empty border (nearest cell). */
+    private fun fitToBoard(grid: Array<IntArray>): Array<IntArray> {
+        val size = grid.size
+        var top = size
+        var bottom = -1
+        var left = size
+        var right = -1
+        for (r in 0 until size) for (c in 0 until size) if (grid[r][c] > 0) {
+            if (r < top) top = r
+            if (r > bottom) bottom = r
+            if (c < left) left = c
+            if (c > right) right = c
+        }
+        if (bottom < 0) return grid
+        val h = bottom - top + 1
+        val w = right - left + 1
+        return Array(size) { r ->
+            IntArray(size) { c -> grid[top + floor(((r + 0.5) * h) / size).toInt()][left + floor(((c + 0.5) * w) / size).toInt()] }
+        }
+    }
+
+    /** Gives each empty line inside the drawing one cell: next to the first filled cell of the line before it. */
+    private fun bridgeEmptyLines(grid: Array<IntArray>) {
+        val size = grid.size
+        for (r in 1 until size) if (grid[r].none { it > 0 }) grid[r][maxOf(0, grid[r - 1].indexOfFirst { it > 0 })] = 1
+        for (c in 1 until size) {
+            if (grid.any { it[c] > 0 }) continue
+            grid[maxOf(0, grid.indexOfFirst { it[c - 1] > 0 })][c] = 1
+        }
+    }
 
     /** Smooth value noise on a `cells`×`cells` lattice, sampled at x, y in [0, 1]. */
     private fun valueNoise(rand: Mulberry32, cells: Int): (Double, Double) -> Double {

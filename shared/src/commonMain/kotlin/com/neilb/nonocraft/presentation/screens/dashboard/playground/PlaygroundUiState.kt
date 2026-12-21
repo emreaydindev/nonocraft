@@ -27,6 +27,8 @@ data class PlaygroundUiState(
     val today: String = "",
     /** Today's daily is solved (from `GET /daily/days`). */
     val isDailySolved: Boolean = false,
+    /** Not known yet whether today's daily is solved: show neither Play nor "Solved" for that moment. */
+    val isDailyLoading: Boolean = true,
     /**
      * The home strip's days (`yyyy-MM-dd`, local date) and how each looks; a day that isn't here is
      * [DailyDayStatus.UNKNOWN] (not loaded yet, offline, or no daily). Past days are Pro (D§7).

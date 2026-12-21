@@ -9,6 +9,7 @@ extension AppTheme {
         case .amoled: L10n.string("theme_amoled")
         case .cyberpunk: L10n.string("theme_cyberpunk")
         case .retroWave: L10n.string("theme_retro")
+        case .gold: L10n.string("theme_gold")
         }
     }
 
@@ -20,6 +21,7 @@ extension AppTheme {
         case .amoled: "circle.fill"
         case .cyberpunk: "bolt.fill"
         case .retroWave: "sun.horizon.fill"
+        case .gold: "crown.fill"
         }
     }
 }

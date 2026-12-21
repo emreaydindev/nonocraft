@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.text
 
+import com.neilb.nonocraft.presentation.model.isGuestName
 import java.util.Locale
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
@@ -28,6 +29,7 @@ fun FeedNotice.messageRes(): Int = when (this) {
     FeedNotice.BLOCKED -> R.string.block_done
     FeedNotice.FAILED -> R.string.action_failed
     FeedNotice.AVATAR_SET -> R.string.avatar_set_done
+    FeedNotice.DELETED -> R.string.post_deleted_done
     FeedNotice.DOWNLOADED -> R.string.download_done
     FeedNotice.DOWNLOAD_LIMIT -> R.string.error_download_limit
     FeedNotice.DOWNLOAD_FAILED -> R.string.download_failed
@@ -63,6 +65,7 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.DAILY_LIMIT_REACHED -> R.string.error_daily_limit
     this == ErrorCode.PUZZLE_NOT_FOUND -> R.string.error_puzzle_not_found
     this == ErrorCode.PUZZLE_NOT_UNIQUE -> R.string.error_puzzle_not_unique
+    this == ErrorCode.PUZZLE_EMPTY_LINE -> R.string.error_puzzle_empty_line
     this == ErrorCode.PREMIUM_REQUIRED -> R.string.error_premium_required
     this == ErrorCode.DAILY_NOT_RELEASED -> R.string.error_daily_not_released
     this == ErrorCode.LEVEL_LOCKED -> R.string.error_level_locked
@@ -142,10 +145,21 @@ fun appLocale(): Locale = LocalConfiguration.current.locales[0]
 fun String.uppercaseForDisplay(): String = uppercase(appLocale())
 
 @Composable
-fun authorName(author: String?): String = author ?: stringResource(R.string.common_anonymous)
+fun authorName(author: String?): String = when {
+    author == null -> stringResource(R.string.common_anonymous)
+    isGuestName(author) -> stringResource(R.string.common_guest)
+    else -> author
+}
+
+/** "@name"; a silent guest reads "Guest", an unknown author "Anonymous". */
+@Composable
+fun authorHandle(author: String?): String = if (author == null || isGuestName(author)) authorName(author) else "@$author"
 
 /** "5 hr. ago" in the app's current locale (DateUtils follows the per-app language); empty when unknown. */
-fun relativeTime(epochMillis: Long?, now: Long = System.currentTimeMillis()): String =
-    epochMillis?.let {
-        DateUtils.getRelativeTimeSpanString(it, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
-    }.orEmpty()
+@Composable
+fun relativeTime(epochMillis: Long?, now: Long = System.currentTimeMillis()): String = when {
+    epochMillis == null -> ""
+    // Also a server clock slightly ahead of the phone's.
+    now - epochMillis < DateUtils.MINUTE_IN_MILLIS -> stringResource(R.string.time_just_now)
+    else -> DateUtils.getRelativeTimeSpanString(epochMillis, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
+}

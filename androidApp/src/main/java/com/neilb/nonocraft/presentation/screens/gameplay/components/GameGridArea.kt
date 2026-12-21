@@ -1,5 +1,21 @@
 package com.neilb.nonocraft.presentation.screens.gameplay.components
 
+import kotlin.math.max
+import com.neilb.nonocraft.presentation.theme.GameGold
+import com.neilb.nonocraft.presentation.theme.AppPalette
+import com.neilb.nonocraft.presentation.accessibility.rememberReduceMotion
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Text
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.geometry.Rect
@@ -99,6 +115,18 @@ fun GameGridArea(
     onCellClick: (row: Int, col: Int) -> Unit,
     isCursorVisible: Boolean,
     modifier: Modifier = Modifier,
+    /** A finger's stroke starts / ends; every cell in between is one move for the game's rules. */
+    onStrokeStart: () -> Unit = {},
+    onStrokeEnd: () -> Unit = {},
+    /** Finished rows and columns: their clues are dimmed. */
+    rowsDone: List<Boolean> = emptyList(),
+    colsDone: List<Boolean> = emptyList(),
+    /** First big board on this device: an animated pinch, until it is tapped away or used. */
+    showsZoomHint: Boolean = false,
+    onZoomHintDone: () -> Unit = {},
+    /** The cell a hint just opened, ringed in gold at [hintAlpha]. */
+    hintCell: Pair<Int, Int>? = null,
+    hintAlpha: () -> Float = { 0f },
     cellActions: BoardCellActions? = null,
     showColorPatterns: Boolean = false,
     /** Settings › Neon effects: a soft glow around filled cells and the board. */
@@ -111,6 +139,10 @@ fun GameGridArea(
     // Keyed by the board size so a new puzzle starts at the default zoom, but a recreation keeps it.
     var zoom by rememberSaveable(puzzle.size, stateSaver = BoardZoomSaver) { mutableStateOf(BoardZoom.DEFAULT) }
     val currentOnCellClick by rememberUpdatedState(onCellClick)
+    val currentStrokeStart by rememberUpdatedState(onStrokeStart)
+    val currentStrokeEnd by rememberUpdatedState(onStrokeEnd)
+    val currentShowsZoomHint by rememberUpdatedState(showsZoomHint)
+    val currentZoomHintDone by rememberUpdatedState(onZoomHintDone)
     val screenReaderOn = rememberTouchExplorationEnabled()
 
     BoxWithConstraints(modifier = modifier.fillMaxSize().clipToBounds()) {
@@ -135,6 +167,11 @@ fun GameGridArea(
             if (isCursorVisible) zoom = viewportFor(zoom).revealing(cursorRow, cursorCol)
         }
 
+        // A hint outside the visible part scrolls into view.
+        LaunchedEffect(hintCell) {
+            hintCell?.let { (row, col) -> zoom = viewportFor(zoom).revealing(row, col) }
+        }
+
         // Clue numbers are drawn with the font scale ignored: they stay a fixed share of the cell and
         // grow with the board, never with the system font size (which would overflow the cells).
         val clueDensity = remember(density.density) { Density(density.density, fontScale = 1f) }
@@ -147,6 +184,8 @@ fun GameGridArea(
                     // A touch or click registers on press, and a drag reports each cell once as the pointer
                     // enters it. On zoomable boards two fingers pinch and pan instead.
                     awaitEachGesture {
+                        // The previous stroke is over once every finger was up, whichever way it ended.
+                        currentStrokeEnd()
                         var lastCell: BoardCell? = null
                         // A fast drag can skip cells between two samples: fill the ones on its way.
                         fun report(cell: BoardCell?) {
@@ -164,6 +203,7 @@ fun GameGridArea(
                         if (down.type == PointerType.Mouse && (buttons.isSecondaryPressed || buttons.isTertiaryPressed)) {
                             return@awaitEachGesture
                         }
+                        currentStrokeStart()
                         val zoomable = BoardViewport.isZoomable(puzzle.size)
                         // A mouse or pen can't pinch, so it paints at once; a finger on a zoomable board waits.
                         var pending: BoardCell? = viewportFor(zoom).cellAt(down.position.x, down.position.y)
@@ -184,6 +224,7 @@ fun GameGridArea(
                             }
                             if (second != null) {
                                 pending = null
+                                if (currentShowsZoomHint) currentZoomHintDone()
                                 transform(second) { zoom = it(viewportFor(zoom)) }
                                 return@awaitEachGesture
                             }
@@ -237,9 +278,21 @@ fun GameGridArea(
                     if (alpha > 0f) drawRect(DangerRed.copy(alpha = alpha), Offset(startX + col * cellSize, startY + row * cellSize), Size(cellSize, cellSize))
                 }
                 drawGridLines(puzzle.size, subGridSize, cellSize, startX, startY)
+                hintCell?.let { (row, col) ->
+                    val alpha = hintAlpha()
+                    if (alpha > 0f) {
+                        val stroke = max(3.dp.toPx(), cellSize * 0.12f)
+                        val at = Offset(startX + col * cellSize, startY + row * cellSize)
+                        drawRect(GameGold.copy(alpha = 0.35f * alpha), at, Size(cellSize, cellSize))
+                        drawRect(
+                            GameGold.copy(alpha = alpha), at + Offset(stroke / 2, stroke / 2),
+                            Size(cellSize - stroke, cellSize - stroke), style = Stroke(stroke),
+                        )
+                    }
+                }
                 drawCursor(cursorRow, cursorCol, cellSize, startX, startY, isCursorVisible)
             }
-            drawClues(rowClues, colClues, puzzle.paletteHex, v, textMeasurer, clueDensity, showColorPatterns && puzzle.paletteHex.size > 1)
+            drawClues(rowClues, colClues, puzzle.paletteHex, v, textMeasurer, clueDensity, showColorPatterns && puzzle.paletteHex.size > 1, rowsDone, colsDone)
         }
 
         BoardSemantics(
@@ -251,6 +304,8 @@ fun GameGridArea(
             onCellClick = onCellClick,
             cellActions = cellActions,
         )
+
+        if (showsZoomHint && viewport.isZoomable && !screenReaderOn) PinchHint(onDone = onZoomHintDone)
 
         if (viewport.isZoomable) {
             val minimapSide = (minOf(maxWidth, maxHeight) * 0.26f).coerceIn(72.dp, 120.dp)
@@ -276,6 +331,52 @@ fun GameGridArea(
                 }
             }
         }
+    }
+}
+
+/** Two fingers spreading over the board: shows that a big board zooms. A tap closes it. */
+@Composable
+private fun PinchHint(onDone: () -> Unit) {
+    val open = if (rememberReduceMotion()) 1f else {
+        val transition = rememberInfiniteTransition(label = "pinch")
+        val value by transition.animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pinch",
+        )
+        value
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.6f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDone)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Canvas(Modifier.size(170.dp)) {
+            val reach = 22.dp.toPx() + 34.dp.toPx() * open
+            val half = 26.dp.toPx() + 32.dp.toPx() * open
+            drawRoundRect(
+                NeonCyan.copy(alpha = 0.7f), Offset(center.x - half, center.y - half), Size(2 * half, 2 * half),
+                androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                style = Stroke(2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
+            )
+            for (sign in listOf(1f, -1f)) {
+                val at = center + Offset(reach * sign, -reach * sign)
+                drawCircle(Color.White.copy(alpha = 0.9f), 19.dp.toPx(), at)
+                drawCircle(NeonCyan, 19.dp.toPx(), at, style = Stroke(3.dp.toPx()))
+            }
+        }
+        Text(stringResource(R.string.game_zoom_hint_title), color = Color.White, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.game_zoom_hint_body), color = Color.White.copy(alpha = 0.8f), fontFamily = AppFont, fontSize = 15.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp),
+        )
+        Text(
+            stringResource(R.string.game_zoom_hint_ok), color = Color(AppPalette.current.onPrimary), fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            modifier = Modifier.background(NeonCyan, CircleShape).padding(horizontal = 28.dp, vertical = 12.dp),
+        )
     }
 }
 
@@ -389,12 +490,14 @@ private fun DrawScope.drawClues(
     textMeasurer: TextMeasurer,
     clueDensity: Density,
     showPatterns: Boolean,
+    rowsDone: List<Boolean>,
+    colsDone: List<Boolean>,
 ) {
     val cellSize = v.cell
     // With colour patterns on, each clue number moves up and its colour's shape sits under it. A slot is a
     // cell along the line and may be thinner across the strip (sticky strips on a zoomed board).
-    fun drawClue(clue: Clue, x: Float, y: Float, w: Float, h: Float) {
-        val color = paletteHex.getOrNull(clue.colorIndex - 1)?.toColor() ?: NeonCyan
+    fun drawClue(clue: Clue, x: Float, y: Float, w: Float, h: Float, isDone: Boolean) {
+        val color = (paletteHex.getOrNull(clue.colorIndex - 1)?.toColor() ?: NeonCyan).copy(alpha = if (isDone) 0.35f else 1f)
         val side = min(w, h)
         val textLayoutResult = textMeasurer.measure(
             text = clue.count.toString(),
@@ -433,7 +536,7 @@ private fun DrawScope.drawClues(
             val y = v.originY + rowIndex * cellSize
             clues.forEachIndexed { clueIndex, clue ->
                 if (clue.count == 0) return@forEachIndexed
-                drawClue(clue, v.gridLeft - (clues.size - clueIndex) * rowSlot, y, rowSlot, cellSize)
+                drawClue(clue, v.gridLeft - (clues.size - clueIndex) * rowSlot, y, rowSlot, cellSize, rowsDone.getOrNull(rowIndex) == true)
             }
         }
     }
@@ -445,7 +548,7 @@ private fun DrawScope.drawClues(
             val x = v.originX + colIndex * cellSize
             clues.forEachIndexed { clueIndex, clue ->
                 if (clue.count == 0) return@forEachIndexed
-                drawClue(clue, x, v.gridTop - (clues.size - clueIndex) * colSlot, cellSize, colSlot)
+                drawClue(clue, x, v.gridTop - (clues.size - clueIndex) * colSlot, cellSize, colSlot, colsDone.getOrNull(colIndex) == true)
             }
         }
     }

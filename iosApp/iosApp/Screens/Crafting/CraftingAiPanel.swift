@@ -24,7 +24,12 @@ struct AiToolsCard: View {
                 }
                 row("sparkles", "crafting_ai_prompt", .generate) { onEvent(CraftingUiEventOpenAiPrompt.shared) }
                 row("camera", "crafting_ai_photo", .photo) { onEvent(CraftingUiEventStartPhoto.shared) }
+                    // On the row itself, so the source menu opens next to it.
+                    .modifier(AiPhotoFlow(state: state, onEvent: onEvent))
                 row("paintpalette", "crafting_ai_colorize", .colorize, enabled: state.canColorize) { onEvent(CraftingUiEventColorize.shared) }
+                if state.canColorize, !state.hasTitle, !state.ai.isProOnly(feature: .colorize) {
+                    Text(L10n.string("crafting_ai_colorize_hint")).font(.caption).foregroundStyle(Color.textMuted)
+                }
                 AiStatusView(state: state, onEvent: onEvent)
             }
             .padding(12)
@@ -101,7 +106,7 @@ struct AiStatusView: View {
         let ai = state.ai
         if ai.isRunning {
             switch ai.step {
-            case .generating: return L10n.format("crafting_ai_step_generating", max(1, Int(ai.attempt)))
+            case .generating: return L10n.string("crafting_ai_step_drawing")
             case .retrying: return L10n.string("crafting_ai_step_retrying")
             case .checking: return L10n.string("crafting_ai_step_checking")
             default: return L10n.string("crafting_ai_step_sending")
@@ -137,10 +142,7 @@ struct AiPromptSheet: View {
                         .font(.caption).foregroundStyle(Color.textSecondary)
                     Spacer()
                     Button(L10n.string("crafting_ai_generate")) { onEvent(CraftingUiEventGenerateFromPrompt.shared) }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.neonCyan)
-                        .foregroundStyle(Color.backgroundDark)
-                        .disabled(ai.isRunning || ai.prompt.trimmingCharacters(in: .whitespaces).count < 2)
+                        .neonProminent(isEnabled: !ai.isRunning && ai.prompt.trimmingCharacters(in: .whitespaces).count >= 2)
                 }
                 AiStatusView(state: state, onEvent: onEvent)
                 Spacer(minLength: 0)

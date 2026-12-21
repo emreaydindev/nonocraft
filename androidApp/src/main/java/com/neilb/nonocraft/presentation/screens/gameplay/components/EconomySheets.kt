@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.gameplay.components
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.rounded.HeartBroken
 import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -204,11 +207,11 @@ fun GameModeSheet(colourCount: Int, onPlay: (GameMode) -> Unit, onDismiss: () ->
 
 /**
  * Hearts reached 0. Free players revive with a rewarded ad; Pro revives free once. Giving up costs a
- * free player 1 crystal (online only). The sheet can't be swiped away.
+ * free player 1 crystal (online only). The card can't be swiped away.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviveSheet(
+fun ReviveCard(
     needsAd: Boolean,
     isBusy: Boolean,
     showsCrystalCost: Boolean,
@@ -218,8 +221,13 @@ fun ReviveSheet(
     onRevive: () -> Unit,
     onGiveUp: () -> Unit,
 ) {
-    EconomySheet(title = stringResource(R.string.revive_title), onDismiss = {}, isDismissible = false) {
-        BodyText(stringResource(R.string.revive_body))
+    GameDialogCard(title = stringResource(R.string.revive_title), accent = DangerRed) {
+        Icon(Icons.Rounded.HeartBroken, contentDescription = null, tint = DangerRed, modifier = Modifier.size(44.dp))
+        DialogTitle(stringResource(R.string.revive_title), TextPrimary)
+        Text(
+            stringResource(R.string.revive_body), color = TextSecondary, fontFamily = AppFont, fontSize = 16.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 10.dp),
+        )
         if (needsAd) {
             PrimaryButton(stringResource(R.string.revive_watch_ad), NeonCyan, enabled = adsAvailable, isBusy = isBusy, onClick = onRevive)
             AdStatusNote(adsAvailable = adsAvailable, isAdRunning = isAdRunning, errorText = errorText)
@@ -387,7 +395,7 @@ private fun NoteText(text: String) {
 }
 
 @Composable
-private fun PrimaryButton(text: String, color: Color, enabled: Boolean = true, isBusy: Boolean = false, onClick: () -> Unit) {
+internal fun PrimaryButton(text: String, color: Color, enabled: Boolean = true, isBusy: Boolean = false, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled && !isBusy,
@@ -408,17 +416,20 @@ private fun PrimaryButton(text: String, color: Color, enabled: Boolean = true, i
 }
 
 @Composable
-private fun SecondaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun SecondaryButton(text: String, enabled: Boolean = true, modifier: Modifier = Modifier.fillMaxWidth(), icon: ImageVector? = null, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(16.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, BorderDark),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        modifier = modifier.heightIn(min = 52.dp),
     ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
         Text(text, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
     }
 }

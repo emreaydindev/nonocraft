@@ -1,13 +1,14 @@
 package com.neilb.nonocraft.domain.model
 
-/** App themes (Settings › App Theme). Cyberpunk and Retro Wave are Pro (D§3 perk 11). */
+/** App themes (Settings › App Theme). Cyberpunk, Retro Wave and Gold are Pro (D§3 perk 11). */
 enum class AppTheme(val id: String, val isPro: Boolean) {
     SYSTEM("system", false),
     DARK("dark", false),
     LIGHT("light", false),
     AMOLED("amoled", false),
     CYBERPUNK("cyberpunk", true),
-    RETRO_WAVE("retro_wave", true);
+    RETRO_WAVE("retro_wave", true),
+    GOLD("gold", true);
 
     companion object {
         val DEFAULT = DARK
@@ -94,12 +95,13 @@ object ThemePalettes {
         background = 0xFF000000, surface = 0xFF0E0E10, surfaceVariant = 0xFF18181A, border = 0xFF26262A,
     )
 
+    /** The logo's cyan and ink on a cyan-tinted white; the primary is that cyan, dark enough to read. */
     val light = ThemePalette(
         isDark = false,
-        background = 0xFFF4F5F7, surface = 0xFFFFFFFF, surfaceVariant = 0xFFEBEDF0, border = 0xFFD3D7DE,
-        primary = 0xFF00806F, onPrimary = 0xFFFFFFFF, accent = 0xFF8A2BC2, gold = 0xFFA87400,
+        background = 0xFFEDF7F9, surface = 0xFFFFFFFF, surfaceVariant = 0xFFE0EFF3, border = 0xFFB9D3DA,
+        primary = 0xFF007A8A, onPrimary = 0xFFFFFFFF, accent = 0xFF8A2BC2, gold = 0xFFA87400,
         danger = 0xFFC62828, success = 0xFF2E7D32,
-        textPrimary = 0xFF15171C, textSecondary = 0xFF4F545C, textMuted = 0xFF5C616A,
+        textPrimary = 0xFF1A1C24, textSecondary = 0xFF43525A, textMuted = 0xFF4F6068,
     )
 
     val cyberpunk = ThemePalette(
@@ -118,6 +120,15 @@ object ThemePalettes {
         textPrimary = 0xFFFFF5FC, textSecondary = 0xFFCDBBE6, textMuted = 0xFFB9A5D9,
     )
 
+    /** Goes with the Gold Neon icon. */
+    val gold = ThemePalette(
+        isDark = true,
+        background = 0xFF14100A, surface = 0xFF1E1810, surfaceVariant = 0xFF2A2216, border = 0xFF4A3C22,
+        primary = 0xFFFFC83D, onPrimary = 0xFF1A1206, accent = 0xFFFF9F43, gold = 0xFFFFD700,
+        danger = 0xFFFF5C5C, success = 0xFF7ED957,
+        textPrimary = 0xFFFFF8E7, textSecondary = 0xFFCFC0A0, textMuted = 0xFFB3A585,
+    )
+
     /** [systemIsDark] only matters for [AppTheme.SYSTEM]. */
     fun of(theme: AppTheme, systemIsDark: Boolean): ThemePalette = when (theme) {
         AppTheme.SYSTEM -> if (systemIsDark) dark else light
@@ -126,23 +137,44 @@ object ThemePalettes {
         AppTheme.AMOLED -> amoled
         AppTheme.CYBERPUNK -> cyberpunk
         AppTheme.RETRO_WAVE -> retroWave
+        AppTheme.GOLD -> gold
     }
 
     /**
      * A puzzle colour as a board on [surface] shows it. On a light theme, a colour that nearly
      * disappears on the surface (a mono puzzle's white ink) is drawn in the text colour instead, so the
-     * cells and their clues stay readable. On a dark theme a near-black colour of a multi-colour puzzle
-     * is drawn grey (not white, which may be another of its colours).
+     * cells and their clues stay readable. On a dark theme a dark colour is lightened just enough to stand
+     * out: navy becomes a clear blue and black a light grey (not white, which may be another colour).
      */
     fun boardInk(argb: Long, palette: ThemePalette, surface: Long = palette.surface): Long =
         when {
-            contrast(argb or 0xFF000000, surface) >= MIN_INK_CONTRAST -> argb
-            palette.isDark -> palette.textMuted
+            contrast(argb or 0xFF000000, surface) >= (if (palette.isDark) MIN_INK_CONTRAST_DARK else MIN_INK_CONTRAST) -> argb
+            palette.isDark -> lighten(argb or 0xFF000000, surface)
             else -> palette.textPrimary
         }
 
     /** Below this a colour can't be told from what it is drawn on. */
     const val MIN_INK_CONTRAST = 1.6
+
+    /** Clue numbers and the Fill button use puzzle colours too, so dark themes ask for more. */
+    const val MIN_INK_CONTRAST_DARK = 3.2
+
+    private fun lighten(argb: Long, surface: Long): Long {
+        var out = argb
+        for (step in 1..20) {
+            out = mixWithWhite(argb, step / 20.0)
+            if (contrast(out, surface) >= MIN_INK_CONTRAST_DARK) break
+        }
+        return out
+    }
+
+    private fun mixWithWhite(argb: Long, share: Double): Long {
+        fun channel(shift: Int): Long {
+            val c = (argb shr shift) and 0xFF
+            return (c + (255 - c) * share).toLong().coerceIn(0, 255) shl shift
+        }
+        return 0xFF000000 or channel(16) or channel(8) or channel(0)
+    }
 
     /** WCAG contrast ratio of two opaque ARGB colours. */
     fun contrast(a: Long, b: Long): Double {

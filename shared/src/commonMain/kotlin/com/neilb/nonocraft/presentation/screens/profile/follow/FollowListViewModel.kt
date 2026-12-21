@@ -91,6 +91,25 @@ class FollowListViewModel(
         reload(refresh = true)
     }
 
+    /** Back from a profile: a follow, unfollow or block there shows here. */
+    fun onReturn() {
+        val state = _uiState.value
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore || state.pendingFollows.isNotEmpty()) return
+        val loaded = state.users.size
+        loadJob = viewModelScope.launch {
+            val page = (getFollowList(userId, kind, offset = 0) as? Resource.Success)?.data ?: return@launch
+            ensureActive()
+            _uiState.update {
+                val ids = page.users.map { u -> u.id }.toSet()
+                it.copy(
+                    users = if (page.hasMore) page.users + it.users.filterNot { u -> u.id in ids } else page.users,
+                    canLoadMore = page.hasMore && (it.canLoadMore || loaded <= page.users.size),
+                )
+            }
+            loadAvatars()
+        }
+    }
+
     fun retry() = reload(refresh = false)
 
     fun loadMore() {

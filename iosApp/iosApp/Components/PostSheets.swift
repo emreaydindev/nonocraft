@@ -17,8 +17,11 @@ struct PostSheetsModel {
     var onAddToPlaylist: () -> Void
     var onGoToProfile: () -> Void
     var onDownload: () -> Void
-    /// Report the post whose menu is open; nil only closes the menu.
+    /// Report the post whose menu is open; nil hides the row (own posts).
     var onReport: ((ReportReason) -> Void)? = nil
+    /// The player's own puzzle, with its title for the question; nil hides the row.
+    var deletableTitle: String? = nil
+    var onDelete: () -> Void = {}
     /// Block the post's creator; nil hides the row (own posts, demo posts).
     var onBlock: (() -> Void)? = nil
     /// Guests who try to comment, like, report or block get a sign-in alert; nil leaves only "Not now".
@@ -67,12 +70,12 @@ private struct PostMenuSheetContent: View {
     let model: PostSheetsModel
     @State private var isReporting = false
     @State private var isBlocking = false
+    @State private var isDeleting = false
 
     var body: some View {
         List {
             Section {
                 row(L10n.string("post_menu_play_now"), systemImage: "play.fill", action: model.onPlay)
-                row(L10n.string("post_menu_save"), systemImage: "bookmark", action: model.closeMenu)
                 row(L10n.string("post_menu_add_to_playlist"), systemImage: "text.badge.plus", action: model.onAddToPlaylist)
                 if let remove = model.onRemoveFromPlaylist {
                     row(L10n.string("post_menu_remove_from_playlist"), systemImage: "text.badge.minus", action: remove)
@@ -85,28 +88,40 @@ private struct PostMenuSheetContent: View {
                 if let useAsAvatar = model.onUseAsAvatar {
                     row(L10n.string("post_menu_use_as_avatar"), systemImage: "person.crop.circle", action: useAsAvatar)
                 }
-                row(L10n.format("post_menu_go_to_profile", author), systemImage: "person.fill", action: model.onGoToProfile)
+                row(L10n.format("post_menu_go_to_profile", DisplayText.author(author)), systemImage: "person.fill", action: model.onGoToProfile)
             }
             Section {
-                Button(role: .destructive) {
-                    if model.onReport != nil { isReporting = true } else { model.closeMenu() }
-                } label: {
-                    Label(L10n.string("common_report"), systemImage: "exclamationmark.bubble.fill")
+                if model.onReport != nil {
+                    danger(L10n.string("common_report"), systemImage: "exclamationmark.bubble.fill") { isReporting = true }
                 }
-                .foregroundStyle(Color.dangerRed)
+                if model.deletableTitle != nil {
+                    danger(L10n.string("post_menu_delete"), systemImage: "trash") { isDeleting = true }
+                }
                 if model.onBlock != nil {
-                    Button(role: .destructive) { isBlocking = true } label: {
-                        Label(L10n.format("block_user", author), systemImage: "nosign")
-                    }
-                    .foregroundStyle(Color.dangerRed)
+                    danger(L10n.format("block_user", author), systemImage: "nosign") { isBlocking = true }
                 }
             }
         }
         .reportReasonDialog(isPresented: $isReporting) { model.onReport?($0) }
         .blockConfirmation(isPresented: $isBlocking, username: author) { model.onBlock?() }
+        .alert(L10n.format("post_delete_title", model.deletableTitle ?? ""), isPresented: $isDeleting) {
+            Button(L10n.string("common_delete"), role: .destructive, action: model.onDelete)
+            Button(L10n.string("common_cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.string("post_delete_body"))
+        }
         .foregroundStyle(Color.textPrimary)
         .scrollContentBackground(.hidden)
         .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// Red text and red icon: the tint of the sheet must not win over the icon.
+    private func danger(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: action) {
+            Label { Text(title) } icon: { Image(systemName: systemImage).foregroundStyle(Color.dangerRed) }
+        }
+        .foregroundStyle(Color.dangerRed)
+        .tint(.dangerRed)
     }
 
     private func row(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {

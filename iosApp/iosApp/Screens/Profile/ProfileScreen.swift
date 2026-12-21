@@ -26,7 +26,7 @@ struct ProfileScreen: View {
     var body: some View {
         content
             .background { ScreenBackground { EmptyView() } }
-            .navigationTitle(uiState.profile.map { "@\($0.username)" } ?? L10n.string("profile_title"))
+            .navigationTitle(uiState.profile.map { DisplayText.handle($0.username) } ?? L10n.string("profile_title"))
             .navigationBarTitleDisplayMode(.inline)
             .postSheets(sheets)
             .blockConfirmation(isPresented: $isConfirmingBlock, username: uiState.profile?.username ?? "") { viewModel.blockUser() }
@@ -63,7 +63,7 @@ struct ProfileScreen: View {
                         note(L10n.string("profile_empty_puzzles"))
                     }
                     ForEach(uiState.posts, id: \.id) { post in
-                        PostCard(post: post, showFollowButton: false) { action in
+                        PostCard(post: post, showFollowButton: false, myUserId: uiState.myUserId) { action in
                             switch action {
                             case .play: gameLauncher.choose(post.id, pattern: post.pattern)
                             case .like: viewModel.toggleLike(postId: post.id)
@@ -102,8 +102,8 @@ struct ProfileScreen: View {
             DashboardCard(cornerRadius: 24) {
                 VStack(spacing: 0) {
                     // Pro players get the gold highlight.
-                    PuzzleAvatar(avatar: uiState.avatar, name: profile.username, size: 80, accent: accent)
-                    Text("@\(profile.username)")
+                    PuzzleAvatar(avatar: uiState.visibleAvatar, name: profile.username, size: 80, accent: accent)
+                    Text(DisplayText.handle(profile.username))
                         .font(.app(20, .bold))
                         .foregroundColor(profile.isPremium ? .gameGold : .textPrimary)
                         .multilineTextAlignment(.center)
@@ -111,11 +111,13 @@ struct ProfileScreen: View {
                     if let badge = profile.weeklyBadge?.intValue {
                         WeeklyBadge(place: badge).padding(.top, 6)
                     }
-                    Text(profile.bio ?? L10n.string("common_bio_placeholder"))
-                        .font(.subheadline)
-                        .foregroundColor(.textMuted)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 4)
+                    if !uiState.isBlocked && (profile.bio != nil || uiState.isOwnProfile) {
+                        Text(profile.bio ?? L10n.string("common_bio_placeholder"))
+                            .font(.subheadline)
+                            .foregroundColor(.textMuted)
+                            .multilineTextAlignment(.center)
+                            .padding(.top, 4)
+                    }
                     ProfileStatsRow(stats: [
                         ProfileStat(value: Int(profile.postsCount), label: L10n.string("profile_stat_puzzles")),
                         ProfileStat(value: Int(profile.likesCount), label: L10n.string("profile_stat_likes")),
@@ -188,7 +190,9 @@ struct ProfileScreen: View {
             onAddToPlaylist: { viewModel.openPlaylistDialog() },
             onGoToProfile: { viewModel.closeMenu() },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
-            onReport: { reason in if let menuPost { viewModel.reportPost(postId: menuPost.id, reason: reason) } },
+            onReport: menuPost.flatMap { post in post.isOwn(myUserId: uiState.myUserId) ? nil : { viewModel.reportPost(postId: post.id, reason: $0) } },
+            deletableTitle: menuPost.flatMap { $0.isOwn(myUserId: uiState.myUserId) ? $0.title : nil },
+            onDelete: { if let menuPost { viewModel.deletePost(postId: menuPost.id) } },
             onBlock: uiState.isOwnProfile ? nil : { viewModel.blockUser() },
             onSignIn: {
                 viewModel.closeComments()

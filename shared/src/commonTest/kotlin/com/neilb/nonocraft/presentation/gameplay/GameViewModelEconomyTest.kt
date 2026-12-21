@@ -300,6 +300,7 @@ class GameViewModelEconomyTest {
             queueOfflineResult = QueueOfflineResult(offline),
             syncOfflineResults = SyncOfflineResults(offline, economy, campaign, tokens),
             network = network,
+            updatePreferences = com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences(prefs),
         )
         created += vm
         runCurrent()
@@ -424,7 +425,7 @@ class GameViewModelEconomyTest {
         assertEquals(false, s.canRevive)
         assertTrue(economy.calls.none { it.startsWith("start") })
 
-        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(1, 0); vm.onCellClicked(0, 1)
+        vm.selectColor(1); vm.onCellClicked(1, 0); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
         runCurrent()
         assertEquals(GamePhase.WON, vm.state.value.phase)
         assertEquals(2, vm.state.value.result?.rating)
@@ -651,6 +652,78 @@ class GameViewModelEconomyTest {
         assertEquals(4, vm.state.value.heartsTotal)
         assertEquals(1, vm.state.value.currentLives)
         assertEquals(false, vm.state.value.canRevive)
+    }
+
+    @Test
+    fun aFinishedLineIsCrossedAndItsCrossesStay() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 0, 1), listOf(1, 1, 0), listOf(0, 0, 1)))
+        vm.onCellClicked(0, 0)
+        assertEquals(listOf(1, 0, 0), vm.state.value.userGrid[0])
+        vm.onCellClicked(0, 2)
+        assertEquals(listOf(1, -1, 1), vm.state.value.userGrid[0])
+        assertEquals(listOf(true, false, false), vm.state.value.rowsDone)
+        // Neither the cross tool nor a fill changes it, and it never costs a heart.
+        vm.onCellClicked(0, 1)
+        vm.toggleCrossMode(true)
+        vm.onCellClicked(0, 1)
+        assertEquals(-1, vm.state.value.userGrid[0][1])
+        assertEquals(0, vm.state.value.mistakes)
+    }
+
+    @Test
+    fun aCrossStrokeOnlyPlacesOrOnlyClears() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 1), listOf(1, 1, 1)))
+        vm.toggleCrossMode(true)
+        vm.onCellClicked(1, 1)
+        vm.onStrokeStart()
+        vm.onCellClicked(1, 0); vm.onCellClicked(1, 1)
+        vm.onStrokeEnd()
+        assertEquals(listOf(-1, -1, 0), vm.state.value.userGrid[1])
+        vm.onStrokeStart()
+        vm.onCellClicked(1, 1); vm.onCellClicked(1, 0); vm.onCellClicked(1, 2)
+        vm.onStrokeEnd()
+        assertEquals(listOf(0, 0, 0), vm.state.value.userGrid[1])
+    }
+
+    @Test
+    fun aFillStrokePassesOverCrossesAndStopsAtAMistake() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 0, 1, 0, 0), listOf(1, 1, 1, 1, 1), listOf(1, 0, 0, 0, 0), listOf(1, 0, 0, 0, 0), listOf(1, 1, 1, 1, 1)))
+        vm.toggleCrossMode(true)
+        vm.onCellClicked(2, 1)
+        vm.selectColor(1)
+        vm.onStrokeStart()
+        (0..4).forEach { vm.onCellClicked(2, it) }
+        vm.onStrokeEnd()
+        // (2,0) is right and finishes its row, so the rest is crossed; nothing was lost.
+        assertEquals(0, vm.state.value.mistakes)
+        vm.onStrokeStart()
+        vm.onCellClicked(0, 1); vm.onCellClicked(0, 3); vm.onCellClicked(0, 4)
+        vm.onStrokeEnd()
+        assertEquals(1, vm.state.value.mistakes)
+        // Filled cells are final.
+        vm.onCellClicked(2, 0)
+        assertEquals(1, vm.state.value.userGrid[2][0])
+    }
+
+    @Test
+    fun aRevivePutsBackAHeartWithoutAddingAPlaceForIt() = test {
+        economy.isPro = true
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
+        repeat(3) { vm.mistake(it) }
+        vm.revive()
+        runCurrent()
+        assertEquals(3, vm.state.value.heartsShown)
+        assertEquals(1, vm.state.value.currentLives)
+    }
+
+    @Test
+    fun theZoomHintShowsOnceOnTheFirstBigBoard() = test {
+        assertEquals(false, vm("random-10").state.value.showsZoomHint)
+        val vm = vm("random-15")
+        assertEquals(true, vm.state.value.showsZoomHint)
+        vm.dismissZoomHint()
+        assertEquals(false, vm.state.value.showsZoomHint)
+        assertEquals(false, vm("random-15").state.value.showsZoomHint)
     }
 
     @Test
@@ -888,8 +961,9 @@ class GameViewModelEconomyTest {
         assertEquals(1, draft.mistakes)
         assertEquals("classic", draft.mode)
         assertEquals(33, draft.progressPercent)
-        assertEquals(listOf(listOf(1, 0, 0), listOf(0, -1, 0), listOf(0, 0, 0)), draft.userGrid)
-        assertEquals(listOf(4), draft.settledCells)
+        // The wrong cell, plus the rest of the column the fill finished.
+        assertEquals(listOf(listOf(1, 0, 0), listOf(-1, -1, 0), listOf(-1, 0, 0)), draft.userGrid)
+        assertEquals(listOf(3, 4, 6), draft.settledCells.sorted())
         leave(vm)
         runCurrent()
         assertEquals(false, "abandon" in economy.calls)

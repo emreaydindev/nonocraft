@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
+import com.neilb.nonocraft.presentation.components.EmptyState
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.GridOn
+import com.neilb.nonocraft.presentation.components.DeletePostDialog
+import com.neilb.nonocraft.presentation.model.isOwn
 import com.neilb.nonocraft.presentation.model.canBeAvatar
 import com.neilb.nonocraft.presentation.text.messageRes
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
@@ -125,6 +130,7 @@ fun FeedScreen(
     // Post shown in the preview pane of the two-pane layout; the first post until one is picked.
     var selectedPostId by rememberSaveable { mutableStateOf<String?>(null) }
     var reportingPostId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingPost by remember { mutableStateOf<PostItem?>(null) }
     var blockingPost by remember { mutableStateOf<PostItem?>(null) }
     val context = LocalContext.current
     val isFabExpanded = listState.isScrollingUp()
@@ -200,6 +206,7 @@ fun FeedScreen(
                                 feedItems(uiState) { post ->
                                     PostRow(
                                         post = post,
+                                        myUserId = uiState.myUserId,
                                         isSelected = post.id == selectedPost?.id,
                                         onClick = { selectedPostId = post.id }
                                     )
@@ -210,7 +217,7 @@ fun FeedScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .width(0.5.dp)
+                            .width(1.dp)
                             .background(BorderDark)
                     )
                     Box(
@@ -228,6 +235,7 @@ fun FeedScreen(
                                         .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 88.dp)
                                 ) {
                                     PostCard(
+                                        myUserId = uiState.myUserId,
                                         post = selectedPost,
                                         showFollowButton = uiState.showsFollow(selectedPost),
                                         onAction = onPostAction
@@ -258,6 +266,7 @@ fun FeedScreen(
                     ) {
                         feedItems(uiState) { post ->
                             PostCard(
+                                myUserId = uiState.myUserId,
                                 post = post,
                                 showFollowButton = uiState.showsFollow(post),
                                 onAction = onPostAction
@@ -336,13 +345,13 @@ fun FeedScreen(
                             viewModel.closeMenu()
                             gameLauncher.choose(activePost.id, activePost.pattern)
                         },
-                        onSave = { viewModel.closeMenu() },
                         onAddToPlaylist = { viewModel.openPlaylistDialog() },
                         onGoToProfile = {
                             viewModel.closeMenu()
                             activePost.authorId?.let(onNavigateToProfile)
                         },
-                        onReport = { reportingPostId = activePost.id; viewModel.closeMenu() },
+                        onReport = if (activePost.isOwn(uiState.myUserId)) null else ({ reportingPostId = activePost.id; viewModel.closeMenu() }),
+                        onDelete = if (activePost.isOwn(uiState.myUserId)) ({ deletingPost = activePost; viewModel.closeMenu() }) else null,
                         onBlock = activePost.authorId?.takeIf { it != uiState.myUserId }?.let {
                             { blockingPost = activePost; viewModel.closeMenu() }
                         },
@@ -391,6 +400,9 @@ fun FeedScreen(
             )
         }
 
+        deletingPost?.let { post ->
+            DeletePostDialog(post.title, onConfirm = { viewModel.deletePost(post.id); deletingPost = null }, onDismiss = { deletingPost = null })
+        }
         uiState.activePlaylistPostId?.let { puzzleId ->
             AddToPlaylistDialog(puzzleId = puzzleId, onDismiss = { viewModel.closePlaylistDialog() })
         }
@@ -416,9 +428,12 @@ private fun LazyListScope.feedItems(
         }
     } else if (uiState.posts.isEmpty()) {
         item {
-            Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(text = stringResource(R.string.feed_empty), color = TextMuted, fontFamily = AppFont)
-            }
+            val isFollowing = uiState.selectedTab == FeedTab.FOLLOWING
+            EmptyState(
+                icon = if (isFollowing) Icons.Rounded.Group else Icons.Rounded.GridOn,
+                title = stringResource(if (isFollowing) R.string.feed_empty_following else R.string.feed_empty),
+                body = stringResource(if (isFollowing) R.string.feed_empty_following_body else R.string.feed_empty_body),
+            )
         }
     } else {
         items(uiState.entries, key = { it.key }) { entry ->

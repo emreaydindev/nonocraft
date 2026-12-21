@@ -58,13 +58,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guest User"
+            "value" : "Guest"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Misafir Kullanıcı"
+            "value" : "Misafir"
           }
         }
       }
@@ -3489,13 +3489,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Makes a %1$lld×%1$lld board in place of the current one. Undo brings it back."
+            "value" : "Makes a new %1$lld×%2$lld board. Your saved drafts stay as they are."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mevcut tahtanın yerine %1$lld×%1$lld bir tahta yapar. Geri al ile önceki döner."
+            "value" : "Yeni bir %1$lld×%2$lld tahta yapar. Kayıtlı taslakların olduğu gibi kalır."
           }
         }
       }
@@ -3523,13 +3523,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checking it can be solved…"
+            "value" : "Making sure it can be solved…"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çözülebilirlik kontrol ediliyor…"
+            "value" : "Çözülebiliyor mu bakıyorum…"
           }
         }
       }
@@ -3557,13 +3557,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not quite right, trying again…"
+            "value" : "Not quite right, one more try…"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tam olmadı, tekrar deneniyor…"
+            "value" : "Tam olmadı, bir daha deniyorum…"
           }
         }
       }
@@ -3965,13 +3965,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everyone can play it in Explore. The board has one answer line logic can reach."
+            "value" : "Anyone can play it in Explore."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herkes Keşfet'te oynayabilir. Tablonun mantıkla ulaşılan tek bir çözümü var."
+            "value" : "Keşfet'te herkes oynayabilir."
           }
         }
       }
@@ -3982,13 +3982,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Give it a title first."
+            "value" : "It needs a title."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Önce bir başlık ver."
+            "value" : "Bir başlık gerekiyor."
           }
         }
       }
@@ -4050,13 +4050,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Publishing needs a board with one answer."
+            "value" : "Finish the drawing first: it needs one answer and no empty rows or columns."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yayınlamak için tek çözümlü bir tablo gerekir."
+            "value" : "Önce çizimi bitir: tek çözümü olmalı, boş satır veya sütun kalmamalı."
           }
         }
       }
@@ -4288,13 +4288,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Online puzzles cost a crystal when you lose. One comes back every 30 minutes."
+            "value" : "Losing an online puzzle takes a crystal. You get one back every 30 minutes."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrim içi bulmacada kaybedersen 1 kristal gider. Her 30 dakikada bir kristal geri gelir."
+            "value" : "Çevrimiçi bir bulmacayı kaybetmek 1 kristal götürür. 30 dakikada bir yenisi gelir."
           }
         }
       }
@@ -5359,13 +5359,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No puzzles found yet."
+            "value" : "No puzzles here yet"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Henüz bir bulmaca bulunamadı."
+            "value" : "Burada henüz bulmaca yok"
           }
         }
       }
@@ -5376,13 +5376,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Likes and follows are saved to your account."
+            "value" : "You need an account to like, follow and make playlists."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beğeniler ve takipler hesabına kaydedilir."
+            "value" : "Beğenmek, takip etmek ve liste yapmak için bir hesabın olmalı."
           }
         }
       }
@@ -6019,13 +6019,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You lost 1 crystal."
+            "value" : "That cost you 1 crystal."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 kristal kaybettin."
+            "value" : "Bu sana 1 kristale mal oldu."
           }
         }
       }
@@ -6036,13 +6036,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A mistake ends a Hardcore game."
+            "value" : "One slip and it's over. That's Hardcore!"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hardcore'da tek hata oyunu bitirir."
+            "value" : "Tek hata, oyun biter. Hardcore bu!"
           }
         }
       }
@@ -6053,13 +6053,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You ran out of lives."
+            "value" : "No hearts left. Give it another go!"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tüm canların tükendi."
+            "value" : "Kalbin kalmadı. Bir daha dene!"
           }
         }
       }
@@ -6250,13 +6250,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Wrong move, %1$lld life left"
+                  "value" : "Wrong move, %1$lld heart left"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Wrong move, %1$lld lives left"
+                  "value" : "Wrong move, %1$lld hearts left"
                 }
               }
             }
@@ -6268,13 +6268,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Yanlış hamle, %1$lld can kaldı"
+                  "value" : "Yanlış hamle, %1$lld kalp kaldı"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Yanlış hamle, %1$lld can kaldı"
+                  "value" : "Yanlış hamle, %1$lld kalp kaldı"
                 }
               }
             }
@@ -6322,13 +6322,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You get 1 free hint a day, up to 5."
+            "value" : "A free hint lands every day, up to 5."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her gün 1 ücretsiz ipucu alırsın, en fazla 5."
+            "value" : "Her gün 1 ücretsiz ipucu gelir, en fazla 5 birikir."
           }
         }
       }
@@ -6373,13 +6373,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hints are off in Hardcore."
+            "value" : "No hints in Hardcore!"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hardcore'da ipucu kapalı."
+            "value" : "Hardcore'da ipucu yok!"
           }
         }
       }
@@ -7357,13 +7357,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hearts and hints"
+            "value" : "Hearts for your mistakes, hints when you're stuck"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can ve ipucu"
+            "value" : "Hatalara kalp, takılınca ipucu"
           }
         }
       }
@@ -7391,13 +7391,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solve with every colour of the palette"
+            "value" : "Pick the right colour for every cell"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paletin tüm renkleriyle çöz"
+            "value" : "Her kare için doğru rengi seç"
           }
         }
       }
@@ -7425,13 +7425,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hearts, no hints. One mistake ends it. Double stars."
+            "value" : "No hearts, no hints, one mistake and you're out. Pays double stars!"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can yok, ipucu yok. Tek hata oyunu bitirir. İki kat yıldız."
+            "value" : "Kalp yok, ipucu yok, tek hatada biter. Yıldızlar iki kat!"
           }
         }
       }
@@ -8899,23 +8899,6 @@
         }
       }
     },
-    "post_menu_save" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaydet"
-          }
-        }
-      }
-    },
     "post_more_options" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10277,13 +10260,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revive once with one more heart and keep your board."
+            "value" : "Want one more heart? Your board stays just as it is."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir can daha alıp bir kez canlan, tahtan olduğu gibi kalsın."
+            "value" : "Bir kalp daha ister misin? Tahtan olduğu gibi kalır."
           }
         }
       }
@@ -10317,7 +10300,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pes etmek 1 kristale mal olur."
+            "value" : "Pes etmek 1 kristal götürür."
           }
         }
       }
@@ -11790,13 +11773,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offline game: no ranking stars."
+            "value" : "Played offline, so no ranking stars this time."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrim dışı oyun: sıralama yıldızı yok."
+            "value" : "Çevrimdışı oynadın, bu sefer sıralama yıldızı yok."
           }
         }
       }
@@ -11807,13 +11790,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved offline. Your stars count once you're back online."
+            "value" : "Saved! Your stars count once you're back online."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrim dışı kaydedildi. Yıldızların tekrar bağlandığında sayılır."
+            "value" : "Kaydedildi! İnternet gelince yıldızların sayılacak."
           }
         }
       }
@@ -12030,6 +12013,1343 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mantıkla çözülemiyor"
+          }
+        }
+      }
+    },
+    "game_over_crystals_left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "That cost you 1 crystal. %1$lld left."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "That cost you 1 crystal. %1$lld left."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 kristal gitti. %1$lld kaldı."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 kristal gitti. %1$lld kaldı."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "win_no_mistakes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No mistakes"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hatasız"
+          }
+        }
+      }
+    },
+    "win_mistakes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld mistake"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld mistakes"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld hata"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld hata"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "win_play_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar oyna"
+          }
+        }
+      }
+    },
+    "win_new_random" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New puzzle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni bulmaca"
+          }
+        }
+      }
+    },
+    "win_share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paylaş"
+          }
+        }
+      }
+    },
+    "win_time_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time: %1$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Süre: %1$@"
+          }
+        }
+      }
+    },
+    "game_title_random" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Random puzzle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rastgele bulmaca"
+          }
+        }
+      }
+    },
+    "game_title_daily" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily · %1$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günlük · %1$@"
+          }
+        }
+      }
+    },
+    "game_zoom_hint_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinch to zoom"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yakınlaştırmak için iki parmağını aç"
+          }
+        }
+      }
+    },
+    "game_zoom_hint_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag with two fingers to move around."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezinmek için iki parmağınla sürükle."
+          }
+        }
+      }
+    },
+    "game_zoom_hint_ok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got it"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamam"
+          }
+        }
+      }
+    },
+    "chapter_first_pixels" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First Pixels"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk Pikseller"
+          }
+        }
+      }
+    },
+    "chapter_neon_garden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon Garden"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon Bahçe"
+          }
+        }
+      }
+    },
+    "chapter_deep_sea" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deep Sea"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derin Deniz"
+          }
+        }
+      }
+    },
+    "chapter_desert_sun" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desert Sun"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çöl Güneşi"
+          }
+        }
+      }
+    },
+    "chapter_frozen_peaks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frozen Peaks"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buzlu Zirveler"
+          }
+        }
+      }
+    },
+    "chapter_night_city" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night City"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gece Şehri"
+          }
+        }
+      }
+    },
+    "chapter_lost_jungle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lost Jungle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıp Orman"
+          }
+        }
+      }
+    },
+    "chapter_clockwork" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clockwork"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çarklar"
+          }
+        }
+      }
+    },
+    "chapter_outer_space" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outer Space"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uzay Boşluğu"
+          }
+        }
+      }
+    },
+    "chapter_grand_gallery" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grand Gallery"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Büyük Galeri"
+          }
+        }
+      }
+    },
+    "campaign_locked_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solve level %1$lld first to get here."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buraya gelmek için önce %1$lld. seviyeyi çöz."
+          }
+        }
+      }
+    },
+    "playground_hints_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld hint"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld hints"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld ipucu"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld ipucu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "settings_music_detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plays while you solve a puzzle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulmaca çözerken çalar"
+          }
+        }
+      }
+    },
+    "crafting_tool_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill a row"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satır doldur"
+          }
+        }
+      }
+    },
+    "crafting_tool_column" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill a column"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sütun doldur"
+          }
+        }
+      }
+    },
+    "crafting_check_empty_lines" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld row or column is still empty"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld rows and columns are still empty"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld satır veya sütun hâlâ boş"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld satır ve sütun hâlâ boş"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "crafting_clear_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the board?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahta temizlensin mi?"
+          }
+        }
+      }
+    },
+    "crafting_clear_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed your mind later? Undo brings it back."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fikrin değişirse geri al tuşu geri getirir."
+          }
+        }
+      }
+    },
+    "crafting_clear_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temizle"
+          }
+        }
+      }
+    },
+    "crafting_delete_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this draft?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu taslak silinsin mi?"
+          }
+        }
+      }
+    },
+    "crafting_delete_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can't be brought back."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri getirilemez."
+          }
+        }
+      }
+    },
+    "crafting_ai_colorize_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a title first and the colours will fit the picture better."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce başlık eklersen renkler resme daha çok uyar."
+          }
+        }
+      }
+    },
+    "crafting_ai_step_drawing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawing your picture…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resmin çiziliyor…"
+          }
+        }
+      }
+    },
+    "error_puzzle_empty_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every row and column needs at least one filled square."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her satır ve sütunda en az bir dolu kare olmalı."
+          }
+        }
+      }
+    },
+    "post_solved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solved"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çözüldü"
+          }
+        }
+      }
+    },
+    "post_play_again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar oyna"
+          }
+        }
+      }
+    },
+    "post_hidden_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden until you solve it"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çözene kadar gizli"
+          }
+        }
+      }
+    },
+    "post_menu_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete puzzle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulmacayı sil"
+          }
+        }
+      }
+    },
+    "post_delete_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%1$@”?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” silinsin mi?"
+          }
+        }
+      }
+    },
+    "post_delete_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It disappears for everyone, with its likes and comments. You can't undo this."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğenileri ve yorumlarıyla birlikte herkes için silinir. Bunu geri alamazsın."
+          }
+        }
+      }
+    },
+    "post_deleted_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puzzle deleted"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulmaca silindi"
+          }
+        }
+      }
+    },
+    "time_just_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "just now"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "az önce"
+          }
+        }
+      }
+    },
+    "feed_empty_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try another tab, or draw the first one yourself."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka bir sekmeye bak ya da ilkini sen çiz."
+          }
+        }
+      }
+    },
+    "feed_empty_following" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing from people you follow"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takip ettiklerinden henüz bir şey yok"
+          }
+        }
+      }
+    },
+    "feed_empty_following_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow a few creators and their new puzzles show up here."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birkaç çizeri takip et, yeni bulmacaları burada görünsün."
+          }
+        }
+      }
+    },
+    "library_playlists_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No playlists yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz listen yok"
+          }
+        }
+      }
+    },
+    "library_playlists_empty_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collect puzzles you like in one place: easy ones, cats, a set for the bus."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sevdiğin bulmacaları bir arada tut: kolaylar, kediler, otobüste çözmelikler."
+          }
+        }
+      }
+    },
+    "library_playlists_guest_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in and keep your favourite puzzles in lists of your own."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giriş yap, sevdiğin bulmacaları kendi listelerinde topla."
+          }
+        }
+      }
+    },
+    "library_empty_liked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No liked puzzles yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiğin bulmaca yok"
+          }
+        }
+      }
+    },
+    "library_empty_liked_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the heart on a puzzle in Explore to keep it here."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keşfet'te bir bulmacanın kalbine dokun, burada dursun."
+          }
+        }
+      }
+    },
+    "library_empty_downloaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No downloads yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz indirilen yok"
+          }
+        }
+      }
+    },
+    "library_empty_shared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't shared a puzzle yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz bulmaca paylaşmadın"
+          }
+        }
+      }
+    },
+    "library_empty_shared_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw one in the Design Studio and publish it."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasarım Stüdyosu'nda bir tane çiz ve yayınla."
+          }
+        }
+      }
+    },
+    "library_empty_drafts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No drafts"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taslak yok"
+          }
+        }
+      }
+    },
+    "library_empty_drafts_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawings you save but don't publish wait here."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedip yayınlamadığın çizimler burada bekler."
+          }
+        }
+      }
+    },
+    "library_empty_solved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing solved yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz çözülen yok"
+          }
+        }
+      }
+    },
+    "library_empty_solved_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every puzzle you finish lands here with its picture."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitirdiğin her bulmaca resmiyle birlikte buraya gelir."
+          }
+        }
+      }
+    },
+    "library_empty_playlist" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This list is empty"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu liste boş"
+          }
+        }
+      }
+    },
+    "library_empty_playlist_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the ••• menu on any puzzle and choose Add to playlist."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herhangi bir bulmacada ••• menüsünü aç ve Listeye ekle'yi seç."
+          }
+        }
+      }
+    },
+    "library_empty_dailies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No daily puzzles yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz günlük bulmaca yok"
+          }
+        }
+      }
+    },
+    "library_empty_guest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to see this"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunu görmek için giriş yap"
+          }
+        }
+      }
+    },
+    "avatar_picker_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick your picture"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resmini seç"
+          }
+        }
+      }
+    },
+    "avatar_picker_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use one of your own puzzles or one you solved."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kendi bulmacalarından ya da çözdüklerinden birini kullan."
+          }
+        }
+      }
+    },
+    "avatar_picker_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pictures to choose from yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçecek resim yok"
+          }
+        }
+      }
+    },
+    "avatar_picker_empty_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solve a puzzle or draw your own, then come back."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir bulmaca çöz ya da kendin çiz, sonra geri gel."
+          }
+        }
+      }
+    },
+    "avatar_picker_draw" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw a new one"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni bir tane çiz"
+          }
+        }
+      }
+    },
+    "follow_list_empty_followers_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share a puzzle and people will find you."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir bulmaca paylaş, insanlar seni bulsun."
+          }
+        }
+      }
+    },
+    "follow_list_empty_following_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Follow on someone whose puzzles you like."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulmacalarını sevdiğin birini takip et."
+          }
+        }
+      }
+    },
+    "common_edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düzenle"
+          }
+        }
+      }
+    },
+    "theme_gold" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gold"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altın"
+          }
+        }
+      }
+    },
+    "settings_language_changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language changed"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dil değişti"
           }
         }
       }

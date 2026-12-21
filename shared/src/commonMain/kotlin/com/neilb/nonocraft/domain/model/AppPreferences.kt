@@ -15,6 +15,8 @@ data class AppPreferences(
     /** Saved choice; [Appearance] falls back to the free default while a Pro theme is locked. */
     val theme: AppTheme = AppTheme.DEFAULT,
     val appIcon: AppIconStyle = AppIconStyle.DEFAULT,
+    /** The pinch-to-zoom animation was shown on the first big board. */
+    val zoomHintSeen: Boolean = false,
 )
 
 /** The account's push switches, kept on the server (`/notifications/preferences`). */

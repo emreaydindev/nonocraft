@@ -72,7 +72,7 @@ fun DashboardBottomNavBar(
     modifier: Modifier = Modifier,
 ) {
     NavigationBar(
-        modifier = modifier.border(width = 0.5.dp, color = BorderDark),
+        modifier = modifier.border(width = 1.dp, color = BorderDark),
         containerColor = SurfaceDark,
         contentColor = TextMuted,
         tonalElevation = 0.dp
@@ -151,7 +151,7 @@ fun DashboardNavRail(
         Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(0.5.dp)
+                .width(1.dp)
                 .background(BorderDark)
         )
     }
@@ -200,7 +200,7 @@ fun DashboardCard(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius.dp))
             .background(backgroundColor)
-            .border(0.5.dp, borderColor, RoundedCornerShape(cornerRadius.dp)),
+            .border(1.dp, borderColor, RoundedCornerShape(cornerRadius.dp)),
     ) {
         content()
     }

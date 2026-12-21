@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.presentation.screens.avatar.AvatarPickerViewModel
 import com.neilb.nonocraft.common.AppEnvironment
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
 import com.neilb.nonocraft.presentation.screens.crafting.CraftingViewModel
@@ -83,6 +84,8 @@ class ViewModelOwner {
     fun craftingViewModel(): CraftingViewModel = providerWithArguments(emptyMap())[CraftingViewModel::class]
     fun libraryViewModel(): LibraryViewModel = provider[LibraryViewModel::class]
     fun accountViewModel(): AccountViewModel = provider[AccountViewModel::class]
+    /** One per picker sheet. */
+    fun avatarPickerViewModel(): AvatarPickerViewModel = provider[AvatarPickerViewModel::class]
     fun settingsViewModel(): SettingsViewModel = provider[SettingsViewModel::class]
     fun editProfileViewModel(): EditProfileViewModel = provider[EditProfileViewModel::class]
     fun changePasswordViewModel(): ChangePasswordViewModel = provider[ChangePasswordViewModel::class]

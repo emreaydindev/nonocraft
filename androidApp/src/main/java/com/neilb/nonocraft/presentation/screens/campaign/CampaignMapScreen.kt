@@ -1,5 +1,21 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Waves
+import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.GridView
+import com.neilb.nonocraft.presentation.theme.AppPalette
+import com.neilb.nonocraft.domain.model.ChapterTheme
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -116,6 +132,7 @@ fun CampaignMapContent(
     onNavigateBack: () -> Unit,
     onNavigateToGame: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     Box(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
         GridBackground()
         Column(modifier = Modifier.fillMaxSize()) {
@@ -160,7 +177,14 @@ fun CampaignMapContent(
                         chapter = chapter,
                         nodes = state.nodes,
                         isGuest = state.isGuest,
-                        onPlay = { onNavigateToGame(CampaignProgress.puzzleIdOf(it)) },
+                        onTap = { node ->
+                            if (node.state == LevelNodeState.LOCKED) {
+                                val level = state.progress?.currentLevel ?: 1
+                                Toast.makeText(context, context.getString(R.string.campaign_locked_message, level), Toast.LENGTH_SHORT).show()
+                            } else {
+                                onNavigateToGame(CampaignProgress.puzzleIdOf(node.level))
+                            }
+                        },
                     )
                 }
             }
@@ -181,6 +205,37 @@ private fun StarCount(stars: Int, max: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** The chapter's own colour in the current theme. */
+private val CampaignChapter.accent: Color get() = Color(theme.accent(AppPalette.current.isDark))
+
+private val CampaignChapter.themeTitleRes: Int
+    get() = when (theme) {
+        ChapterTheme.FIRST_PIXELS -> R.string.chapter_first_pixels
+        ChapterTheme.NEON_GARDEN -> R.string.chapter_neon_garden
+        ChapterTheme.DEEP_SEA -> R.string.chapter_deep_sea
+        ChapterTheme.DESERT_SUN -> R.string.chapter_desert_sun
+        ChapterTheme.FROZEN_PEAKS -> R.string.chapter_frozen_peaks
+        ChapterTheme.NIGHT_CITY -> R.string.chapter_night_city
+        ChapterTheme.LOST_JUNGLE -> R.string.chapter_lost_jungle
+        ChapterTheme.CLOCKWORK -> R.string.chapter_clockwork
+        ChapterTheme.OUTER_SPACE -> R.string.chapter_outer_space
+        ChapterTheme.GRAND_GALLERY -> R.string.chapter_grand_gallery
+    }
+
+private val CampaignChapter.themeIcon: ImageVector
+    get() = when (theme) {
+        ChapterTheme.FIRST_PIXELS -> Icons.Rounded.GridView
+        ChapterTheme.NEON_GARDEN -> Icons.Rounded.LocalFlorist
+        ChapterTheme.DEEP_SEA -> Icons.Rounded.Waves
+        ChapterTheme.DESERT_SUN -> Icons.Rounded.WbSunny
+        ChapterTheme.FROZEN_PEAKS -> Icons.Rounded.AcUnit
+        ChapterTheme.NIGHT_CITY -> Icons.Rounded.LocationCity
+        ChapterTheme.LOST_JUNGLE -> Icons.Rounded.Park
+        ChapterTheme.CLOCKWORK -> Icons.Rounded.Settings
+        ChapterTheme.OUTER_SPACE -> Icons.Rounded.RocketLaunch
+        ChapterTheme.GRAND_GALLERY -> Icons.Rounded.Palette
+    }
+
 /** One chip per chapter; locked chapters can be looked at but not played. */
 @Composable
 private fun ChapterTabs(state: CampaignMapUiState, onEvent: (CampaignMapUiEvent) -> Unit) {
@@ -191,13 +246,13 @@ private fun ChapterTabs(state: CampaignMapUiState, onEvent: (CampaignMapUiEvent)
     ) {
         state.chapters.forEach { c ->
             val selected = c.number == state.chapter?.number
-            val name = stringResource(R.string.campaign_chapter, c.number)
+            val name = stringResource(R.string.campaign_chapter, c.number) + ", " + stringResource(c.themeTitleRes)
             val locked = stringResource(R.string.common_locked)
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) NeonCyan else SurfaceDark)
-                    .border(0.5.dp, if (selected) NeonCyan else BorderDark, RoundedCornerShape(12.dp))
+                    .background(if (selected) c.accent else SurfaceDark)
+                    .border(1.dp, if (selected) c.accent else BorderDark, RoundedCornerShape(12.dp))
                     .rippleClickable(Role.Tab) { onEvent(CampaignMapUiEvent.SelectChapter(c.number)) }
                     .heightIn(min = 48.dp)
                     .padding(horizontal = 14.dp)
@@ -208,13 +263,14 @@ private fun ChapterTabs(state: CampaignMapUiState, onEvent: (CampaignMapUiEvent)
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!c.isUnlocked) {
-                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = if (selected) BackgroundDark else TextMuted, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.size(4.dp))
-                    }
+                    Icon(
+                        if (c.isUnlocked) c.themeIcon else Icons.Rounded.Lock, contentDescription = null,
+                        tint = if (selected) BackgroundDark else if (c.isUnlocked) c.accent else TextMuted, modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.size(4.dp))
                     Text(
                         text = c.number.toString(),
-                        color = if (selected) OnNeon else if (c.isUnlocked) TextPrimary else TextMuted,
+                        color = if (selected) BackgroundDark else if (c.isUnlocked) TextPrimary else TextMuted,
                         fontFamily = AppFont,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
@@ -230,9 +286,13 @@ private fun ChapterHeader(state: CampaignMapUiState, chapter: CampaignChapter, o
     DashboardCard(
         modifier = Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = ReadableWidth).padding(horizontal = 18.dp, vertical = 10.dp),
         cornerRadius = 20,
-        borderColor = NeonCyan.copy(alpha = 0.22f),
+        borderColor = chapter.accent.copy(alpha = 0.45f),
     ) {
-        Column(Modifier.padding(horizontal = 6.dp, vertical = 12.dp)) {
+        Column(
+            Modifier
+                .background(Brush.verticalGradient(listOf(chapter.accent.copy(alpha = 0.18f), Color.Transparent)))
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onEvent(CampaignMapUiEvent.PreviousChapter) }, enabled = state.canGoBack) {
                     Icon(
@@ -242,14 +302,17 @@ private fun ChapterHeader(state: CampaignMapUiState, chapter: CampaignChapter, o
                     )
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = stringResource(R.string.campaign_chapter, chapter.number),
-                        color = NeonCyan,
-                        fontFamily = AppFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    Icon(chapter.themeIcon, contentDescription = null, tint = chapter.accent, modifier = Modifier.size(32.dp))
+                    Column(
+                        Modifier.semantics(mergeDescendants = true) { heading() },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(stringResource(R.string.campaign_chapter, chapter.number), color = TextSecondary, fontFamily = AppFont, fontSize = 12.sp)
+                        Text(
+                            stringResource(chapter.themeTitleRes), color = chapter.accent, fontFamily = AppFont, fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp, textAlign = TextAlign.Center,
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.campaign_chapter_progress, chapter.completedCount, chapter.levelCount),
@@ -295,7 +358,8 @@ private fun ChapterHeader(state: CampaignMapUiState, chapter: CampaignChapter, o
 
 /** The chapter's 15 levels as a winding neon path, first level at the top. */
 @Composable
-private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest: Boolean, onPlay: (Int) -> Unit) {
+private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest: Boolean, onTap: (LevelNode) -> Unit) {
+    val accent = chapter.accent
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     val currentIndex = nodes.indexOfFirst { it.state == LevelNodeState.CURRENT }
@@ -321,7 +385,7 @@ private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest:
                 for (i in 0 until nodes.size - 1) {
                     val lit = nodes[i + 1].state != LevelNodeState.LOCKED
                     drawLine(
-                        color = if (lit) NeonCyan.copy(alpha = 0.55f) else BorderDark,
+                        color = if (lit) accent.copy(alpha = 0.55f) else BorderDark,
                         start = Offset(centerX(i).toPx(), centerY(i).toPx()),
                         end = Offset(centerX(i + 1).toPx(), centerY(i + 1).toPx()),
                         strokeWidth = 4.dp.toPx(),
@@ -332,7 +396,8 @@ private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest:
             nodes.forEachIndexed { i, node ->
                 LevelNodeView(
                     node = node,
-                    onPlay = { onPlay(node.level) },
+                    accent = accent,
+                    onTap = { onTap(node) },
                     modifier = Modifier.offset(x = centerX(i) - NodeSize / 2, y = centerY(i) - NodeSize / 2),
                 )
             }
@@ -351,35 +416,34 @@ private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest:
 }
 
 @Composable
-private fun LevelNodeView(node: LevelNode, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+private fun LevelNodeView(node: LevelNode, accent: Color, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val label = when (node.state) {
         LevelNodeState.SOLVED -> stringResource(R.string.campaign_level_solved_a11y, node.level, node.bestRating ?: 1)
         LevelNodeState.CURRENT -> stringResource(R.string.campaign_level_current_a11y, node.level)
         LevelNodeState.LOCKED -> stringResource(R.string.campaign_level_locked_a11y, node.level)
     }
-    val playable = node.state != LevelNodeState.LOCKED
     Column(
         modifier = modifier.clearAndSetSemantics {
             contentDescription = label
             role = Role.Button
-            if (playable) onClick { onPlay(); true } else disabled()
+            onClick { onTap(); true }
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val (fill, border, text) = when (node.state) {
-            LevelNodeState.CURRENT -> Triple(NeonCyan, NeonCyan, OnNeon)
-            LevelNodeState.SOLVED -> Triple(SurfaceDark, NeonCyan.copy(alpha = 0.7f), NeonCyan)
+            LevelNodeState.CURRENT -> Triple(accent, accent, BackgroundDark)
+            LevelNodeState.SOLVED -> Triple(SurfaceDark, accent.copy(alpha = 0.7f), accent)
             LevelNodeState.LOCKED -> Triple(SurfaceVariantDark, BorderDark, TextMuted)
         }
         Box(
             modifier = Modifier
                 .size(NodeSize)
-                .then(if (node.state == LevelNodeState.CURRENT) Modifier.border(6.dp, NeonCyan.copy(alpha = 0.25f), CircleShape) else Modifier)
+                .then(if (node.state == LevelNodeState.CURRENT) Modifier.border(6.dp, accent.copy(alpha = 0.25f), CircleShape) else Modifier)
                 .padding(if (node.state == LevelNodeState.CURRENT) 4.dp else 0.dp)
                 .clip(CircleShape)
                 .background(fill)
                 .border(2.dp, border, CircleShape)
-                .then(if (playable) Modifier.rippleClickable(onPlay) else Modifier),
+                .rippleClickable(onTap),
             contentAlignment = Alignment.Center,
         ) {
             if (node.state == LevelNodeState.LOCKED) {

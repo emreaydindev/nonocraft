@@ -80,7 +80,7 @@ struct LibraryDetailContent: View {
                     downloadsSummary
                 }
                 ForEach(uiState.posts, id: \.id) { post in
-                    PostCard(post: post, showFollowButton: false, showSocialActions: !uiState.isDrafts) { action in
+                    PostCard(post: post, showFollowButton: false, showSocialActions: !uiState.isDrafts, myUserId: uiState.myUserId) { action in
                         switch action {
                         case .play:
                             if uiState.isDrafts { onNavigateToDraft(post.id) } else { gameLauncher.choose(post.id, pattern: post.pattern) }
@@ -104,12 +104,13 @@ struct LibraryDetailContent: View {
             if uiState.isLoading {
                 ProgressView().tint(.neonCyan)
             } else if let error = uiState.error, uiState.posts.isEmpty {
-                ContentUnavailableView(error.message(), systemImage: "wifi.exclamationmark")
+                if error == .unauthorized {
+                    EmptyState(icon: "person.crop.circle", title: L10n.string("library_empty_guest"))
+                } else {
+                    ContentUnavailableView(error.message(), systemImage: "wifi.exclamationmark")
+                }
             } else if uiState.posts.isEmpty {
-                ContentUnavailableView(
-                    L10n.string(uiState.isDownloads ? "library_downloads_empty" : "library_empty"),
-                    systemImage: uiState.isDownloads ? "arrow.down.circle" : "tray"
-                )
+                emptyState
             }
         }
         .modifier(InlineNavigationTitle(title: uiState.category.title(playlistName: uiState.playlistName), isEnabled: !showsTitleHeader))
@@ -147,6 +148,26 @@ struct LibraryDetailContent: View {
         }
     }
 
+    /// Why the list is empty and how to fill it.
+    @ViewBuilder private var emptyState: some View {
+        switch uiState.category {
+        case .liked:
+            EmptyState(icon: "heart.fill", title: L10n.string("library_empty_liked"), message: L10n.string("library_empty_liked_body"), tint: .dangerRed)
+        case .downloaded:
+            EmptyState(icon: "arrow.down.to.line", title: L10n.string("library_empty_downloaded"), message: L10n.string("library_downloads_empty"), tint: .gameGold)
+        case .shared:
+            EmptyState(icon: "paintpalette.fill", title: L10n.string("library_empty_shared"), message: L10n.string("library_empty_shared_body"))
+        case .drafts:
+            EmptyState(icon: "pencil", title: L10n.string("library_empty_drafts"), message: L10n.string("library_empty_drafts_body"), tint: .textSecondary)
+        case .completed:
+            EmptyState(icon: "checkmark.circle.fill", title: L10n.string("library_empty_solved"), message: L10n.string("library_empty_solved_body"), tint: .brightGreen)
+        case .dailies:
+            EmptyState(icon: "calendar", title: L10n.string("library_empty_dailies"), tint: .purpleAccent)
+        case .playlist:
+            EmptyState(icon: "square.stack.fill", title: L10n.string("library_empty_playlist"), message: L10n.string("library_empty_playlist_body"))
+        }
+    }
+
     /// Downloaded: manual downloads against the plan's limit, Pro's auto levels, results waiting to sync (D§6).
     private var downloadsSummary: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -170,6 +191,7 @@ struct LibraryDetailContent: View {
                 isRenaming = true
             }
             Button(L10n.string("playlist_delete"), systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                .tint(.dangerRed)
         } label: {
             Label(L10n.string("playlist_options"), systemImage: "ellipsis")
                 .labelStyle(.iconOnly)
@@ -195,6 +217,9 @@ struct LibraryDetailContent: View {
                 if let authorId = menuPost?.authorId { onNavigateToProfile(authorId) }
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
+            onReport: menuPost.flatMap { post in post.isOwn(myUserId: uiState.myUserId) ? nil : { viewModel.reportPost(postId: post.id, reason: $0) } },
+            deletableTitle: menuPost.flatMap { $0.isOwn(myUserId: uiState.myUserId) ? $0.title : nil },
+            onDelete: { if let menuPost { viewModel.deletePost(postId: menuPost.id) } },
             onRemoveFromPlaylist: uiState.isPlaylist ? { if let menuPost { viewModel.removeFromPlaylist(postId: menuPost.id) } } : nil,
             isDownloaded: uiState.isDownloads,
             onUseAsAvatar: menuPost.flatMap { post in post.canBeAvatar(myUserId: uiState.myUserId) ? { viewModel.useAsAvatar(postId: post.id) } : nil },

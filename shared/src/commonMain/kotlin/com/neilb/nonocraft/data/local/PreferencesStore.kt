@@ -24,6 +24,7 @@ class PreferencesStore(private val settings: Settings) : PreferencesRepository {
         settings.putBoolean(WRONG_MOVE, next.wrongMoveWarning)
         settings.putString(THEME, next.theme.id)
         settings.putString(APP_ICON, next.appIcon.id)
+        settings.putBoolean(ZOOM_HINT, next.zoomHintSeen)
         _preferences.value = next
     }
 
@@ -35,6 +36,7 @@ class PreferencesStore(private val settings: Settings) : PreferencesRepository {
         wrongMoveWarning = settings.getBoolean(WRONG_MOVE, defaults.wrongMoveWarning),
         theme = AppTheme.fromId(settings.getStringOrNull(THEME)),
         appIcon = AppIconStyle.fromId(settings.getStringOrNull(APP_ICON)),
+        zoomHintSeen = settings.getBoolean(ZOOM_HINT, defaults.zoomHintSeen),
     )
 
     private companion object {
@@ -45,5 +47,6 @@ class PreferencesStore(private val settings: Settings) : PreferencesRepository {
         const val WRONG_MOVE = "pref_wrong_move_warning"
         const val THEME = "pref_theme"
         const val APP_ICON = "pref_app_icon"
+        const val ZOOM_HINT = "pref_zoom_hint_seen"
     }
 }

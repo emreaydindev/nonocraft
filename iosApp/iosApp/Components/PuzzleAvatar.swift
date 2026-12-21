@@ -30,7 +30,7 @@ struct PuzzleAvatar: View {
 
     private func pixels(_ avatar: Avatar) -> some View {
         let rows = avatar.cells.map { $0.map { Int(truncating: $0) } }
-        let colors = avatar.colors.map { Color(argb: Int64(truncating: $0)) }
+        let colors = avatar.colors.map { Color(boardInkArgb: Int64(truncating: $0)) }
         return Canvas { context, canvas in
             let cols = max(rows.map(\.count).max() ?? 1, 1)
             let cell = min(canvas.width / CGFloat(cols), canvas.height / CGFloat(rows.count))

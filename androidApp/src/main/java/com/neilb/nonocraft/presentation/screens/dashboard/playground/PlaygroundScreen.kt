@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
+import com.neilb.nonocraft.presentation.theme.logoRes
+import com.neilb.nonocraft.presentation.theme.LocalAppIcon
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import com.neilb.nonocraft.domain.model.DailyDayStatus
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -169,6 +172,7 @@ fun PlaygroundContent(
                 crystals = state.crystals,
                 crystalCap = state.crystalCap,
                 unlimitedCrystals = state.unlimitedCrystals,
+                hints = if (state.unlimitedHints) null else state.hints,
                 refillSecondsLeft = state.crystalRefillSecondsLeft,
                 onOpenLeaderboard = onNavigateToLeaderboard,
             )
@@ -176,6 +180,7 @@ fun PlaygroundContent(
             DailyChallengeCard(
                 date = state.today,
                 isSolved = state.isDailySolved,
+                isLoading = state.isDailyLoading,
                 statusOf = state::dailyStatusOf,
                 canOpenPast = state.canOpenPastDailies,
                 streakCount = state.streakCount,
@@ -391,7 +396,7 @@ private fun LevelProgressCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(0.5.dp)
+                        .height(1.dp)
                         .background(BorderDark),
                 )
                 Spacer(Modifier.height(14.dp))
@@ -473,6 +478,8 @@ private fun WalletStrip(
     crystals: Int,
     crystalCap: Int,
     unlimitedCrystals: Boolean,
+    /** Null with Pro: hints are unlimited there and need no counter. */
+    hints: Int?,
     refillSecondsLeft: Long?,
     onOpenLeaderboard: () -> Unit,
 ) {
@@ -543,6 +550,18 @@ private fun WalletStrip(
                 }
             }
 
+            if (hints != null) {
+                val hintsDescription = pluralStringResource(R.plurals.playground_hints_a11y, hints, hints)
+                Row(
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = hintsDescription },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(imageVector = Icons.Rounded.Lightbulb, contentDescription = null, tint = PurpleAccent, modifier = Modifier.size(18.dp))
+                    Text(text = "$hints", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                }
+            }
+
             }
 
             Spacer(Modifier.weight(1f))
@@ -593,7 +612,7 @@ private fun WatermarkLogo(
         )
 
         Image(
-            painter = painterResource(id = R.drawable.ic_neon_cube_logo),
+            painter = painterResource(LocalAppIcon.current.logoRes()),
             contentDescription = null,
             modifier = Modifier
                 .size(logoSize)
@@ -606,6 +625,7 @@ private fun WatermarkLogo(
 private fun DailyChallengeCard(
     date: String,
     isSolved: Boolean,
+    isLoading: Boolean,
     statusOf: (String) -> DailyDayStatus,
     canOpenPast: Boolean,
     streakCount: Int,
@@ -694,7 +714,9 @@ private fun DailyChallengeCard(
                     }
                 }
 
-                if (!isSolved) {
+                if (!isSolved && isLoading) {
+                    Spacer(Modifier.height(48.dp))
+                } else if (!isSolved) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
@@ -805,7 +827,6 @@ private fun DailyChallengeCard(
                                     when {
                                         day.isToday -> Modifier
                                         solved -> Modifier.border(1.5.dp, NeonCyan, CircleShape)
-                                        missed -> Modifier.border(1.dp, DangerRed.copy(alpha = 0.6f), CircleShape)
                                         else -> Modifier
                                     }
                                 ),
@@ -879,7 +900,7 @@ private fun RandomPuzzleButton(onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(SurfaceDark)
-            .border(0.5.dp, BorderDark, RoundedCornerShape(18.dp))
+            .border(1.dp, BorderDark, RoundedCornerShape(18.dp))
             .rippleClickable(onClick)
             .padding(horizontal = 18.dp, vertical = 16.dp),
     ) {

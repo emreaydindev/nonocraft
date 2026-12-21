@@ -48,6 +48,7 @@ class PlaygroundViewModel(
     private var dailyJob: Job? = null
     /** The wallet streak the strip was last loaded for; a change (a daily solved) reloads it. */
     private var dailyLoadedFor: Int? = null
+    private var accountId: String? = null
 
     init {
         observeUser()
@@ -67,14 +68,25 @@ class PlaygroundViewModel(
     }
 
     private fun observeUser() {
-        if (tokenManager.isGuest) {
-            _uiState.update { it.copy(isGuest = true, userSection = SectionState.Success(GUEST_USER)) }
-            return
-        }
         viewModelScope.launch {
             sessionManager.userProfile.collect { user ->
+                // A guest's silent account may arrive after home opened: its stars, wallet and level load then.
+                val isNewAccount = user != null && accountId != null && accountId != user.id
+                if (user != null || accountId == null) accountId = user?.id ?: NO_ACCOUNT
                 _uiState.update {
-                    it.copy(userSection = if (user != null) SectionState.Success(user) else SectionState.Loading)
+                    it.copy(
+                        isGuest = tokenManager.isGuest,
+                        userSection = when {
+                            user != null -> SectionState.Success(user)
+                            tokenManager.isGuest -> SectionState.Success(GUEST_USER)
+                            else -> SectionState.Loading
+                        },
+                    )
+                }
+                if (isNewAccount) {
+                    loadWallet()
+                    loadCampaign()
+                    loadDaily()
                 }
             }
         }
@@ -108,7 +120,7 @@ class PlaygroundViewModel(
 
     /** Yesterday's "solved" must not show on the new daily, also when the reload fails offline. */
     private fun startDay(date: String) {
-        _uiState.update { if (it.today == date) it else it.copy(today = date, isDailySolved = false) }
+        _uiState.update { if (it.today == date) it else it.copy(today = date, isDailySolved = false, isDailyLoading = true) }
     }
 
     private fun loadWallet() {
@@ -127,7 +139,6 @@ class PlaygroundViewModel(
 
     /** A win reloads the shared progress, so home moves on without its own request. */
     private fun observeCampaign() {
-        if (!tokenManager.isLoggedIn) return
         viewModelScope.launch {
             observeCampaignProgress().collect { progress ->
                 if (progress == null) return@collect
@@ -152,9 +163,20 @@ class PlaygroundViewModel(
     private fun loadDaily() {
         dailyJob?.cancel()
         dailyJob = viewModelScope.launch {
-            val days = getDailyDays(STRIP_DAYS).data ?: return@launch
+            // A slow answer never hides the Play button for long.
+            val patience = launch {
+                delay(DAILY_PATIENCE)
+                _uiState.update { it.copy(isDailyLoading = false) }
+            }
+            val days = getDailyDays(STRIP_DAYS).data
+            patience.cancel()
+            if (days == null) {
+                _uiState.update { it.copy(isDailyLoading = false) }
+                return@launch
+            }
             _uiState.update { state ->
                 state.copy(
+                    isDailyLoading = false,
                     isDailySolved = days.any { it.isToday && it.isCompleted },
                     dailyStatus = days.associate { it.date to DailyDayStatus.of(it) },
                 )
@@ -214,6 +236,8 @@ class PlaygroundViewModel(
     private companion object {
         const val STRIP_DAYS = 7
         val DAY_CHECK = 15.seconds
+        val DAILY_PATIENCE = 3.seconds
+        const val NO_ACCOUNT = ""
         val GUEST_USER = User(
             id = "guest",
             email = "",

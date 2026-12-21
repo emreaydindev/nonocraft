@@ -5,6 +5,6 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var appPreferences = AppPreferences(
         neonEffects: true, vibration: true, soundEffects: true, music: false, wrongMoveWarning: true,
-        theme: .dark, appIcon: .classic
+        theme: .dark, appIcon: .classic, zoomHintSeen: false
     )
 }

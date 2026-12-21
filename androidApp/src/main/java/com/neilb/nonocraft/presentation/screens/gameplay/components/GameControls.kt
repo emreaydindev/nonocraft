@@ -52,6 +52,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import android.os.SystemClock
+import com.neilb.nonocraft.presentation.screens.gameplay.StickPacer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +76,6 @@ import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
 import com.neilb.nonocraft.presentation.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.core.graphics.toColorInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -98,26 +100,20 @@ fun AnalogStick(
     val res = LocalContext.current.resources
     val stickSize = 100.dp
     val thumbSize = 44.dp
-    val maxRadius = (stickSize / 2) - (thumbSize / 2)
-    val maxRadiusPx = maxRadius.value * 2.5f
+    val maxRadiusPx = with(LocalDensity.current) { ((stickSize - thumbSize) / 2).toPx() }
 
     var thumbOffset by remember { mutableStateOf(Offset.Zero) }
     var isDragging by remember { mutableStateOf(false) }
+    val currentOnMove by rememberUpdatedState(onMove)
 
-    LaunchedEffect(isDragging, thumbOffset) {
-        if (isDragging && thumbOffset.getDistance() > (maxRadiusPx * 0.4f)) {
-            while (isActive) {
-                val dRow = if (abs(thumbOffset.y) > abs(thumbOffset.x)) {
-                    if (thumbOffset.y > 0) 1 else -1
-                } else 0
-
-                val dCol = if (abs(thumbOffset.x) >= abs(thumbOffset.y)) {
-                    if (thumbOffset.x > 0) 1 else -1
-                } else 0
-
-                onMove(dRow, dCol)
-                delay(150.milliseconds)
-            }
+    // The shared StickPacer sets the pace: one cell per flick, then a steady step while held, as on iOS.
+    LaunchedEffect(isDragging) {
+        if (!isDragging) return@LaunchedEffect
+        val pacer = StickPacer()
+        while (isActive) {
+            pacer.update(thumbOffset.x / maxRadiusPx, thumbOffset.y / maxRadiusPx, SystemClock.uptimeMillis())
+                ?.let { currentOnMove(it.dRow, it.dCol) }
+            delay(16.milliseconds)
         }
     }
 
@@ -235,8 +231,8 @@ fun GameActionButtons(
             modifier = Modifier
                 .size(76.dp)
                 .clip(CircleShape)
-                .background(selectedColor.copy(alpha = 0.15f))
-                .border(3.dp, selectedColor, CircleShape)
+                .background((if (isCrossMode) DangerRed else selectedColor).copy(alpha = 0.15f))
+                .border(3.dp, if (isCrossMode) DangerRed else selectedColor, CircleShape)
                 // Held, it keeps placing while the stick moves; for TalkBack a double tap places once.
                 .clearAndSetSemantics {
                     contentDescription = placeLabel
@@ -254,7 +250,8 @@ fun GameActionButtons(
                 },
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Rounded.Edit, contentDescription = null, tint = selectedColor, modifier = Modifier.size(36.dp))
+            val tint = if (isCrossMode) DangerRed else selectedColor
+            Icon(if (isCrossMode) Icons.Rounded.Close else Icons.Rounded.Edit, contentDescription = null, tint = tint, modifier = Modifier.size(36.dp))
         }
     }
 }
@@ -262,6 +259,8 @@ fun GameActionButtons(
 @Composable
 fun ToolPaletteBar(
     paletteColors: List<Color>,
+    /** 1-based palette colours this puzzle really uses; the others get no button. */
+    usedColors: List<Int>,
     colorLabels: List<String>,
     selectedColorIndex: Int,
     isCrossMode: Boolean,
@@ -287,15 +286,16 @@ fun ToolPaletteBar(
             isSelected = isCrossMode,
             onClick = onCrossSelected
         )
-        paletteColors.forEachIndexed { index, color ->
-            val actualColorIndex = index + 1
+        usedColors.forEach { actualColorIndex ->
+            val index = actualColorIndex - 1
+            val color = paletteColors.getOrNull(index) ?: return@forEach
             ToolItem(
                 color = color,
                 label = colorLabels.getOrNull(index) ?: stringResource(R.string.game_color_n, actualColorIndex),
                 isCross = false,
                 isSelected = !isCrossMode && selectedColorIndex == actualColorIndex,
                 onClick = { onColorSelected(actualColorIndex) },
-                glyphIndex = actualColorIndex.takeIf { showColorPatterns && paletteColors.size > 1 }
+                glyphIndex = actualColorIndex.takeIf { showColorPatterns && usedColors.size > 1 }
             )
         }
     }

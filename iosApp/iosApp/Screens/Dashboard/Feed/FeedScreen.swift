@@ -31,7 +31,7 @@ struct FeedScreen: View {
         .toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(L10n.string("common_create"), systemImage: "paintbrush.pointed.fill", action: onNavigateToCrafting)
+                CreateButton(action: onNavigateToCrafting)
             }
         }
         .postSheets(sheets)
@@ -115,7 +115,7 @@ struct FeedScreen: View {
                         ForEach(uiState.entries, id: \.key) { entry in
                             switch onEnum(of: entry) {
                             case .post(let item):
-                                PostRow(post: item.post, isSelected: item.post.id == selectedPost?.id) {
+                                PostRow(post: item.post, isSelected: item.post.id == selectedPost?.id, myUserId: uiState.myUserId) {
                                     selectedPostId = item.post.id
                                 }
                             case .nativeAd(let ad):
@@ -133,7 +133,7 @@ struct FeedScreen: View {
 
             Rectangle()
                 .fill(Color.borderDark)
-                .frame(width: 0.5)
+                .frame(width: 1)
                 .ignoresSafeArea(edges: .bottom)
 
             ScrollView {
@@ -162,14 +162,19 @@ struct FeedScreen: View {
             ContentUnavailableView(error.message(.feed), systemImage: "wifi.exclamationmark")
                 .foregroundStyle(Color.dangerRed)
         } else if uiState.posts.isEmpty {
-            ContentUnavailableView(L10n.string("feed_empty"), systemImage: "square.grid.3x3")
+            let isFollowing = uiState.selectedTab == .following
+            EmptyState(
+                icon: isFollowing ? "person.2.fill" : "square.grid.3x3.fill",
+                title: L10n.string(isFollowing ? "feed_empty_following" : "feed_empty"),
+                message: L10n.string(isFollowing ? "feed_empty_following_body" : "feed_empty_body")
+            )
         } else {
             posts()
         }
     }
 
     private func card(_ post: PostItem) -> some View {
-        PostCard(post: post, showFollowButton: uiState.showsFollow(post: post)) { action in
+        PostCard(post: post, showFollowButton: uiState.showsFollow(post: post), myUserId: uiState.myUserId) { action in
             handle(action, for: post)
         }
     }
@@ -261,7 +266,9 @@ struct FeedScreen: View {
                 if let authorId = menuPost?.authorId { onNavigateToProfile(authorId) }
             },
             onDownload: { if let menuPost { viewModel.downloadPuzzle(postId: menuPost.id) } },
-            onReport: { reason in if let menuPost { viewModel.reportPost(postId: menuPost.id, reason: reason) } },
+            onReport: menuPost.flatMap { post in post.isOwn(myUserId: uiState.myUserId) ? nil : { viewModel.reportPost(postId: post.id, reason: $0) } },
+            deletableTitle: menuPost.flatMap { $0.isOwn(myUserId: uiState.myUserId) ? $0.title : nil },
+            onDelete: { if let menuPost { viewModel.deletePost(postId: menuPost.id) } },
             onBlock: menuPost.flatMap { post in
                 guard let authorId = post.authorId, authorId != uiState.myUserId, post.author != nil else { return nil }
                 return { viewModel.blockAuthor(postId: post.id) }

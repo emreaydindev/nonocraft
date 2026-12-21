@@ -128,7 +128,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(SurfaceDark)
-                        .border(0.5.dp, BorderDark, RoundedCornerShape(20.dp))
+                        .border(1.dp, BorderDark, RoundedCornerShape(20.dp))
                         .rippleClickable { onNavigateToDashboard() }
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                         .visible(page != 3)
@@ -461,7 +461,7 @@ private fun CellView(state: CellState, index: Int, onClick: (() -> Unit)? = null
                     CellState.CROSS -> SurfaceDark
                 }
             )
-            .border(0.5.dp, BorderDark, RoundedCornerShape(8.dp))
+            .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = cellLabel

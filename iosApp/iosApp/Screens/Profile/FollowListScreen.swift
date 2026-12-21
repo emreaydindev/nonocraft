@@ -20,12 +20,18 @@ struct FollowListScreen: View {
     private var isFollowers: Bool { uiState.kind == .followers }
 
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 44
+    @State private var hasAppeared = false
 
     var body: some View {
         content
             .background { ScreenBackground { EmptyView() } }
             .navigationTitle(L10n.string(isFollowers ? "follow_list_followers_title" : "follow_list_following_title"))
             .navigationBarTitleDisplayMode(.inline)
+            // Back from a profile: a follow, unfollow or block there shows here.
+            .onAppear {
+                if hasAppeared { viewModel.onReturn() }
+                hasAppeared = true
+            }
             .alert(L10n.string("feed_sign_in_title"), isPresented: signInPrompt) {
                 Button(L10n.string("crafting_publish_sign_in_button")) {
                     viewModel.dismissSignInPrompt()
@@ -48,10 +54,12 @@ struct FollowListScreen: View {
                 Button(L10n.string("common_retry_short")) { viewModel.retry() }.tint(.neonCyan)
             }
         } else if uiState.users.isEmpty {
-            ContentUnavailableView(
-                L10n.string(isFollowers ? "follow_list_empty_followers" : "follow_list_empty_following"),
-                systemImage: "person.2"
+            EmptyState(
+                icon: "person.2.fill",
+                title: L10n.string(isFollowers ? "follow_list_empty_followers" : "follow_list_empty_following"),
+                message: L10n.string(isFollowers ? "follow_list_empty_followers_body" : "follow_list_empty_following_body")
             )
+            .frame(maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(spacing: 10) {
@@ -84,7 +92,7 @@ struct FollowListScreen: View {
                     HStack(spacing: 12) {
                         PuzzleAvatar(avatar: uiState.avatarOf(user: user), name: user.username, size: avatarSize, accent: user.isPremium ? .gameGold : .neonCyan)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("@\(user.username)")
+                            Text(DisplayText.handle(user.username))
                                 .font(.app(15, .bold))
                                 .foregroundColor(user.isPremium ? .gameGold : .textPrimary)
                                 .lineLimit(1)

@@ -1,5 +1,24 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.presentation.model.PostItem
+import com.neilb.nonocraft.presentation.components.EmptyState
+import com.neilb.nonocraft.presentation.components.ReportReasonDialog
+import com.neilb.nonocraft.common.ErrorCode
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import com.neilb.nonocraft.presentation.theme.GameGold
+import com.neilb.nonocraft.presentation.theme.BrightGreen
+import com.neilb.nonocraft.presentation.theme.PurpleAccent
+import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryCategory
+import com.neilb.nonocraft.presentation.components.DeletePostDialog
+import com.neilb.nonocraft.presentation.model.isOwn
 import com.neilb.nonocraft.presentation.model.canBeAvatar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -109,6 +128,8 @@ fun LibraryDetailScreen(
     val context = LocalContext.current
     val listState = rememberLazyListState()
     var showOptions by remember { mutableStateOf(false) }
+    var reportingPostId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingPost by remember { mutableStateOf<PostItem?>(null) }
     // The old name, selected so typing replaces it.
     var renaming by remember { mutableStateOf<TextFieldValue?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -202,17 +223,7 @@ fun LibraryDetailScreen(
                     CircularProgressIndicator(color = NeonCyan)
                 }
             } else if (uiState.posts.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = uiState.error?.let { it.toMessage(context) }
-                            ?: stringResource(if (uiState.isDownloads) R.string.library_downloads_empty else R.string.library_empty),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp),
-                        color = TextMuted,
-                        fontFamily = AppFont,
-                        fontSize = 15.sp
-                    )
-                }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { EmptyList(uiState) }
             } else PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
@@ -230,6 +241,7 @@ fun LibraryDetailScreen(
                     }
                     items(uiState.posts, key = { it.id }) { post ->
                         PostCard(
+                            myUserId = uiState.myUserId,
                             post = post,
                             showFollowButton = false,
                             showSocialActions = !uiState.isDrafts,
@@ -292,13 +304,13 @@ fun LibraryDetailScreen(
                             viewModel.closeMenu()
                             gameLauncher.choose(activePost.id, activePost.pattern)
                         },
-                        onSave = { viewModel.closeMenu() },
                         onAddToPlaylist = { viewModel.openPlaylistDialog() },
                         onGoToProfile = {
                             viewModel.closeMenu()
                             activePost.authorId?.let(onNavigateToProfile)
                         },
-                        onReport = { viewModel.closeMenu() },
+                        onReport = if (activePost.isOwn(uiState.myUserId)) null else ({ reportingPostId = activePost.id; viewModel.closeMenu() }),
+                        onDelete = if (activePost.isOwn(uiState.myUserId)) ({ deletingPost = activePost; viewModel.closeMenu() }) else null,
                         onDownload = { viewModel.downloadPuzzle(activePost.id) },
                         onRemoveFromPlaylist = if (uiState.isPlaylist) ({ viewModel.removeFromPlaylist(activePost.id) }) else null,
                         isDownloaded = uiState.isDownloads,
@@ -308,6 +320,15 @@ fun LibraryDetailScreen(
             }
         }
 
+        reportingPostId?.let { postId ->
+            ReportReasonDialog(
+                onPick = { reason -> viewModel.reportPost(postId, reason); reportingPostId = null },
+                onDismiss = { reportingPostId = null },
+            )
+        }
+        deletingPost?.let { post ->
+            DeletePostDialog(post.title, onConfirm = { viewModel.deletePost(post.id); deletingPost = null }, onDismiss = { deletingPost = null })
+        }
         uiState.activePlaylistPostId?.let { puzzleId ->
             AddToPlaylistDialog(puzzleId = puzzleId, onDismiss = { viewModel.closePlaylistDialog() })
         }
@@ -351,6 +372,30 @@ fun LibraryDetailScreen(
                 }
             )
         }
+    }
+}
+
+/** Why the list is empty and how to fill it; an error shows its message instead. */
+@Composable
+private fun EmptyList(uiState: LibraryDetailUiState) {
+    val context = LocalContext.current
+    val error = uiState.error
+    if (error != null) {
+        val isSignedOut = error == ErrorCode.UNAUTHORIZED
+        EmptyState(
+            icon = if (isSignedOut) Icons.Rounded.AccountCircle else Icons.Rounded.CloudOff,
+            title = if (isSignedOut) stringResource(R.string.library_empty_guest) else error.toMessage(context),
+        )
+        return
+    }
+    when (uiState.category) {
+        LibraryCategory.LIKED -> EmptyState(Icons.Rounded.Favorite, stringResource(R.string.library_empty_liked), body = stringResource(R.string.library_empty_liked_body), tint = DangerRed)
+        LibraryCategory.DOWNLOADED -> EmptyState(Icons.Rounded.Download, stringResource(R.string.library_empty_downloaded), body = stringResource(R.string.library_downloads_empty), tint = GameGold)
+        LibraryCategory.SHARED -> EmptyState(Icons.Rounded.Palette, stringResource(R.string.library_empty_shared), body = stringResource(R.string.library_empty_shared_body))
+        LibraryCategory.DRAFTS -> EmptyState(Icons.Rounded.Edit, stringResource(R.string.library_empty_drafts), body = stringResource(R.string.library_empty_drafts_body), tint = TextSecondary)
+        LibraryCategory.COMPLETED -> EmptyState(Icons.Rounded.CheckCircle, stringResource(R.string.library_empty_solved), body = stringResource(R.string.library_empty_solved_body), tint = BrightGreen)
+        LibraryCategory.DAILIES -> EmptyState(Icons.Rounded.Today, stringResource(R.string.library_empty_dailies), tint = PurpleAccent)
+        LibraryCategory.PLAYLIST -> EmptyState(Icons.Rounded.CollectionsBookmark, stringResource(R.string.library_empty_playlist), body = stringResource(R.string.library_empty_playlist_body))
     }
 }
 

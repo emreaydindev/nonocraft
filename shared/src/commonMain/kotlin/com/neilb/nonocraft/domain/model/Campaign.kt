@@ -20,6 +20,7 @@ data class CampaignChapter(
     val bonusHints: Int,
     val isBonusClaimed: Boolean,
 ) {
+    val theme: ChapterTheme get() = ChapterTheme.of(number)
     val levels: IntRange get() = firstLevel..lastLevel
     val levelCount: Int get() = lastLevel - firstLevel + 1
 }

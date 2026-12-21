@@ -137,6 +137,9 @@ internal fun AiToolsCard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> U
             AiRow(Icons.Rounded.Palette, stringResource(R.string.crafting_ai_colorize), state, AiFeature.Colorize, enabled = state.canColorize) {
                 onEvent(CraftingUiEvent.Colorize)
             }
+            if (state.canColorize && !state.hasTitle && !ai.isProOnly(AiFeature.Colorize)) {
+                Text(stringResource(R.string.crafting_ai_colorize_hint), color = TextMuted, fontFamily = AppFont, fontSize = 12.sp)
+            }
             AiStatus(state, onEvent)
         }
     }
@@ -183,7 +186,7 @@ internal fun AiStatus(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit
     LaunchedEffect(ai.error) { if (ai.error != null) { delay(6_000); onEvent(CraftingUiEvent.AiErrorShown) } }
     val text: String? = when {
         ai.isRunning -> when (ai.step) {
-            AiStep.Generating -> stringResource(R.string.crafting_ai_step_generating, max(1, ai.attempt))
+            AiStep.Generating -> stringResource(R.string.crafting_ai_step_drawing)
             AiStep.Retrying -> stringResource(R.string.crafting_ai_step_retrying)
             AiStep.Checking -> stringResource(R.string.crafting_ai_step_checking)
             else -> stringResource(R.string.crafting_ai_step_sending)
@@ -253,7 +256,7 @@ internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) ->
                 Button(
                     onClick = { onEvent(CraftingUiEvent.GenerateFromPrompt) },
                     enabled = !ai.isRunning && ai.prompt.trim().length >= 2,
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                    colors = neonButtonColors(),
                 ) {
                     Text(stringResource(R.string.crafting_ai_generate), fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
@@ -412,7 +415,7 @@ private fun PhotoCropDialog(bitmap: Bitmap, onDismiss: () -> Unit, onUse: (CropS
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.crafting_ai_cancel), color = NeonCyan, fontFamily = AppFont) }
                 Button(
                     onClick = { currentCrop?.let(onUse) },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
+                    colors = neonButtonColors(),
                 ) {
                     Text(stringResource(R.string.crafting_ai_crop_use), fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }

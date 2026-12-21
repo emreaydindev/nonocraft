@@ -48,10 +48,10 @@ class BoardViewportTest {
         near(14f, v.rowClueSlot)
         near(0f, v.rowStripX)
         near(v.rowStripWidth, v.gridLeft)
-        // Centred on the middle of the board.
-        near(15f, v.zoom.centerCol)
-        near(15f, v.zoom.centerRow)
-        assertTrue(v.firstVisibleCol > 0 && v.lastVisibleCol < 29)
+        // Opens at the top left corner, where the first clues are.
+        assertEquals(0, v.firstVisibleCol)
+        assertEquals(0, v.firstVisibleRow)
+        assertTrue(v.lastVisibleCol < 29)
     }
 
     @Test
@@ -140,7 +140,7 @@ class BoardViewportTest {
     @Test
     fun defaultViewIsRecognised() {
         assertTrue(viewport().isAtDefault)
-        assertFalse(viewport(zoom = viewport().pannedBy(50f, 0f)).isAtDefault)
+        assertFalse(viewport(zoom = viewport().pannedBy(-50f, 0f)).isAtDefault)
     }
 
     @Test

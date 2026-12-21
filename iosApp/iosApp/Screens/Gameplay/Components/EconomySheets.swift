@@ -263,9 +263,9 @@ private struct BusyLabel: View {
     }
 }
 
-/// Hearts reached 0. Free players revive with a rewarded ad; Pro revives free once. Giving up costs a
-/// free player 1 crystal online. It can't be swiped away.
-struct ReviveSheet: View {
+/// Hearts reached 0, inside a `GameDialogCard`. Free players revive with a rewarded ad; Pro revives free
+/// once. Giving up costs a free player 1 crystal online.
+struct ReviveCard: View {
     let needsAd: Bool
     let isBusy: Bool
     let showsCrystalCost: Bool
@@ -276,23 +276,37 @@ struct ReviveSheet: View {
     let onGiveUp: () -> Void
 
     var body: some View {
-        EconomySheetContent(title: L10n.string("revive_title"), message: L10n.string("revive_body")) {
-            if needsAd {
-                Button(action: onRevive) { BusyLabel(title: L10n.string("revive_watch_ad"), isBusy: isBusy) }
-                    .sheetButton(.neonCyan)
-                    .disabled(!adsAvailable || isBusy)
-                AdStatusNote(adsAvailable: adsAvailable, isAdRunning: isAdRunning, errorText: errorText)
-            } else {
-                Button(action: onRevive) { BusyLabel(title: L10n.string("revive_pro_free"), isBusy: isBusy) }
-                    .sheetButton(.gameGold)
-                    .disabled(isBusy)
+        VStack(spacing: 10) {
+            Image(systemName: "bolt.heart.fill")
+                .font(.system(size: 40, weight: .semibold))
+                .foregroundStyle(Color.dangerRed)
+                .accessibilityHidden(true)
+            Text(L10n.string("revive_title"))
+                .font(.app(26, .bold))
+                .foregroundStyle(Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text(L10n.string("revive_body"))
+                .font(.app(16))
+                .foregroundStyle(Color.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, 10)
+            Group {
+                if isBusy {
+                    ProgressView().frame(maxWidth: .infinity, minHeight: 50)
+                } else {
+                    GameDialogButton(
+                        title: L10n.string(needsAd ? "revive_watch_ad" : "revive_pro_free"),
+                        icon: needsAd ? "play.rectangle.fill" : "heart.fill", tint: needsAd ? .neonCyan : .gameGold, action: onRevive
+                    )
+                    .disabled(needsAd && !adsAvailable)
+                    .opacity(needsAd && !adsAvailable ? 0.45 : 1)
+                }
             }
-            Button(action: onGiveUp) { Text(L10n.string("revive_give_up")).bold() }
-                .sheetSecondaryButton()
+            if needsAd { AdStatusNote(adsAvailable: adsAvailable, isAdRunning: isAdRunning, errorText: errorText) }
+            GameDialogButton(title: L10n.string("revive_give_up"), action: onGiveUp)
                 .disabled(isBusy)
             if showsCrystalCost { SheetNote(text: L10n.string("revive_give_up_cost")) }
         }
-        .interactiveDismissDisabled()
     }
 }
 

@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.components
 
+import com.neilb.nonocraft.presentation.model.cover
+import com.neilb.nonocraft.presentation.model.showsPicture
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import com.neilb.nonocraft.presentation.text.authorHandle
 import com.neilb.nonocraft.presentation.theme.AppPalette
 import com.neilb.nonocraft.domain.model.ThemePalettes
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +63,7 @@ fun PostRow(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    myUserId: String? = null,
 ) {
     val likesDescription = pluralStringResource(R.plurals.post_likes_count, post.likes, post.likes)
     val shape = RoundedCornerShape(16.dp)
@@ -66,17 +72,13 @@ fun PostRow(
             .fillMaxWidth()
             .clip(shape)
             .background(if (isSelected) SurfaceVariantDark else SurfaceDark)
-            .border(if (isSelected) 1.5.dp else 0.5.dp, if (isSelected) NeonCyan else BorderDark, shape)
+            .border(if (isSelected) 1.5.dp else 1.dp, if (isSelected) NeonCyan else BorderDark, shape)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PostPatternThumbnail(
-            pattern = post.pattern,
-            inkOf = { cell -> post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, AppPalette.current)) } },
-            modifier = Modifier.size(56.dp),
-        )
+        PostThumbnail(post, myUserId, Modifier.size(56.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -91,7 +93,7 @@ fun PostRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = post.author?.let { "@$it" } ?: authorName(null),
+                text = authorHandle(post.author),
                 color = TextSecondary,
                 fontSize = 13.sp,
                 fontFamily = AppFont,
@@ -116,6 +118,23 @@ fun PostRow(
                     fontFamily = AppFont,
                 )
             }
+        }
+    }
+}
+
+/** The picture, or the cover pattern while the player may not see it. */
+@Composable
+fun PostThumbnail(post: PostItem, myUserId: String?, modifier: Modifier = Modifier) {
+    val palette = AppPalette.current
+    if (post.showsPicture(myUserId)) {
+        PostPatternThumbnail(
+            pattern = post.pattern,
+            inkOf = { cell -> post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, palette)) } },
+            modifier = modifier,
+        )
+    } else {
+        Box(modifier.clip(RoundedCornerShape(10.dp)).background(BackgroundDark).padding(6.dp)) {
+            CoverArt(post.cover(rows = 6, cols = 6), Modifier.fillMaxSize(), alpha = 0.55f)
         }
     }
 }

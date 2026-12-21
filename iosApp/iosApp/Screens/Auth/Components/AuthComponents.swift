@@ -4,7 +4,7 @@ import SwiftUI
 struct AuthLogoRow: View {
     var body: some View {
         HStack(spacing: 10) {
-            Image("Logo")
+            Image(ThemeStore.shared.logo)
                 .resizable()
                 .frame(width: 32, height: 32)
                 .clipShape(Circle())
@@ -64,12 +64,12 @@ struct AuthDivider: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Rectangle().fill(Color.borderDark).frame(height: 0.5)
+            Rectangle().fill(Color.borderDark).frame(height: 1)
             Text(label)
                 .font(.app(12))
                 .foregroundColor(.textSecondary)
                 .fixedSize()
-            Rectangle().fill(Color.borderDark).frame(height: 0.5)
+            Rectangle().fill(Color.borderDark).frame(height: 1)
         }
         .padding(.vertical, 16)
     }
@@ -123,7 +123,7 @@ struct AuthTextField<Trailing: View>: View {
             .padding(.vertical, 13)
             .background(Color.surfaceDark)
             .clipShape(RoundedRectangle(cornerRadius: 13))
-            .overlay(RoundedRectangle(cornerRadius: 13).stroke(borderColor, lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(borderColor, lineWidth: 1))
 
             if isError, let errorMessage {
                 Text("⚠ \(errorMessage)")
@@ -364,7 +364,7 @@ struct InfoBanner: View {
         .padding(.vertical, 12)
         .background(tint.opacity(isError ? 0.10 : 0.08))
         .clipShape(RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(tint.opacity(isError ? 0.35 : 0.30), lineWidth: 0.5))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(tint.opacity(isError ? 0.35 : 0.30), lineWidth: 1))
     }
 }
 

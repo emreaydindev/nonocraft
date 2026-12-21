@@ -18,6 +18,7 @@ extension ErrorCode {
         case (.conflict, .editProfile), (.usernameTaken, _): return L10n.string("error_username_taken")
         case (.notFound, .game), (.puzzleNotFound, _): return L10n.string("error_puzzle_not_found")
         case (.puzzleNotUnique, _): return L10n.string("error_puzzle_not_unique")
+        case (.puzzleEmptyLine, _): return L10n.string("error_puzzle_empty_line")
         case (.premiumRequired, _): return L10n.string("error_premium_required")
         case (.dailyNotReleased, _): return L10n.string("error_daily_not_released")
         case (.levelLocked, _): return L10n.string("error_level_locked")
@@ -106,15 +107,26 @@ enum DisplayText {
     /// "5×5"; the multiplication sign reads the same in both languages.
     static func boardSize(_ size: Int32) -> String { "\(size)×\(size)" }
 
-    static func author(_ author: String?) -> String { author ?? L10n.string("common_anonymous") }
+    static func author(_ author: String?) -> String {
+        guard let author else { return L10n.string("common_anonymous") }
+        return isGuest(author) ? L10n.string("common_guest") : author
+    }
+
+    /// Silent guests have a server name (`guest_<hex>`) that means nothing to people.
+    private static func isGuest(_ name: String) -> Bool { GuestNameKt.isGuestName(username: name) }
 
     /// "@name", or the localized "Anonymous" when unknown.
-    static func handle(_ author: String?) -> String { author.map { "@\($0)" } ?? DisplayText.author(nil) }
+    static func handle(_ author: String?) -> String {
+        guard let author, !isGuest(author) else { return DisplayText.author(author) }
+        return "@\(author)"
+    }
 
     /// "5 hr. ago" in the app's current locale; empty when unknown.
     static func relativeTime(_ epochMillis: KotlinLong?, now: Date = .now) -> String {
         guard let epochMillis else { return "" }
         let date = Date(timeIntervalSince1970: TimeInterval(epochMillis.int64Value) / 1000)
+        // Also a server clock slightly ahead of the phone's.
+        guard now.timeIntervalSince(date) >= 60 else { return L10n.string("time_just_now") }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: now)
@@ -129,6 +141,7 @@ extension FeedNotice {
         case .blocked: L10n.string("block_done")
         case .failed: L10n.string("action_failed")
         case .avatarSet: L10n.string("avatar_set_done")
+        case .deleted: L10n.string("post_deleted_done")
         case .downloaded: L10n.string("download_done")
         case .downloadLimit: L10n.string("error_download_limit")
         case .downloadFailed: L10n.string("download_failed")

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.components
 
+import com.neilb.nonocraft.presentation.text.authorHandle
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import android.widget.Toast
@@ -291,7 +292,7 @@ private fun CommentRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "@$name", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                    authorHandle(comment.username), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
                     modifier = Modifier.pointerInput(comment.userId) { detectTapGestures { onProfile() } },
                 )
                 Text(relativeTime(comment.createdAtEpochMillis), color = TextMuted, fontSize = 12.sp, fontFamily = AppFont)

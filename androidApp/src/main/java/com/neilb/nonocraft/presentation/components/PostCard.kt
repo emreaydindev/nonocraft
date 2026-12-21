@@ -1,5 +1,13 @@
 package com.neilb.nonocraft.presentation.components
 
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.foundation.layout.fillMaxSize
+import com.neilb.nonocraft.presentation.theme.BrightGreen
+import com.neilb.nonocraft.presentation.model.cover
+import com.neilb.nonocraft.presentation.model.showsPicture
+import com.neilb.nonocraft.presentation.text.authorHandle
 import com.neilb.nonocraft.domain.model.ThemePalettes
 import com.neilb.nonocraft.presentation.theme.AppPalette
 import com.neilb.nonocraft.presentation.text.uppercaseForDisplay
@@ -74,6 +82,8 @@ fun PostCard(
     showFollowButton: Boolean = true,
     /** Like, comment and the post menu; off for local drafts, which aren't posts yet. */
     showSocialActions: Boolean = true,
+    /** The signed-in player: their own puzzles show the picture before it is solved. */
+    myUserId: String? = null,
     onAction: (PostAction) -> Unit
 ) {
     val moreOptionsLabel = stringResource(R.string.post_more_options)
@@ -81,6 +91,8 @@ fun PostCard(
     val likeState = stringResource(if (post.isLiked) R.string.post_liked else R.string.post_not_liked)
     val commentsDescription = pluralStringResource(R.plurals.post_comments_a11y, post.comments, post.comments)
     val shareLabel = stringResource(R.string.share_a11y)
+    val showsPicture = post.showsPicture(myUserId)
+    val isSolved = post.isSolved || post.bestRating != null
     var showShare by remember { mutableStateOf(false) }
     if (showShare) ShareChoiceDialog(post.toShareContent(), onDismiss = { showShare = false })
     DashboardCard(
@@ -105,7 +117,7 @@ fun PostCard(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = post.author?.let { "@$it" } ?: authorName(null),
+                            text = authorHandle(post.author),
                             color = TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
@@ -172,26 +184,30 @@ fun PostCard(
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    post.pattern.forEach { row ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            row.forEach { cell ->
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, AppPalette.current)) } ?: SurfaceVariantDark)
-                                )
+                if (showsPicture) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        post.pattern.forEach { row ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                row.forEach { cell ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .aspectRatio(1f)
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, AppPalette.current)) } ?: SurfaceVariantDark)
+                                    )
+                                }
                             }
                         }
                     }
+                } else {
+                    HiddenPicture(post)
                 }
             }
 
@@ -283,7 +299,17 @@ fun PostCard(
                         fontSize = 12.sp,
                         fontFamily = AppFont
                     )
-                    post.bestRating?.let { BestRating(it) }
+                    if (isSolved) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = 2.dp),
+                        ) {
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = BrightGreen, modifier = Modifier.size(16.dp))
+                            Text(stringResource(R.string.post_solved), color = BrightGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                            post.bestRating?.let { BestRating(it) }
+                        }
+                    }
                 }
 
                 Box(
@@ -299,13 +325,13 @@ fun PostCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
+                            imageVector = if (post.isDraft) Icons.Rounded.Edit else if (isSolved) Icons.Rounded.Replay else Icons.Rounded.PlayArrow,
                             contentDescription = null,
                             tint = BackgroundDark,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = stringResource(R.string.common_play),
+                            text = stringResource(if (post.isDraft) R.string.common_edit else if (isSolved) R.string.post_play_again else R.string.common_play),
                             color = BackgroundDark,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -314,6 +340,21 @@ fun PostCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/** An unsolved puzzle: its colours as a pattern and a question mark, never the answer. */
+@Composable
+private fun HiddenPicture(post: PostItem) {
+    val label = stringResource(R.string.post_hidden_a11y)
+    Box(Modifier.fillMaxWidth().aspectRatio(2f).clearAndSetSemantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        CoverArt(post.cover(rows = 7, cols = 14), Modifier.fillMaxSize(), alpha = 0.55f)
+        Box(
+            Modifier.size(56.dp).clip(CircleShape).background(BackgroundDark).border(2.dp, NeonCyan, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("?", color = NeonCyan, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
         }
     }
 }

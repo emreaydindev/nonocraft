@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.components
 
+import com.neilb.nonocraft.domain.model.ThemePalettes
+import com.neilb.nonocraft.presentation.theme.AppPalette
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +41,7 @@ fun PuzzleAvatar(
     modifier: Modifier = Modifier,
     accent: Color = NeonCyan,
 ) {
+    val palette = AppPalette.current
     Box(
         modifier = modifier
             .size(size)
@@ -61,7 +64,7 @@ fun PuzzleAvatar(
                         if (value > 0) {
                             val argb = avatar.colors.getOrElse(value - 1) { avatar.colors.first() }
                             drawRect(
-                                color = Color(argb),
+                                color = Color(ThemePalettes.boardInk(argb, palette)),
                                 topLeft = Offset(left + c * cell, top + r * cell),
                                 // A hair wider so neighbouring cells don't show seams.
                                 size = Size(cell + 0.5f, cell + 0.5f),

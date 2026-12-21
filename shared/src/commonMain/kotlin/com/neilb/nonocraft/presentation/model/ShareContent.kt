@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.presentation.model
 
 import com.neilb.nonocraft.common.ShareLinks
+import com.neilb.nonocraft.domain.model.Puzzle
 
 /**
  * What the share sheet sends for a puzzle (D§13): the link and a branded image of the solved art.
@@ -36,5 +37,22 @@ fun PostItem.toShareContent(): ShareContent {
         author = author,
         cells = pattern,
         colors = palette,
+    )
+}
+
+/** The win dialog's share; null for a random board, which has no page to link to. */
+fun Puzzle.toShareContent(): ShareContent? {
+    if (type == "random") return null
+    val url = ShareLinks.puzzleUrl(id)
+    val inks = paletteHex.map { 0xFF000000 or (it.removePrefix("#").toLongOrNull(16) ?: 0L) }
+    return ShareContent(
+        puzzleId = id,
+        url = url,
+        shortUrl = url.removePrefix("https://"),
+        title = title,
+        author = username,
+        cells = grid,
+        // The card is light paper: a one-colour puzzle's white ink is printed black.
+        colors = listOf(0xFFFFFFFF) + if (inks.size == 1 && inks[0] == 0xFFFFFFFF) listOf(0xFF000000) else inks,
     )
 }
