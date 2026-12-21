@@ -34,7 +34,7 @@ struct PremiumScreen: View {
         let bulletPoints: [LocalizedStringResource]
     }
 
-    private let slides = [
+    private var slides: [FeatureSlide] { [
         FeatureSlide(
             title: L10n.resource("premium_s1_title"),
             description: L10n.resource("premium_s1_body"),
@@ -67,7 +67,7 @@ struct PremiumScreen: View {
                 L10n.resource("premium_s3_b3"),
             ]
         ),
-    ]
+    ] }
 
     /// Store products as plan cards, in the order the shared state gives them (monthly, yearly, lifetime).
     private var plans: [Plan] {
@@ -237,7 +237,7 @@ struct PremiumScreen: View {
     }
 
     private var purchaseSection: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             if state.isPro {
                 ProStatusCard(entitlement: state.entitlement) { showsManageSubscriptions = true }
             } else if state.isLoading {
@@ -276,7 +276,7 @@ struct PremiumScreen: View {
                 .tint(selectedPlan.accent)
                 .disabled(state.isProcessing)
                 .animation(.easeInOut(duration: 0.2), value: selectedPlan.id)
-                .padding(.top, 8)
+                .padding(.top, 4)
 
                 // Lifetime is a one-time purchase: no renewal terms to show.
                 if selectedPlan.product.kind != .proLifetime {
@@ -414,21 +414,21 @@ struct PremiumScreen: View {
         private var content: some View {
             VStack(spacing: 0) {
                 Image(systemName: slide.icon)
-                    .font(.system(size: 32))
+                    .font(.system(size: 24))
                     .foregroundColor(slide.color)
-                    .frame(width: 72, height: 72)
+                    .frame(width: 52, height: 52)
                     .background(slide.color.opacity(0.15))
                     .clipShape(Circle())
                     .accessibilityHidden(true)
 
                 Text(slide.title)
-                    .font(.app(24, .bold))
+                    .font(.app(20, .bold))
                     .foregroundColor(.textPrimary)
                     .multilineTextAlignment(.center)
                     // Long Turkish words ("Kişiselleştirin") would break mid-word at the largest sizes.
                     .minimumScaleFactor(0.5)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                    .padding(.top, 24)
+                    .padding(.top, 10)
                     .accessibilityAddTraits(.isHeader)
 
                 Text(slide.description)
@@ -436,9 +436,9 @@ struct PremiumScreen: View {
                     .foregroundColor(.textSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
-                    .padding(.top, 12)
+                    .padding(.top, 2)
 
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
                     ForEach(slide.bulletPoints.indices, id: \.self) { index in
                         let point = slide.bulletPoints[index]
                         HStack(alignment: .top, spacing: 12) {
@@ -454,11 +454,10 @@ struct PremiumScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 28)
+                .padding(.top, 14)
             }
             .padding(.horizontal, 32)
-            .padding(.top, 8)
-            .padding(.bottom, isEmbedded ? 0 : 48)
+            .padding(.top, isEmbedded ? 8 : 0)
         }
     }
 
@@ -489,6 +488,7 @@ struct PremiumScreen: View {
                             if let detail = plan.detail {
                                 Text(detail)
                                     .font(.footnote)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .foregroundColor(.textMuted)
                             }
                         }
@@ -504,7 +504,8 @@ struct PremiumScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
                 .background(isSelected ? plan.accent.opacity(0.08) : Color.surfaceDark)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .overlay(

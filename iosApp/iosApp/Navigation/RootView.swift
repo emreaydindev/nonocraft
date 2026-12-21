@@ -147,10 +147,11 @@ struct RootView: View {
         case .forgotPassword:
             ForgotPasswordScreen(
                 onNavigateBack: { _ = authPath.popLast() },
-                onCodeSentSuccess: { authPath.append(.resetPassword) }
+                onCodeSentSuccess: { authPath.append(.resetPassword(email: $0)) }
             )
-        case .resetPassword:
+        case .resetPassword(let email):
             ResetPasswordScreen(
+                email: email,
                 onResetSuccess: {
                     authPath = [.login]
                     showPasswordUpdated = true

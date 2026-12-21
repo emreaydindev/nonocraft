@@ -1,5 +1,14 @@
 package com.neilb.nonocraft.presentation.screens.intro
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Diamond
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.neilb.nonocraft.presentation.theme.OnNeon
+import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.accessibility.rememberReduceMotion
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -48,12 +57,16 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
+private const val STEPS = 5
+private const val COLOUR_PAGE = 3
+private const val LAST_PAGE = STEPS - 1
+
 private enum class Tool { FILL, CROSS, PURPLE, GOLD }
 private enum class CellState { EMPTY, CYAN, PURPLE, GOLD, CROSS }
 
 @Composable
 fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
-    val pagerState = rememberPagerState { 4 }
+    val pagerState = rememberPagerState { STEPS }
     val scope = rememberCoroutineScope()
     val systemHaptic = LocalHapticFeedback.current
     // Settings › Vibration switches these off too.
@@ -70,7 +83,9 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
 
     // Grids for each step
     val grid1 = remember { mutableStateListOf(CellState.EMPTY, CellState.EMPTY, CellState.EMPTY, CellState.EMPTY) }
-    val grid2 = remember { mutableStateListOf(CellState.CYAN, CellState.EMPTY, CellState.CYAN, CellState.CYAN, CellState.EMPTY) }
+    val grid2 = remember { mutableStateListOf(CellState.CYAN, CellState.EMPTY, CellState.CYAN, CellState.CYAN, CellState.CYAN) }
+    // 3×3 plus sign: the middle row is done, the column clue asks for the squares above and below.
+    val gridColumns = remember { mutableStateListOf(*Array(9) { if (it in 3..5) CellState.CYAN else CellState.EMPTY }) }
     val grid3 = remember { mutableStateListOf(CellState.EMPTY, CellState.EMPTY, CellState.EMPTY, CellState.EMPTY, CellState.EMPTY) }
 
     // Animation for hand
@@ -81,7 +96,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
     LaunchedEffect(page, grid3.count { it != CellState.EMPTY }) {
         // Reduce Motion: the hand rests at the start of the stroke instead of sweeping over and over.
         if (reduceMotion) {
-            handX.snapTo(if (page == 2) (grid3.count { it != CellState.EMPTY } * 150).toFloat() else 0f)
+            handX.snapTo(if (page == COLOUR_PAGE) (grid3.count { it != CellState.EMPTY } * 150).toFloat() else 0f)
             return@LaunchedEffect
         }
         if (page == 0) {
@@ -90,7 +105,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                 delay(400.milliseconds)
                 handX.snapTo(0f)
             }
-        } else if (page == 2) {
+        } else if (page == COLOUR_PAGE) {
             val filledCount = grid3.count { it != CellState.EMPTY }
             val startX = (filledCount * 150).toFloat()
             val endX = startX + 150f
@@ -131,7 +146,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                         .border(1.dp, BorderDark, RoundedCornerShape(20.dp))
                         .rippleClickable { onNavigateToDashboard() }
                         .padding(horizontal = 14.dp, vertical = 7.dp)
-                        .visible(page != 3)
+                        .visible(page != LAST_PAGE)
                 ) {
                     Text(
                         text = stringResource(R.string.common_skip),
@@ -158,16 +173,17 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                 ) {
                     val titles = listOf(
                         stringResource(R.string.tutorial_1_title), stringResource(R.string.tutorial_2_title),
-                        stringResource(R.string.tutorial_3_title), stringResource(R.string.tutorial_4_title),
+                        stringResource(R.string.tutorial_columns_title), stringResource(R.string.tutorial_3_title), stringResource(R.string.tutorial_4_title),
                     )
                     val descriptions = listOf(
                         stringResource(R.string.tutorial_1_body),
                         stringResource(R.string.tutorial_2_body),
+                        stringResource(R.string.tutorial_columns_body),
                         stringResource(R.string.tutorial_3_body),
                         stringResource(R.string.tutorial_4_body)
                     )
                     Text(
-                        text = stringResource(R.string.tutorial_step, p + 1, 4),
+                        text = stringResource(R.string.tutorial_step, p + 1, STEPS),
                         color = NeonCyan.copy(alpha = 0.7f),
                         fontSize = 11.sp,
                         letterSpacing = 1.5.sp,
@@ -185,10 +201,10 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                     Text(
                         text = descriptions[p],
                         color = TextSecondary,
-                        fontSize = 12.sp,
+                        fontSize = 15.sp,
                         fontFamily = AppFont,
                         textAlign = TextAlign.Center,
-                        lineHeight = 16.sp
+                        lineHeight = 21.sp
                     )
                 }
             }
@@ -221,36 +237,48 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             } else {
                                 grid2[1] = CellState.CROSS
-                                scope.launch { delay(800.milliseconds); pagerState.animateScrollToPage(2) }
+                                scope.launch { delay(800.milliseconds); selectedTool = Tool.FILL; pagerState.animateScrollToPage(2) }
                             }
                         }
-                        2 -> Step3Content(grid3, handX.value) {
-                            val nextEmptyIdx = grid3.indexOfFirst { it == CellState.EMPTY }
-                            if (nextEmptyIdx != -1) {
-                                val requiredTool = if (nextEmptyIdx < 3) Tool.PURPLE else Tool.GOLD
-                                if (selectedTool == requiredTool) {
-                                    grid3[nextEmptyIdx] = if (requiredTool == Tool.PURPLE) CellState.PURPLE else CellState.GOLD
-                                    if (grid3.all { it != CellState.EMPTY }) {
-                                        scope.launch { delay(600.milliseconds); pagerState.animateScrollToPage(3) }
+                        2 -> ColumnsContent(gridColumns) { idx ->
+                            if (gridColumns[idx] == CellState.EMPTY) {
+                                if (selectedTool == Tool.FILL && (idx == 1 || idx == 7)) {
+                                    gridColumns[idx] = CellState.CYAN
+                                    if (gridColumns[1] == CellState.CYAN && gridColumns[7] == CellState.CYAN) {
+                                        scope.launch { delay(600.milliseconds); selectedTool = Tool.PURPLE; pagerState.animateScrollToPage(COLOUR_PAGE) }
                                     }
                                 } else {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 }
                             }
                         }
-                        3 -> Step4Content()
+                        COLOUR_PAGE -> Step3Content(grid3, handX.value) {
+                            val nextEmptyIdx = grid3.indexOfFirst { it == CellState.EMPTY }
+                            if (nextEmptyIdx != -1) {
+                                val requiredTool = if (nextEmptyIdx < 3) Tool.PURPLE else Tool.GOLD
+                                if (selectedTool == requiredTool) {
+                                    grid3[nextEmptyIdx] = if (requiredTool == Tool.PURPLE) CellState.PURPLE else CellState.GOLD
+                                    if (grid3.all { it != CellState.EMPTY }) {
+                                        scope.launch { delay(600.milliseconds); pagerState.animateScrollToPage(LAST_PAGE) }
+                                    }
+                                } else {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                            }
+                        }
+                        LAST_PAGE -> GoodToKnow()
                     }
                 }
             }
 
-            if (page == 3) {
+            if (page == LAST_PAGE) {
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 24.dp, vertical = 24.dp)
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF4CAF50))
+                        .background(NeonCyan)
                         .rippleClickable(onClick = {
                             onNavigateToDashboard()
                         }),
@@ -260,7 +288,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                         text = stringResource(R.string.common_start),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = OnNeon,
                     )
                 }
             } else {
@@ -271,11 +299,12 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ToolButton(Tool.CROSS, selectedTool == Tool.CROSS, Color.Transparent) { selectedTool = Tool.CROSS }
-                    Spacer(Modifier.width(16.dp))
-                    ToolButton(Tool.FILL, selectedTool == Tool.FILL, NeonCyan) { selectedTool = Tool.FILL }
-                    if (page >= 2) {
+                    // Only the tools this step uses.
+                    if (page < COLOUR_PAGE) {
+                        ToolButton(Tool.CROSS, selectedTool == Tool.CROSS, Color.Transparent) { selectedTool = Tool.CROSS }
                         Spacer(Modifier.width(16.dp))
+                        ToolButton(Tool.FILL, selectedTool == Tool.FILL, NeonCyan) { selectedTool = Tool.FILL }
+                    } else {
                         ToolButton(Tool.PURPLE, selectedTool == Tool.PURPLE, PurpleAccent) { selectedTool = Tool.PURPLE }
                         Spacer(Modifier.width(16.dp))
                         ToolButton(Tool.GOLD, selectedTool == Tool.GOLD, GameGold) { selectedTool = Tool.GOLD }
@@ -294,9 +323,8 @@ private fun Step1Content(grid: List<CellState>, handOffset: Float, onFill: () ->
             .padding(end = 16.dp)
             .clearAndSetSemantics { contentDescription = clueLabel })
         Box {
-            Text("👆", fontSize = 30.sp, modifier = Modifier
-                .clearAndSetSemantics { }
-                .offset { IntOffset(handOffset.roundToInt(), 40) }
+            PointingHand(Modifier
+                .offset { IntOffset((handOffset / 150f * 54.dp.toPx()).roundToInt() + 12.dp.roundToPx(), 20.dp.roundToPx()) }
                 .zIndex(2f))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -350,9 +378,8 @@ private fun Step3Content(grid: List<CellState>, handOffset: Float, onFill: () ->
             Text("2", color = GameGold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         Box {
-            Text("👆", fontSize = 30.sp, modifier = Modifier
-                .clearAndSetSemantics { }
-                .offset { IntOffset(handOffset.roundToInt(), 40) }
+            PointingHand(Modifier
+                .offset { IntOffset((handOffset / 150f * 54.dp.toPx()).roundToInt() + 12.dp.roundToPx(), 20.dp.roundToPx()) }
                 .zIndex(2f))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -373,64 +400,68 @@ private fun Step3Content(grid: List<CellState>, handOffset: Float, onFill: () ->
     }
 }
 
+/** Drawn, not an emoji: white with a dark edge so it reads on every colour and theme. */
 @Composable
-private fun Step4Content() {
-    val checkData = listOf(
-        "00000000000000",
-        "00000000000000",
-        "00000000000100",
-        "00000000001110",
-        "00000000011111",
-        "00100000111110",
-        "01110001111100",
-        "11111011111000",
-        "01111111110000",
-        "00111111100000",
-        "00011111000000",
-        "00001110000000",
-        "00000100000000",
-        "00000000000000"
-    )
+private fun PointingHand(modifier: Modifier = Modifier) {
+    Box(modifier.size(36.dp)) {
+        Icon(Icons.Rounded.TouchApp, contentDescription = null, tint = Color.Black.copy(alpha = 0.75f), modifier = Modifier.size(36.dp))
+        Icon(Icons.Rounded.TouchApp, contentDescription = null, tint = Color.White, modifier = Modifier.padding(2.dp).size(32.dp))
+    }
+}
 
-    val green = Color(0xFF4CAF50)
-    val rowClues = listOf("", "", "1", "3", "5", "1 5", "3 5", "5 5", "9", "7", "5", "3", "1", "")
-    val colClues = listOf("1", "3", "5", "5", "5", "5", "5", "5", "5", "5", "5", "5", "3", "1")
-
-    val finishedLabel = stringResource(R.string.tutorial_finished_puzzle)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = finishedLabel }
-    ) {
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 4.dp)) {
-            Box(Modifier.size(16.dp))
-            rowClues.forEach { clue ->
-                Text(clue, color = green, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.height(19.dp))
+@Composable
+private fun ColumnsContent(grid: List<CellState>, onFill: (Int) -> Unit) {
+    val clues = listOf("1", "3", "1")
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Spacer(Modifier.width(24.dp))
+            clues.forEachIndexed { col, clue ->
+                val label = stringResource(R.string.tutorial_column_clue, clue)
+                Text(
+                    clue, color = if (col == 1) NeonCyan else TextMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, modifier = Modifier.width(50.dp).clearAndSetSemantics { contentDescription = label },
+                )
             }
         }
+        clues.forEachIndexed { row, clue ->
+            val label = stringResource(R.string.tutorial_row_clue, clue)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    clue, color = TextMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(24.dp).clearAndSetSemantics { contentDescription = label },
+                )
+                clues.indices.forEach { col ->
+                    val index = row * 3 + col
+                    CellView(grid[index], index, onClick = { onFill(index) })
+                }
+            }
+        }
+    }
+}
+
+/** The last step: what hearts, hints and crystals are for. */
+@Composable
+private fun GoodToKnow() {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Fact(Icons.Rounded.Favorite, DangerRed, R.string.tutorial_hearts_title, R.string.tutorial_hearts_body)
+        Fact(Icons.Rounded.Lightbulb, GameGold, R.string.tutorial_hints_title, R.string.tutorial_hints_body)
+        Fact(Icons.Rounded.Diamond, NeonCyan, R.string.tutorial_crystals_title, R.string.tutorial_crystals_body)
+    }
+}
+
+@Composable
+private fun Fact(icon: ImageVector, tint: Color, title: Int, body: Int) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
+        }
         Column {
-            Row {
-                colClues.forEach { clue ->
-                    Column(modifier = Modifier.width(19.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        clue.split(" ").forEach {
-                            Text(it, color = green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                checkData.forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                        row.forEach { char ->
-                            Box(
-                                Modifier
-                                    .size(18.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (char == '1') green else SurfaceDark)
-                            )
-                        }
-                    }
-                }
-            }
+            Text(stringResource(title), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+            Text(stringResource(body), color = TextSecondary, fontSize = 14.sp, fontFamily = AppFont)
         }
     }
 }
@@ -519,7 +550,7 @@ private fun ToolButton(tool: Tool, isSelected: Boolean, color: Color, onClick: (
 }
 
 @Composable
-private fun StepDots(count: Int = 4, current: Int) {
+private fun StepDots(count: Int = STEPS, current: Int) {
     // The step is read from the "ADIM x / 4" label, so the dots are decoration.
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clearAndSetSemantics { }) {
         repeat(count) { i ->

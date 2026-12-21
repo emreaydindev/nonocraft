@@ -19,64 +19,61 @@ struct LoginScreen: View {
 
     var body: some View {
         ScreenBackground {
-            VStack(spacing: 0) {
+            AuthPage {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(L10n.string("auth_login_title"))
+                        .font(.app(32, .bold))
+                        .foregroundColor(.textPrimary)
+                    Text(L10n.string("auth_login_subtitle"))
+                        .font(.app(15))
+                        .foregroundColor(.textSecondary)
+                        .padding(.top, 8)
 
-                CenteredScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(L10n.string("auth_login_title"))
-                            .font(.app(32, .bold))
-                            .foregroundColor(.textPrimary)
-                        Text(L10n.string("auth_login_subtitle"))
-                            .font(.app(15))
-                            .foregroundColor(.textSecondary)
-                            .padding(.top, 8)
-
-                        if uiState.guestHasProgress {
-                            // D§12: logging in from a guest adds its progress to that account.
-                            Text(L10n.string("auth_guest_merge_note"))
-                                .font(.app(14))
-                                .foregroundColor(.neonCyan)
-                                .padding(.top, 16)
-                        }
-
-                        SocialSignInButtons(googleLabel: L10n.string("auth_sign_in_with_google"))
-                            .padding(.top, 32)
-                        AuthDivider(label: L10n.string("auth_or_with_email"))
-
-                        if let error = uiState.error {
-                            InfoBanner(message: L10n.string("auth_login_failed"), subMessage: error.message(.login), isError: true)
-                                .padding(.bottom, 14)
-                        }
-
-                        AuthTextField(
-                            text: $identifier,
-                            label: L10n.string("auth_email_or_username"),
-                            placeholder: L10n.string("auth_email_or_username_placeholder"),
-                            isError: uiState.error != nil,
-                            keyboardType: .emailAddress,
-                            contentType: .username
-                        )
-                        .focused($focus, equals: .identifier)
-                        .onSubmit { focus = .password }
-                        .onChange(of: identifier) { _, value in
-                            identifier = value.trimmingCharacters(in: .whitespaces)
-                        }
-
-                        AuthPasswordField(text: $password, label: L10n.string("auth_password"), isError: uiState.error != nil)
-                            .focused($focus, equals: .password)
-                            .onSubmit(submit)
-                            .padding(.top, 12)
-
-                        Button(L10n.string("auth_forgot_password_link"), action: onNavigateToForgotPassword)
-                            .font(.app(13))
+                    if uiState.guestHasProgress {
+                        // D§12: logging in from a guest adds its progress to that account.
+                        Text(L10n.string("auth_guest_merge_note"))
+                            .font(.app(14))
                             .foregroundColor(.neonCyan)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .padding(.top, 8)
-                            .padding(.bottom, 24)
+                            .padding(.top, 16)
                     }
-                    .padding(.horizontal, 28)
-                }
 
+                    SocialSignInButtons(googleLabel: L10n.string("auth_sign_in_with_google"))
+                        .padding(.top, 32)
+                    AuthDivider(label: L10n.string("auth_or_with_email"))
+
+                    if let error = uiState.error {
+                        InfoBanner(message: L10n.string("auth_login_failed"), subMessage: error.message(.login), isError: true)
+                            .padding(.bottom, 14)
+                    }
+
+                    AuthTextField(
+                        text: $identifier,
+                        label: L10n.string("auth_email_or_username"),
+                        placeholder: L10n.string("auth_email_or_username_placeholder"),
+                        isError: uiState.error != nil,
+                        keyboardType: .emailAddress,
+                        contentType: .username
+                    )
+                    .focused($focus, equals: .identifier)
+                    .onSubmit { focus = .password }
+                    .onChange(of: identifier) { _, value in
+                        identifier = value.trimmingCharacters(in: .whitespaces)
+                    }
+
+                    AuthPasswordField(text: $password, label: L10n.string("auth_password"), isError: uiState.error != nil)
+                        .focused($focus, equals: .password)
+                        .onSubmit(submit)
+                        .padding(.top, 12)
+
+                    Button(L10n.string("auth_forgot_password_link"), action: onNavigateToForgotPassword)
+                        .font(.app(13))
+                        .foregroundColor(.neonCyan)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.top, 8)
+                        .padding(.bottom, 24)
+                }
+                .padding(.horizontal, 28)
+            } footer: {
                 VStack(spacing: 24) {
                     PrimaryAuthButton(text: L10n.string("auth_sign_in"), enabled: canSubmit, isLoading: uiState.isLoading, action: submit)
                     Button(action: onNavigateToRegister) {

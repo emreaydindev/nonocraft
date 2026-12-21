@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.auth.login
 
+import com.neilb.nonocraft.presentation.screens.auth.components.AuthPage
 import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import androidx.compose.material3.TextButton
@@ -137,14 +138,28 @@ fun LoginScreen(
         ) {
             AuthBackRow(onBack = onNavigateBack)
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center
-            ) {
+            AuthPage(footer = {
+                PrimaryAuthButton(
+                    text = stringResource(R.string.auth_sign_in),
+                    enabled = identifier.isNotEmpty() && password.isNotEmpty() && !state.isLoading,
+                    isLoading = state.isLoading,
+                    onClick = {
+                        viewModel.login(identifier, password)
+                    },
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = TextSecondary)) { append(stringResource(R.string.auth_no_account_prefix)) }
+                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) { append(stringResource(R.string.auth_sign_up)) }
+                    },
+                    fontSize = 13.sp,
+                    fontFamily = AppFont,
+                    modifier = Modifier.rippleClickable(onNavigateToRegister),
+                )
+            }) {
                 Text(
                     text = stringResource(R.string.auth_login_title),
                     color = TextPrimary,
@@ -243,32 +258,6 @@ fun LoginScreen(
                 }
 
                 Spacer(Modifier.height(24.dp))
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                PrimaryAuthButton(
-                    text = stringResource(R.string.auth_sign_in),
-                    enabled = identifier.isNotEmpty() && password.isNotEmpty() && !state.isLoading,
-                    isLoading = state.isLoading,
-                    onClick = {
-                        viewModel.login(identifier, password)
-                    },
-                )
-
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = TextSecondary)) { append(stringResource(R.string.auth_no_account_prefix)) }
-                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) { append(stringResource(R.string.auth_sign_up)) }
-                    },
-                    fontSize = 13.sp,
-                    fontFamily = AppFont,
-                    modifier = Modifier.rippleClickable(onNavigateToRegister),
-                )
             }
         }
     }

@@ -1,7 +1,7 @@
 import Shared
 import SwiftUI
 
-/// Four-step interactive tutorial: drag to fill, mark an empty cell, fill coloured groups, done.
+/// Five-step interactive tutorial: drag to fill, mark the gap, columns, coloured groups, then hearts, hints and crystals.
 struct TutorialScreen: View {
     let onNavigateToDashboard: () -> Void
 
@@ -11,12 +11,14 @@ struct TutorialScreen: View {
     @State private var page = 0
     @State private var selectedTool: Tool = .fill
     @State private var grid1: [CellState] = Array(repeating: .empty, count: 4)
-    @State private var grid2: [CellState] = [.cyan, .empty, .cyan, .cyan, .empty]
+    @State private var grid2: [CellState] = [.cyan, .empty, .cyan, .cyan, .cyan]
+    /// 3×3 plus sign; the middle row is done, the column clue asks for the squares above and below.
+    @State private var gridColumns: [CellState] = [.empty, .empty, .empty, .cyan, .cyan, .cyan, .empty, .empty, .empty]
     @State private var grid3: [CellState] = Array(repeating: .empty, count: 5)
 
-    private let titles: [LocalizedStringResource] = (1...4).map { L10n.resource("tutorial_\($0)_title") }
-    private let descriptions: [LocalizedStringResource] = (1...4).map { L10n.resource("tutorial_\($0)_body") }
-    private let successGreen = Color(hex: 0x4CAF50)
+    private static let steps = ["1", "2", "columns", "3", "4"]
+    private static let lastPage = steps.count - 1
+    private let successGreen = Color.neonCyan
     private let wrongToolHaptic = UINotificationFeedbackGenerator()
     @Environment(\.appPreferences) private var preferences
 
@@ -34,11 +36,11 @@ struct TutorialScreen: View {
                     stepContent
                         .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
 
-                    if page == 3 {
+                    if page == Self.lastPage {
                         Button(action: onNavigateToDashboard) {
                             Text(L10n.string("common_start"))
                                 .font(.app(15, .semibold))
-                                .foregroundColor(.white)
+                                .foregroundColor(.onNeon)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 52)
                                 .background(successGreen)
@@ -60,7 +62,7 @@ struct TutorialScreen: View {
     private var header: some View {
         HStack {
             HStack(spacing: 6) {
-                ForEach(0..<4, id: \.self) { index in
+                ForEach(Self.steps.indices, id: \.self) { index in
                     Circle()
                         .fill(index == page ? Color.neonCyan : Color.surfaceVariantDark)
                         .frame(width: index == page ? 8 : 6, height: index == page ? 8 : 6)
@@ -81,9 +83,9 @@ struct TutorialScreen: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .opacity(page == 3 ? 0 : 1)
-            .disabled(page == 3)
-            .accessibilityHidden(page == 3)
+            .opacity(page == Self.lastPage ? 0 : 1)
+            .disabled(page == Self.lastPage)
+            .accessibilityHidden(page == Self.lastPage)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -91,17 +93,17 @@ struct TutorialScreen: View {
 
     private var stepText: some View {
         VStack(spacing: 0) {
-            Text(L10n.format("tutorial_step", page + 1, 4))
+            Text(L10n.format("tutorial_step", page + 1, Self.steps.count))
                 .font(.app(11))
                 .kerning(1.5)
                 .foregroundColor(.neonCyan.opacity(0.7))
-            Text(titles[page])
+            Text(L10n.string("tutorial_\(Self.steps[page])_title"))
                 .font(.app(20, .bold))
                 .foregroundColor(.textPrimary)
                 .padding(.top, 2)
-            Text(descriptions[page])
-                .font(.app(12))
-                .lineSpacing(2)
+            Text(L10n.string("tutorial_\(Self.steps[page])_body"))
+                .font(.app(15))
+                .lineSpacing(3)
                 .foregroundColor(.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
@@ -140,6 +142,8 @@ struct TutorialScreen: View {
                 }
             }
         case 2:
+            columnsBoard
+        case 3:
             let filled = grid3.filter { $0 != .empty }.count
             HStack(spacing: 16) {
                 VStack(alignment: .trailing, spacing: 0) {
@@ -156,17 +160,77 @@ struct TutorialScreen: View {
                 DragFillRow(cells: grid3, handStartCell: filled, showsHand: filled < 5, onReachNextCell: fillStep3)
             }
         default:
-            CompletedCheckmark(color: successGreen)
+            goodToKnow
         }
+    }
+
+    private var columnsBoard: some View {
+        let clues = ["1", "3", "1"]
+        return Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+            GridRow {
+                Color.clear.frame(width: 24, height: 1)
+                ForEach(clues.indices, id: \.self) { col in
+                    Text(clues[col])
+                        .foregroundColor(col == 1 ? .neonCyan : .textMuted)
+                        .accessibilityLabel(L10n.format("tutorial_column_clue", clues[col]))
+                }
+            }
+            ForEach(clues.indices, id: \.self) { row in
+                GridRow {
+                    Text(clues[row])
+                        .foregroundColor(.textMuted)
+                        .accessibilityLabel(L10n.format("tutorial_row_clue", clues[row]))
+                    ForEach(clues.indices, id: \.self) { col in
+                        let index = row * 3 + col
+                        Button { fillColumn(index) } label: { TutorialCell(state: gridColumns[index]) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.format("tutorial_square", index + 1))
+                            .accessibilityValue(gridColumns[index].spokenName)
+                    }
+                }
+            }
+        }
+        .font(.app(18, .bold))
+    }
+
+    private var goodToKnow: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            fact("heart.fill", .dangerRed, "hearts")
+            fact("lightbulb.fill", .gameGold, "hints")
+            fact("diamond.fill", .neonCyan, "crystals")
+        }
+        .padding(.horizontal, 28)
+    }
+
+    private func fact(_ icon: String, _ tint: Color, _ key: String) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: icon)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 52, height: 52)
+                .background(tint.opacity(0.14), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.string("tutorial_\(key)_title")).font(.app(16, .bold)).foregroundStyle(Color.textPrimary)
+                Text(L10n.string("tutorial_\(key)_body")).font(.app(14)).foregroundStyle(Color.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var toolRow: some View {
         HStack(spacing: 16) {
-            toolButton(.cross, tint: .textPrimary, label: L10n.string("game_cross_tool")) {
-                Text("✕").font(.system(size: 24, weight: .bold)).foregroundColor(.dangerRed)
+            // Only the tools this step uses.
+            if page < 3 {
+                toolButton(.cross, tint: .textPrimary, label: L10n.string("game_cross_tool")) {
+                    Text("✕").font(.system(size: 24, weight: .bold)).foregroundColor(.dangerRed)
+                }
             }
-            toolButton(.fill, tint: .neonCyan, label: L10n.string("game_fill")) { swatch(.neonCyan) }
-            if page >= 2 {
+            if page < 3 {
+                toolButton(.fill, tint: .neonCyan, label: L10n.string("game_fill")) { swatch(.neonCyan) }
+            } else {
                 toolButton(.purple, tint: .purpleAccent, label: L10n.string("tutorial_tool_purple")) { swatch(.purpleAccent) }
                 toolButton(.gold, tint: .gameGold, label: L10n.string("tutorial_tool_gold")) { swatch(.gameGold) }
             }
@@ -210,12 +274,19 @@ struct TutorialScreen: View {
         advance(to: 2, after: 0.8)
     }
 
+    private func fillColumn(_ index: Int) {
+        guard gridColumns[index] == .empty else { return }
+        guard selectedTool == .fill, index == 1 || index == 7 else { return wrongToolError() }
+        gridColumns[index] = .cyan
+        if gridColumns[1] == .cyan && gridColumns[7] == .cyan { advance(to: 3, after: 0.6) }
+    }
+
     private func fillStep3() {
         guard let next = grid3.firstIndex(of: .empty) else { return }
         let required: Tool = next < 3 ? .purple : .gold
         guard selectedTool == required else { return wrongToolError() }
         grid3[next] = required == .purple ? .purple : .gold
-        if !grid3.contains(.empty) { advance(to: 3, after: 0.6) }
+        if !grid3.contains(.empty) { advance(to: 4, after: 0.6) }
     }
 
     /// Settings › Vibration switches this off too.
@@ -226,7 +297,11 @@ struct TutorialScreen: View {
     private func advance(to nextPage: Int, after delay: Double) {
         Task {
             try? await Task.sleep(for: .seconds(delay))
-            withAnimation(.easeInOut(duration: 0.3)) { page = nextPage }
+            withAnimation(.easeInOut(duration: 0.3)) {
+                page = nextPage
+                // The gap step asks for the cross itself; the others start with the right tool in hand.
+                if nextPage == 2 { selectedTool = .fill } else if nextPage == 3 { selectedTool = .purple }
+            }
         }
     }
 }
@@ -295,8 +370,12 @@ private struct DragFillRow: View {
         )
         .overlay(alignment: .topLeading) {
             if showsHand {
-                Text("👆")
+                // Drawn, not an emoji: white with a dark edge so it reads on every colour and theme.
+                Image(systemName: "hand.point.up.left.fill")
                     .font(.system(size: 30))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.9), radius: 1)
+                    .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
                     .offset(x: CGFloat(handStartCell) * cellPitch + handTravel + 8, y: 18)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -320,54 +399,5 @@ private struct DragFillRow: View {
         .accessibilityHint(L10n.string("tutorial_drag_row_hint"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onReachNextCell() }
-    }
-}
-
-/// Solved nonogram in the shape of a check mark.
-private struct CompletedCheckmark: View {
-    let color: Color
-
-    private let rows = [
-        "00000000000000", "00000000000000", "00000000000100", "00000000001110", "00000000011111",
-        "00100000111110", "01110001111100", "11111011111000", "01111111110000", "00111111100000",
-        "00011111000000", "00001110000000", "00000100000000", "00000000000000",
-    ]
-    private let rowClues = ["", "", "1", "3", "5", "1 5", "3 5", "5 5", "9", "7", "5", "3", "1", ""]
-    private let colClues = ["1", "3", "5", "5", "5", "5", "5", "5", "5", "5", "5", "5", "3", "1"]
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 4) {
-            VStack(alignment: .trailing, spacing: 1) {
-                ForEach(rowClues.indices, id: \.self) { index in
-                    Text(rowClues[index])
-                        .font(.appFixed(9, .bold))
-                        .foregroundColor(color)
-                        .frame(height: 18)
-                }
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 1) {
-                    ForEach(colClues.indices, id: \.self) { index in
-                        Text(colClues[index])
-                            .font(.appFixed(9, .bold))
-                            .foregroundColor(color)
-                            .frame(width: 18)
-                    }
-                }
-                VStack(spacing: 1) {
-                    ForEach(rows.indices, id: \.self) { row in
-                        HStack(spacing: 1) {
-                            ForEach(Array(rows[row].enumerated()), id: \.offset) { _, char in
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(char == "1" ? color : Color.surfaceDark)
-                                    .frame(width: 18, height: 18)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(L10n.string("tutorial_finished_puzzle"))
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 enum AuthRoute: Hashable {
-    case login, register, forgotPassword, resetPassword
+    case login, register, forgotPassword, resetPassword(email: String)
 }
 
 enum SettingsRoute: Hashable {

@@ -23,81 +23,78 @@ struct RegisterScreen: View {
 
     var body: some View {
         ScreenBackground {
-            VStack(spacing: 0) {
+            AuthPage {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(L10n.string("auth_register_title"))
+                        .font(.app(32, .bold))
+                        .foregroundColor(.textPrimary)
 
-                CenteredScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(L10n.string("auth_register_title"))
-                            .font(.app(32, .bold))
-                            .foregroundColor(.textPrimary)
+                    SocialSignInButtons(googleLabel: L10n.string("auth_sign_up_with_google"))
+                        .padding(.top, 32)
+                    AuthDivider(label: L10n.string("auth_or_with_email"))
 
-                        SocialSignInButtons(googleLabel: L10n.string("auth_sign_up_with_google"))
-                            .padding(.top, 32)
-                        AuthDivider(label: L10n.string("auth_or_with_email"))
+                    if let error = uiState.error {
+                        InfoBanner(message: L10n.string("auth_register_failed"), subMessage: error.message(.register), isError: true)
+                            .padding(.bottom, 14)
+                    }
 
-                        if let error = uiState.error {
-                            InfoBanner(message: L10n.string("auth_register_failed"), subMessage: error.message(.register), isError: true)
-                                .padding(.bottom, 14)
-                        }
-
-                        AuthTextField(
-                            text: $username, label: L10n.string("auth_username"), placeholder: L10n.string("auth_username_placeholder"),
-                            isError: uiState.error != nil, keyboardType: .asciiCapable, contentType: .username
-                        ) {
-                            if !username.isEmpty && uiState.error == nil {
-                                Text("✓").font(.system(size: 15)).foregroundColor(.neonCyan)
-                                    .accessibilityLabel(L10n.string("auth_valid"))
-                            }
-                        }
-                        .focused($focus, equals: .username)
-                        .onSubmit { focus = .email }
-                        .onChange(of: username) { _, value in
-                            username = value.trimmingCharacters(in: .whitespaces).lowercased()
-                        }
-
-                        AuthTextField(
-                            text: $email, label: L10n.string("auth_email"), placeholder: L10n.string("auth_email_placeholder"),
-                            isError: !isEmailValid, errorMessage: L10n.string("auth_email_invalid"),
-                            keyboardType: .emailAddress, contentType: .emailAddress
-                        )
-                        .focused($focus, equals: .email)
-                        .onSubmit { focus = .password }
-                        .onChange(of: email) { _, value in
-                            email = value.trimmingCharacters(in: .whitespaces)
-                        }
-                        .padding(.top, 12)
-
-                        AuthPasswordField(text: $password, label: L10n.string("auth_password"), contentType: .newPassword)
-                            .focused($focus, equals: .password)
-                            .onSubmit(submit)
-                            .padding(.top, 12)
-
-                        if !password.isEmpty {
-                            PasswordStrengthBar(password: password)
-                                .padding(.top, 8)
-
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(L10n.string("auth_requirements"))
-                                    .font(.app(11))
-                                    .kerning(0.8)
-                                    .foregroundColor(.textMuted)
-                                    .padding(.bottom, 8)
-                                PasswordRequirementRow(text: L10n.string("auth_req_min_length"), met: isPasswordLongEnough)
-                                PasswordRequirementRow(text: L10n.string("auth_req_uppercase"), met: password.contains(where: \.isUppercase))
-                                PasswordRequirementRow(text: L10n.string("auth_req_digit"), met: password.contains(where: \.isNumber))
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                            .background(Color.surfaceDark)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .padding(.top, 16)
+                    AuthTextField(
+                        text: $username, label: L10n.string("auth_username"), placeholder: L10n.string("auth_username_placeholder"),
+                        isError: uiState.error != nil, keyboardType: .asciiCapable, contentType: .username
+                    ) {
+                        if !username.isEmpty && uiState.error == nil {
+                            Text("✓").font(.system(size: 15)).foregroundColor(.neonCyan)
+                                .accessibilityLabel(L10n.string("auth_valid"))
                         }
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.bottom, 24)
-                }
+                    .focused($focus, equals: .username)
+                    .onSubmit { focus = .email }
+                    .onChange(of: username) { _, value in
+                        username = value.trimmingCharacters(in: .whitespaces).lowercased()
+                    }
 
+                    AuthTextField(
+                        text: $email, label: L10n.string("auth_email"), placeholder: L10n.string("auth_email_placeholder"),
+                        isError: !isEmailValid, errorMessage: L10n.string("auth_email_invalid"),
+                        keyboardType: .emailAddress, contentType: .emailAddress
+                    )
+                    .focused($focus, equals: .email)
+                    .onSubmit { focus = .password }
+                    .onChange(of: email) { _, value in
+                        email = value.trimmingCharacters(in: .whitespaces)
+                    }
+                    .padding(.top, 12)
+
+                    AuthPasswordField(text: $password, label: L10n.string("auth_password"), contentType: .newPassword)
+                        .focused($focus, equals: .password)
+                        .onSubmit(submit)
+                        .padding(.top, 12)
+
+                    if !password.isEmpty {
+                        PasswordStrengthBar(password: password)
+                            .padding(.top, 8)
+
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(L10n.string("auth_requirements"))
+                                .font(.app(11))
+                                .kerning(0.8)
+                                .foregroundColor(.textMuted)
+                                .padding(.bottom, 8)
+                            PasswordRequirementRow(text: L10n.string("auth_req_min_length"), met: isPasswordLongEnough)
+                            PasswordRequirementRow(text: L10n.string("auth_req_uppercase"), met: password.contains(where: \.isUppercase))
+                            PasswordRequirementRow(text: L10n.string("auth_req_digit"), met: password.contains(where: \.isNumber))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(Color.surfaceDark)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(.top, 16)
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.bottom, 24)
+            } footer: {
                 VStack(spacing: 0) {
                     PrimaryAuthButton(text: L10n.string("auth_sign_up"), enabled: canSubmit, isLoading: uiState.isLoading, action: submit)
                     Button(action: onNavigateToLogin) {

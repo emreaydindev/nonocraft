@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.screens.auth.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.neilb.nonocraft.presentation.theme.logoRes
 import com.neilb.nonocraft.presentation.theme.LocalAppIcon
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -589,3 +593,21 @@ fun Modifier.rippleClickable(role: Role?, onClick: () -> Unit): Modifier = this.
     role = role,
     onClick = onClick,
 )
+/**
+ * A sign-in page under the back row: [content] centred, [footer] (the main button) at the bottom. Both scroll
+ * together, so with the keyboard up the button waits below the fields instead of covering them.
+ */
+@Composable
+fun ColumnScope.AuthPage(footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val pageHeight = maxHeight
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = pageHeight).padding(horizontal = 28.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Spacer(Modifier.height(0.dp))
+            Column(Modifier.fillMaxWidth(), content = content)
+            Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, content = footer)
+        }
+    }
+}

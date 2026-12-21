@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.account
 
+import com.neilb.nonocraft.common.showToast
+import androidx.compose.ui.platform.LocalContext
+import com.neilb.nonocraft.presentation.text.ErrorContext
+import com.neilb.nonocraft.presentation.text.toMessage
+import com.neilb.nonocraft.presentation.theme.DangerRed
 import androidx.compose.ui.semantics.heading
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -31,11 +36,20 @@ fun ChangePasswordScreen(
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val canSubmit = currentPassword.isNotEmpty() && newPassword.isNotEmpty() && newPassword == confirmPassword && !isLoading
 
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
-            if (event is ChangePasswordUiEvent.Success) {
-                onNavigateBack()
+            isLoading = event is ChangePasswordUiEvent.Loading
+            when (event) {
+                is ChangePasswordUiEvent.Success -> {
+                    context.showToast(context.getString(R.string.settings_password_changed), isError = false)
+                    onNavigateBack()
+                }
+                is ChangePasswordUiEvent.Error -> context.showToast(event.code.toMessage(context, ErrorContext.CHANGE_PASSWORD))
+                is ChangePasswordUiEvent.Loading -> Unit
             }
         }
     }
@@ -70,15 +84,19 @@ fun ChangePasswordScreen(
                 CustomTextField(value = newPassword, onValueChange = { newPassword = it }, label = stringResource(R.string.change_password_new), isPassword = true)
                 CustomTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, label = stringResource(R.string.change_password_repeat), isPassword = true)
 
+                if (confirmPassword.isNotEmpty() && newPassword != confirmPassword) {
+                    Text(stringResource(R.string.auth_passwords_dont_match), color = DangerRed, fontSize = 13.sp, fontFamily = AppFont)
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(NeonCyan)
+                        .background(NeonCyan.copy(alpha = if (canSubmit) 1f else 0.4f))
                         .rippleClickable {
-                            if (newPassword == confirmPassword) {
+                            if (canSubmit) {
                                 viewModel.changePassword(currentPassword, newPassword)
                             }
                         }

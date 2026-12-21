@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.screens.settings
 
+import com.neilb.nonocraft.domain.model.registeredId
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import com.neilb.nonocraft.domain.use_case.notification.UnregisterPushToken
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -43,6 +47,11 @@ class SettingsViewModel(
 
     /** False when [icon] is Pro and the player isn't: the screen opens the paywall. */
     fun selectAppIcon(icon: AppIconStyle): Boolean = selectAppearance.icon(icon)
+
+    /** Guests have no password, profile or sign-out to manage; they get a sign-in row instead. */
+    val isGuest: StateFlow<Boolean> = sessionManager.userProfile
+        .map { it?.registeredId() == null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, sessionManager.userProfile.value?.registeredId() == null)
 
     /** The on-device switches (neon, vibration, sound, music, wrong-move warning); saved as they change. */
     val preferences: StateFlow<AppPreferences> = observePreferences()

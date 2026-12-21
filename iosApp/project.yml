@@ -41,11 +41,10 @@ targets:
         # From ../version.xcconfig through Base.xcconfig (shared with Android).
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        # Launch screen: the logo at the splash's size on the default Dark background (#121212).
+        # Launch screen: the default Dark background (#121212) only. It can't follow the chosen app icon, so the
+        # logo waits for the animated splash.
         UILaunchScreen:
-          UIImageName: LaunchLogo
           UIColorName: LaunchBackground
-          UIImageRespectsSafeAreaInsets: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # Phones stay portrait; iPad (and its multitasking windows) rotates freely (DECISIONS §15).
         UISupportedInterfaceOrientations~ipad:

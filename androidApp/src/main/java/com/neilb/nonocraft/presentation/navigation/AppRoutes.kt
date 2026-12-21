@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
     @Serializable data object Login : Route
     @Serializable data object Register : Route
     @Serializable data object ForgotPassword : Route
-    @Serializable data object ResetPassword : Route
+    @Serializable data class ResetPassword(val email: String) : Route
 
     @Serializable data object DashboardRoot : Route
     @Serializable data object Playground : Route

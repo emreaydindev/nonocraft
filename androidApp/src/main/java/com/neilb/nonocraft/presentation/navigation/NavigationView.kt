@@ -272,14 +272,15 @@ fun NavigationView() {
             composable<Route.ForgotPassword> {
                 ForgotPasswordScreen(
                     onNavigateBack = { rootNavController.popBackStack() },
-                    onCodeSentSuccess = {
-                        rootNavController.navigate(Route.ResetPassword)
+                    onCodeSentSuccess = { email ->
+                        rootNavController.navigate(Route.ResetPassword(email))
                     }
                 )
             }
 
-            composable<Route.ResetPassword> {
+            composable<Route.ResetPassword> { entry ->
                 ResetPasswordScreen(
+                    email = entry.toRoute<Route.ResetPassword>().email,
                     onNavigateBack = { rootNavController.popBackStack() },
                     onResetSuccess = {
                         rootNavController.navigate(Route.Login) {

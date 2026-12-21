@@ -677,13 +677,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter your email and we'll send you a verification code."
+            "value" : "Tell us your email and we'll send you a code."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "E-posta adresini gir, sana bir doğrulama kodu gönderelim."
+            "value" : "E-postanı yaz, sana bir kod gönderelim."
           }
         }
       }
@@ -711,13 +711,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Join the community, design and explore."
+            "value" : "Solve pictures, draw your own, see what others made."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Topluluğa katıl, tasarla ve keşfet."
+            "value" : "Resimleri çöz, kendininkini çiz, başkalarının yaptıklarına bak."
           }
         }
       }
@@ -4407,13 +4407,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This can't be undone. All your data, puzzles and progress will be deleted permanently. Are you sure?"
+            "value" : "Your puzzles, stars and progress will be gone for good, and we can't bring them back."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu işlem geri alınamaz. Tüm verilerin, bulmacaların ve ilerlemen kalıcı olarak silinecek. Emin misin?"
+            "value" : "Bulmacaların, yıldızların ve ilerlemen tamamen silinir, geri getiremeyiz."
           }
         }
       }
@@ -4968,13 +4968,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please remove the inappropriate words and try again."
+            "value" : "Some of those words aren't okay here. Change them and try again."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lütfen uygunsuz kelimeleri kaldırıp tekrar dene."
+            "value" : "Buradaki bazı kelimeler uygun değil. Değiştirip tekrar dene."
           }
         }
       }
@@ -5070,13 +5070,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connection error. Please check your internet."
+            "value" : "Can't connect. Is your internet on?"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bağlantı hatası. Lütfen internetinizi kontrol edin."
+            "value" : "Bağlanamadık. İnternetin açık mı?"
           }
         }
       }
@@ -6625,13 +6625,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No stars yet in this period. Solve puzzles to get on the board."
+            "value" : "Nobody has stars here yet. Solve one and you're first."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu dönemde henüz yıldız yok. Listeye girmek için bulmaca çöz."
+            "value" : "Burada henüz kimsenin yıldızı yok. Bir tane çöz, ilk sen ol."
           }
         }
       }
@@ -7612,13 +7612,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discover thousands of unique nonogram puzzles, refreshed every day. Put your logic to work."
+            "value" : "A new picture is waiting every day, and there are plenty more in between."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her gün yenilenen, binlerce benzersiz nonogram bulmacasını keşfet. Mantığını konuştur."
+            "value" : "Her gün yeni bir resim seni bekliyor, arada çözecek daha bir sürü var."
           }
         }
       }
@@ -7680,13 +7680,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create your own pixel art and share it with the community. Collect likes, become a legend."
+            "value" : "Draw a picture and we turn it into a puzzle. Then watch others try to solve it."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kendi pixel artını oluştur, toplulukla paylaş. Beğenileri topla, efsane ol."
+            "value" : "Bir resim çiz, onu bulmacaya çevirelim. Sonra başkalarının çözmesini izle."
           }
         }
       }
@@ -7748,13 +7748,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play ad-free with Premium; get unlimited crystals, extra hearts and special boosts."
+            "value" : "Pro takes the ads away and gives you endless crystals and two extra hearts."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premium ile reklamsız bir deneyim yaşa; sınırsız kristal, fazladan kalpler ve özel öne çıkarmalar kazan."
+            "value" : "Pro reklamları kaldırır, sınırsız kristal ve iki kalp daha verir."
           }
         }
       }
@@ -7782,13 +7782,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go Beyond Your Limits!"
+            "value" : "Want More?"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sınırlarını Aş!"
+            "value" : "Daha Fazlası?"
           }
         }
       }
@@ -9330,13 +9330,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your subscription renews automatically for the chosen plan. Cancel anytime."
+            "value" : "Renews by itself. Cancel whenever you like."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abonelik seçilen plana göre otomatik yenilenir. İstediğin zaman iptal edebilirsin."
+            "value" : "Kendiliğinden yenilenir. İstediğin zaman iptal et."
           }
         }
       }
@@ -9381,13 +9381,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No ads, ever."
+            "value" : "No ads at all"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiçbir reklam gösterilmez."
+            "value" : "Hiç reklam yok"
           }
         }
       }
@@ -9398,13 +9398,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited crystals, no waiting to refill."
+            "value" : "Crystals never run out"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sınırsız kristal ile can doldurma beklemesi yok."
+            "value" : "Kristaller hiç bitmez"
           }
         }
       }
@@ -9415,13 +9415,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5 hearts per puzzle instead of 3."
+            "value" : "5 hearts in a puzzle, not 3"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hata payı 3 yerine 5 kalbe çıkarılır."
+            "value" : "Bulmaca başına 3 değil 5 kalp"
           }
         }
       }
@@ -9432,13 +9432,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Up to 50 levels download automatically for offline play."
+            "value" : "50 levels saved for offline play"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrimdışı oynamak için 50'ye kadar bölüm otomatik indirilir."
+            "value" : "Çevrimdışı oynamak için 50 seviye"
           }
         }
       }
@@ -9449,13 +9449,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited hints and a free revive in every puzzle."
+            "value" : "Endless hints and a free revive"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sınırsız ipucu ve her bulmacada bir ücretsiz canlanma."
+            "value" : "Sınırsız ipucu ve ücretsiz canlanma"
           }
         }
       }
@@ -9466,13 +9466,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove ads and say goodbye to waiting."
+            "value" : "No ads, no waiting."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reklamları kaldırın ve bekleme sürelerine veda edin."
+            "value" : "Reklam yok, bekleme yok."
           }
         }
       }
@@ -9483,13 +9483,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlimited Play"
+            "value" : "Play Without Limits"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sınırsız Oyun Deneyimi"
+            "value" : "Sınırsız Oyna"
           }
         }
       }
@@ -9500,13 +9500,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create pixel art designs with AI."
+            "value" : "20 AI puzzles a day"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI ile piksel sanat tasarımları oluşturun."
+            "value" : "Günde 20 AI bulmacası"
           }
         }
       }
@@ -9517,13 +9517,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colour your single-colour drawings with AI in seconds."
+            "value" : "Colour a drawing with one tap"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tek renkli çizimlerinizi AI ile saniyeler içinde renklendirin."
+            "value" : "Çizimini tek dokunuşla renklendir"
           }
         }
       }
@@ -9534,13 +9534,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get AI hints when your drawing fails the solvability check."
+            "value" : "Boards up to 30×30 and more photo puzzles"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çizimleriniz çözülebilirlik algoritmasına takılınca AI'dan ipucu alın."
+            "value" : "30×30'a kadar tahta, daha çok fotoğraf bulmacası"
           }
         }
       }
@@ -9551,13 +9551,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create new puzzles and designs with AI."
+            "value" : "Let AI help with your drawings."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yapay zeka ile yeni bulmacalar ve tasarımlar üretin."
+            "value" : "Çizimlerinde AI yardım etsin."
           }
         }
       }
@@ -9568,13 +9568,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unleash Your Creativity"
+            "value" : "Draw More"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yaratıcılığınızı Özgür Bırakın"
+            "value" : "Daha Çok Çiz"
           }
         }
       }
@@ -9585,13 +9585,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your posts get boosted more in Explore."
+            "value" : "Your puzzles show up higher in Explore"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paylaşımlarınız Keşfet bölümünde algoritma tarafından daha çok öne çıkarılır."
+            "value" : "Bulmacaların Keşfet'te daha üstte"
           }
         }
       }
@@ -9602,13 +9602,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A prestigious gold highlight on your profile."
+            "value" : "Gold name and ring on your profile"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Profilinizde prestijli altın renkli highlight sergilenir."
+            "value" : "Profilinde altın isim ve halka"
           }
         }
       }
@@ -9619,13 +9619,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exclusive premium app icons and themes."
+            "value" : "Gold, Cyberpunk and Retro Wave themes, plus two icons"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uygulama ikonu ve teması için özel premium seçeneklere erişim."
+            "value" : "Altın, Cyberpunk ve Retro Wave temaları, iki de ikon"
           }
         }
       }
@@ -9636,13 +9636,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Make a mark in the community and make the app your own."
+            "value" : "Look different from everyone else."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toplulukta fark yaratın ve uygulamayı kendinize göre özelleştirin."
+            "value" : "Herkesten farklı görün."
           }
         }
       }
@@ -9653,13 +9653,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stand Out and Personalise"
+            "value" : "Make It Yours"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öne Çıkın ve Kişiselleştirin"
+            "value" : "Sana Özel"
           }
         }
       }
@@ -9823,13 +9823,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All premium features are now active."
+            "value" : "Everything in Pro is open now."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tüm premium özellikler aktif edildi."
+            "value" : "Pro'daki her şey artık açık."
           }
         }
       }
@@ -9857,13 +9857,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Works out to %1$@ a month"
+            "value" : "%1$@ a month"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aylık %1$@'a gelir"
+            "value" : "ayda %1$@"
           }
         }
       }
@@ -11297,13 +11297,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The number on the left tells you how many squares to fill in that row. Drag to fill the first row."
+            "value" : "The 4 means four squares in a row are filled. Drag your finger across to fill them."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soldaki sayı o satırda kaç kareyi doldurman gerektiğini belirtir. İlk satırı doldurmak için sürükle."
+            "value" : "4, yan yana dört karenin dolu olduğunu söyler. Doldurmak için parmağını sürükle."
           }
         }
       }
@@ -11331,13 +11331,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mark squares you know are empty with a cross. Pick the cross tool to mark the gap."
+            "value" : "1 and 3 are two separate groups, so there's a gap between them. Pick the cross and tap it."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kesin boş olduğunu bildiğin kareleri çarpı ile işaretle. Boşluğu işaretlemek için çarpı aracını seç."
+            "value" : "1 ve 3 iki ayrı grup, yani aralarında boşluk var. Çarpıyı seç ve boşluğa dokun."
           }
         }
       }
@@ -11348,13 +11348,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empty Squares"
+            "value" : "Mark the Gap"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boş Kareler"
+            "value" : "Boşluğu İşaretle"
           }
         }
       }
@@ -11365,13 +11365,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In colour puzzles, different colours can sit side by side. Fill the cells with the colours asked for."
+            "value" : "Here the numbers have colours. Fill three purple squares, then switch to gold for the last two."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renkli bulmacalarda farklı renkler yan yana gelebilir. İstenen renkleri kullanarak hücreleri doldur."
+            "value" : "Burada sayılar renkli. Üç kareyi mor doldur, son ikisi için altına geç."
           }
         }
       }
@@ -11382,13 +11382,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colour Groups"
+            "value" : "More Colours"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renkli Gruplar"
+            "value" : "Renkler"
           }
         }
       }
@@ -11399,13 +11399,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You've learned all the basic rules. You're ready to enter the world of Nonocraft."
+            "value" : "Three things to know before you start:"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tüm temel kuralları öğrendin. Artık Nonocraft dünyasına girmeye hazırsın."
+            "value" : "Başlamadan önce üç şey:"
           }
         }
       }
@@ -11416,13 +11416,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Well Done"
+            "value" : "That's It!"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tebrikler"
+            "value" : "Hepsi Bu!"
           }
         }
       }
@@ -13350,6 +13350,278 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dil değişti"
+          }
+        }
+      }
+    },
+    "settings_log_out_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log out?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış yapılsın mı?"
+          }
+        }
+      }
+    },
+    "settings_log_out_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your stars, levels and puzzles are safe in your account. An unfinished game on this phone will be gone, though."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yıldızların, seviyelerin ve bulmacaların hesabında durur. Ama bu telefondaki yarım kalan oyun silinir."
+          }
+        }
+      }
+    },
+    "settings_password_changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password changed"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şifren değişti"
+          }
+        }
+      }
+    },
+    "settings_contact_copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No mail app here, so we copied our address: %1$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mail uygulaması yok, adresimizi kopyaladık: %1$@"
+          }
+        }
+      }
+    },
+    "settings_version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonocraft %1$@ (%2$@)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonocraft %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "auth_reset_sent_to" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We sent a 6-digit code to %1$@. Type it here and pick a new password."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ adresine 6 haneli bir kod gönderdik. Kodu buraya yaz ve yeni bir şifre seç."
+          }
+        }
+      }
+    },
+    "auth_reset_resent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New code sent"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni kod gönderildi"
+          }
+        }
+      }
+    },
+    "tutorial_columns_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Columns Count Too"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sütunlar da Var"
+          }
+        }
+      }
+    },
+    "tutorial_columns_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The numbers on top do the same for columns. The middle one says 3: fill the two missing squares."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üstteki sayılar sütunlar içindir. Ortadaki 3 diyor: eksik iki kareyi doldur."
+          }
+        }
+      }
+    },
+    "tutorial_hearts_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hearts"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalpler"
+          }
+        }
+      }
+    },
+    "tutorial_hearts_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A wrong square costs one. You get 3 in every puzzle."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanlış kare bir kalp götürür. Her bulmacada 3 kalbin var."
+          }
+        }
+      }
+    },
+    "tutorial_hints_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hints"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İpuçları"
+          }
+        }
+      }
+    },
+    "tutorial_hints_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuck? A hint opens a square for you."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takıldın mı? İpucu senin için bir kare açar."
+          }
+        }
+      }
+    },
+    "tutorial_crystals_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crystals"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kristaller"
+          }
+        }
+      }
+    },
+    "tutorial_crystals_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Losing a puzzle takes one. They come back while you're away."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaybedince bir tane gider. Sen yokken geri dolar."
+          }
+        }
+      }
+    },
+    "tutorial_column_clue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Column clue: %1$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sütun ipucu: %1$@"
           }
         }
       }

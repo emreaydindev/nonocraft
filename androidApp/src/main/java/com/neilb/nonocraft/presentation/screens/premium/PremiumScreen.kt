@@ -261,7 +261,7 @@ fun PremiumScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp)
+                    .padding(vertical = 6.dp)
                     .clearAndSetSemantics { contentDescription = resources.getString(R.string.common_page_of, pagerState.currentPage + 1, slides.size) },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -312,7 +312,7 @@ fun PremiumScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 8.dp)
                         .selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     plans.forEach { plan ->
                         PlanSelectionCard(
@@ -328,7 +328,7 @@ fun PremiumScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                        .padding(horizontal = 24.dp, vertical = 8.dp)
                 ) {
                     PurchaseButton(
                         plan = selectedPlan,
@@ -420,13 +420,13 @@ private fun FeatureSlideContent(
             )
             .verticalScroll(scrollState)
             .padding(horizontal = 32.dp)
-            .padding(vertical = 16.dp), // Yukarıdan ve aşağıdan kaydırma rahatlığı için
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .size(72.dp)
+                .size(52.dp)
                 .clip(CircleShape)
                 .background(slide.color.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
@@ -435,23 +435,23 @@ private fun FeatureSlideContent(
                 imageVector = slide.icon,
                 contentDescription = null,
                 tint = slide.color,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         Text(
             text = slide.title,
             color = TextPrimary,
-            fontSize = 24.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = AppFont,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() }
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(2.dp))
 
         Text(
             text = slide.description,
@@ -462,11 +462,11 @@ private fun FeatureSlideContent(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             slide.bulletPoints.forEach { point ->
                 Row(
@@ -514,7 +514,7 @@ private fun PlanSelectionCard(
                 role = Role.RadioButton,
                 onClick = onClick
             )
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         // Badge above the title (like iOS) and the text column only takes what the price leaves, so a
         // long trial line can't squeeze the price into "$ / yr".

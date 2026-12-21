@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.auth.forgot_password
 
+import androidx.compose.material3.TextButton
+import com.neilb.nonocraft.presentation.theme.TextMuted
+import com.neilb.nonocraft.presentation.theme.NeonCyan
+import com.neilb.nonocraft.presentation.screens.auth.components.AuthPage
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.semantics.heading
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -30,6 +35,7 @@ import com.neilb.nonocraft.presentation.theme.*
 
 @Composable
 fun ResetPasswordScreen(
+    email: String,
     onNavigateBack: () -> Unit,
     onResetSuccess: () -> Unit,
     viewModel: ResetPasswordViewModel = koinViewModel(),
@@ -61,7 +67,8 @@ fun ResetPasswordScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
         GridBackground()
 
@@ -73,14 +80,14 @@ fun ResetPasswordScreen(
         ) {
             AuthBackRow(onBack = onNavigateBack)
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center
-            ) {
+            AuthPage(footer = {
+                PrimaryAuthButton(
+                    text = stringResource(R.string.auth_update_password),
+                    enabled = canSubmit,
+                    isLoading = state.isLoading,
+                    onClick = { viewModel.resetPassword(code, password) },
+                )
+            }) {
                 Text(
                     text = stringResource(R.string.auth_reset_title),
                     color = TextPrimary,
@@ -91,7 +98,7 @@ fun ResetPasswordScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = stringResource(R.string.auth_reset_subtitle),
+                    text = stringResource(R.string.auth_reset_sent_to, email),
                     color = TextSecondary,
                     fontSize = 15.sp,
                     fontFamily = AppFont,
@@ -114,7 +121,21 @@ fun ResetPasswordScreen(
                     ),
                 )
 
-                Spacer(Modifier.height(20.dp))
+                TextButton(onClick = { viewModel.resend(email) }, enabled = state.canResend, modifier = Modifier.align(Alignment.End)) {
+                    Text(
+                        text = when {
+                            state.resendInSeconds > 0 && state.wasResent ->
+                                stringResource(R.string.auth_reset_resent) + " · " + stringResource(R.string.verify_email_resend_in, state.resendInSeconds)
+                            state.resendInSeconds > 0 -> stringResource(R.string.verify_email_resend_in, state.resendInSeconds)
+                            else -> stringResource(R.string.verify_email_resend)
+                        },
+                        color = if (state.canResend) NeonCyan else TextMuted,
+                        fontSize = 13.sp,
+                        fontFamily = AppFont,
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
 
                 AuthPasswordField(
                     value = password,
@@ -181,18 +202,6 @@ fun ResetPasswordScreen(
                         PasswordRequirementRow(stringResource(R.string.auth_req_digit),      met = hasDigit)
                     }
                 }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                PrimaryAuthButton(
-                    text = stringResource(R.string.auth_update_password),
-                    enabled = canSubmit,
-                    isLoading = state.isLoading,
-                    onClick = { viewModel.resetPassword(code, password) },
-                )
             }
         }
     }

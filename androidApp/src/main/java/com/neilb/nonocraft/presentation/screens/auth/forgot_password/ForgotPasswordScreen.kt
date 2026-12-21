@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.auth.forgot_password
 
+import com.neilb.nonocraft.presentation.screens.auth.components.AuthPage
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.semantics.heading
 import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
@@ -30,7 +32,7 @@ import com.neilb.nonocraft.presentation.theme.*
 @Composable
 fun ForgotPasswordScreen(
     onNavigateBack: () -> Unit,
-    onCodeSentSuccess: () -> Unit,
+    onCodeSentSuccess: (email: String) -> Unit,
     viewModel: ForgotPasswordViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -41,7 +43,9 @@ fun ForgotPasswordScreen(
 
     LaunchedEffect(state.isSent) {
         if (state.isSent) {
-            onCodeSentSuccess()
+            onCodeSentSuccess(email)
+            // Back from the next page: the button works again instead of jumping forward.
+            viewModel.clearError()
         }
     }
 
@@ -49,7 +53,8 @@ fun ForgotPasswordScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
         GridBackground()
 
@@ -61,14 +66,26 @@ fun ForgotPasswordScreen(
         ) {
             AuthBackRow(onBack = onNavigateBack)
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center
-            ) {
+            AuthPage(footer = {
+                PrimaryAuthButton(
+                    text = stringResource(R.string.auth_send_code),
+                    enabled = canSubmit,
+                    isLoading = state.isLoading,
+                    onClick = { viewModel.sendResetCode(email) },
+                )
+
+                Spacer(Modifier.height(24.dp))
+
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = TextSecondary)) { append(stringResource(R.string.auth_back_to_login_prefix)) }
+                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) { append(stringResource(R.string.auth_back_to_login_link)) }
+                    },
+                    fontSize = 13.sp,
+                    fontFamily = AppFont,
+                    modifier = Modifier.rippleClickable(onNavigateBack),
+                )
+            }) {
                 Text(
                     text = stringResource(R.string.auth_forgot_title),
                     color = TextPrimary,
@@ -105,30 +122,6 @@ fun ForgotPasswordScreen(
                         keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Done,
                     ),
-                )
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                PrimaryAuthButton(
-                    text = stringResource(R.string.auth_send_code),
-                    enabled = canSubmit,
-                    isLoading = state.isLoading,
-                    onClick = { viewModel.sendResetCode(email) },
-                )
-
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = TextSecondary)) { append(stringResource(R.string.auth_back_to_login_prefix)) }
-                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) { append(stringResource(R.string.auth_back_to_login_link)) }
-                    },
-                    fontSize = 13.sp,
-                    fontFamily = AppFont,
-                    modifier = Modifier.rippleClickable(onNavigateBack),
                 )
             }
         }

@@ -138,7 +138,7 @@ class AuthViewModelsTest {
         forgot.clearError()
         assertFalse(forgot.state.value.isSent)
 
-        val reset = ResetPasswordViewModel(ResetPassword(auth))
+        val reset = ResetPasswordViewModel(ResetPassword(auth), ForgotPassword(auth))
         auth.error = ErrorCode.INVALID_CODE
         reset.resetPassword("123456", "new"); advanceUntilIdle()
         assertEquals(ErrorCode.INVALID_CODE, reset.state.value.error)

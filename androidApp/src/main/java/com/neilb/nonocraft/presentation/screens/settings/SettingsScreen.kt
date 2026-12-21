@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import com.neilb.nonocraft.BuildConfig
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Download
 import com.neilb.nonocraft.presentation.share.DataExport
@@ -111,6 +116,8 @@ fun SettingsScreen(
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val isExporting by viewModel.isExporting.collectAsStateWithLifecycle()
+    val isGuest by viewModel.isGuest.collectAsStateWithLifecycle()
+    var showLogoutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     val currentLanguage = remember { AppLanguage.current() }
@@ -125,6 +132,25 @@ fun SettingsScreen(
                 is SettingsUiEvent.ShowError -> context.showToast(event.code.toMessage(context, ErrorContext.DELETE_ACCOUNT))
             }
         }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            containerColor = SurfaceDark,
+            title = { Text(stringResource(R.string.settings_log_out_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+            text = { Text(stringResource(R.string.settings_log_out_body), color = TextMuted, fontFamily = AppFont) },
+            confirmButton = {
+                TextButton(onClick = { showLogoutDialog = false; viewModel.logout() }) {
+                    Text(stringResource(R.string.settings_log_out), color = DangerRed, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text(stringResource(R.string.common_cancel), color = TextPrimary, fontFamily = AppFont)
+                }
+            },
+        )
     }
 
     if (showLanguageDialog) {
@@ -258,16 +284,24 @@ fun SettingsScreen(
                 }
 
                 SettingsGroup(title = stringResource(R.string.settings_group_account)) {
-                    SettingsRow(
-                        icon = Icons.Rounded.ManageAccounts,
-                        label = stringResource(R.string.settings_edit_account),
-                        onClick = onNavigateToEditProfile
-                    )
-                    SettingsRow(
-                        icon = Icons.Rounded.Lock,
-                        label = stringResource(R.string.settings_change_password),
-                        onClick = onNavigateToChangePassword
-                    )
+                    if (isGuest) {
+                        SettingsRow(
+                            icon = Icons.Rounded.ManageAccounts,
+                            label = stringResource(R.string.account_sign_in_or_up),
+                            onClick = onLogoutSuccess
+                        )
+                    } else {
+                        SettingsRow(
+                            icon = Icons.Rounded.ManageAccounts,
+                            label = stringResource(R.string.settings_edit_account),
+                            onClick = onNavigateToEditProfile
+                        )
+                        SettingsRow(
+                            icon = Icons.Rounded.Lock,
+                            label = stringResource(R.string.settings_change_password),
+                            onClick = onNavigateToChangePassword
+                        )
+                    }
                     SettingsRow(
                         icon = Icons.Rounded.Notifications,
                         label = stringResource(R.string.settings_notifications),
@@ -296,7 +330,12 @@ fun SettingsScreen(
                             val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
                                 data = "mailto:${Constants.SUPPORT_EMAIL}".toUri()
                             }
-                            context.startActivity(intent)
+                            // No mail app: hand over the address instead of doing nothing.
+                            runCatching { context.startActivity(intent) }.onFailure {
+                                context.getSystemService(ClipboardManager::class.java)
+                                    ?.setPrimaryClip(ClipData.newPlainText("email", Constants.SUPPORT_EMAIL))
+                                context.showToast(context.getString(R.string.settings_contact_copied, Constants.SUPPORT_EMAIL), isError = false)
+                            }
                         }
                     )
                     SettingsRow(
@@ -321,14 +360,19 @@ fun SettingsScreen(
                     }
                 }
 
-                SettingsGroup(title = stringResource(R.string.settings_group_session)) {
-                    SettingsRow(
-                        icon = Icons.AutoMirrored.Rounded.Logout,
-                        label = stringResource(R.string.settings_log_out),
-                        contentColor = DangerRed,
-                        hideTrailingIcon = true,
-                        onClick = { viewModel.logout() }
-                    )
+                if (!isGuest) {
+                    SettingsGroup(title = stringResource(R.string.settings_group_session)) {
+                        SettingsRow(
+                            icon = Icons.AutoMirrored.Rounded.Logout,
+                            label = stringResource(R.string.settings_log_out),
+                            hideTrailingIcon = true,
+                            onClick = { showLogoutDialog = true }
+                        )
+                    }
+                }
+
+                // On its own, away from Log out.
+                SettingsGroup(title = null) {
                     SettingsRow(
                         icon = Icons.Rounded.DeleteForever,
                         label = stringResource(R.string.settings_delete_account),
@@ -337,6 +381,14 @@ fun SettingsScreen(
                         onClick = { showDeleteDialog = true }
                     )
                 }
+
+                Text(
+                    text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
+                    color = TextMuted,
+                    fontSize = 12.sp,
+                    fontFamily = AppFont,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp)
+                )
             }
         }
     }
@@ -344,11 +396,11 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsGroup(
-    title: String,
+    title: String?,
     content: @Composable () -> Unit
 ) {
     Column {
-        SectionLabel(
+        if (title != null) SectionLabel(
             text = title,
             modifier = Modifier
                 .padding(start = 4.dp, bottom = 8.dp)

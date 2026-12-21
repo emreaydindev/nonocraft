@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.auth.register
 
+import com.neilb.nonocraft.presentation.screens.auth.components.AuthPage
 import androidx.compose.ui.semantics.contentDescription
 import com.neilb.nonocraft.presentation.text.toMessage
 import com.neilb.nonocraft.common.ErrorCode
@@ -137,14 +138,78 @@ fun RegisterScreen(
         ) {
             AuthBackRow(onBack = onNavigateBack)
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center
-            ) {
+            AuthPage(footer = {
+                PrimaryAuthButton(
+                    text = stringResource(R.string.auth_sign_up),
+                    enabled = canSubmit,
+                    isLoading = state.isLoading,
+                    onClick = {
+                        viewModel.register(email, username, password)
+                    },
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = TextSecondary)) { append(stringResource(R.string.auth_have_account_prefix)) }
+                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) { append(stringResource(R.string.auth_sign_in)) }
+                    },
+                    fontSize = 13.sp,
+                    fontFamily = AppFont,
+                    modifier = Modifier.rippleClickable(onNavigateToLogin),
+                )
+
+                Spacer(Modifier.height(20.dp))
+
+                val legalText = buildAnnotatedString {
+                    withStyle(SpanStyle(color = TextSecondary)) {
+                        append(stringResource(R.string.auth_legal_prefix))
+                    }
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "PRIVACY",
+                            linkInteractionListener = {
+                                context.openInCustomTab(Constants.PRIVACY_POLICY_URL)
+                            }
+                        )
+                    ) {
+                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) {
+                            append(stringResource(R.string.common_privacy_policy))
+                        }
+                    }
+                    withStyle(SpanStyle(color = TextSecondary)) {
+                        append(stringResource(R.string.auth_legal_and))
+                    }
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "TERMS",
+                            linkInteractionListener = {
+                                context.openInCustomTab(Constants.TERMS_OF_SERVICE_URL)
+                            }
+                        )
+                    ) {
+                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) {
+                            append(stringResource(R.string.common_terms))
+                        }
+                    }
+                    withStyle(SpanStyle(color = TextSecondary)) {
+                        append(stringResource(R.string.auth_legal_suffix))
+                    }
+                }
+
+                Text(
+                    text = legalText,
+                    fontSize = 11.sp,
+                    fontFamily = AppFont,
+                    lineHeight = 16.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                )
+
+            }) {
                 Text(
                     text = stringResource(R.string.auth_register_title),
                     color = TextPrimary,
@@ -250,82 +315,6 @@ fun RegisterScreen(
                 }
 
                 Spacer(Modifier.height(24.dp))
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                PrimaryAuthButton(
-                    text = stringResource(R.string.auth_sign_up),
-                    enabled = canSubmit,
-                    isLoading = state.isLoading,
-                    onClick = {
-                        viewModel.register(email, username, password)
-                    },
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = TextSecondary)) { append(stringResource(R.string.auth_have_account_prefix)) }
-                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) { append(stringResource(R.string.auth_sign_in)) }
-                    },
-                    fontSize = 13.sp,
-                    fontFamily = AppFont,
-                    modifier = Modifier.rippleClickable(onNavigateToLogin),
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                val legalText = buildAnnotatedString {
-                    withStyle(SpanStyle(color = TextSecondary)) {
-                        append(stringResource(R.string.auth_legal_prefix))
-                    }
-                    withLink(
-                        LinkAnnotation.Clickable(
-                            tag = "PRIVACY",
-                            linkInteractionListener = {
-                                context.openInCustomTab(Constants.PRIVACY_POLICY_URL)
-                            }
-                        )
-                    ) {
-                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) {
-                            append(stringResource(R.string.common_privacy_policy))
-                        }
-                    }
-                    withStyle(SpanStyle(color = TextSecondary)) {
-                        append(stringResource(R.string.auth_legal_and))
-                    }
-                    withLink(
-                        LinkAnnotation.Clickable(
-                            tag = "TERMS",
-                            linkInteractionListener = {
-                                context.openInCustomTab(Constants.TERMS_OF_SERVICE_URL)
-                            }
-                        )
-                    ) {
-                        withStyle(SpanStyle(color = NeonCyan, fontWeight = FontWeight.SemiBold)) {
-                            append(stringResource(R.string.common_terms))
-                        }
-                    }
-                    withStyle(SpanStyle(color = TextSecondary)) {
-                        append(stringResource(R.string.auth_legal_suffix))
-                    }
-                }
-
-                Text(
-                    text = legalText,
-                    fontSize = 11.sp,
-                    fontFamily = AppFont,
-                    lineHeight = 16.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp)
-                )
-
             }
         }
     }

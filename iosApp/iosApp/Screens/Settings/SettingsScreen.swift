@@ -12,6 +12,9 @@ struct SettingsScreen: View {
 
     @StateObject private var export = ObservedViewModel({ $0.settingsViewModel() }, state: \.isExporting)
     @State private var sharing: ShareItems?
+    @StateObject private var guest = ObservedViewModel({ $0.settingsViewModel() }, state: \.isGuest)
+    @State private var showLogoutDialog = false
+    @State private var copiedAddress = false
     @State private var showDeleteDialog = false
     @State private var errorMessage: String?
 
@@ -67,11 +70,18 @@ struct SettingsScreen: View {
                 }
             }
             SettingsSection(L10n.string("settings_group_account")) {
-                NavigationLink(value: AppRoute.settingsSub(.editProfile)) {
-                    SettingsLabel(title: L10n.string("settings_edit_account"), systemImage: "person.crop.circle.fill")
-                }
-                NavigationLink(value: AppRoute.settingsSub(.changePassword)) {
-                    SettingsLabel(title: L10n.string("settings_change_password"), systemImage: "lock.fill")
+                if guest.state.boolValue {
+                    Button(action: onLogoutSuccess) {
+                        SettingsLabel(title: L10n.string("account_sign_in_or_up"), systemImage: "person.crop.circle.fill")
+                    }
+                    .foregroundStyle(Color.textPrimary)
+                } else {
+                    NavigationLink(value: AppRoute.settingsSub(.editProfile)) {
+                        SettingsLabel(title: L10n.string("settings_edit_account"), systemImage: "person.crop.circle.fill")
+                    }
+                    NavigationLink(value: AppRoute.settingsSub(.changePassword)) {
+                        SettingsLabel(title: L10n.string("settings_change_password"), systemImage: "lock.fill")
+                    }
                 }
                 NavigationLink(value: AppRoute.settingsSub(.notifications)) {
                     SettingsLabel(title: L10n.string("settings_notifications"), systemImage: "bell.badge.fill", tint: .dangerRed)
@@ -103,17 +113,31 @@ struct SettingsScreen: View {
                     .foregroundStyle(Color.textPrimary)
                 }
             }
-            SettingsSection {
-                Button(role: .destructive) {
-                    model.viewModel.logout()
-                } label: {
-                    Label(L10n.string("settings_log_out"), systemImage: "rectangle.portrait.and.arrow.right")
+            if !guest.state.boolValue {
+                SettingsSection {
+                    Button { showLogoutDialog = true } label: {
+                        SettingsLabel(title: L10n.string("settings_log_out"), systemImage: "rectangle.portrait.and.arrow.right", tint: .textSecondary)
+                    }
+                    .foregroundStyle(Color.textPrimary)
                 }
+            }
+            // On its own, away from Log out.
+            SettingsSection(title: nil) {
                 Button(role: .destructive) {
                     showDeleteDialog = true
                 } label: {
-                    Label(L10n.string("settings_delete_account"), systemImage: "trash")
+                    Label {
+                        Text(L10n.string("settings_delete_account"))
+                    } icon: {
+                        Image(systemName: "trash").foregroundStyle(Color.dangerRed)
+                    }
                 }
+            } footer: {
+                Text(appVersion)
+                    .font(.footnote)
+                    .foregroundStyle(Color.textMuted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 16)
             }
             .foregroundStyle(Color.dangerRed)
         }
@@ -145,6 +169,13 @@ struct SettingsScreen: View {
                 .presentationDetents([.medium, .large])
                 .ignoresSafeArea()
         }
+        .alert(L10n.string("settings_log_out_title"), isPresented: $showLogoutDialog) {
+            Button(L10n.string("common_cancel"), role: .cancel) {}
+            Button(L10n.string("settings_log_out"), role: .destructive) { model.viewModel.logout() }
+        } message: {
+            Text(L10n.string("settings_log_out_body"))
+        }
+        .noticeToast(copiedAddress ? L10n.format("settings_contact_copied", Constants.shared.SUPPORT_EMAIL) : nil) { copiedAddress = false }
         .alert(L10n.string("delete_title"), isPresented: $showDeleteDialog) {
             Button(L10n.string("common_cancel"), role: .cancel) {}
             Button(L10n.string("delete_confirm"), role: .destructive) { model.viewModel.deleteAccount() }
@@ -158,6 +189,13 @@ struct SettingsScreen: View {
         }
     }
 
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        return L10n.format(
+            "settings_version", info?["CFBundleShortVersionString"] as? String ?? "", info?["CFBundleVersion"] as? String ?? ""
+        )
+    }
+
     /// Empty follows the iPhone.
     private var language: Binding<String> {
         Binding(get: { L10n.chosen ?? "" }, set: { L10n.setLanguage($0.isEmpty ? nil : $0) })
@@ -169,7 +207,14 @@ struct SettingsScreen: View {
 
     private func externalLink(_ title: String, systemImage: String, url: String) -> some View {
         Button {
-            if let url = URL(string: url) { openURL(url) }
+            guard let link = URL(string: url) else { return }
+            openURL(link) { opened in
+                // No mail app: hand over the address instead of doing nothing.
+                if !opened && link.scheme == "mailto" {
+                    UIPasteboard.general.string = Constants.shared.SUPPORT_EMAIL
+                    copiedAddress = true
+                }
+            }
         } label: {
             HStack {
                 SettingsLabel(title: title, systemImage: systemImage, tint: .textSecondary)

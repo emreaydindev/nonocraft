@@ -9,6 +9,7 @@ struct ChangePasswordScreen: View {
     @State private var confirmPassword = ""
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var isDone = false
 
     private var passwordsMatch: Bool { newPassword == confirmPassword }
     private var canSubmit: Bool { !currentPassword.isEmpty && !newPassword.isEmpty && passwordsMatch }
@@ -41,13 +42,16 @@ struct ChangePasswordScreen: View {
                 model.viewModel.changePassword(oldPassword: currentPassword, newPassword: newPassword)
             }
         }
+        .alert(L10n.string("settings_password_changed"), isPresented: $isDone) {
+            Button(L10n.string("common_ok")) { dismiss() }
+        }
         .task {
             for await event in model.viewModel.uiEvent {
                 switch onEnum(of: event) {
                 case .loading: isLoading = true
                 case .success:
                     isLoading = false
-                    dismiss()
+                    isDone = true
                 case .error(let error):
                     isLoading = false
                     errorMessage = error.code.message(.changePassword)

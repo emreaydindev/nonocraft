@@ -47,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private class AccountUsers(var error: ErrorCode? = null) : UserRepository by FakeAvatarUsers {
     private fun <T> answer(value: T): Resource<T> = error?.let { Resource.Error(it) } ?: Resource.Success(value)
@@ -119,6 +120,7 @@ class AccountViewModelsTest {
             UnregisterPushToken(SilentNotifications, PushStateStore(MapSettings())), ExportMyData(users),
         )
         val events = record(vm.uiEvent)
+        assertFalse(vm.isGuest.value, "a registered player manages an account")
         val before: AppPreferences = vm.preferences.value
         vm.setWrongMoveWarning(!before.wrongMoveWarning)
         assertEquals(!before.wrongMoveWarning, vm.preferences.value.wrongMoveWarning)
@@ -137,5 +139,6 @@ class AccountViewModelsTest {
         vm.deleteAccount(); testScheduler.runCurrent()
         assertEquals(SettingsUiEvent.NavigateToAuth, events.last())
         assertNull(session.userProfile.value)
+        assertTrue(vm.isGuest.value)
     }
 }
