@@ -758,4 +758,6 @@
     <string name="post_menu_use_as_avatar">Avatar yap</string>
     <string name="avatar_set_done">Avatarın güncellendi.</string>
     <string name="post_best_rating_a11y">En iyi sonuç: 3 yıldızdan %1$d</string>
+    <string name="crafting_cell_changed">AI ipucu değiştirdi</string>
+    <string name="crafting_cell_unresolved">mantıkla çözülemiyor</string>
 </resources>

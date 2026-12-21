@@ -105,3 +105,15 @@ object FakeAvatarUsers : UserRepository {
     override suspend fun unfollowUser(userId: String): Resource<Unit> = error("unused")
     override suspend fun deleteAccount(): Resource<Unit> = error("unused")
 }
+
+/** Waits in real time: [testSession]'s mocked HTTP client answers on its own thread, which test time doesn't drive. */
+suspend fun kotlinx.coroutines.test.TestScope.awaitUntil(condition: () -> Boolean) {
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        kotlinx.coroutines.withTimeout(5_000) {
+            while (!condition()) {
+                testScheduler.runCurrent()
+                kotlinx.coroutines.delay(5)
+            }
+        }
+    }
+}

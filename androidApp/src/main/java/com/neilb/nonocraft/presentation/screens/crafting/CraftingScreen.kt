@@ -1,5 +1,12 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberColorPatternSetting
+import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberBoardSpeech
+import com.neilb.nonocraft.presentation.screens.gameplay.components.drawPaletteGlyph
+import com.neilb.nonocraft.presentation.screens.gameplay.components.PaletteGlyph
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -295,12 +302,17 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
     val unresolved = (state.check?.takeIf { it.status == EditorCheck.Status.Ambiguous }?.unresolved).orEmpty()
     val changedNote = if (state.ai.changedCells.isNotEmpty()) ". " + stringResource(R.string.crafting_ai_changed_a11y, state.ai.changedCells.size) else ""
     val description = stringResource(R.string.crafting_board_a11y, size, size, state.filledCount) + changedNote
+    // Shapes only tell colours apart, so a one-colour drawing needs none.
+    val patterns = rememberColorPatternSetting().isEnabled && state.isColored
+    // The summary sits on the box, 1 dp larger than the cells: TalkBack drops a node its children fully cover.
+    BoxWithConstraints(modifier.semantics { contentDescription = description }.padding(1.dp)) {
+    val cellDp = maxWidth / size
     Canvas(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .background(BoardLine)
             .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
-            .semantics { contentDescription = description }
             .pointerInput(size) {
                 fun cellAt(o: Offset): Pair<Int, Int> {
                     val cell = this.size.width.toFloat() / size
@@ -333,6 +345,9 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
             // A light "paper" background (palette[0]) so black and dark colours stay visible.
             val color = if (v > 0) palette.getOrElse(v) { Color.Black } else palette.firstOrNull() ?: Color.White
             drawRect(color, Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap))
+            if (patterns && v > 0) {
+                drawPaletteGlyph(v, Rect(Offset(c * cell, r * cell), Size(cell, cell)).deflate(cell * 0.28f), PaletteGlyph.contrastOn(color))
+            }
             if (r * size + c in state.ai.changedCells) {
                 drawRect(AiChangedMark, Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap), style = androidx.compose.ui.graphics.drawscope.Stroke(width = maxOf(2f, cell * 0.12f)))
             }
@@ -346,6 +361,45 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
         for (i in 5 until size step 5) {
             drawLine(BoardMajorLine, Offset(i * cell, 0f), Offset(i * cell, this.size.height), 2.5f)
             drawLine(BoardMajorLine, Offset(0f, i * cell), Offset(this.size.width, i * cell), 2.5f)
+        }
+    }
+    EditorCellSemantics(state, unresolved, cellDp) { row, col ->
+        currentEvent(CraftingUiEvent.StrokeStart(row, col))
+        currentEvent(CraftingUiEvent.StrokeEnd)
+    }
+    }
+}
+
+/**
+ * Invisible TalkBack nodes, one per cell ("Row 3, column 2" with its colour); a double tap uses the current
+ * tool like a touch. They take no touches, so drawing is unchanged (as on the game board).
+ */
+@Composable
+private fun EditorCellSemantics(state: CraftingUiState, unresolved: Collection<Int>, cellDp: Dp, onCell: (Int, Int) -> Unit) {
+    val speech = rememberBoardSpeech()
+    val palette = state.palette.drop(1)
+    val tapLabel = stringResource(R.string.board_mark_with_tool)
+    val changedLabel = stringResource(R.string.crafting_cell_changed)
+    val unresolvedLabel = stringResource(R.string.crafting_cell_unresolved)
+    state.cells.forEachIndexed { row, values ->
+        values.forEachIndexed { col, value ->
+            val index = row * state.size + col
+            val position = speech.cellPosition(row, col)
+            val cellState = listOfNotNull(
+                speech.cellState(value, palette),
+                changedLabel.takeIf { index in state.ai.changedCells },
+                unresolvedLabel.takeIf { index in unresolved },
+            ).joinToString()
+            Box(
+                Modifier
+                    .offset(cellDp * col, cellDp * row)
+                    .size(cellDp)
+                    .semantics {
+                        contentDescription = position
+                        stateDescription = cellState
+                        onClick(label = tapLabel) { onCell(row, col); true }
+                    },
+            )
         }
     }
 }
@@ -368,11 +422,13 @@ private fun Controls(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit)
                 }
             }
             if (state.isColored) {
+                val speech = rememberBoardSpeech()
+                val patterns = rememberColorPatternSetting().isEnabled
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.paletteArgb.drop(1).forEachIndexed { i, argb ->
                         val index = i + 1
                         val selected = index == state.selectedColor && state.tool != EditorTool.Eraser
-                        val label = stringResource(R.string.crafting_color, index)
+                        val label = speech.colorLabel(index, state.palette.drop(1))
                         Box(
                             Modifier
                                 .size(36.dp)
@@ -381,7 +437,12 @@ private fun Controls(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit)
                                 .border(if (selected) 3.dp else 1.dp, if (selected) NeonCyan else BorderDark, CircleShape)
                                 .rippleClickable(Role.RadioButton) { onEvent(CraftingUiEvent.SelectColor(index)) }
                                 .semantics { contentDescription = label; this.selected = selected },
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (patterns) Canvas(Modifier.size(16.dp)) {
+                                drawPaletteGlyph(index, Rect(Offset.Zero, this.size), PaletteGlyph.contrastOn(Color(argb)))
+                            }
+                        }
                     }
                 }
             }

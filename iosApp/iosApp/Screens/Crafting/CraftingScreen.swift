@@ -220,6 +220,7 @@ private struct EditorBoard: View {
     let onEvent: (CraftingUiEvent) -> Void
 
     @State private var lastCell: (Int, Int)?
+    private let patternSetting = ColorPatternsReader()
 
     var body: some View {
         let size = Int(state.size)
@@ -228,6 +229,8 @@ private struct EditorBoard: View {
         let unresolved: Set<Int> = state.check?.status == .ambiguous
             ? Set(state.check!.unresolved.map { Int(truncating: $0) }) : []
         let changed: Set<Int> = Set(state.ai.changedCells.map { Int(truncating: $0) })
+        // Shapes only tell colours apart, so a one-colour drawing needs none.
+        let patterns = patternSetting.isEnabled && state.isColored
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = side / CGFloat(size)
@@ -239,6 +242,9 @@ private struct EditorBoard: View {
                         let colour = v > 0 ? (v < palette.count ? palette[v] : .black) : (palette.first ?? .white)
                         let rect = CGRect(x: CGFloat(c) * cell + gap, y: CGFloat(r) * cell + gap, width: cell - 2 * gap, height: cell - 2 * gap)
                         ctx.fill(Path(rect), with: .color(colour))
+                        if patterns, v > 0 {
+                            PaletteGlyph.draw(v, in: rect.insetBy(dx: cell * 0.28, dy: cell * 0.28), color: PaletteGlyph.contrast(on: colour), context: &ctx)
+                        }
                         if changed.contains(r * size + c) {
                             ctx.stroke(Path(rect.insetBy(dx: max(1, cell * 0.06), dy: max(1, cell * 0.06))), with: .color(aiChangedMark), lineWidth: max(2, cell * 0.12))
                         }
@@ -283,11 +289,39 @@ private struct EditorBoard: View {
                         onEvent(CraftingUiEventStrokeEnd.shared)
                     }
             )
+            .accessibilityHidden(true)
+            .overlay { cellNodes(cells: cells, cell: cell, changed: changed, unresolved: unresolved) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityElement()
+            .accessibilityElement(children: .contain)
             .accessibilityLabel(L10n.format("crafting_board_a11y", size, size, Int(state.filledCount))
                 + (changed.isEmpty ? "" : ". " + L10n.format("crafting_ai_changed_a11y", changed.count)))
         }
+    }
+
+    /// Invisible VoiceOver elements, one per cell ("Row 3, column 2" with its colour); activating one uses the
+    /// current tool like a touch. They take no touches, so drawing is unchanged (as on the game board).
+    private func cellNodes(cells: [[Int]], cell: CGFloat, changed: Set<Int>, unresolved: Set<Int>) -> some View {
+        let size = cells.count
+        let paletteHex = Array(state.palette.dropFirst())
+        return ZStack(alignment: .topLeading) {
+            ForEach(0..<(size * size), id: \.self) { index in
+                let row = index / size, col = index % size
+                Rectangle().fill(.clear)
+                    .accessibilityElement()
+                    .accessibilityLabel(BoardSpeech.cellPosition(row: row, col: col))
+                    .accessibilityValue(BoardSpeech.cellState(cells[row][col], paletteHex: paletteHex)
+                        + (changed.contains(index) ? ", " + L10n.string("crafting_cell_changed") : "")
+                        + (unresolved.contains(index) ? ", " + L10n.string("crafting_cell_unresolved") : ""))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        onEvent(CraftingUiEventStrokeStart(row: Int32(row), col: Int32(col)))
+                        onEvent(CraftingUiEventStrokeEnd.shared)
+                    }
+                    .frame(width: cell, height: cell)
+                    .position(x: (CGFloat(col) + 0.5) * cell, y: (CGFloat(row) + 0.5) * cell)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -295,6 +329,7 @@ private struct EditorBoard: View {
 private struct ToolBar: View {
     let state: CraftingUiState
     let onEvent: (CraftingUiEvent) -> Void
+    private let patternSetting = ColorPatternsReader()
 
     var body: some View {
         VStack(spacing: 12) {
@@ -317,11 +352,19 @@ private struct ToolBar: View {
                                 Circle()
                                     .fill(Color(argb: state.paletteArgb[index].int64Value))
                                     .frame(width: 36, height: 36)
+                                    .overlay {
+                                        if patternSetting.isEnabled {
+                                            Canvas { ctx, canvas in
+                                                PaletteGlyph.draw(index, in: CGRect(origin: .zero, size: canvas), color: PaletteGlyph.contrast(on: Color(argb: state.paletteArgb[index].int64Value)), context: &ctx)
+                                            }
+                                            .frame(width: 16, height: 16)
+                                        }
+                                    }
                                     .overlay(Circle().stroke(selected ? Color.neonCyan : Color.borderDark, lineWidth: selected ? 3 : 1))
                                     .frame(minWidth: 44, minHeight: 44)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(L10n.format("crafting_color", index))
+                            .accessibilityLabel(BoardSpeech.colorLabel(index, paletteHex: Array(state.palette.dropFirst())))
                             .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }

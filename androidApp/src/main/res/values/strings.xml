@@ -759,4 +759,6 @@
     <string name="post_menu_use_as_avatar">Use as avatar</string>
     <string name="avatar_set_done">Your avatar is updated.</string>
     <string name="post_best_rating_a11y">Best result: %1$d of 3 stars</string>
+    <string name="crafting_cell_changed">changed by the AI hint</string>
+    <string name="crafting_cell_unresolved">can\'t be solved by logic</string>
 </resources>

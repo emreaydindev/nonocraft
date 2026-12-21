@@ -313,14 +313,6 @@ struct GameGridArea: View {
             CGRect(x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell)
         }
 
-        if neonGlow {
-            // Halo around the visible grid.
-            context.drawLayer { halo in
-                halo.addFilter(.blur(radius: 5))
-                halo.stroke(Path(gridRect.insetBy(dx: -2, dy: -2)), with: .color(.neonCyan.opacity(0.3)), lineWidth: 4)
-            }
-        }
-
         var grid = context
         grid.clip(to: Path(gridRect))
         grid.fill(Path(gridRect), with: .color(.surfaceDark))
@@ -434,6 +426,16 @@ struct GameGridArea: View {
             for (index, clue) in clues.enumerated() {
                 let slotsFromGrid = CGFloat(clues.count - index)
                 drawClue(clue, in: CGRect(x: origin.x + CGFloat(col) * cell, y: gridRect.minY - slotsFromGrid * colSlot, width: cell, height: colSlot), context: &colStripContext)
+            }
+        }
+
+        if neonGlow {
+            // Halo around the visible grid. Drawn after the opaque clue strips, or it only shows on the two
+            // open sides; kept off the cells and faint enough for the clues next to it.
+            context.drawLayer { halo in
+                halo.clip(to: Path(gridRect), options: .inverse)
+                halo.addFilter(.blur(radius: 5))
+                halo.stroke(Path(gridRect.insetBy(dx: -2, dy: -2)), with: .color(.neonCyan.opacity(0.3)), lineWidth: 4)
             }
         }
 

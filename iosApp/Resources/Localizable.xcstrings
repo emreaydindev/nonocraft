@@ -11999,6 +11999,40 @@
           }
         }
       }
+    },
+    "crafting_cell_changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "changed by the AI hint"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI ipucu değiştirdi"
+          }
+        }
+      }
+    },
+    "crafting_cell_unresolved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "can't be solved by logic"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mantıkla çözülemiyor"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
