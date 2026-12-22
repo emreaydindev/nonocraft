@@ -27,6 +27,7 @@ fun Puzzle.toPostItem(): PostItem {
         authorAvatarPuzzleId = creatorAvatarPuzzleId,
         isPinned = isPinned,
         bestRating = bestRating,
+        dailyDate = dailyDate,
         isOfficial = type == "level" || type == "daily",
         origin = origin,
         isAiColored = isAiColored,

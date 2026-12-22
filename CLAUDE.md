@@ -20,7 +20,8 @@ The full list with what was seen on which device is in `../TODO.md`. What a late
 - Community posts always show the real drawing (D§10). Only levels and dailies (`PostItem.isOfficial`) hide it behind a `CoverPattern` until solved: `PostItem.showsPicture()`.
 - `PuzzleOrigin` + `isAiColored` say how a drawing was made. The editor keeps them in its undo `Snapshot`, in `CraftDraft` and sends them on publish; `madeWith()` gives the label (`MadeWithLabel`), null when unknown. Any new way to fill the board must set the origin.
 - `ChapterTheme` gives each chapter its title, icon and colour; `AppTheme` has a Pro Gold theme.
-- Level titles come from the server in English ("Level 5"); show puzzle titles through `puzzleTitle()` in `DisplayText`.
+- Levels and dailies never show what they are before they are solved (D§8). Show titles through `postTitle()` (Android) / `PostItem.displayTitle` (iOS), or `Puzzle.unnamedTitle()` while playing; never print `title` of an official puzzle directly.
+- `PictureNames` (shared) translates picture names and checks guesses (EN/TR, synonyms, small typos). A name missing from it still works but only in the language it was written in: add new names there when seeding levels or changing the daily subjects.
 - Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.
 - Music plays only while a puzzle is open. Language can be changed in Settings on both platforms.
 

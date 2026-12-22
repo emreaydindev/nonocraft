@@ -1,4 +1,5 @@
 package com.neilb.nonocraft.presentation.gameplay
+import com.neilb.nonocraft.presentation.model.GuessResult
 import com.neilb.nonocraft.data.FixedProMonetization
 import com.neilb.nonocraft.domain.use_case.offline.*
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
@@ -107,6 +108,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A 2×2 puzzle: top row filled (colour 1), bottom row empty. */
@@ -120,11 +122,11 @@ private fun puzzle(id: String, grid: List<List<Int>> = GRID) = Puzzle(
 )
 
 /** Today's daily is `daily-p`; any past date needs Pro, like the backend. */
-private class FakeDaily(private val grid: List<List<Int>> = GRID) : DailyRepository {
+private class FakeDaily(private val grid: List<List<Int>> = GRID, private val title: String = "t") : DailyRepository {
     val requested = mutableListOf<String>()
     override suspend fun getToday(): Resource<Puzzle> {
         requested += "today"
-        return Resource.Success(puzzle("daily-p", grid).copy(dailyDate = "1970-01-01"))
+        return Resource.Success(puzzle("daily-p", grid).copy(dailyDate = "1970-01-01", title = title))
     }
     override suspend fun getByDate(date: String): Resource<Puzzle> {
         requested += date
@@ -230,7 +232,7 @@ class GameViewModelEconomyTest {
     private var economy = FakeEconomy()
     private var adService: FakeAdService = FakeAdService()
     private var billing = FakeBilling()
-    private val daily = FakeDaily()
+    private var daily = FakeDaily()
     private var campaign = FakeCampaign()
     private var drafts = GameDraftStore(MapSettings())
     private var prefs = PreferencesStore(MapSettings())
@@ -934,6 +936,50 @@ class GameViewModelEconomyTest {
         runCurrent()
         assertEquals(null, drafts.draft.value)
     }
+
+    // region Guessing the picture (D§8)
+
+    @Test
+    fun aGuessIsKeptWithTheGameAndCheckedOnlyOnTheWin() = test {
+        daily = FakeDaily(title = "Tree")
+        val vm = vm("daily-today")
+        assertTrue(vm.state.value.canGuess)
+        assertEquals(GuessResult.NONE, vm.state.value.guessResult)
+        vm.selectColor(1); vm.onCellClicked(0, 0)
+        vm.setGuess(" ağaç ")
+        assertEquals("ağaç", vm.state.value.guess)
+        assertEquals("ağaç", drafts.draft.value?.guess, "comes back with the half-played board")
+        vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+        assertEquals("Tree", vm.state.value.answer)
+        assertEquals(GuessResult.RIGHT, vm.state.value.guessResult)
+        // Once the answer is out there is nothing left to guess.
+        vm.playAgain()
+        runCurrent()
+        assertFalse(vm.state.value.canGuess)
+    }
+
+    @Test
+    fun aWrongGuessIsSaidOnTheWin() = test {
+        daily = FakeDaily(title = "Tree")
+        val vm = vm("daily-today")
+        vm.setGuess("cat")
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(GuessResult.WRONG, vm.state.value.guessResult)
+    }
+
+    @Test
+    fun communityAndUnnamedBoardsHaveNothingToGuess() = test {
+        assertFalse(vm("p1").state.value.canGuess)
+        daily = FakeDaily(title = "Daily 1970-01-01")
+        val unnamed = vm("daily-today")
+        assertFalse(unnamed.state.value.canGuess)
+        assertEquals(null, unnamed.state.value.answer)
+    }
+
+    // endregion
 
     // region S4: resume and pause
 

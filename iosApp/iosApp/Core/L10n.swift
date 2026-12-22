@@ -28,6 +28,8 @@ enum L10n {
 
     /// Dates and numbers in the same language as the texts.
     static var locale: Locale { chosen.map(Locale.init(identifier:)) ?? .current }
+    /// "en" or "tr": the language the texts are in, for names the shared code translates.
+    static var languageCode: String { chosen ?? Bundle.main.preferredLocalizations.first ?? "en" }
 
     /// Takes effect at once for every text on screen, and
     /// `AppleLanguages` makes the system's own texts and the next launch follow.

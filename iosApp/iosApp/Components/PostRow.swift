@@ -24,7 +24,7 @@ struct PostRow: View {
                 }
                 .frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(puzzleTitle(post.title))
+                    Text(post.displayTitle)
                         .font(.app(15, .bold))
                         .foregroundStyle(Color.textPrimary)
                         .lineLimit(2)

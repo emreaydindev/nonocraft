@@ -36,6 +36,8 @@ data class PostItem(
     val isDraft: Boolean = false,
     /** A campaign level or daily (Library › Downloaded, Solved): a puzzle to solve, not someone's art. */
     val isOfficial: Boolean = false,
+    /** `yyyy-MM-dd` of a daily, when known. */
+    val dailyDate: String? = null,
     /** How it was drawn; null when unknown (no label then). */
     val origin: PuzzleOrigin? = null,
     /** AI chose the colours. */

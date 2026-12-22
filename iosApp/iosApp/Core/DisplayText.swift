@@ -149,8 +149,19 @@ extension FeedNotice {
     }
 }
 
-/// Campaign levels come from the server as "Level 5": the app writes them in its own language.
-func puzzleTitle(_ title: String) -> String {
-    guard title.hasPrefix("Level "), let level = Int(title.dropFirst(6)) else { return title }
-    return L10n.format("puzzle_level_title", level)
+extension OfficialTitle {
+    /// "Level 5" or "Daily · 22 Dec"; the picture's name follows once the player solved it.
+    var text: String { name.map { L10n.format("title_with_name", unnamedText, PictureNames.shared.label(name: $0, language: L10n.languageCode)) } ?? unnamedText }
+
+    /// The same without the name, for titles while playing and for links.
+    var unnamedText: String {
+        if let level = level?.intValue { return L10n.format("puzzle_level_title", level) }
+        if let day { return L10n.format("game_title_daily", DayText.short(day)) }
+        return L10n.string("game_title_daily_plain")
+    }
+}
+
+extension PostItem {
+    /// Levels and dailies don't say what they show until they are solved (D§8).
+    var displayTitle: String { officialTitle?.text ?? title }
 }

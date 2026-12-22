@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.presentation.model
 
 import com.neilb.nonocraft.common.ShareLinks
+import com.neilb.nonocraft.domain.model.PictureNames
 import com.neilb.nonocraft.domain.model.Puzzle
 
 /**
@@ -19,6 +20,10 @@ data class ShareContent(
     val cells: List<List<Int>>,
     /** ARGB of each colour index; index 0 is the background and is not drawn. */
     val colors: List<Long>,
+    /** Levels and dailies. The card with the solved art may name the picture, the link's message must not. */
+    val officialTitle: OfficialTitle? = null,
+    /** Off while the player may not see the picture themselves. */
+    val sharesImage: Boolean = true,
 ) {
     val width: Int get() = cells.firstOrNull()?.size ?: 0
     val height: Int get() = cells.size
@@ -37,6 +42,8 @@ fun PostItem.toShareContent(): ShareContent {
         author = author,
         cells = pattern,
         colors = palette,
+        officialTitle = officialTitle,
+        sharesImage = showsPicture(),
     )
 }
 
@@ -54,5 +61,6 @@ fun Puzzle.toShareContent(): ShareContent? {
         cells = grid,
         // The card is light paper: a one-colour puzzle's white ink is printed black.
         colors = listOf(0xFFFFFFFF) + if (inks.size == 1 && inks[0] == 0xFFFFFFFF) listOf(0xFF000000) else inks,
+        officialTitle = unnamedTitle()?.copy(name = PictureNames.secretName(title)),
     )
 }

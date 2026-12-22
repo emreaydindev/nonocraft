@@ -396,6 +396,8 @@ class LibraryDetailViewModel(
                             accentColor = if (day.isCompleted) SOLVED_ACCENT else OPEN_ACCENT,
                             pattern = day.grid ?: List(day.size) { List(day.size) { 0 } },
                             palette = day.paletteHex.mapNotNull { it.hexToArgb() },
+                            isOfficial = true,
+                            dailyDate = day.date,
                         )
                     },
                 )

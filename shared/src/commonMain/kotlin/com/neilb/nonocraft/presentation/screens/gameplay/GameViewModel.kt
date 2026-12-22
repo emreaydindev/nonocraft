@@ -18,6 +18,9 @@ import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.domain.model.Clue
 import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.model.PictureNames
+import com.neilb.nonocraft.presentation.model.GuessResult
+import com.neilb.nonocraft.presentation.model.unnamedTitle
 import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
 import kotlinx.coroutines.flow.combine
 import com.neilb.nonocraft.domain.model.EconomyRules
@@ -180,7 +183,24 @@ data class GameUiState(
     val nextLevelId: String? = null,
     /** First zoomable board on this device: show the pinch animation until it is dismissed. */
     val showsZoomHint: Boolean = false,
+    /** What the player thinks the picture is; only checked on the win dialog. */
+    val guess: String = "",
+    /** The player solved this puzzle before, so there is nothing left to guess. */
+    val isAnswerKnown: Boolean = false,
 ) {
+    /** What the picture shows, for the win dialog; null when it has no name (community, random, unnamed boards). */
+    val answer: String? get() = puzzle?.takeIf { it.unnamedTitle() != null }?.let { PictureNames.secretName(it.title) }
+    val canGuess: Boolean get() = phase == GamePhase.PLAYING && answer != null && !isAnswerKnown
+    val guessResult: GuessResult
+        get() {
+            val name = answer
+            return when {
+                name == null || isAnswerKnown || guess.isBlank() -> GuessResult.NONE
+                PictureNames.matches(guess, name) -> GuessResult.RIGHT
+                else -> GuessResult.WRONG
+            }
+        }
+
     val isLoading: Boolean get() = phase == GamePhase.LOADING
     val isGameOver: Boolean get() = phase == GamePhase.FAILED
     val isVictory: Boolean get() = phase == GamePhase.WON
@@ -258,6 +278,8 @@ class GameViewModel(
     /** The player made a move here (crosses the game placed itself don't count). */
     private var hasMoved = false
     private var winDismissHandled = false
+    /** Solved in this screen: playing it again has no guess left. */
+    private var revealedPuzzleId: String? = null
     /** Cells marked by a mistake (or revealed empty by a hint): tapping them again never costs another heart. */
     private val settledEmpty = mutableSetOf<Pair<Int, Int>>()
 
@@ -538,6 +560,9 @@ class GameViewModel(
             cursorCol = puzzle.size / 2,
             campaignLevel = gameId?.let(CampaignProgress::levelOf),
             nextLevelId = null,
+            guess = draft?.guess.orEmpty(),
+            isAnswerKnown = puzzle.id == revealedPuzzleId ||
+                wasSolvedBefore(base.copy(puzzle = puzzle, campaignLevel = gameId?.let(CampaignProgress::levelOf))),
             selectedColorIndex = puzzle.grid.flatten().filter { it > 0 }.minOrNull() ?: 1,
             showsZoomHint = BoardViewport.isZoomable(puzzle.size) && !observePreferences().value.zoomHintSeen,
         )
@@ -587,6 +612,13 @@ class GameViewModel(
             board[r][c] = -1
             settledEmpty += r to c
         }
+    }
+
+    /** The player's idea of the picture; they can change it until the last cell. Says nothing about being right. */
+    fun setGuess(text: String) {
+        if (!_state.value.canGuess) return
+        _state.update { it.copy(guess = text.trim().take(GUESS_MAX)) }
+        saveDraft()
     }
 
     /** The pinch animation was seen or tapped away; it doesn't come back on this device. */
@@ -959,6 +991,7 @@ class GameViewModel(
         val solvedBefore = wasSolvedBefore(cs)
         val localRating = EconomyRules.rating(cs.mode, cs.mistakes, cs.hintsUsed)
         _state.update { it.copy(phase = GamePhase.WON, result = GameResult(rating = localRating, isConfirmed = cs.isOffline)) }
+        revealedPuzzleId = cs.puzzle?.id
         gameId?.let(gameDrafts::clear)
         ownsDraft = false
         emit(GameEvent.PlaySound(SoundEffect.PUZZLE_COMPLETE))
@@ -1055,6 +1088,7 @@ class GameViewModel(
                 puzzleGrid = puzzle.grid.takeIf { RANDOM_ID.matches(id) },
                 settledCells = settledEmpty.map { (r, c) -> r * puzzle.size + c }.sorted(),
                 offlineSessionId = offlineSessionId,
+                guess = cs.guess,
             )
         )
         ownsDraft = true
@@ -1077,6 +1111,9 @@ class GameViewModel(
     companion object {
         /** Navigation argument: open the game from its draft (resume card, level card "Continue"). */
         const val RESUME_KEY = "resume"
+
+        /** Longest guess at a picture. */
+        const val GUESS_MAX = 40
 
         /** Offline random generator ids: `random-<size>`. */
         private val RANDOM_ID = Regex("random-(\\d+)")

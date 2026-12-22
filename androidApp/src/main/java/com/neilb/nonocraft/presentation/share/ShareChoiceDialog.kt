@@ -45,7 +45,7 @@ fun ShareChoiceDialog(content: ShareContent, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.share_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ShareOption(Icons.Rounded.Image, stringResource(R.string.share_image), stringResource(R.string.share_image_detail)) {
+                if (content.sharesImage) ShareOption(Icons.Rounded.Image, stringResource(R.string.share_image), stringResource(R.string.share_image_detail)) {
                     onDismiss(); PuzzleShare.shareImage(context, content)
                 }
                 ShareOption(Icons.Rounded.Link, stringResource(R.string.share_link), content.shortUrl) {

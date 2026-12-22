@@ -874,4 +874,17 @@
     <string name="feed_filter_hand">Hand-drawn</string>
     <string name="feed_empty_hand">No hand-drawn art here yet</string>
     <string name="feed_empty_hand_body">Try another tab, or draw something yourself.</string>
+
+    <!-- Guessing a level's or daily's picture -->
+    <string name="game_title_daily_plain">Daily</string>
+    <string name="title_with_name">%1$s · %2$s</string>
+    <string name="guess_ask">What is it?</string>
+    <string name="guess_yours">Your guess: %1$s</string>
+    <string name="guess_title">What do you think it is?</string>
+    <string name="guess_body">You find out when you solve it. You can change your mind until then.</string>
+    <string name="guess_hint">Your guess</string>
+    <string name="guess_save">That\'s it</string>
+    <string name="win_guess_right">You guessed it! It\'s %1$s!</string>
+    <string name="win_guess_wrong">Not quite, but now you know: it\'s %1$s!</string>
+    <string name="win_reveal">It\'s %1$s!</string>
 </resources>

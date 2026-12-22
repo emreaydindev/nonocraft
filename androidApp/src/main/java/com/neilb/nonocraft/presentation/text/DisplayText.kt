@@ -1,5 +1,10 @@
 package com.neilb.nonocraft.presentation.text
 
+import androidx.compose.runtime.remember
+import com.neilb.nonocraft.domain.model.PictureNames
+import com.neilb.nonocraft.presentation.model.OfficialTitle
+import com.neilb.nonocraft.presentation.model.PostItem
+import com.neilb.nonocraft.presentation.model.officialTitle
 import com.neilb.nonocraft.presentation.model.isGuestName
 import java.util.Locale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -164,11 +169,37 @@ fun relativeTime(epochMillis: Long?, now: Long = System.currentTimeMillis()): St
     else -> DateUtils.getRelativeTimeSpanString(epochMillis, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
 }
 
-private val levelTitle = Regex("Level ([0-9]+)")
 
-/** Campaign levels come from the server as "Level 5": the app writes them in its own language. */
+
+/** "Level 5" or "Daily · 22 Dec"; the picture's name follows once the player solved it. */
 @Composable
-fun puzzleTitle(title: String): String {
-    val level = levelTitle.matchEntire(title)?.groupValues?.get(1)?.toIntOrNull() ?: return title
-    return stringResource(R.string.puzzle_level_title, level)
+fun OfficialTitle.text(): String {
+    LocalConfiguration.current // redraw when the language changes
+    return text(LocalContext.current)
 }
+
+fun OfficialTitle.text(context: Context): String {
+    val day = day
+    val level = level
+    val base = when {
+        level != null -> context.getString(R.string.puzzle_level_title, level)
+        day != null -> context.getString(R.string.game_title_daily, shortDay(day, context.resources.configuration.locales[0]))
+        else -> context.getString(R.string.game_title_daily_plain)
+    }
+    val name = name ?: return base
+    return context.getString(R.string.title_with_name, base, PictureNames.label(name, context.resources.configuration.locales[0].language))
+}
+
+/** A post's title. Levels and dailies don't say what they show until they are solved (D§8). */
+@Composable
+fun postTitle(post: PostItem): String = post.officialTitle?.text() ?: post.title
+
+/** The language the texts are shown in, for names the shared code translates. */
+@Composable
+fun appLanguage(): String = LocalConfiguration.current.locales[0].language
+
+/** "2026-12-22" → "22 Dec" / "22 Ara" in the app's language. */
+private fun shortDay(isoDay: String, locale: Locale): String = runCatching {
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
+    java.time.LocalDate.parse(isoDay).format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
+}.getOrDefault(isoDay)

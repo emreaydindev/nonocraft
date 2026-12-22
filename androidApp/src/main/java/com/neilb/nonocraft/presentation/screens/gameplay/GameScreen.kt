@@ -1,6 +1,23 @@
 package com.neilb.nonocraft.presentation.screens.gameplay
 
-import com.neilb.nonocraft.presentation.text.puzzleTitle
+import com.neilb.nonocraft.domain.model.PictureNames
+import com.neilb.nonocraft.presentation.model.GuessResult
+import com.neilb.nonocraft.presentation.model.unnamedTitle
+import com.neilb.nonocraft.presentation.text.appLanguage
+import com.neilb.nonocraft.presentation.text.text
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Share
@@ -172,13 +189,15 @@ fun GameScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The timer only counts while the game is on top and the app in the foreground; leaving saves the draft.
     val music = LocalAppAudio.current
+    // It also waits while the player types a guess.
+    var isGuessing by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(viewModel, isGuessing) {
+        viewModel.setScreenActive(!isGuessing)
+        onPauseOrDispose { viewModel.setScreenActive(false) }
+    }
     LifecycleResumeEffect(viewModel) {
-        viewModel.setScreenActive(true)
         music?.setInPuzzle(true)
-        onPauseOrDispose {
-            viewModel.setScreenActive(false)
-            music?.setInPuzzle(false)
-        }
+        onPauseOrDispose { music?.setInPuzzle(false) }
     }
     // The out-of-hints sheet stays open while its ad or a hint pack runs (their errors show inside it).
     var showHintsSheet by remember { mutableStateOf(false) }
@@ -354,6 +373,10 @@ fun GameScreen(
                     isOffline = state.showsOfflineBadge
                 )
 
+                if (state.canGuess) {
+                    GuessChip(state.guess, onClick = { isGuessing = true }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 20.dp))
+                }
+
                 GameContent(
                     state = state,
                     viewModel = viewModel,
@@ -438,6 +461,10 @@ fun GameScreen(
             )
         }
 
+        if (isGuessing && state.canGuess) {
+            GuessDialog(state.guess, onSave = { viewModel.setGuess(it); isGuessing = false }, onDismiss = { isGuessing = false })
+        }
+
         val result = state.result
         if (state.isVictory && result != null) {
             WinCard(
@@ -475,8 +502,8 @@ private fun WinCard(
         DialogTitle(title, NeonCyan)
         state.puzzle?.let { puzzle ->
             WinPictureReveal(grid = puzzle.grid, paletteHex = puzzle.paletteHex, animate = celebrate, side = 176.dp)
-            if (puzzle.title.isNotEmpty()) {
-                Text(puzzleTitle(puzzle.title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center)
+            revealText(state)?.let { reveal ->
+                Text(reveal, color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
         }
         CelebrationStars(rating = result.rating, animate = celebrate)
@@ -569,30 +596,84 @@ private fun DialogBackButton(onClick: () -> Unit) {
     }
 }
 
-/**
- * What the title bar shows. A random board has no name, and a daily's name would give the answer away
- * before it is solved, so it shows its day.
- */
+/** What the title bar shows: the level's number or the daily's day, never what the picture is. */
 @Composable
 private fun gameTitle(state: GameUiState): String {
     val puzzle = state.puzzle ?: return stringResource(R.string.common_loading_ellipsis)
-    val day = puzzle.dailyDate
-    return when {
-        state.isRandom -> stringResource(R.string.game_title_random)
-        state.isDaily && day != null -> stringResource(R.string.game_title_daily, shortDay(day))
-        else -> puzzleTitle(puzzle.title)
+    if (state.isRandom) return stringResource(R.string.game_title_random)
+    return puzzle.unnamedTitle()?.text() ?: puzzle.title
+}
+
+/** Levels and dailies: what the player thinks the picture is, tapped to say or change it. */
+@Composable
+private fun GuessChip(guess: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .border(1.dp, BorderDark, CircleShape)
+            .background(SurfaceDark)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Visibility, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+        Text(
+            if (guess.isBlank()) stringResource(R.string.guess_ask) else stringResource(R.string.guess_yours, guess),
+            color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
-/** "2026-12-22" → "22 Dec" / "22 Ara" in the app's language. */
 @Composable
-internal fun shortDay(isoDay: String): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(isoDay, locale) {
-        runCatching {
-            val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
-            java.time.LocalDate.parse(isoDay).format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
-        }.getOrDefault(isoDay)
+private fun GuessDialog(guess: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(guess) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceDark,
+        title = { Text(stringResource(R.string.guess_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.guess_body), color = TextSecondary, fontFamily = AppFont, fontSize = 14.sp)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(GameViewModel.GUESS_MAX) },
+                    placeholder = { Text(stringResource(R.string.guess_hint), color = TextSecondary, fontFamily = AppFont) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onSave(text) }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = NeonCyan,
+                        focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderDark,
+                    ),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(text) }) {
+                Text(stringResource(R.string.guess_save), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel), color = TextSecondary, fontFamily = AppFont) }
+        },
+    )
+}
+
+/** The win dialog's reveal: whether the guess was right and what the picture is; a community post's own title. */
+@Composable
+private fun revealText(state: GameUiState): String? {
+    val answer = state.answer ?: return state.puzzle?.takeIf { it.unnamedTitle() == null }?.title?.takeIf { it.isNotEmpty() }
+    val what = PictureNames.phrase(answer, appLanguage())
+    return when (state.guessResult) {
+        GuessResult.RIGHT -> stringResource(R.string.win_guess_right, what)
+        GuessResult.WRONG -> stringResource(R.string.win_guess_wrong, what)
+        GuessResult.NONE -> stringResource(R.string.win_reveal, what)
     }
 }
 

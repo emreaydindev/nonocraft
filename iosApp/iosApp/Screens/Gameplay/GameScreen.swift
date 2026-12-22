@@ -71,6 +71,8 @@ struct GameScreen: View {
     @State private var hintCell: (row: Int, col: Int)?
     @State private var hintOpacity: Double = 0
     @State private var isSharing = false
+    @State private var isGuessing = false
+    @State private var guessText = ""
     private let colorPatterns = ColorPatternsReader()
 
     var body: some View {
@@ -98,7 +100,10 @@ struct GameScreen: View {
                 .padding(24)
                 .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
             } else if let puzzle = state.puzzle, state.phase != .noCrystals {
-                content(puzzle)
+                VStack(spacing: 0) {
+                    if state.canGuess { guessButton }
+                    content(puzzle)
+                }
             }
         }
         .overlay(alignment: .top) {
@@ -241,6 +246,16 @@ struct GameScreen: View {
         .onAppear { isOnScreen = true; updateScreenActive() }
         .onDisappear { isOnScreen = false; updateScreenActive() }
         .onChange(of: scenePhase) { updateScreenActive() }
+        // The clock waits while the player types a guess, and the board stays put behind the keyboard.
+        .ignoresSafeArea(.keyboard)
+        .onChange(of: isGuessing) { updateScreenActive() }
+        .alert(L10n.string("guess_title"), isPresented: $isGuessing) {
+            TextField(L10n.string("guess_hint"), text: $guessText)
+            Button(L10n.string("guess_save")) { viewModel.setGuess(text: guessText) }
+            Button(L10n.string("common_cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.string("guess_body"))
+        }
         .task {
             let heavy = UIImpactFeedbackGenerator(style: .heavy)
             let tick = UISelectionFeedbackGenerator()
@@ -284,13 +299,48 @@ struct GameScreen: View {
 
     private var isFinished: Bool { state.isVictory || state.isGameOver || state.phase == .outOfHearts }
 
-    /// What the title bar shows. A random board has no name, and a daily's name would give the answer away
-    /// before it is solved, so it shows its day.
+    /// What the title bar shows: the level's number or the daily's day, never what the picture is.
     private var screenTitle: String {
         guard let puzzle = state.puzzle else { return "" }
         if state.isRandom { return L10n.string("game_title_random") }
-        if state.isDaily, let day = puzzle.dailyDate { return L10n.format("game_title_daily", DayText.short(day)) }
-        return puzzleTitle(puzzle.title)
+        return puzzle.unnamedTitle()?.unnamedText ?? puzzle.title
+    }
+
+    /// The win dialog's reveal: whether the guess was right and what the picture is; a community post's own title.
+    private func revealText(_ puzzle: Puzzle) -> String? {
+        guard let answer = state.answer else {
+            return puzzle.unnamedTitle() == nil && !puzzle.title.isEmpty ? puzzle.title : nil
+        }
+        let what = PictureNames.shared.phrase(name: answer, language: L10n.languageCode)
+        return switch state.guessResult {
+        case .right: L10n.format("win_guess_right", what)
+        case .wrong: L10n.format("win_guess_wrong", what)
+        case .none: L10n.format("win_reveal", what)
+        }
+    }
+
+    /// Levels and dailies: what the player thinks the picture is, tapped to say or change it.
+    private var guessButton: some View {
+        Button {
+            guessText = state.guess
+            isGuessing = true
+        } label: {
+            Label {
+                Text(state.guess.isEmpty ? L10n.string("guess_ask") : L10n.format("guess_yours", state.guess)).lineLimit(1)
+            } icon: {
+                Image(systemName: "eye.fill").foregroundStyle(Color.neonCyan)
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.textPrimary)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 32)
+            .background(Color.surfaceDark, in: Capsule())
+            .overlay(Capsule().stroke(Color.borderDark, lineWidth: 1))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 20)
     }
 
     private var shareContent: ShareContent? { state.puzzle.flatMap { $0.toShareContent() } }
@@ -313,8 +363,8 @@ struct GameScreen: View {
             if let puzzle = state.puzzle {
                 WinPictureReveal(grid: puzzle.grid.map { $0.map(\.intValue) }, palette: palette, animate: !reduceMotion, side: 176)
                     .padding(.top, 18)
-                if !puzzle.title.isEmpty {
-                    Text(puzzleTitle(puzzle.title))
+                if let reveal = revealText(puzzle) {
+                    Text(reveal)
                         .font(.app(20, .bold))
                         .foregroundStyle(Color.textPrimary)
                         .multilineTextAlignment(.center)
@@ -416,7 +466,7 @@ struct GameScreen: View {
     }
 
     private func updateScreenActive() {
-        viewModel.setScreenActive(isActive: isOnScreen && scenePhase == .active)
+        viewModel.setScreenActive(isActive: isOnScreen && scenePhase == .active && !isGuessing)
         AppAudio.shared.setInPuzzle(isOnScreen)
     }
 

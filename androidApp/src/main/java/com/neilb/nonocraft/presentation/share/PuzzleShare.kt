@@ -15,6 +15,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.presentation.model.ShareContent
+import com.neilb.nonocraft.presentation.text.text
 import java.io.File
 
 /**
@@ -26,7 +27,7 @@ object PuzzleShare {
     fun shareLink(context: Context, content: ShareContent) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, content.title)
+            putExtra(Intent.EXTRA_SUBJECT, linkTitle(context, content))
             putExtra(Intent.EXTRA_TEXT, message(context, content))
         }
         context.startActivity(Intent.createChooser(send, context.getString(R.string.share_title)))
@@ -51,14 +52,21 @@ object PuzzleShare {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TEXT, message(context, content))
-            clipData = ClipData.newRawUri(content.title, uri) // preview in the chooser
+            clipData = ClipData.newRawUri(cardTitle(context, content), uri) // preview in the chooser
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, context.getString(R.string.share_title)))
     }
 
     private fun message(context: Context, content: ShareContent) =
-        context.getString(R.string.share_message, content.title, content.url)
+        context.getString(R.string.share_message, linkTitle(context, content), content.url)
+
+    /** For someone who hasn't solved it: a level or daily goes without the picture's name. */
+    private fun linkTitle(context: Context, content: ShareContent) =
+        content.officialTitle?.copy(name = null)?.text(context) ?: content.title
+
+    /** On the card with the solved art. */
+    private fun cardTitle(context: Context, content: ShareContent) = content.officialTitle?.text(context) ?: content.title
 
     private const val W = 1080
     private const val H = 1350
@@ -105,7 +113,7 @@ object PuzzleShare {
         // Title, creator, link.
         val textWidth = W - 160f
         val title = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = bold; textSize = 64f; color = 0xFFFFFFFF.toInt() }
-        canvas.drawText(TextUtils.ellipsize(content.title, title, textWidth, TextUtils.TruncateAt.END).toString(), 80f, 1212f, title)
+        canvas.drawText(TextUtils.ellipsize(cardTitle(context, content), title, textWidth, TextUtils.TruncateAt.END).toString(), 80f, 1212f, title)
         content.author?.let { author ->
             val by = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = medium; textSize = 40f; color = 0xFF00FFDC.toInt() }
             canvas.drawText(TextUtils.ellipsize(context.getString(R.string.share_by_creator, author), by, textWidth, TextUtils.TruncateAt.END).toString(), 80f, 1266f, by)

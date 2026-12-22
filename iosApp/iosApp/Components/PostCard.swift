@@ -173,7 +173,7 @@ struct PostCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.string("share_a11y"))
-            .modifier(ShareChoiceModifier(isPresented: $showsShare) { post.toShareContent() })
+            .modifier(ShareChoiceModifier(isPresented: $showsShare, sharesImage: showsPicture) { post.toShareContent() })
 
             Spacer()
         }
@@ -182,7 +182,7 @@ struct PostCard: View {
     private var footer: some View {
         AdaptiveStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(puzzleTitle(post.title))
+                Text(post.displayTitle)
                     .font(.app(15, .bold))
                     .foregroundColor(.textPrimary)
                     .lineLimit(1)

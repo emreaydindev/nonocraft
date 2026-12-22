@@ -20,7 +20,7 @@ enum PuzzleShare {
     }
 
     private static func message(_ content: ShareContent) -> String {
-        L10n.format("share_message", content.title, "").trimmingCharacters(in: .whitespaces)
+        L10n.format("share_message", content.officialTitle?.unnamedText ?? content.title, "").trimmingCharacters(in: .whitespaces)
     }
 }
 
@@ -78,7 +78,7 @@ struct ShareCardView: View {
             .frame(width: 920, height: 920)
             .padding(.top, 44)
 
-            Text(content.title)
+            Text(content.officialTitle?.text ?? content.title)
                 .font(.custom("ChakraPetch-Bold", fixedSize: 64))
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -107,13 +107,15 @@ struct ShareCardView: View {
 /// "Share image" or "Share link" for a post (D§13), then the system share sheet.
 struct ShareChoiceModifier: ViewModifier {
     @Binding var isPresented: Bool
+    /// Off while the player may not see the picture themselves.
+    var sharesImage = true
     let content: () -> ShareContent
     @State private var sharing: ShareItems?
 
     func body(content view: Content) -> some View {
         view
             .confirmationDialog(L10n.string("share_title"), isPresented: $isPresented, titleVisibility: .visible) {
-                Button(L10n.string("share_image")) { sharing = ShareItems(items: PuzzleShare.imageItems(content())) }
+                if sharesImage { Button(L10n.string("share_image")) { sharing = ShareItems(items: PuzzleShare.imageItems(content())) } }
                 Button(L10n.string("share_link")) { sharing = ShareItems(items: PuzzleShare.linkItems(content())) }
                 Button(L10n.string("common_cancel"), role: .cancel) {}
             }

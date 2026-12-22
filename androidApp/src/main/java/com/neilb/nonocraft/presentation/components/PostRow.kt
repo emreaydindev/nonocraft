@@ -1,6 +1,6 @@
 package com.neilb.nonocraft.presentation.components
 
-import com.neilb.nonocraft.presentation.text.puzzleTitle
+import com.neilb.nonocraft.presentation.text.postTitle
 import com.neilb.nonocraft.presentation.model.cover
 import com.neilb.nonocraft.presentation.model.showsPicture
 import androidx.compose.foundation.layout.Box
@@ -84,7 +84,7 @@ fun PostRow(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = puzzleTitle(post.title),
+                text = postTitle(post),
                 color = TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,

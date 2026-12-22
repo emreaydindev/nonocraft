@@ -873,4 +873,17 @@
     <string name="feed_filter_hand">Elle çizim</string>
     <string name="feed_empty_hand">Burada henüz elle çizim yok</string>
     <string name="feed_empty_hand_body">Başka bir sekmeye bak ya da kendin bir şey çiz.</string>
+
+    <!-- Guessing a level's or daily's picture -->
+    <string name="game_title_daily_plain">Günlük</string>
+    <string name="title_with_name">%1$s · %2$s</string>
+    <string name="guess_ask">Sence ne?</string>
+    <string name="guess_yours">Tahminin: %1$s</string>
+    <string name="guess_title">Sence bu ne?</string>
+    <string name="guess_body">Çözünce öğreneceksin. O zamana kadar fikrini değiştirebilirsin.</string>
+    <string name="guess_hint">Tahminin</string>
+    <string name="guess_save">Bu kesin</string>
+    <string name="win_guess_right">Bildin! Bu bir %1$s!</string>
+    <string name="win_guess_wrong">Bilemedin ama olsun, bu bir %1$s!</string>
+    <string name="win_reveal">Bu bir %1$s!</string>
 </resources>
