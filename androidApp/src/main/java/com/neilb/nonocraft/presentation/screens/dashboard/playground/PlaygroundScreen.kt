@@ -1,12 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
-import com.neilb.nonocraft.presentation.theme.logoRes
-import com.neilb.nonocraft.presentation.theme.LocalAppIcon
+import com.neilb.nonocraft.presentation.theme.AppLogo
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.foundation.Image
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import android.text.format.DateFormat
@@ -64,7 +62,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -611,10 +608,8 @@ private fun WatermarkLogo(
                 )
         )
 
-        Image(
-            painter = painterResource(LocalAppIcon.current.logoRes()),
-            contentDescription = null,
-            modifier = Modifier
+        AppLogo(
+            Modifier
                 .size(logoSize)
                 .alpha(0.08f)
         )

@@ -5,6 +5,7 @@ struct AppIconScreen: View {
     let onNavigateToPremium: () -> Void
 
     @StateObject private var model = ObservedViewModel({ $0.settingsViewModel() }, state: \.appearance)
+    @State private var asksForTheme = false
 
     var body: some View {
         SettingsForm(title: L10n.string("settings_icon")) {
@@ -15,6 +16,13 @@ struct AppIconScreen: View {
                 ForEach(AppIconStyle.allCases.filter(\.isPro), id: \.self) { row($0) }
             }
         }
+        // Gold goes with gold: asked before either switches.
+        .alert(L10n.string("gold_match_title"), isPresented: $asksForTheme) {
+            Button(L10n.string("gold_match_both")) { _ = model.viewModel.selectAppIcon(icon: .goldNeon); _ = model.viewModel.selectTheme(theme: .gold) }
+            Button(L10n.string("gold_match_only_icon"), role: .cancel) { _ = model.viewModel.selectAppIcon(icon: .goldNeon) }
+        } message: {
+            Text(L10n.string("gold_match_theme"))
+        }
     }
 
     private func row(_ icon: AppIconStyle) -> some View {
@@ -22,7 +30,11 @@ struct AppIconScreen: View {
         let isSelected = icon == model.state.icon
         return Button {
             // A locked Pro icon opens the paywall instead (D§3); iOS confirms the change with its own alert.
-            if !model.viewModel.selectAppIcon(icon: icon) { onNavigateToPremium() }
+            if model.state.matchingTheme(icon: icon) != nil {
+                asksForTheme = true
+            } else if !model.viewModel.selectAppIcon(icon: icon) {
+                onNavigateToPremium()
+            }
         } label: {
             HStack(spacing: 14) {
                 Image(AppIconSwitcher.previewImage(icon))

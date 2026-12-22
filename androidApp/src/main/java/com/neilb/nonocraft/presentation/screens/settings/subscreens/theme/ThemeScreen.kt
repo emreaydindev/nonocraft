@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.theme
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.GoldMatchDialog
+import com.neilb.nonocraft.domain.model.AppIconStyle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Lock
@@ -57,7 +60,18 @@ fun ThemeScreen(
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     // A locked Pro theme opens the paywall instead (D§3).
-    val select: (AppTheme) -> Unit = { if (!viewModel.selectTheme(it)) onNavigateToPremium() }
+    var asksForIcon by rememberSaveable { mutableStateOf(false) }
+    val select: (AppTheme) -> Unit = {
+        if (appearance.matchingIcon(it) != null) asksForIcon = true
+        else if (!viewModel.selectTheme(it)) onNavigateToPremium()
+    }
+    if (asksForIcon) {
+        GoldMatchDialog(pickedTheme = true) { both ->
+            asksForIcon = false
+            viewModel.selectTheme(AppTheme.GOLD)
+            if (both) viewModel.selectAppIcon(AppIconStyle.GOLD_NEON)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(BackgroundDark).navigationBarsPadding()) {
         GridBackground()

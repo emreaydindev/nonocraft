@@ -425,9 +425,7 @@ private struct DailyCard: View {
 
 private struct WatermarkLogo: View {
     var body: some View {
-        Image(ThemeStore.shared.logo)
-            .resizable()
-            .scaledToFit()
+        AppLogo()
             .frame(maxWidth: 180, maxHeight: 180)
             .opacity(0.14)
             .padding(.vertical, 8)

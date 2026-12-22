@@ -55,6 +55,16 @@ data class Appearance(
 
     fun isLocked(theme: AppTheme) = theme.isPro && !isPro
     fun isLocked(icon: AppIconStyle) = icon.isPro && !isPro
+
+    /** The icon to offer along with [theme] when the player picks it: gold goes with gold. Null: just switch. */
+    fun matchingIcon(theme: AppTheme): AppIconStyle? = AppIconStyle.GOLD_NEON.takeIf {
+        theme == AppTheme.GOLD && theme != this.theme && it != icon && !isLocked(theme)
+    }
+
+    /** The theme to offer along with [icon], the other way round. */
+    fun matchingTheme(icon: AppIconStyle): AppTheme? = AppTheme.GOLD.takeIf {
+        icon == AppIconStyle.GOLD_NEON && icon != this.icon && it != theme && !isLocked(icon)
+    }
 }
 
 /**
@@ -138,6 +148,19 @@ object ThemePalettes {
         AppTheme.CYBERPUNK -> cyberpunk
         AppTheme.RETRO_WAVE -> retroWave
         AppTheme.GOLD -> gold
+    }
+
+    /**
+     * Recolours the logo inside the app (the cyan neon cube) with the theme's primary colour: three rows
+     * (red, green, blue out) of three factors (red, green, blue in). The cube is cyan on near-black, so green minus
+     * red says how much of a pixel is neon. Null where the logo keeps its own cyan.
+     */
+    fun logoMatrix(palette: ThemePalette): List<Float>? {
+        if (palette.primary == dark.primary) return null
+        return listOf(16, 8, 0).flatMap { shift ->
+            val c = ((palette.primary shr shift) and 0xFF) / 255f
+            listOf(1 - c, c, 0f)
+        }
     }
 
     /**

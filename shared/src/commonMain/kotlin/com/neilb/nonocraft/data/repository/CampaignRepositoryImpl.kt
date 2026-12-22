@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.data.mapper.toAvatar
+import com.neilb.nonocraft.data.mapper.toPuzzle
+import com.neilb.nonocraft.domain.model.Avatar
+import kotlinx.coroutines.flow.update
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.mapData
 import com.neilb.nonocraft.data.mapper.toCampaignProgress
@@ -20,7 +24,20 @@ class CampaignRepositoryImpl(private val api: CampaignApiService) : CampaignRepo
             if (result is Resource.Success) _progress.value = result.data
         }
 
+    private val _solvedArt = MutableStateFlow<Map<Int, Avatar>>(emptyMap())
+    override val solvedArt: StateFlow<Map<Int, Avatar>> = _solvedArt.asStateFlow()
+
+    override suspend fun loadSolvedArt(chapter: Int): Resource<Unit> =
+        safeApiCall { api.getSolvedLevels(chapter) }.mapData { dto ->
+            val art = dto.levels.mapNotNull { level ->
+                val number = CampaignProgress.levelOf(level.id) ?: return@mapNotNull null
+                level.toPuzzle().toAvatar()?.let { number to it }
+            }
+            _solvedArt.update { it + art }
+        }
+
     override fun clear() {
         _progress.value = null
+        _solvedArt.value = emptyMap()
     }
 }

@@ -1,7 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.intro
 
-import com.neilb.nonocraft.presentation.theme.logoRes
-import com.neilb.nonocraft.presentation.theme.LocalAppIcon
+import com.neilb.nonocraft.presentation.theme.AppLogo
 import com.neilb.nonocraft.presentation.accessibility.rememberReduceMotion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -14,7 +13,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,8 +40,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -193,11 +189,8 @@ fun SplashScreen(
             verticalArrangement = Arrangement.Center,
         ) {
 
-            Image(
-                painter = painterResource(LocalAppIcon.current.logoRes()),
-                contentDescription = null, // the name is read from the wordmark below
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
+            AppLogo(
+                Modifier
                     .size(140.dp)
                     .scale(logoScale)
                     .alpha(logoAlpha)

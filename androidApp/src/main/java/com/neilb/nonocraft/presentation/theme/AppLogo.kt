@@ -1,19 +1,26 @@
 package com.neilb.nonocraft.presentation.theme
 
-import androidx.annotation.DrawableRes
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.res.painterResource
 import com.neilb.nonocraft.R
-import com.neilb.nonocraft.domain.model.AppIconStyle
+import com.neilb.nonocraft.domain.model.ThemePalettes
 
-/** The launcher icon in effect; the logo inside the app matches it. */
-val LocalAppIcon = staticCompositionLocalOf { AppIconStyle.DEFAULT }
-
-@DrawableRes
-fun AppIconStyle.logoRes(): Int = when (this) {
-    AppIconStyle.CLASSIC -> R.drawable.ic_neon_cube_logo
-    AppIconStyle.CLUE_GRID -> R.drawable.logo_clue_grid
-    AppIconStyle.PAPER -> R.drawable.logo_paper
-    AppIconStyle.PROTOTYPE -> R.drawable.logo_prototype
-    AppIconStyle.SYNTHWAVE -> R.drawable.logo_synthwave
-    AppIconStyle.GOLD_NEON -> R.drawable.logo_gold_neon
+/** The neon cube in the theme's colour. It never follows the launcher icon. Decorative: the name is read next to it. */
+@Composable
+fun AppLogo(modifier: Modifier = Modifier) {
+    val palette = AppPalette.current
+    val filter = remember(palette) {
+        ThemePalettes.logoMatrix(palette)?.let { m ->
+            val values = FloatArray(20)
+            for (row in 0..2) for (column in 0..2) values[row * 5 + column] = m[row * 3 + column]
+            values[18] = 1f // alpha stays
+            ColorFilter.colorMatrix(ColorMatrix(values))
+        }
+    }
+    Image(painterResource(R.drawable.ic_neon_cube_logo), contentDescription = null, modifier = modifier, colorFilter = filter)
 }

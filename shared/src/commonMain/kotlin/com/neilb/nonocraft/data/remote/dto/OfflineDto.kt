@@ -3,6 +3,10 @@ package com.neilb.nonocraft.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /** `GET /puzzles/levels/offline` (Pro): the next campaign levels, whole. */
+/** `GET /puzzles/levels/solved`: pictures for the chapter map. */
+@Serializable
+data class SolvedLevelsDto(val levels: List<PuzzleDto> = emptyList())
+
 @Serializable
 data class OfflineLevelsDto(
     val levels: List<PuzzleDto> = emptyList(),

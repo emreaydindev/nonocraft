@@ -4,6 +4,7 @@ import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.PreferencesStore
 import com.neilb.nonocraft.domain.model.AppIconStyle
 import com.neilb.nonocraft.domain.model.AppTheme
+import com.neilb.nonocraft.domain.model.Appearance
 import com.neilb.nonocraft.domain.model.ChapterTheme
 import com.neilb.nonocraft.domain.model.Entitlement
 import com.neilb.nonocraft.domain.model.PurchaseResult
@@ -149,5 +150,25 @@ class AppearanceTest {
             assertTrue(ThemePalettes.contrast(theme.accent(p.isDark), p.surface) >= 4.5, "$theme on $app")
             assertTrue(ThemePalettes.contrast(theme.accent(p.isDark), p.background) >= 4.5, "$theme text on $app")
         }
+    }
+
+    @Test
+    fun goldOffersItsOtherHalfOnce() {
+        val pro = Appearance(isPro = true)
+        assertEquals(AppIconStyle.GOLD_NEON, pro.matchingIcon(AppTheme.GOLD))
+        assertEquals(AppTheme.GOLD, pro.matchingTheme(AppIconStyle.GOLD_NEON))
+        assertEquals(null, pro.matchingIcon(AppTheme.CYBERPUNK))
+        assertEquals(null, pro.copy(selectedIcon = AppIconStyle.GOLD_NEON).matchingIcon(AppTheme.GOLD))
+        assertEquals(null, pro.copy(selectedTheme = AppTheme.GOLD).matchingIcon(AppTheme.GOLD), "already on it")
+        assertEquals(null, Appearance().matchingIcon(AppTheme.GOLD), "locked: the paywall opens instead")
+    }
+
+    @Test
+    fun theLogoTakesTheThemesColour() {
+        assertEquals(null, ThemePalettes.logoMatrix(ThemePalettes.dark), "the neon cube is already cyan")
+        val m = ThemePalettes.logoMatrix(ThemePalettes.gold)!!
+        fun out(r: Float, g: Float, b: Float) = (0..2).map { ((m[it * 3] * r + m[it * 3 + 1] * g + m[it * 3 + 2] * b) * 255).toInt() }
+        assertEquals(listOf(255, 200, 61), out(0f, 1f, 1f), "cyan turns gold")
+        assertEquals(listOf(25, 25, 25), out(0.1f, 0.1f, 0.1f), "dark cells stay dark")
     }
 }

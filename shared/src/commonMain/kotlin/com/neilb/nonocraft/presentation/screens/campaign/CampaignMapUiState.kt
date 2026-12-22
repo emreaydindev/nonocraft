@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import com.neilb.nonocraft.domain.model.Avatar
+import com.neilb.nonocraft.domain.model.LevelNodeState
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.domain.model.CampaignChapter
 import com.neilb.nonocraft.domain.model.CampaignProgress
@@ -15,10 +17,13 @@ data class CampaignMapUiState(
     val selectedChapter: Int? = null,
     /** Guests have no server progress yet: chapter 1 from level 1. */
     val isGuest: Boolean = false,
+    /** What the solved levels look like, by level number; a level without one still shows its number. */
+    val solvedArt: Map<Int, Avatar> = emptyMap(),
 ) {
     val chapters: List<CampaignChapter> get() = progress?.chapters.orEmpty()
     val chapter: CampaignChapter? get() = selectedChapter?.let { progress?.chapter(it) } ?: chapters.firstOrNull()
     val nodes: List<LevelNode> get() = chapter?.let { c -> progress?.nodes(c) }.orEmpty()
+    fun artOf(node: LevelNode): Avatar? = if (node.state == LevelNodeState.SOLVED) solvedArt[node.level] else null
     val currentLevel: Int? get() = progress?.currentLevel
     val currentChapter: Int? get() = progress?.currentChapter
     val totalStars: Int get() = chapters.sumOf { it.stars }

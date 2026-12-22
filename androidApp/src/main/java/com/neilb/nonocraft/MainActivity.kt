@@ -22,7 +22,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.presentation.navigation.AppViewModel
-import com.neilb.nonocraft.presentation.theme.LocalAppIcon
 import com.neilb.nonocraft.presentation.theme.LocalAppPreferences
 import org.koin.androidx.compose.koinViewModel
 import androidx.activity.enableEdgeToEdge
@@ -87,7 +86,7 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(preferences.soundEffects, preferences.music) {
                 audio.applySettings(soundEffects = preferences.soundEffects, music = preferences.music)
             }
-            CompositionLocalProvider(LocalAppPreferences provides preferences, LocalAppIcon provides appearance.icon, LocalAppAudio provides audio) {
+            CompositionLocalProvider(LocalAppPreferences provides preferences, LocalAppAudio provides audio) {
                 NonogramTheme {
                     Surface(
                         modifier = Modifier.fillMaxSize(),

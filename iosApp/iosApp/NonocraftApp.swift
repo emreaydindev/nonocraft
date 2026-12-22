@@ -10,7 +10,6 @@ struct NonocraftApp: App {
         let owner = ViewModelOwner()
         let appearance = owner.appViewModel().appearance.value
         ThemeStore.shared.apply(appearance.theme)
-        ThemeStore.shared.apply(appearance.icon)
         owner.clear()
         Self.useDisplayFontForNavigationTitles()
     }

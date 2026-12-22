@@ -1,23 +1,10 @@
 package com.neilb.nonocraft.presentation.screens.gameplay
 
 import com.neilb.nonocraft.domain.model.PictureNames
-import com.neilb.nonocraft.presentation.model.GuessResult
 import com.neilb.nonocraft.presentation.model.unnamedTitle
 import com.neilb.nonocraft.presentation.text.appLanguage
 import com.neilb.nonocraft.presentation.text.text
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Share
@@ -189,15 +176,13 @@ fun GameScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The timer only counts while the game is on top and the app in the foreground; leaving saves the draft.
     val music = LocalAppAudio.current
-    // It also waits while the player types a guess.
-    var isGuessing by rememberSaveable { mutableStateOf(false) }
-    LifecycleResumeEffect(viewModel, isGuessing) {
-        viewModel.setScreenActive(!isGuessing)
-        onPauseOrDispose { viewModel.setScreenActive(false) }
-    }
     LifecycleResumeEffect(viewModel) {
+        viewModel.setScreenActive(true)
         music?.setInPuzzle(true)
-        onPauseOrDispose { music?.setInPuzzle(false) }
+        onPauseOrDispose {
+            viewModel.setScreenActive(false)
+            music?.setInPuzzle(false)
+        }
     }
     // The out-of-hints sheet stays open while its ad or a hint pack runs (their errors show inside it).
     var showHintsSheet by remember { mutableStateOf(false) }
@@ -373,10 +358,6 @@ fun GameScreen(
                     isOffline = state.showsOfflineBadge
                 )
 
-                if (state.canGuess) {
-                    GuessChip(state.guess, onClick = { isGuessing = true }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 20.dp))
-                }
-
                 GameContent(
                     state = state,
                     viewModel = viewModel,
@@ -459,10 +440,6 @@ fun GameScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp)
                     .clearAndSetSemantics { }
             )
-        }
-
-        if (isGuessing && state.canGuess) {
-            GuessDialog(state.guess, onSave = { viewModel.setGuess(it); isGuessing = false }, onDismiss = { isGuessing = false })
         }
 
         val result = state.result
@@ -604,77 +581,11 @@ private fun gameTitle(state: GameUiState): String {
     return puzzle.unnamedTitle()?.text() ?: puzzle.title
 }
 
-/** Levels and dailies: what the player thinks the picture is, tapped to say or change it. */
-@Composable
-private fun GuessChip(guess: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .clip(CircleShape)
-            .border(1.dp, BorderDark, CircleShape)
-            .background(SurfaceDark)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.Visibility, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
-        Text(
-            if (guess.isBlank()) stringResource(R.string.guess_ask) else stringResource(R.string.guess_yours, guess),
-            color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Medium, fontSize = 14.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun GuessDialog(guess: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(guess) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text(stringResource(R.string.guess_title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.guess_body), color = TextSecondary, fontFamily = AppFont, fontSize = 14.sp)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it.take(GameViewModel.GUESS_MAX) },
-                    placeholder = { Text(stringResource(R.string.guess_hint), color = TextSecondary, fontFamily = AppFont) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onSave(text) }),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, cursorColor = NeonCyan,
-                        focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderDark,
-                    ),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(text) }) {
-                Text(stringResource(R.string.guess_save), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel), color = TextSecondary, fontFamily = AppFont) }
-        },
-    )
-}
-
-/** The win dialog's reveal: whether the guess was right and what the picture is; a community post's own title. */
+/** What the win dialog says the picture is ("It's a tree!"); a community post's own title. */
 @Composable
 private fun revealText(state: GameUiState): String? {
     val answer = state.answer ?: return state.puzzle?.takeIf { it.unnamedTitle() == null }?.title?.takeIf { it.isNotEmpty() }
-    val what = PictureNames.phrase(answer, appLanguage())
-    return when (state.guessResult) {
-        GuessResult.RIGHT -> stringResource(R.string.win_guess_right, what)
-        GuessResult.WRONG -> stringResource(R.string.win_guess_wrong, what)
-        GuessResult.NONE -> stringResource(R.string.win_reveal, what)
-    }
+    return stringResource(R.string.win_reveal, PictureNames.phrase(answer, appLanguage()))
 }
 
 /**

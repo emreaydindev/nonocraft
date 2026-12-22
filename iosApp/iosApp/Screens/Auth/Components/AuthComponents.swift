@@ -4,10 +4,8 @@ import SwiftUI
 struct AuthLogoRow: View {
     var body: some View {
         HStack(spacing: 10) {
-            Image(ThemeStore.shared.logo)
-                .resizable()
-                .frame(width: 32, height: 32)
-                .clipShape(Circle())
+            AppLogo()
+                .frame(width: 28, height: 28)
                 .frame(width: 36, height: 36)
                 .background(Color.neonCyan.opacity(0.10))
                 .clipShape(RoundedRectangle(cornerRadius: 9))

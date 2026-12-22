@@ -13,7 +13,7 @@ struct PuzzleAvatar: View {
         ZStack {
             Circle().fill(Color.surfaceVariantDark)
             if let avatar, !avatar.cells.isEmpty {
-                pixels(avatar)
+                PixelArt(art: avatar)
                     // Inset so the corners of the square board stay inside the circle.
                     .padding(size * 0.15)
             } else {
@@ -27,10 +27,15 @@ struct PuzzleAvatar: View {
         .overlay(Circle().stroke(accent.opacity(0.5), lineWidth: max(1, size / 40)))
         .accessibilityHidden(true)
     }
+}
 
-    private func pixels(_ avatar: Avatar) -> some View {
-        let rows = avatar.cells.map { $0.map { Int(truncating: $0) } }
-        let colors = avatar.colors.map { Color(boardInkArgb: Int64(truncating: $0)) }
+/// A solved picture drawn as pixels, centred in the space it gets.
+struct PixelArt: View {
+    let art: Avatar
+
+    var body: some View {
+        let rows = art.cells.map { $0.map { Int(truncating: $0) } }
+        let colors = art.colors.map { Color(boardInkArgb: Int64(truncating: $0)) }
         return Canvas { context, canvas in
             let cols = max(rows.map(\.count).max() ?? 1, 1)
             let cell = min(canvas.width / CGFloat(cols), canvas.height / CGFloat(rows.count))

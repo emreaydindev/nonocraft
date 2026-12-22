@@ -58,6 +58,8 @@ private class HomeEconomy(var server: Wallet) : EconomyRepository {
 }
 
 private class HomeCampaign(var next: CampaignProgress) : CampaignRepository {
+    override val solvedArt = MutableStateFlow<Map<Int, com.neilb.nonocraft.domain.model.Avatar>>(emptyMap())
+    override suspend fun loadSolvedArt(chapter: Int): Resource<Unit> = Resource.Success(Unit)
     override val progress = MutableStateFlow<CampaignProgress?>(null)
     override suspend fun refresh(): Resource<CampaignProgress> { progress.value = next; return Resource.Success(next) }
     override fun clear() { progress.value = null }

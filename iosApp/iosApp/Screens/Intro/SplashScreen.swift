@@ -25,8 +25,7 @@ struct SplashScreen: View {
                     .frame(width: 320, height: 320)
                     .opacity(logoVisible ? 0.7 : 0)
 
-                    Image(ThemeStore.shared.logo)
-                        .resizable()
+                    AppLogo()
                         .frame(width: 140, height: 140)
                         // Reduce Motion: fades in without the zoom.
                         .scaleEffect(logoVisible || reduceMotion ? 1 : 0.6)

@@ -20,6 +20,3 @@ fun Puzzle.unnamedTitle(): OfficialTitle? {
     if (level == null && dailyDate == null && type != "level" && type != "daily") return null
     return OfficialTitle(level, dailyDate, name = null)
 }
-
-/** How the player's guess at the picture turned out, shown with the answer on the win dialog. */
-enum class GuessResult { NONE, RIGHT, WRONG }

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.domain.repository
 
+import com.neilb.nonocraft.domain.model.Avatar
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.domain.model.CampaignProgress
 import kotlinx.coroutines.flow.StateFlow
@@ -10,6 +11,11 @@ interface CampaignRepository {
 
     /** Loads the progress from the server and publishes it to [progress]. */
     suspend fun refresh(): Resource<CampaignProgress>
+
+    /** What the solved levels look like, by level number; filled one chapter at a time by [loadSolvedArt]. */
+    val solvedArt: StateFlow<Map<Int, Avatar>>
+
+    suspend fun loadSolvedArt(chapter: Int): Resource<Unit>
 
     fun clear()
 }

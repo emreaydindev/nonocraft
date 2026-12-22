@@ -90,7 +90,6 @@ struct RootView: View {
 
     private func applyAppearance() {
         ThemeStore.shared.apply(appearance.state.theme)
-        ThemeStore.shared.apply(appearance.state.icon)
         // The windows too: open sheets, covers and glass keep the old light or dark look otherwise.
         let style: UIUserInterfaceStyle = switch ThemeStore.shared.colorScheme {
         case .light: .light

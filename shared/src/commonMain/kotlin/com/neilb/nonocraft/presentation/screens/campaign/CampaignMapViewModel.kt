@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import com.neilb.nonocraft.domain.model.LevelNodeState
+import com.neilb.nonocraft.domain.use_case.campaign.LoadSolvedArt
+import com.neilb.nonocraft.domain.use_case.campaign.ObserveSolvedArt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.Resource
@@ -21,11 +24,14 @@ class CampaignMapViewModel(
     private val tokenManager: TokenManager,
     private val getCampaignProgress: GetCampaignProgress,
     private val observeCampaignProgress: ObserveCampaignProgress,
+    private val observeSolvedArt: ObserveSolvedArt,
+    private val loadSolvedArt: LoadSolvedArt,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CampaignMapUiState())
     val uiState: StateFlow<CampaignMapUiState> = _uiState.asStateFlow()
 
+    private val loadingArt = mutableSetOf<Int>()
     private val isGuest: Boolean get() = !tokenManager.isLoggedIn
 
     init {
@@ -50,9 +56,24 @@ class CampaignMapViewModel(
         val progress = _uiState.value.progress ?: return
         if (progress.chapter(number) == null) return
         _uiState.update { it.copy(selectedChapter = number) }
+        loadArt()
+    }
+
+    /** Fetches the pictures of the chapter on screen when a solved level there has none yet. The map works without them. */
+    private fun loadArt() {
+        val state = _uiState.value
+        val chapter = state.chapter?.number ?: return
+        if (state.isGuest || chapter in loadingArt) return
+        if (state.nodes.none { it.state == LevelNodeState.SOLVED && it.level !in state.solvedArt }) return
+        loadingArt += chapter
+        viewModelScope.launch {
+            loadSolvedArt(chapter)
+            loadingArt -= chapter
+        }
     }
 
     private fun observe() {
+        viewModelScope.launch { observeSolvedArt().collect { art -> _uiState.update { it.copy(solvedArt = art) } } }
         viewModelScope.launch {
             observeCampaignProgress().collect { progress ->
                 if (progress == null) return@collect
@@ -66,6 +87,7 @@ class CampaignMapViewModel(
                         selectedChapter = if (moved || it.selectedChapter == null) progress.currentChapter ?: 1 else it.selectedChapter,
                     )
                 }
+                loadArt()
             }
         }
     }
@@ -74,6 +96,7 @@ class CampaignMapViewModel(
         _uiState.update { it.copy(isLoading = it.progress == null, error = null) }
         viewModelScope.launch {
             val result = getCampaignProgress()
+            loadArt()
             if (result is Resource.Error) {
                 _uiState.update { it.copy(isLoading = false, error = if (it.progress == null) result.error.code else null) }
             }

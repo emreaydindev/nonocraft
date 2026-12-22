@@ -875,16 +875,16 @@
     <string name="feed_empty_hand">No hand-drawn art here yet</string>
     <string name="feed_empty_hand_body">Try another tab, or draw something yourself.</string>
 
-    <!-- Guessing a level's or daily's picture -->
+    <!-- Levels and dailies: named only once solved -->
     <string name="game_title_daily_plain">Daily</string>
     <string name="title_with_name">%1$s · %2$s</string>
-    <string name="guess_ask">What is it?</string>
-    <string name="guess_yours">Your guess: %1$s</string>
-    <string name="guess_title">What do you think it is?</string>
-    <string name="guess_body">You find out when you solve it. You can change your mind until then.</string>
-    <string name="guess_hint">Your guess</string>
-    <string name="guess_save">That\'s it</string>
-    <string name="win_guess_right">You guessed it! It\'s %1$s!</string>
-    <string name="win_guess_wrong">Not quite, but now you know: it\'s %1$s!</string>
     <string name="win_reveal">It\'s %1$s!</string>
+
+    <!-- Gold theme and gold icon go together -->
+    <string name="gold_match_title">Go all gold?</string>
+    <string name="gold_match_icon">There\'s a gold app icon that goes with this theme. Want it too?</string>
+    <string name="gold_match_theme">There\'s a gold theme that goes with this icon. Want it too?</string>
+    <string name="gold_match_both">Yes, both</string>
+    <string name="gold_match_only_theme">Just the theme</string>
+    <string name="gold_match_only_icon">Just the icon</string>
 </resources>

@@ -21,7 +21,10 @@ The full list with what was seen on which device is in `../TODO.md`. What a late
 - `PuzzleOrigin` + `isAiColored` say how a drawing was made. The editor keeps them in its undo `Snapshot`, in `CraftDraft` and sends them on publish; `madeWith()` gives the label (`MadeWithLabel`), null when unknown. Any new way to fill the board must set the origin.
 - `ChapterTheme` gives each chapter its title, icon and colour; `AppTheme` has a Pro Gold theme.
 - Levels and dailies never show what they are before they are solved (D§8). Show titles through `postTitle()` (Android) / `PostItem.displayTitle` (iOS), or `Puzzle.unnamedTitle()` while playing; never print `title` of an official puzzle directly.
-- `PictureNames` (shared) translates picture names and checks guesses (EN/TR, synonyms, small typos). A name missing from it still works but only in the language it was written in: add new names there when seeding levels or changing the daily subjects.
+- `PictureNames` (shared) translates picture names for the win dialog and lists (EN/TR); the app never asks the player to guess. A name missing from it still works but only in the language it was written in: add new names there when seeding levels or changing the daily subjects.
+- `AppLogo` (both platforms) is always the neon cube recoloured by the theme (`ThemePalettes.logoMatrix`), never the launcher icon. Android 12+ has its own launch screen in `values-v31/themes.xml`.
+- `Appearance.matchingIcon/matchingTheme` decide when to offer the gold icon or theme along with the other.
+- Chapter map pictures: `GET /puzzles/levels/solved?chapter=` → `CampaignRepository.solvedArt`, loaded per chapter shown; solved levels only.
 - Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.
 - Music plays only while a puzzle is open. Language can be changed in Settings on both platforms.
 

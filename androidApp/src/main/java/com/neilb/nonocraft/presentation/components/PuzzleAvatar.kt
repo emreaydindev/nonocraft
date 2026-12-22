@@ -41,7 +41,6 @@ fun PuzzleAvatar(
     modifier: Modifier = Modifier,
     accent: Color = NeonCyan,
 ) {
-    val palette = AppPalette.current
     Box(
         modifier = modifier
             .size(size)
@@ -53,26 +52,7 @@ fun PuzzleAvatar(
     ) {
         if (avatar != null && avatar.cells.isNotEmpty()) {
             // Inset so the corners of the square board stay inside the circle.
-            Canvas(modifier = Modifier.fillMaxSize().padding(size * 0.15f)) {
-                val rows = avatar.cells.size
-                val cols = avatar.cells.maxOf { it.size }.coerceAtLeast(1)
-                val cell = minOf(this.size.width / cols, this.size.height / rows)
-                val left = (this.size.width - cell * cols) / 2
-                val top = (this.size.height - cell * rows) / 2
-                avatar.cells.forEachIndexed { r, row ->
-                    row.forEachIndexed { c, value ->
-                        if (value > 0) {
-                            val argb = avatar.colors.getOrElse(value - 1) { avatar.colors.first() }
-                            drawRect(
-                                color = Color(ThemePalettes.boardInk(argb, palette)),
-                                topLeft = Offset(left + c * cell, top + r * cell),
-                                // A hair wider so neighbouring cells don't show seams.
-                                size = Size(cell + 0.5f, cell + 0.5f),
-                            )
-                        }
-                    }
-                }
-            }
+            PixelArt(avatar, Modifier.fillMaxSize().padding(size * 0.15f))
         } else {
             Text(
                 text = name.take(1).uppercaseForDisplay(),
@@ -81,6 +61,32 @@ fun PuzzleAvatar(
                 fontWeight = FontWeight.Bold,
                 fontFamily = AppFont,
             )
+        }
+    }
+}
+
+/** A solved picture drawn as pixels, centred in the space it gets. */
+@Composable
+fun PixelArt(art: Avatar, modifier: Modifier = Modifier) {
+    val palette = AppPalette.current
+    Canvas(modifier) {
+        val rows = art.cells.size
+        val cols = art.cells.maxOf { it.size }.coerceAtLeast(1)
+        val cell = minOf(this.size.width / cols, this.size.height / rows)
+        val left = (this.size.width - cell * cols) / 2
+        val top = (this.size.height - cell * rows) / 2
+        art.cells.forEachIndexed { r, row ->
+            row.forEachIndexed { c, value ->
+                if (value > 0) {
+                    val argb = art.colors.getOrElse(value - 1) { art.colors.first() }
+                    drawRect(
+                        color = Color(ThemePalettes.boardInk(argb, palette)),
+                        topLeft = Offset(left + c * cell, top + r * cell),
+                        // A hair wider so neighbouring cells don't show seams.
+                        size = Size(cell + 0.5f, cell + 0.5f),
+                    )
+                }
+            }
         }
     }
 }

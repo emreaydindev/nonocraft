@@ -1,5 +1,4 @@
 package com.neilb.nonocraft.presentation.gameplay
-import com.neilb.nonocraft.presentation.model.GuessResult
 import com.neilb.nonocraft.data.FixedProMonetization
 import com.neilb.nonocraft.domain.use_case.offline.*
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
@@ -108,7 +107,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A 2×2 puzzle: top row filled (colour 1), bottom row empty. */
@@ -138,6 +136,8 @@ private class FakeDaily(private val grid: List<List<Int>> = GRID, private val ti
 
 /** Server progress: [next] is what a reload returns (after a win). */
 private class FakeCampaign(var next: CampaignProgress = progress(current = 1)) : CampaignRepository {
+    override val solvedArt = MutableStateFlow<Map<Int, com.neilb.nonocraft.domain.model.Avatar>>(emptyMap())
+    override suspend fun loadSolvedArt(chapter: Int): Resource<Unit> = Resource.Success(Unit)
     override val progress = MutableStateFlow<CampaignProgress?>(null)
     var loads = 0
     override suspend fun refresh(): Resource<CampaignProgress> {
@@ -937,49 +937,14 @@ class GameViewModelEconomyTest {
         assertEquals(null, drafts.draft.value)
     }
 
-    // region Guessing the picture (D§8)
-
     @Test
-    fun aGuessIsKeptWithTheGameAndCheckedOnlyOnTheWin() = test {
-        daily = FakeDaily(title = "Tree")
-        val vm = vm("daily-today")
-        assertTrue(vm.state.value.canGuess)
-        assertEquals(GuessResult.NONE, vm.state.value.guessResult)
-        vm.selectColor(1); vm.onCellClicked(0, 0)
-        vm.setGuess(" ağaç ")
-        assertEquals("ağaç", vm.state.value.guess)
-        assertEquals("ağaç", drafts.draft.value?.guess, "comes back with the half-played board")
-        vm.onCellClicked(0, 1)
-        runCurrent()
-        assertEquals(GamePhase.WON, vm.state.value.phase)
-        assertEquals("Tree", vm.state.value.answer)
-        assertEquals(GuessResult.RIGHT, vm.state.value.guessResult)
-        // Once the answer is out there is nothing left to guess.
-        vm.playAgain()
-        runCurrent()
-        assertFalse(vm.state.value.canGuess)
-    }
-
-    @Test
-    fun aWrongGuessIsSaidOnTheWin() = test {
-        daily = FakeDaily(title = "Tree")
-        val vm = vm("daily-today")
-        vm.setGuess("cat")
-        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
-        runCurrent()
-        assertEquals(GuessResult.WRONG, vm.state.value.guessResult)
-    }
-
-    @Test
-    fun communityAndUnnamedBoardsHaveNothingToGuess() = test {
-        assertFalse(vm("p1").state.value.canGuess)
+    fun onlyNamedLevelsAndDailiesHaveAnAnswerToReveal() = test {
+        assertEquals(null, vm("p1").state.value.answer, "a community post keeps its own title")
         daily = FakeDaily(title = "Daily 1970-01-01")
-        val unnamed = vm("daily-today")
-        assertFalse(unnamed.state.value.canGuess)
-        assertEquals(null, unnamed.state.value.answer)
+        assertEquals(null, vm("daily-today").state.value.answer)
+        daily = FakeDaily(title = "Tree")
+        assertEquals("Tree", vm("daily-today").state.value.answer)
     }
-
-    // endregion
 
     // region S4: resume and pause
 

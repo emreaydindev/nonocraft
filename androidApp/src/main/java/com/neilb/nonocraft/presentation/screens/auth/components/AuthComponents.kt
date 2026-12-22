@@ -4,8 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import com.neilb.nonocraft.presentation.theme.logoRes
-import com.neilb.nonocraft.presentation.theme.LocalAppIcon
+import com.neilb.nonocraft.presentation.theme.AppLogo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -99,13 +98,7 @@ fun AuthLogoRow(modifier: Modifier = Modifier) {
                 .border(1.dp, NeonCyan.copy(alpha = 0.25f), RoundedCornerShape(9.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painter = painterResource(LocalAppIcon.current.logoRes()),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-            )
+            AppLogo(Modifier.size(28.dp))
         }
 
         Text(

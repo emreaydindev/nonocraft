@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.icons
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.GoldMatchDialog
+import com.neilb.nonocraft.domain.model.AppTheme
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +55,14 @@ fun AppIconScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    var asksForTheme by rememberSaveable { mutableStateOf(false) }
+    if (asksForTheme) {
+        GoldMatchDialog(pickedTheme = false) { both ->
+            asksForTheme = false
+            viewModel.selectAppIcon(AppIconStyle.GOLD_NEON)
+            if (both) viewModel.selectTheme(AppTheme.GOLD)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(BackgroundDark).navigationBarsPadding()) {
         GridBackground()
@@ -87,7 +98,10 @@ fun AppIconScreen(
                         isSelected = appearance.icon == icon,
                         isLocked = appearance.isLocked(icon),
                         // A locked Pro icon opens the paywall instead (D§3).
-                        onClick = { if (!viewModel.selectAppIcon(icon)) onNavigateToPremium() }
+                        onClick = {
+                            if (appearance.matchingTheme(icon) != null) asksForTheme = true
+                            else if (!viewModel.selectAppIcon(icon)) onNavigateToPremium()
+                        }
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.data.mapper.toAvatar
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
@@ -16,7 +17,6 @@ import com.neilb.nonocraft.domain.model.FollowPage
 import com.neilb.nonocraft.domain.model.LibraryPage
 import com.neilb.nonocraft.domain.model.PublicProfile
 import com.neilb.nonocraft.domain.repository.ProfileRepository
-import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -73,20 +73,12 @@ class ProfileRepositoryImpl(
         return when (val result = safeApiCall { puzzleApi.getPuzzleById(puzzleId) }) {
             is Resource.Success -> {
                 val puzzle = result.data?.toPuzzle() ?: return Resource.Error(ErrorCode.UNKNOWN)
-                if (puzzle.grid.isEmpty()) return Resource.Error(ErrorCode.UNKNOWN)
-                val avatar = Avatar(
-                    cells = puzzle.grid,
-                    colors = puzzle.paletteHex.map { it.hexToArgb() ?: FALLBACK_COLOR }.ifEmpty { listOf(FALLBACK_COLOR) },
-                )
+                val avatar = puzzle.toAvatar() ?: return Resource.Error(ErrorCode.UNKNOWN)
                 avatarLock.withLock { avatars[puzzleId] = avatar }
                 Resource.Success(avatar)
             }
             is Resource.Error -> Resource.Error(result.error)
             is Resource.Loading -> Resource.Loading()
         }
-    }
-
-    private companion object {
-        const val FALLBACK_COLOR = 0xFF00FFCC
     }
 }

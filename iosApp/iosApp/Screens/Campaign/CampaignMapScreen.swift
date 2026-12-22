@@ -46,7 +46,7 @@ private struct CampaignMapContent: View {
                             ChapterHeader(state: state, chapter: chapter, onEvent: onEvent)
                                 .padding(.horizontal, 18)
                                 .frame(maxWidth: 640)
-                            LevelPath(nodes: state.nodes, accent: chapter.accent) { node in
+                            LevelPath(nodes: state.nodes, accent: chapter.accent, artOf: { state.artOf(node: $0) }) { node in
                                 if node.state == .locked {
                                     isLockedMessageShown = true
                                 } else {
@@ -252,6 +252,7 @@ private struct ChapterHeader: View {
 private struct LevelPath: View {
     let nodes: [LevelNode]
     let accent: Color
+    let artOf: (LevelNode) -> Avatar?
     let onTap: (LevelNode) -> Void
 
     private let rowHeight: CGFloat = 104
@@ -271,7 +272,7 @@ private struct LevelPath: View {
                             style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: lit ? [] : [6, 5]))
                 }
                 ForEach(Array(nodes.enumerated()), id: \.element.level) { i, node in
-                    LevelNodeView(node: node, accent: accent, size: nodeSize) { onTap(node) }
+                    LevelNodeView(node: node, art: artOf(node), accent: accent, size: nodeSize) { onTap(node) }
                         .position(x: center(i, width).x, y: center(i, width).y + 10)
                         .id(node.level)
                 }
@@ -287,6 +288,7 @@ private struct LevelPath: View {
 
 private struct LevelNodeView: View {
     let node: LevelNode
+    let art: Avatar?
     let accent: Color
     let size: CGFloat
     let onPlay: () -> Void
@@ -304,12 +306,16 @@ private struct LevelNodeView: View {
         Button(action: onPlay) {
             VStack(spacing: 4) {
                 ZStack {
-                    Circle().fill(fill)
-                    Circle().stroke(border, lineWidth: 2)
-                    if node.state == .locked {
-                        Image(systemName: "lock.fill").font(.system(size: 20)).foregroundStyle(Color.textMuted)
+                    if let art {
+                        solvedPicture(art)
                     } else {
-                        Text("\(node.level)").font(.app(20, .bold)).foregroundStyle(node.state == .current ? Color.backgroundDark : accent)
+                        Circle().fill(fill)
+                        Circle().stroke(border, lineWidth: 2)
+                        if node.state == .locked {
+                            Image(systemName: "lock.fill").font(.system(size: 20)).foregroundStyle(Color.textMuted)
+                        } else {
+                            Text("\(node.level)").font(.app(20, .bold)).foregroundStyle(node.state == .current ? Color.backgroundDark : accent)
+                        }
                     }
                 }
                 .frame(width: size, height: size)
@@ -332,6 +338,24 @@ private struct LevelNodeView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// A solved level: its picture in a small frame, with the level's number on the corner.
+    private func solvedPicture(_ art: Avatar) -> some View {
+        let frame = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return PixelArt(art: art)
+            .padding(8)
+            .background(Color.surfaceDark, in: frame)
+            .overlay(frame.stroke(border, lineWidth: 2))
+            .overlay(alignment: .topLeading) {
+                Text("\(node.level)")
+                    .font(.app(11, .bold))
+                    .foregroundStyle(Color.backgroundDark)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(accent, in: Capsule())
+                    .offset(x: -6, y: -6)
+            }
     }
 
     private var fill: Color {

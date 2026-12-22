@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.domain.use_case.campaign.LoadSolvedArt
+import com.neilb.nonocraft.domain.use_case.campaign.ObserveSolvedArt
 import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
 import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
 import com.neilb.nonocraft.domain.use_case.ai.PhotoToPuzzle
@@ -139,6 +141,8 @@ val useCaseModule = module {
     factoryOf(::GetDailyDays)
     factoryOf(::GetCampaignProgress)
     factoryOf(::ObserveCampaignProgress)
+    factoryOf(::ObserveSolvedArt)
+    factoryOf(::LoadSolvedArt)
 
     factoryOf(::GetWallet)
     factoryOf(::ObserveWallet)

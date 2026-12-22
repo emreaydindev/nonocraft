@@ -34,8 +34,6 @@ data class GameDraft(
      * queued under. Such a draft continues offline even once the connection is back.
      */
     val offlineSessionId: String? = null,
-    /** What the player thinks the picture is (levels and dailies). */
-    val guess: String = "",
 ) {
     val gameMode: GameMode get() = GameMode.fromApi(mode)
 }

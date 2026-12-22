@@ -6,6 +6,7 @@ struct ThemeScreen: View {
 
     @StateObject private var model = ObservedViewModel({ $0.settingsViewModel() }, state: \.appearance)
     @Environment(\.colorScheme) private var colorScheme
+    @State private var asksForIcon = false
 
     var body: some View {
         SettingsForm(title: L10n.string("settings_theme")) {
@@ -16,6 +17,13 @@ struct ThemeScreen: View {
                 ForEach(AppTheme.allCases.filter(\.isPro), id: \.self) { row($0) }
             }
         }
+        // Gold goes with gold: asked before either switches.
+        .alert(L10n.string("gold_match_title"), isPresented: $asksForIcon) {
+            Button(L10n.string("gold_match_both")) { _ = model.viewModel.selectTheme(theme: .gold); _ = model.viewModel.selectAppIcon(icon: .goldNeon) }
+            Button(L10n.string("gold_match_only_theme"), role: .cancel) { _ = model.viewModel.selectTheme(theme: .gold) }
+        } message: {
+            Text(L10n.string("gold_match_icon"))
+        }
     }
 
     private func row(_ theme: AppTheme) -> some View {
@@ -24,7 +32,11 @@ struct ThemeScreen: View {
         let isLocked = appearance.isLocked(theme: theme)
         return Button {
             // A locked Pro theme opens the paywall instead (D§3).
-            if !model.viewModel.selectTheme(theme: theme) { onNavigateToPremium() }
+            if appearance.matchingIcon(theme: theme) != nil {
+                asksForIcon = true
+            } else if !model.viewModel.selectTheme(theme: theme) {
+                onNavigateToPremium()
+            }
         } label: {
             HStack {
                 SettingsLabel(title: theme.title, systemImage: theme.systemImage, tint: theme.isPro ? .gameGold : .neonCyan)

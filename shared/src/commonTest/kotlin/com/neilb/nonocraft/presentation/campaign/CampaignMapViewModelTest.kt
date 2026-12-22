@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.campaign
 
+import com.neilb.nonocraft.domain.model.Avatar
+import com.neilb.nonocraft.domain.use_case.campaign.LoadSolvedArt
+import com.neilb.nonocraft.domain.use_case.campaign.ObserveSolvedArt
+import kotlin.test.assertNotNull
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.TokenManager
@@ -38,6 +42,16 @@ private class FakeCampaign(var next: Resource<CampaignProgress>) : CampaignRepos
     override val progress: StateFlow<CampaignProgress?> = flow
     override suspend fun refresh(): Resource<CampaignProgress> = next.also { if (it is Resource.Success) flow.value = it.data }
     override fun clear() { flow.value = null }
+    override val solvedArt = MutableStateFlow<Map<Int, Avatar>>(emptyMap())
+    val artRequests = mutableListOf<Int>()
+    /** Levels the server has a picture for. */
+    var artLevels = 1..30
+    override suspend fun loadSolvedArt(chapter: Int): Resource<Unit> {
+        artRequests += chapter
+        val solved = flow.value!!.completed.map { it.level }.filter { it in artLevels && CampaignProgress.chapterOf(it) == chapter }
+        solvedArt.value += solved.associateWith { Avatar(listOf(listOf(1)), listOf(0xFFFFFFFF)) }
+        return Resource.Success(Unit)
+    }
     fun publish(p: CampaignProgress) { flow.value = p }
 }
 
@@ -50,7 +64,7 @@ class CampaignMapViewModelTest {
 
     private fun viewModel(repo: FakeCampaign, loggedIn: Boolean = true): CampaignMapViewModel {
         val tokens = TokenManager(MapSettings()).apply { if (loggedIn) accessToken = "t" else setGuestMode() }
-        return CampaignMapViewModel(tokens, GetCampaignProgress(repo), ObserveCampaignProgress(repo))
+        return CampaignMapViewModel(tokens, GetCampaignProgress(repo), ObserveCampaignProgress(repo), ObserveSolvedArt(repo), LoadSolvedArt(repo))
     }
 
     @Test
@@ -97,5 +111,32 @@ class CampaignMapViewModelTest {
         val vm = viewModel(FakeCampaign(Resource.Error(ErrorCode.NETWORK)))
         advanceUntilIdle()
         assertEquals(ErrorCode.NETWORK, vm.uiState.value.error)
+    }
+
+    @Test
+    fun solvedLevelsShowTheirPictureOneChapterAtATime() = runTest(dispatcher) {
+        val repo = FakeCampaign(Resource.Success(progress(solved = 17)))
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+        assertEquals(listOf(2), repo.artRequests)
+        val nodes = vm.uiState.value.nodes
+        assertNotNull(vm.uiState.value.artOf(nodes[1]))
+        assertNull(vm.uiState.value.artOf(nodes[2]), "the current level stays a surprise")
+        vm.onEvent(CampaignMapUiEvent.PreviousChapter)
+        advanceUntilIdle()
+        vm.onEvent(CampaignMapUiEvent.NextChapter)
+        advanceUntilIdle()
+        assertEquals(listOf(2, 1), repo.artRequests, "a loaded chapter isn't asked for again")
+        repo.publish(progress(solved = 18))
+        advanceUntilIdle()
+        assertEquals(listOf(2, 1, 2), repo.artRequests, "a new win brings its picture")
+    }
+
+    @Test
+    fun aGuestWithoutAnAccountAsksForNoPictures() = runTest(dispatcher) {
+        val repo = FakeCampaign(Resource.Error(ErrorCode.UNAUTHORIZED))
+        viewModel(repo, loggedIn = false)
+        advanceUntilIdle()
+        assertTrue(repo.artRequests.isEmpty())
     }
 }

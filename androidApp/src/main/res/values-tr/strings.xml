@@ -874,16 +874,16 @@
     <string name="feed_empty_hand">Burada henüz elle çizim yok</string>
     <string name="feed_empty_hand_body">Başka bir sekmeye bak ya da kendin bir şey çiz.</string>
 
-    <!-- Guessing a level's or daily's picture -->
+    <!-- Levels and dailies: named only once solved -->
     <string name="game_title_daily_plain">Günlük</string>
     <string name="title_with_name">%1$s · %2$s</string>
-    <string name="guess_ask">Sence ne?</string>
-    <string name="guess_yours">Tahminin: %1$s</string>
-    <string name="guess_title">Sence bu ne?</string>
-    <string name="guess_body">Çözünce öğreneceksin. O zamana kadar fikrini değiştirebilirsin.</string>
-    <string name="guess_hint">Tahminin</string>
-    <string name="guess_save">Bu kesin</string>
-    <string name="win_guess_right">Bildin! Bu bir %1$s!</string>
-    <string name="win_guess_wrong">Bilemedin ama olsun, bu bir %1$s!</string>
     <string name="win_reveal">Bu bir %1$s!</string>
+
+    <!-- Gold theme and gold icon go together -->
+    <string name="gold_match_title">Her yer altın olsun mu?</string>
+    <string name="gold_match_icon">Bu temaya uyan altın bir uygulama simgesi var. Onu da ister misin?</string>
+    <string name="gold_match_theme">Bu simgeye uyan altın bir tema var. Onu da ister misin?</string>
+    <string name="gold_match_both">Evet, ikisi de</string>
+    <string name="gold_match_only_theme">Yalnızca tema</string>
+    <string name="gold_match_only_icon">Yalnızca simge</string>
 </resources>

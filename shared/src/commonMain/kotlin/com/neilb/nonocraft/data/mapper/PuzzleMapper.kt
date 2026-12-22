@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.data.mapper
 
+import com.neilb.nonocraft.domain.model.Avatar
+import com.neilb.nonocraft.domain.model.Puzzle
 import com.neilb.nonocraft.data.remote.dto.*
 import com.neilb.nonocraft.domain.model.*
 import com.neilb.nonocraft.presentation.mapper.hexToArgb
@@ -35,6 +37,14 @@ fun PuzzleDto.toPuzzle(): Puzzle {
         isAiColored = aiColored ?: false,
     )
 }
+
+/** The solved picture as pixels (avatars, the chapter map); null for an empty board. */
+fun Puzzle.toAvatar(): Avatar? {
+    if (grid.isEmpty()) return null
+    return Avatar(cells = grid, colors = paletteHex.map { it.hexToArgb() ?: FALLBACK_COLOR }.ifEmpty { listOf(FALLBACK_COLOR) })
+}
+
+private const val FALLBACK_COLOR = 0xFF00FFCC
 
 /**
  * The colours the player fills with, colour 1 first. The server's palette starts with the background

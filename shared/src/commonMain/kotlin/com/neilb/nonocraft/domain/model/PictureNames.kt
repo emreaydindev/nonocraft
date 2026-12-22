@@ -2,25 +2,25 @@ package com.neilb.nonocraft.domain.model
 
 /**
  * What a level or daily shows. The server keeps one title per puzzle (English; older dailies are Turkish),
- * so the names are translated here, and a player's guess counts in either language (D§8).
+ * so the names are translated here for the win dialog and the lists (D§8).
  * Add the names of new levels when they are seeded; an unknown name is shown as it is.
  */
 object PictureNames {
-    private class Entry(val en: String, val tr: String, val others: List<String>)
+    private class Entry(val en: String, val tr: String)
 
     private val PLACEHOLDER = Regex("(?:level \\d+|daily \\d{4}-\\d{2}-\\d{2})", RegexOption.IGNORE_CASE)
 
     private val ARTICLES = setOf("a", "an", "the", "bir")
     private val FOLD = mapOf('ı' to 'i', 'ş' to 's', 'ğ' to 'g', 'ç' to 'c', 'ö' to 'o', 'ü' to 'u', 'â' to 'a', 'î' to 'i', 'û' to 'u')
 
-    /** English | Turkish | other words that count as a right guess. */
+    /** English | Turkish. */
     private val names: List<Entry> = """
-        cat|kedi|kitten,kitty
-        lighthouse|deniz feneri|fener
-        rocket|roket|spaceship,uzay gemisi
+        cat|kedi
+        lighthouse|deniz feneri
+        rocket|roket
         owl|baykuş
-        teapot|çaydanlık|demlik,kettle
-        sailboat|yelkenli|boat,ship,sailing boat,tekne,gemi
+        teapot|çaydanlık
+        sailboat|yelkenli
         mushroom|mantar
         guitar|gitar
         penguin|penguen
@@ -29,57 +29,57 @@ object PictureNames {
         fox|tilki
         crown|taç
         whale|balina
-        bicycle|bisiklet|bike
+        bicycle|bisiklet
         apple|elma
-        castle|kale|şato
-        rabbit|tavşan|bunny,hare
-        lantern|fener|lamp,lamba
-        turtle|kaplumbağa|tortoise
-        ice cream|dondurma|ice cream cone
+        castle|kale
+        rabbit|tavşan
+        lantern|fener
+        turtle|kaplumbağa
+        ice cream|dondurma
         anchor|çapa
         elephant|fil
         key|anahtar
         butterfly|kelebek
-        windmill|yel değirmeni|değirmen,mill
-        dog|köpek|puppy
-        trophy|kupa|cup
+        windmill|yel değirmeni
+        dog|köpek
+        trophy|kupa
         pineapple|ananas
         robot|robot
         duck|ördek
-        campfire|kamp ateşi|fire,ateş,bonfire
+        campfire|kamp ateşi
         horse|at
         snowman|kardan adam
         helicopter|helikopter
         fish|balık
-        boot|çizme|shoe,bot,ayakkabı
-        dinosaur|dinozor|t rex,trex,dino
-        bell|çan|zil
-        palm tree|palmiye|palm,tree,ağaç
-        camera|kamera|fotoğraf makinesi
-        bear|ayı|teddy bear
-        cupcake|kek|muffin,cake
-        chess knight|satranç atı|knight,horse,at
+        boot|çizme
+        dinosaur|dinozor
+        bell|çan
+        palm tree|palmiye
+        camera|kamera
+        bear|ayı
+        cupcake|kek
+        chess knight|satranç atı
         dolphin|yunus
         telescope|teleskop
-        rooster|horoz|chicken,tavuk
+        rooster|horoz
         tent|çadır
         pear|armut
-        violin|keman|fiddle
+        violin|keman
         snail|salyangoz
-        hot air balloon|sıcak hava balonu|balloon,air balloon,balon
+        hot air balloon|sıcak hava balonu
         hat|şapka
         squirrel|sincap
-        watering can|sulama kabı|süzgeç,ibrik
+        watering can|sulama kabı
         shark|köpek balığı
-        house|ev|home
-        rose|gül|flower,çiçek
-        truck|kamyon|lorry
+        house|ev
+        rose|gül
+        truck|kamyon
         swan|kuğu
-        cherry|kiraz|cherries
-        microphone|mikrofon|mic
+        cherry|kiraz
+        microphone|mikrofon
         giraffe|zürafa
-        coffee cup|kahve fincanı|cup,mug,coffee,fincan,kupa,kahve
-        airplane|uçak|plane,aeroplane
+        coffee cup|kahve fincanı
+        airplane|uçak
         hedgehog|kirpi
         hourglass|kum saati
         octopus|ahtapot
@@ -87,40 +87,40 @@ object PictureNames {
         tractor|traktör
         parrot|papağan
         star|yıldız
-        acorn|meşe palamudu|palamut
+        acorn|meşe palamudu
         piano|piyano
         kangaroo|kanguru
         bridge|köprü
         strawberry|çilek
-        knight helmet|şövalye miğferi|helmet,knight,miğfer,kask,şövalye
-        seahorse|denizatı|deniz atı
-        pumpkin|bal kabağı|kabak,balkabağı
+        knight helmet|şövalye miğferi
+        seahorse|denizatı
+        pumpkin|bal kabağı
         train|tren
         panda|panda
         candle|mum
         eagle|kartal
-        wine glass|şarap kadehi|glass,wine,kadeh
+        wine glass|şarap kadehi
         crab|yengeç
-        mountain|dağ|mountains
-        backpack|sırt çantası|bag,çanta,rucksack
+        mountain|dağ
+        backpack|sırt çantası
         flamingo|flamingo
-        tulip|lale|flower,çiçek
+        tulip|lale
         submarine|denizaltı
         lion|aslan
         scissors|makas
         banana|muz
         dragon|ejderha
-        pine tree|çam ağacı|tree,pine,christmas tree,ağaç,çam
-        ladybug|uğur böceği|ladybird
+        pine tree|çam ağacı
+        ladybug|uğur böceği
         trumpet|trompet
         camel|deve
-        gift box|hediye kutusu|gift,present,hediye
+        gift box|hediye kutusu
         frog|kurbağa
-        clock|saat|watch
-        pirate ship|korsan gemisi|ship,boat,gemi
+        clock|saat
+        pirate ship|korsan gemisi
         bee|arı
         hammer|çekiç
-        unicorn|tek boynuzlu at|unikorn
+        unicorn|tek boynuzlu at
         avocado|avokado
         skateboard|kaykay
         tree|ağaç
@@ -130,7 +130,7 @@ object PictureNames {
         moon|ay
     """.trimIndent().lines().map { line ->
         val parts = line.split("|")
-        Entry(parts[0], parts[1], parts.getOrNull(2)?.split(",").orEmpty())
+        Entry(parts[0], parts[1])
     }
 
     private val byKey: Map<String, Entry> = buildMap {
@@ -161,33 +161,11 @@ object PictureNames {
         }
     }
 
-    /** Whether [guess] names the picture, in either language; articles, plurals, accents and small typos don't matter. */
-    fun matches(guess: String, name: String): Boolean {
-        val g = key(guess)
-        if (g.isEmpty()) return false
-        val entry = byKey[key(name)]
-        val accepted = if (entry == null) listOf(key(name)) else (listOf(entry.en, entry.tr) + entry.others).map(::key)
-        if (g in accepted) return true
-        // "mouse" is not a misspelt "house": a word we know means itself.
-        if (g in byKey) return false
-        return accepted.any { it.length >= 5 && distance(g, it) <= if (it.length >= 8) 2 else 1 }
-    }
-
     private fun key(text: String): String {
         val folded = text.trim().replace('İ', 'i').replace('I', 'i').lowercase().map { FOLD[it] ?: it }.joinToString("")
         val words = folded.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
         val kept = if (words.size > 1 && words.first() in ARTICLES) words.drop(1) else words
         val joined = kept.joinToString("")
         return if (joined.length > 3 && joined.endsWith("s") && !joined.endsWith("ss")) joined.dropLast(1) else joined
-    }
-
-    /** Edits between two words: a wrong, missing or extra letter, or two neighbours swapped. */
-    private fun distance(a: String, b: String): Int {
-        val d = Array(a.length + 1) { i -> IntArray(b.length + 1) { j -> if (i == 0) j else if (j == 0) i else 0 } }
-        for (i in 1..a.length) for (j in 1..b.length) {
-            d[i][j] = minOf(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
-            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i][j] = minOf(d[i][j], d[i - 2][j - 2] + 1)
-        }
-        return d[a.length][b.length]
     }
 }

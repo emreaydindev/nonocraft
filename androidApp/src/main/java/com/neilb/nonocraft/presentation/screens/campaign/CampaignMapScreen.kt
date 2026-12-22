@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import com.neilb.nonocraft.domain.model.Avatar
+import com.neilb.nonocraft.presentation.components.PixelArt
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Settings
@@ -176,6 +178,7 @@ fun CampaignMapContent(
                     LevelPath(
                         chapter = chapter,
                         nodes = state.nodes,
+                        artOf = state::artOf,
                         isGuest = state.isGuest,
                         onTap = { node ->
                             if (node.state == LevelNodeState.LOCKED) {
@@ -358,7 +361,7 @@ private fun ChapterHeader(state: CampaignMapUiState, chapter: CampaignChapter, o
 
 /** The chapter's 15 levels as a winding neon path, first level at the top. */
 @Composable
-private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest: Boolean, onTap: (LevelNode) -> Unit) {
+private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, artOf: (LevelNode) -> Avatar?, isGuest: Boolean, onTap: (LevelNode) -> Unit) {
     val accent = chapter.accent
     val scroll = rememberScrollState()
     val density = LocalDensity.current
@@ -396,6 +399,7 @@ private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest:
             nodes.forEachIndexed { i, node ->
                 LevelNodeView(
                     node = node,
+                    art = artOf(node),
                     accent = accent,
                     onTap = { onTap(node) },
                     modifier = Modifier.offset(x = centerX(i) - NodeSize / 2, y = centerY(i) - NodeSize / 2),
@@ -416,7 +420,7 @@ private fun LevelPath(chapter: CampaignChapter, nodes: List<LevelNode>, isGuest:
 }
 
 @Composable
-private fun LevelNodeView(node: LevelNode, accent: Color, onTap: () -> Unit, modifier: Modifier = Modifier) {
+private fun LevelNodeView(node: LevelNode, art: Avatar?, accent: Color, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val label = when (node.state) {
         LevelNodeState.SOLVED -> stringResource(R.string.campaign_level_solved_a11y, node.level, node.bestRating ?: 1)
         LevelNodeState.CURRENT -> stringResource(R.string.campaign_level_current_a11y, node.level)
@@ -435,7 +439,7 @@ private fun LevelNodeView(node: LevelNode, accent: Color, onTap: () -> Unit, mod
             LevelNodeState.SOLVED -> Triple(SurfaceDark, accent.copy(alpha = 0.7f), accent)
             LevelNodeState.LOCKED -> Triple(SurfaceVariantDark, BorderDark, TextMuted)
         }
-        Box(
+        if (art != null) SolvedPicture(node.level, art, accent, onTap) else Box(
             modifier = Modifier
                 .size(NodeSize)
                 .then(if (node.state == LevelNodeState.CURRENT) Modifier.border(6.dp, accent.copy(alpha = 0.25f), CircleShape) else Modifier)
@@ -467,5 +471,22 @@ private fun LevelNodeView(node: LevelNode, accent: Color, onTap: () -> Unit, mod
                 Spacer(Modifier.height(14.dp))
             }
         }
+    }
+}
+
+/** A solved level: its picture in a small frame, with the level's number on the corner. */
+@Composable
+private fun SolvedPicture(level: Int, art: Avatar, accent: Color, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(Modifier.size(NodeSize)) {
+        PixelArt(
+            art,
+            Modifier.fillMaxSize().clip(shape).background(SurfaceDark).border(2.dp, accent.copy(alpha = 0.7f), shape)
+                .rippleClickable(onTap).padding(8.dp),
+        )
+        Text(
+            level.toString(), color = BackgroundDark, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp,
+            modifier = Modifier.offset(x = (-6).dp, y = (-6).dp).background(accent, RoundedCornerShape(7.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+        )
     }
 }

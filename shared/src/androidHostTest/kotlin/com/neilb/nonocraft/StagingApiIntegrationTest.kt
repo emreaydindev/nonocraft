@@ -239,6 +239,11 @@ class StagingApiIntegrationTest {
         assertEquals(0, again.data?.starsEarned)
         assertTrue(offline.pendingResults.value.isEmpty())
         assertEquals(2, levels.refresh().data?.currentLevel)
+        // The chapter map's picture of that level (`GET /puzzles/levels/solved`).
+        val art = levels.loadSolvedArt(1)
+        assertIs<Resource.Success<*>>(art, art.describe())
+        assertEquals(setOf(1), levels.solvedArt.value.keys)
+        assertEquals(level.data!!.grid, levels.solvedArt.value.getValue(1).cells)
     }
 
     @Test
