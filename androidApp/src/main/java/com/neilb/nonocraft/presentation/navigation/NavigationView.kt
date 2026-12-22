@@ -305,9 +305,8 @@ fun NavigationView() {
                 onNavigateToCategory = { categoryId -> rootNavController.navigate(Route.LibraryDetail(categoryId)) },
                 onNavigateToPlaylist = { playlistId -> rootNavController.navigate(Route.LibraryDetail(playlistId)) },
                 onNavigateToTutorial = {
-                    rootNavController.navigate(Route.Tutorial) {
-                        popUpTo(Route.DashboardRoot) { inclusive = true }
-                    }
+                    // Home stays underneath, so Back returns to it.
+                    rootNavController.navigate(Route.Tutorial) { launchSingleTop = true }
                 },
                 onExitApp = {
                     (context as? Activity)?.finish()
@@ -358,8 +357,10 @@ fun NavigationView() {
             TutorialScreen(
                 onNavigateToDashboard = {
                     appViewModel.completeTutorial()
-                    rootNavController.navigate(Route.DashboardRoot) {
-                        popUpTo(Route.Tutorial) { inclusive = true }
+                    if (!rootNavController.popBackStack(Route.DashboardRoot, inclusive = false)) {
+                        rootNavController.navigate(Route.DashboardRoot) {
+                            popUpTo(Route.Tutorial) { inclusive = true }
+                        }
                     }
                 }
             )
