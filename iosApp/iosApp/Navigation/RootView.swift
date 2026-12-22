@@ -70,6 +70,7 @@ struct RootView: View {
             if isOffline && phase == .dashboard { OfflineBanner() }
         }
         .animation(.easeInOut(duration: 0.2), value: isOffline)
+        .environment(\.isOffline, isOffline)
         .task {
             for await offline in appViewModel.isOffline { isOffline = offline.boolValue }
         }

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.presentation.components.DeletePostDialog
 import com.neilb.nonocraft.presentation.model.isOwn
 import com.neilb.nonocraft.presentation.text.authorHandle
@@ -79,12 +80,9 @@ import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
-import com.neilb.nonocraft.presentation.text.ErrorContext
-import com.neilb.nonocraft.presentation.text.message
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
-import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.GridBackground
 import com.neilb.nonocraft.presentation.theme.NeonCyan
@@ -144,19 +142,8 @@ fun ProfileScreen(
 
             when {
                 uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = NeonCyan) }
-                uiState.profile == null -> Column(
-                    modifier = Modifier.fillMaxSize().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = (uiState.error ?: com.neilb.nonocraft.common.ErrorCode.UNKNOWN).message(ErrorContext.GENERAL),
-                        color = DangerRed, fontFamily = AppFont, textAlign = TextAlign.Center,
-                    )
-                    TextButton(onClick = viewModel::retry) {
-                        Text(stringResource(R.string.common_retry_short), color = NeonCyan, fontFamily = AppFont)
-                    }
-                }
+                uiState.profile == null ->
+                    ErrorPage(uiState.error ?: com.neilb.nonocraft.common.ErrorCode.UNKNOWN, onRetry = viewModel::retry)
                 else -> PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = viewModel::refresh,

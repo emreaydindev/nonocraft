@@ -48,11 +48,7 @@ struct FollowListScreen: View {
         if uiState.isLoading {
             ProgressView().tint(.neonCyan).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = uiState.error {
-            ContentUnavailableView {
-                Label(error.message(.general), systemImage: "wifi.exclamationmark").foregroundStyle(Color.dangerRed)
-            } actions: {
-                Button(L10n.string("common_retry_short")) { viewModel.retry() }.tint(.neonCyan)
-            }
+            CenteredScrollView { ErrorState(code: error, onRetry: { viewModel.retry() }) }
         } else if uiState.users.isEmpty {
             EmptyState(
                 icon: "person.2.fill",

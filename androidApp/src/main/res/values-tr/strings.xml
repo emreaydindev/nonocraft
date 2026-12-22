@@ -886,4 +886,10 @@
     <string name="light_match_title">Birbirine uysun mu?</string>
     <string name="light_match_icon">Prototip uygulama simgesi Açık temayla aynı renklerde. Onu da ister misin?</string>
     <string name="light_match_theme">Açık tema bu simgeyle aynı renklerde. Onu da ister misin?</string>
+    <string name="error_title_offline">Bağlantı yok</string>
+    <string name="error_title_server">Bu yüklenemedi</string>
+    <string name="error_title_missing">Burada yok</string>
+    <string name="error_title_locked">Henüz değil</string>
+    <string name="error_body_server">Sorun sende değil, bizde. Bir dakika bekleyip tekrar dene.</string>
+    <string name="common_go_back">Geri Dön</string>
 </resources>

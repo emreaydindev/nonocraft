@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.leaderboard
 
+import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.presentation.text.authorHandle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -66,12 +66,9 @@ import com.neilb.nonocraft.domain.model.LeaderboardTab
 import com.neilb.nonocraft.presentation.components.PuzzleAvatar
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
-import com.neilb.nonocraft.presentation.text.ErrorContext
-import com.neilb.nonocraft.presentation.text.message
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
-import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.GridBackground
 import com.neilb.nonocraft.presentation.theme.NeonCyan
@@ -149,14 +146,7 @@ fun LeaderboardScreen(
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = NeonCyan) }
-                    uiState.error != null -> Column(
-                        modifier = Modifier.fillMaxSize().padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text((uiState.error ?: ErrorCode.UNKNOWN).message(ErrorContext.GENERAL), color = DangerRed, fontFamily = AppFont, textAlign = TextAlign.Center)
-                        TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.common_retry_short), color = NeonCyan, fontFamily = AppFont) }
-                    }
+                    uiState.error != null -> ErrorPage(uiState.error ?: ErrorCode.UNKNOWN, onRetry = viewModel::retry)
                     else -> PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
                         LazyColumn(
                             state = listState,

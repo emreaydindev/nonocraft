@@ -30,6 +30,7 @@ The full list with what was seen on which device is in `../TODO.md`. What a late
 - Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.
 - Big boards: the per-cell accessibility nodes are built only while an accessibility service runs (`rememberAccessibilityEnabled`, iOS VoiceOver / Switch Control); tests pass `exposesCells = true`. The Android board is three layers (cells, clues, marks), so keep new animations in the marks layer. The game draft is saved 400 ms after the last move and at once on leaving.
 - Bottom sheets that may not be dismissed use `rememberBusySheetState`: a `confirmValueChange` lambda that captures changing state makes the sheet slide in again on every change (`CraftingAiPanelTest`).
+- Anything that couldn't be loaded shows `ErrorState` / `ErrorPage` (iOS `ErrorState` in a `CenteredScrollView`): nonogram picture and kind from shared `ErrorPicture.of(code)`, one main button, `compact` inside cards and sheets. It reloads by itself when the connection returns. No bare red text.
 - AI runs in the background: the prompt sheet closes at once and `AiBoardProgress` covers only the board.
 - Music plays only while a puzzle is open. Language can be changed in Settings on both platforms.
 

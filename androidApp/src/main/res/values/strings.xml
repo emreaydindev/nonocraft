@@ -887,4 +887,10 @@
     <string name="light_match_title">Make them match?</string>
     <string name="light_match_icon">The Prototype app icon has the same colours as the Light theme. Want it too?</string>
     <string name="light_match_theme">The Light theme has the same colours as this icon. Want it too?</string>
+    <string name="error_title_offline">You\'re offline</string>
+    <string name="error_title_server">That didn\'t load</string>
+    <string name="error_title_missing">It\'s not here</string>
+    <string name="error_title_locked">Not yet</string>
+    <string name="error_body_server">The problem is on our side, not yours. Give it a minute and try again.</string>
+    <string name="common_go_back">Go Back</string>
 </resources>

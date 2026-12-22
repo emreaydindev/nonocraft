@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.account
 
+import com.neilb.nonocraft.presentation.components.ErrorState
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Brush
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Portrait
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,7 +50,6 @@ import com.neilb.nonocraft.domain.model.ThemePalettes
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.avatar.AvatarPickerViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
-import com.neilb.nonocraft.presentation.text.toMessage
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.AppPalette
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
@@ -88,10 +87,7 @@ fun AvatarPickerSheet(onDismiss: () -> Unit, onDraw: () -> Unit, viewModel: Avat
             Box(Modifier.fillMaxWidth().height(380.dp).padding(top = 12.dp), contentAlignment = Alignment.Center) {
                 when {
                     state.isLoading -> CircularProgressIndicator(color = NeonCyan)
-                    state.error != null -> EmptyState(
-                        Icons.Rounded.CloudOff, state.error!!.toMessage(context),
-                        action = stringResource(R.string.common_retry_short), onAction = viewModel::load,
-                    )
+                    state.error != null -> ErrorState(state.error!!, compact = true, onRetry = viewModel::load)
                     state.isEmpty -> EmptyState(
                         Icons.Rounded.Portrait, stringResource(R.string.avatar_picker_empty), body = stringResource(R.string.avatar_picker_empty_body),
                     )

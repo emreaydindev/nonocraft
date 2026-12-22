@@ -42,11 +42,7 @@ struct DailyCalendarContent: View {
                     VStack(spacing: 6) {
                         header(state)
                         if let error = state.error {
-                            VStack(spacing: 12) {
-                                Text(error.message()).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
-                                Button(L10n.string("game_retry")) { send(DailyCalendarUiEventRefresh.shared) }.tint(.neonCyan)
-                            }
-                            .padding(24)
+                            ErrorState(code: error, isCompact: true, onRetry: { send(DailyCalendarUiEventRefresh.shared) })
                         } else {
                             MonthGrid(state: state, onTap: tap)
                         }

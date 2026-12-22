@@ -47,12 +47,7 @@ struct ProfileScreen: View {
         if uiState.isLoading {
             ProgressView().tint(.neonCyan).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if uiState.profile == nil {
-            ContentUnavailableView {
-                Label((uiState.error ?? .unknown).message(.general), systemImage: "person.crop.circle.badge.exclamationmark")
-                    .foregroundStyle(Color.dangerRed)
-            } actions: {
-                Button(L10n.string("common_retry_short")) { viewModel.retry() }.tint(.neonCyan)
-            }
+            CenteredScrollView { ErrorState(code: uiState.error ?? .unknown, onRetry: { viewModel.retry() }) }
         } else {
             ScrollView {
                 LazyVStack(spacing: 20) {

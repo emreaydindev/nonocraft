@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.premium
 
+import com.neilb.nonocraft.presentation.components.ErrorState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalContext
 import com.neilb.nonocraft.R
@@ -292,19 +293,10 @@ fun PremiumScreen(
                     CircularProgressIndicator(color = GameGold)
                 }
             } else if (state.error != null || plans.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.premium_load_failed), color = TextSecondary, fontFamily = AppFont,
-                        textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                    TextButton(onClick = { viewModel.load() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.game_retry), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
-                    }
-                }
+                ErrorState(
+                    state.error ?: com.neilb.nonocraft.common.ErrorCode.UNKNOWN, body = stringResource(R.string.premium_load_failed),
+                    compact = true, onRetry = { viewModel.load() },
+                )
             } else {
                 // Plans
                 Column(

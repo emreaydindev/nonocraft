@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.gameplay
 
+import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.domain.model.PictureNames
 import com.neilb.nonocraft.presentation.model.unnamedTitle
 import com.neilb.nonocraft.presentation.text.appLanguage
@@ -83,8 +84,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -292,38 +291,14 @@ fun GameScreen(
                 color = NeonCyan
             )
         } else if (state.phase == GamePhase.ERROR) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = (state.error ?: ErrorCode.UNKNOWN).message(ErrorContext.GAME),
-                    color = DangerRed,
-                    fontFamily = AppFont,
-                    textAlign = TextAlign.Center
-                )
-                if (state.error == ErrorCode.PREMIUM_REQUIRED) {
-                    // A past daily (D§7): the paywall, then Retry once Pro is active.
-                    Button(
-                        onClick = onNavigateToPremium,
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) { Text(stringResource(R.string.game_get_pro), fontFamily = AppFont, fontWeight = FontWeight.Bold) }
-                }
-                Button(
-                    onClick = { viewModel.retry() },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = BackgroundDark),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text(stringResource(R.string.game_retry), fontFamily = AppFont, fontWeight = FontWeight.Bold) }
-                IconButton(onClick = onNavigateBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = TextPrimary)
-                }
-            }
+            val code = state.error ?: ErrorCode.UNKNOWN
+            ErrorPage(
+                code, Modifier.safeContentPadding(), where = ErrorContext.GAME,
+                onRetry = viewModel::retry,
+                // A past daily (D§7): the paywall, then Try again once Pro is active.
+                action = if (code == ErrorCode.PREMIUM_REQUIRED) stringResource(R.string.game_get_pro) to onNavigateToPremium else null,
+                onBack = onNavigateBack,
+            )
         } else if (state.phase == GamePhase.NO_CRYSTALS) {
             IconButton(onClick = onNavigateBack, modifier = Modifier.safeContentPadding().padding(8.dp)) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = TextPrimary)

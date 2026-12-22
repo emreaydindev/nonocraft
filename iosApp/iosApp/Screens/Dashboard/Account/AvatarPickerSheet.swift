@@ -34,7 +34,7 @@ struct AvatarPickerSheet: View {
         if state.isLoading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = state.error {
-            EmptyState(icon: "wifi.exclamationmark", title: error.message(), action: L10n.string("common_retry_short")) { model.viewModel.load() }
+            ErrorState(code: error, isCompact: true, onRetry: { model.viewModel.load() })
         } else if state.puzzles.isEmpty {
             EmptyState(icon: "person.crop.square", title: L10n.string("avatar_picker_empty"), message: L10n.string("avatar_picker_empty_body"))
         } else {

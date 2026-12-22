@@ -67,12 +67,8 @@ struct CommentsSheet: View {
     @ViewBuilder private var content: some View {
         if state.isLoading {
             ProgressView().tint(.neonCyan).frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if state.error != nil {
-            ContentUnavailableView {
-                Label(L10n.string("comments_load_failed"), systemImage: "wifi.exclamationmark")
-            } actions: {
-                Button(L10n.string("common_retry_short")) { viewModel.refresh() }.tint(.neonCyan)
-            }
+        } else if let error = state.error {
+            CenteredScrollView { ErrorState(code: error, isCompact: true, onRetry: { viewModel.refresh() }) }
         } else if state.isEmpty {
             ContentUnavailableView(
                 L10n.string("post_no_comments"),

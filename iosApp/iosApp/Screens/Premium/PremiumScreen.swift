@@ -243,17 +243,7 @@ struct PremiumScreen: View {
             } else if state.isLoading {
                 ProgressView().tint(.gameGold).controlSize(.large).padding(24)
             } else if state.error != nil || plans.isEmpty {
-                VStack(spacing: 8) {
-                    Text(L10n.string("premium_load_failed"))
-                        .font(.subheadline)
-                        .foregroundStyle(Color.textSecondary)
-                        .multilineTextAlignment(.center)
-                    Button(L10n.string("game_retry")) { model.viewModel.load() }
-                        .font(.headline)
-                        .foregroundStyle(Color.neonCyan)
-                        .frame(minHeight: 44)
-                }
-                .padding(.vertical, 8)
+                ErrorState(code: state.error ?? .unknown, message: L10n.string("premium_load_failed"), isCompact: true, onRetry: { model.viewModel.load() })
             } else if let selectedPlan {
                 ForEach(plans) { plan in
                     PlanSelectionCard(plan: plan, isSelected: plan.id == selectedPlan.id) {

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.domain.model.Avatar
 import com.neilb.nonocraft.presentation.components.PixelArt
 import androidx.compose.material.icons.rounded.Palette
@@ -62,7 +63,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -96,7 +96,6 @@ import com.neilb.nonocraft.domain.model.LevelNodeState
 import com.neilb.nonocraft.presentation.adaptive.ReadableWidth
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
-import com.neilb.nonocraft.presentation.text.message
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
@@ -166,16 +165,8 @@ fun CampaignMapContent(
                 state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = NeonCyan)
                 }
-                state.error != null && state.progress == null -> Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(state.error!!.message(), color = TextSecondary, fontFamily = AppFont, textAlign = TextAlign.Center)
-                    TextButton(onClick = { onEvent(CampaignMapUiEvent.Refresh) }) {
-                        Text(stringResource(R.string.game_retry), color = NeonCyan, fontFamily = AppFont)
-                    }
-                }
+                state.error != null && state.progress == null ->
+                    ErrorPage(state.error!!, onRetry = { onEvent(CampaignMapUiEvent.Refresh) })
                 else -> state.chapter?.let { chapter ->
                     ChapterTabs(state, onEvent)
                     ChapterHeader(state, chapter, onEvent)

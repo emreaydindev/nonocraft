@@ -159,8 +159,7 @@ struct FeedScreen: View {
         if uiState.isLoading {
             ProgressView().tint(.neonCyan).padding(32)
         } else if let error = uiState.error {
-            ContentUnavailableView(error.message(.feed), systemImage: "wifi.exclamationmark")
-                .foregroundStyle(Color.dangerRed)
+            ErrorState(code: error, context: .feed, onRetry: { viewModel.refresh() })
         } else if uiState.posts.isEmpty {
             let isFollowing = uiState.selectedTab == .following
             if uiState.handDrawnOnly {

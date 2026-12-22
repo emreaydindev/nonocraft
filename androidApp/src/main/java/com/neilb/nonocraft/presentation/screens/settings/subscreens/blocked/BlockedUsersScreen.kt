@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.blocked
 
+import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.presentation.text.authorHandle
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -44,10 +45,8 @@ import com.neilb.nonocraft.R
 import com.neilb.nonocraft.presentation.components.UserAvatar
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.text.authorName
-import com.neilb.nonocraft.presentation.text.message
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
-import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.theme.TextPrimary
@@ -80,14 +79,7 @@ fun BlockedUsersScreen(onNavigateBack: () -> Unit, viewModel: BlockedUsersViewMo
         }
         when {
             state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = NeonCyan) }
-            state.error != null -> Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(state.error!!.message(), color = DangerRed, fontFamily = AppFont, textAlign = TextAlign.Center)
-                TextButton(onClick = viewModel::load) { Text(stringResource(R.string.common_retry_short), color = NeonCyan, fontFamily = AppFont) }
-            }
+            state.error != null -> ErrorPage(state.error!!, onRetry = viewModel::load)
             state.users.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.blocked_users_empty), color = TextMuted, fontFamily = AppFont, textAlign = TextAlign.Center)
             }

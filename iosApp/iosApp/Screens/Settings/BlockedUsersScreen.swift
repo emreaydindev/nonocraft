@@ -20,11 +20,7 @@ struct BlockedUsersScreen: View {
         if state.isLoading {
             ProgressView().tint(.neonCyan).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = state.error {
-            ContentUnavailableView {
-                Label(error.message(), systemImage: "wifi.exclamationmark")
-            } actions: {
-                Button(L10n.string("common_retry_short")) { model.viewModel.load() }.tint(.neonCyan)
-            }
+            CenteredScrollView { ErrorState(code: error, onRetry: { model.viewModel.load() }) }
         } else if state.users.isEmpty {
             ContentUnavailableView(L10n.string("blocked_users_empty"), systemImage: "nosign")
         } else {

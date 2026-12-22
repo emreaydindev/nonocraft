@@ -1,11 +1,11 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.presentation.components.ErrorState
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.components.EmptyState
 import com.neilb.nonocraft.presentation.components.ReportReasonDialog
 import com.neilb.nonocraft.common.ErrorCode
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Palette
@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.neilb.nonocraft.domain.model.Playlist
-import com.neilb.nonocraft.presentation.text.toMessage
 import com.neilb.nonocraft.presentation.theme.DangerRed
 
 import androidx.compose.ui.semantics.heading
@@ -222,7 +221,7 @@ fun LibraryDetailScreen(
                     CircularProgressIndicator(color = NeonCyan)
                 }
             } else if (uiState.posts.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { EmptyList(uiState) }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { EmptyList(uiState, viewModel::refresh) }
             } else PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     state = listState,
@@ -375,15 +374,11 @@ fun LibraryDetailScreen(
 
 /** Why the list is empty and how to fill it; an error shows its message instead. */
 @Composable
-private fun EmptyList(uiState: LibraryDetailUiState) {
-    val context = LocalContext.current
+private fun EmptyList(uiState: LibraryDetailUiState, onRetry: () -> Unit) {
     val error = uiState.error
     if (error != null) {
-        val isSignedOut = error == ErrorCode.UNAUTHORIZED
-        EmptyState(
-            icon = if (isSignedOut) Icons.Rounded.AccountCircle else Icons.Rounded.CloudOff,
-            title = if (isSignedOut) stringResource(R.string.library_empty_guest) else error.toMessage(context),
-        )
+        if (error == ErrorCode.UNAUTHORIZED) EmptyState(Icons.Rounded.AccountCircle, stringResource(R.string.library_empty_guest))
+        else ErrorState(error, onRetry = onRetry)
         return
     }
     when (uiState.category) {

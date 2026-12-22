@@ -30,14 +30,7 @@ private struct CampaignMapContent: View {
             if state.isLoading {
                 ProgressView().tint(.neonCyan)
             } else if let error = state.error, state.progress == nil {
-                VStack(spacing: 12) {
-                    Text(error.message())
-                        .foregroundStyle(Color.textSecondary)
-                        .multilineTextAlignment(.center)
-                    Button(L10n.string("game_retry")) { onEvent(CampaignMapUiEventRefresh.shared) }
-                        .tint(.neonCyan)
-                }
-                .padding(24)
+                CenteredScrollView { ErrorState(code: error, onRetry: { onEvent(CampaignMapUiEventRefresh.shared) }) }
             } else if let chapter = state.chapter {
                 ScrollViewReader { proxy in
                     ScrollView {

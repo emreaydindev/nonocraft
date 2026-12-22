@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
+import com.neilb.nonocraft.presentation.components.ErrorState
 import com.neilb.nonocraft.presentation.components.EmptyState
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.GridOn
@@ -15,7 +16,6 @@ import com.neilb.nonocraft.presentation.components.NativeAdCard
 import androidx.compose.ui.res.stringResource
 import com.neilb.nonocraft.presentation.text.label
 import com.neilb.nonocraft.presentation.text.ErrorContext
-import com.neilb.nonocraft.presentation.text.message
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -107,7 +107,6 @@ import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClick
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
-import com.neilb.nonocraft.presentation.theme.DangerRed
 import com.neilb.nonocraft.presentation.theme.GridBackground
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.PurpleAccent
@@ -208,7 +207,7 @@ fun FeedScreen(
                                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 88.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                feedItems(uiState) { post ->
+                                feedItems(uiState, viewModel::refresh) { post ->
                                     PostRow(
                                         post = post,
                                         isSelected = post.id == selectedPost?.id,
@@ -267,7 +266,7 @@ fun FeedScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
-                        feedItems(uiState) { post ->
+                        feedItems(uiState, viewModel::refresh) { post ->
                             PostCard(
                                 post = post,
                                 showFollowButton = uiState.showsFollow(post),
@@ -414,6 +413,7 @@ fun FeedScreen(
 /** Loading, error and empty states; the posts otherwise. */
 private fun LazyListScope.feedItems(
     uiState: FeedUiState,
+    onRetry: () -> Unit,
     post: @Composable (PostItem) -> Unit
 ) {
     if (uiState.isLoading) {
@@ -424,9 +424,7 @@ private fun LazyListScope.feedItems(
         }
     } else if (uiState.error != null) {
         item {
-            Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(text = uiState.error!!.message(ErrorContext.FEED), color = DangerRed, fontFamily = AppFont)
-            }
+            ErrorState(uiState.error!!, where = ErrorContext.FEED, onRetry = onRetry)
         }
     } else if (uiState.posts.isEmpty()) {
         item {

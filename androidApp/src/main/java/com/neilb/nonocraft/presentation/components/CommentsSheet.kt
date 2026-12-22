@@ -144,11 +144,9 @@ fun CommentsSheetContent(puzzleId: String, onSignIn: (() -> Unit)? = null, onNav
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 state.isLoading -> CircularProgressIndicator(color = NeonCyan, modifier = Modifier.align(Alignment.Center))
-                state.error != null -> CenteredMessage(
-                    title = stringResource(R.string.comments_load_failed),
-                    action = stringResource(R.string.common_retry_short),
-                    onAction = viewModel::refresh,
-                )
+                state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ErrorState(state.error!!, compact = true, onRetry = viewModel::refresh)
+                }
                 state.isEmpty -> CenteredMessage(
                     title = stringResource(R.string.post_no_comments),
                     subtitle = stringResource(R.string.comments_be_first),
@@ -336,7 +334,7 @@ private fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CenteredMessage(title: String, subtitle: String? = null, action: String? = null, onAction: () -> Unit = {}) {
+private fun CenteredMessage(title: String, subtitle: String? = null) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -344,7 +342,6 @@ private fun CenteredMessage(title: String, subtitle: String? = null, action: Str
     ) {
         Text(title, color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
         subtitle?.let { Text(it, color = TextMuted, fontSize = 14.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 6.dp)) }
-        action?.let { TextButton(onClick = onAction) { Text(it, color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold) } }
     }
 }
 

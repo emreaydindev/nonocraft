@@ -80,22 +80,15 @@ struct GameScreen: View {
             if state.isLoading {
                 ProgressView().tint(.neonCyan)
             } else if state.phase == .error {
-                VStack(spacing: 16) {
-                    Text((state.error ?? .unknown).message(.game))
-                        .font(.subheadline)
-                        .foregroundColor(.dangerRed)
-                        .multilineTextAlignment(.center)
-                    // A past daily (D§7): the paywall, then Retry once Pro is active.
-                    if state.error == .premiumRequired {
-                        Button { isPaywallShown = true } label: { Text(L10n.string("game_get_pro")).bold() }
-                            .buttonStyle(.appGlassProminent)
-                    }
-                    Button { viewModel.retry() } label: { Text(L10n.string("game_retry")).bold() }
-                        .buttonStyle(.appGlassProminent)
-                    GhostAuthButton(text: L10n.string("common_go_back"), action: onNavigateBack)
-                        .frame(width: 180)
+                let code = state.error ?? .unknown
+                CenteredScrollView {
+                    ErrorState(
+                        code: code, context: .game,
+                        onRetry: { viewModel.retry() },
+                        // A past daily (D§7): the paywall, then Try again once Pro is active.
+                        action: code == .premiumRequired ? (L10n.string("game_get_pro"), { isPaywallShown = true }) : nil
+                    )
                 }
-                .padding(24)
                 .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
             } else if let puzzle = state.puzzle, state.phase != .noCrystals {
                 content(puzzle)

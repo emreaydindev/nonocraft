@@ -107,7 +107,7 @@ struct LibraryDetailContent: View {
                 if error == .unauthorized {
                     EmptyState(icon: "person.crop.circle", title: L10n.string("library_empty_guest"))
                 } else {
-                    ContentUnavailableView(error.message(), systemImage: "wifi.exclamationmark")
+                    ErrorState(code: error, onRetry: { viewModel.refresh() })
                 }
             } else if uiState.posts.isEmpty {
                 emptyState

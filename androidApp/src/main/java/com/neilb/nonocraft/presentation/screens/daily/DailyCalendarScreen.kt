@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.daily
 
+import com.neilb.nonocraft.presentation.components.ErrorState
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +66,6 @@ import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.presentation.components.PixelArt
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
-import com.neilb.nonocraft.presentation.text.message
 import com.neilb.nonocraft.presentation.text.text
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
@@ -132,15 +132,7 @@ fun DailyCalendarScreen(
                         MonthHeader(state, viewModel::onEvent)
                         val error = state.error
                         if (error != null) {
-                            Column(
-                                Modifier.fillMaxWidth().padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(error.message(), color = TextSecondary, fontFamily = AppFont, textAlign = TextAlign.Center)
-                                TextButton(onClick = { viewModel.onEvent(DailyCalendarUiEvent.Refresh) }) {
-                                    Text(stringResource(R.string.game_retry), color = NeonCyan, fontFamily = AppFont)
-                                }
-                            }
+                            ErrorState(error, compact = true, onRetry = { viewModel.onEvent(DailyCalendarUiEvent.Refresh) })
                         } else {
                             MonthGrid(state) { date ->
                                 when (state.actionOf(date)) {
