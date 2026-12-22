@@ -10,11 +10,9 @@ struct PostCard: View {
     var showFollowButton = true
     /// Like, comment and the post menu; off for local drafts, which aren't posts yet.
     var showSocialActions = true
-    /// The signed-in player: their own puzzles show the picture before it is solved.
-    var myUserId: String?
     let onAction: (PostCardAction) -> Void
 
-    private var showsPicture: Bool { post.showsPicture(myUserId: myUserId) }
+    private var showsPicture: Bool { post.showsPicture() }
     private var isSolved: Bool { post.isSolved || post.bestRating != nil }
 
     private var accent: Color { Color(boardInkArgb: post.accentColor) }
@@ -33,6 +31,9 @@ struct PostCard: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 preview
+                if let made = post.madeWith() {
+                    MadeWithLabel(made: made).frame(maxWidth: .infinity, alignment: .leading)
+                }
                 if showSocialActions { stats }
                 footer
             }
@@ -89,7 +90,7 @@ struct PostCard: View {
         if showsPicture { picture } else { hiddenPicture }
     }
 
-    /// An unsolved puzzle: its colours as a pattern and a question mark, never the answer.
+    /// An unsolved level or daily: its colours as a pattern and a question mark, never the answer.
     private var hiddenPicture: some View {
         CoverArt(cells: post.coverCells(rows: 7, cols: 14), opacity: 0.55)
             .aspectRatio(2, contentMode: .fit)

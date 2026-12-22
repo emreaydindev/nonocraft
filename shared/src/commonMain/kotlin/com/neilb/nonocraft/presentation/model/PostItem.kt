@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.model
 
+import com.neilb.nonocraft.domain.model.PuzzleOrigin
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -33,19 +34,41 @@ data class PostItem(
     val bestRating: Int? = null,
     /** A drawing kept on this device, not a published puzzle. */
     val isDraft: Boolean = false,
+    /** A campaign level or daily (Library › Downloaded, Solved): a puzzle to solve, not someone's art. */
+    val isOfficial: Boolean = false,
+    /** How it was drawn; null when unknown (no label then). */
+    val origin: PuzzleOrigin? = null,
+    /** AI chose the colours. */
+    val isAiColored: Boolean = false,
 ) {
     /** ARGB of a [pattern] cell; null for an empty one. */
     fun inkOf(cell: Int): Long? = if (cell <= 0) null else palette.getOrNull(cell - 1) ?: accentColor
 }
 
-/** The answer stays hidden until the player solved the puzzle, unless it is their own. */
-fun PostItem.showsPicture(myUserId: String?): Boolean =
+/**
+ * Community posts are pixel art first: the drawing always shows (D§10). Only levels and dailies keep
+ * their picture hidden until the player solved them.
+ */
+fun PostItem.showsPicture(): Boolean =
     pattern.any { row -> row.any { it > 0 } } &&
-        (isDraft || isSolved || bestRating != null || (myUserId != null && authorId == myUserId))
+        (!isOfficial || isSolved || bestRating != null)
 
 /** What a hidden puzzle shows instead: a pattern in its colours that says nothing about the picture. */
 fun PostItem.cover(rows: Int, cols: Int): List<List<Long?>> =
     coverPattern(id, palette.ifEmpty { listOf(accentColor) }, rows, cols)
+
+/** The label under a drawing: how it was made. */
+enum class MadeWith { HAND, HAND_AI_COLORS, PHOTO, PHOTO_AI_COLORS, AI }
+
+fun PostItem.madeWith(): MadeWith? = madeWith(origin, isAiColored)
+
+/** Null when unknown; nothing is claimed then. */
+internal fun madeWith(origin: PuzzleOrigin?, isAiColored: Boolean): MadeWith? = when (origin) {
+    PuzzleOrigin.HAND -> if (isAiColored) MadeWith.HAND_AI_COLORS else MadeWith.HAND
+    PuzzleOrigin.PHOTO -> if (isAiColored) MadeWith.PHOTO_AI_COLORS else MadeWith.PHOTO
+    PuzzleOrigin.AI -> MadeWith.AI
+    null -> null
+}
 
 /** The player's own puzzle on the server (it can be deleted, not reported). */
 fun PostItem.isOwn(myUserId: String?): Boolean = !isDraft && myUserId != null && authorId == myUserId

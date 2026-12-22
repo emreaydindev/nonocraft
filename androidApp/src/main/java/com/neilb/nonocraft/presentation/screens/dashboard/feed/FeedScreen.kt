@@ -88,6 +88,9 @@ import com.neilb.nonocraft.presentation.adaptive.ListPaneWidth
 import com.neilb.nonocraft.presentation.adaptive.ReadableWidth
 import com.neilb.nonocraft.presentation.adaptive.isWideWindow
 import com.neilb.nonocraft.presentation.components.PostRow
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.components.CommentsSheetContent
 import com.neilb.nonocraft.presentation.components.ReportReasonDialog
@@ -172,6 +175,8 @@ fun FeedScreen(
                     selectedTab = uiState.selectedTab,
                     selectedTimeRange = uiState.selectedTimeRange,
                     showTimeRangeDropdown = uiState.showTimeRangeDropdown,
+                    handDrawnOnly = uiState.handDrawnOnly,
+                    onToggleHandDrawn = { viewModel.toggleHandDrawn() },
                     onTabSelected = { viewModel.selectTab(it) },
                     onTimeRangeSelect = { viewModel.selectTimeRange(it) },
                     onDismissTimeRange = { viewModel.dismissTimeRangeDropdown() }
@@ -206,7 +211,6 @@ fun FeedScreen(
                                 feedItems(uiState) { post ->
                                     PostRow(
                                         post = post,
-                                        myUserId = uiState.myUserId,
                                         isSelected = post.id == selectedPost?.id,
                                         onClick = { selectedPostId = post.id }
                                     )
@@ -235,7 +239,6 @@ fun FeedScreen(
                                         .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 88.dp)
                                 ) {
                                     PostCard(
-                                        myUserId = uiState.myUserId,
                                         post = selectedPost,
                                         showFollowButton = uiState.showsFollow(selectedPost),
                                         onAction = onPostAction
@@ -266,7 +269,6 @@ fun FeedScreen(
                     ) {
                         feedItems(uiState) { post ->
                             PostCard(
-                                myUserId = uiState.myUserId,
                                 post = post,
                                 showFollowButton = uiState.showsFollow(post),
                                 onAction = onPostAction
@@ -429,7 +431,11 @@ private fun LazyListScope.feedItems(
     } else if (uiState.posts.isEmpty()) {
         item {
             val isFollowing = uiState.selectedTab == FeedTab.FOLLOWING
-            EmptyState(
+            if (uiState.handDrawnOnly) EmptyState(
+                icon = Icons.Filled.Brush,
+                title = stringResource(R.string.feed_empty_hand),
+                body = stringResource(R.string.feed_empty_hand_body),
+            ) else EmptyState(
                 icon = if (isFollowing) Icons.Rounded.Group else Icons.Rounded.GridOn,
                 title = stringResource(if (isFollowing) R.string.feed_empty_following else R.string.feed_empty),
                 body = stringResource(if (isFollowing) R.string.feed_empty_following_body else R.string.feed_empty_body),
@@ -457,6 +463,8 @@ private fun FeedFilterRow(
     selectedTab: FeedTab,
     selectedTimeRange: TimeRange,
     showTimeRangeDropdown: Boolean,
+    handDrawnOnly: Boolean,
+    onToggleHandDrawn: () -> Unit,
     onTabSelected: (FeedTab) -> Unit,
     onTimeRangeSelect: (TimeRange) -> Unit,
     onDismissTimeRange: () -> Unit
@@ -468,6 +476,8 @@ private fun FeedFilterRow(
             .padding(horizontal = 18.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // First in the row: real pixel art is what Explore is for (D§10). Combines with any tab.
+        HandDrawnChip(isOn = handDrawnOnly, onClick = onToggleHandDrawn)
         FeedTab.entries.forEach { tab ->
             val isSelected = tab == selectedTab
             val supportsTimeRange = tab == FeedTab.LATEST || tab == FeedTab.MOST_LIKED
@@ -535,6 +545,32 @@ private fun FeedFilterRow(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HandDrawnChip(isOn: Boolean, onClick: () -> Unit) {
+    val content = if (isOn) OnAccent else TextPrimary
+    Row(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (isOn) PurpleAccent else SurfaceDark)
+            .border(1.dp, PurpleAccent, RoundedCornerShape(20.dp))
+            .rippleClickable(Role.Checkbox) { onClick() }
+            .semantics { toggleableState = ToggleableState(isOn) }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (isOn) Icons.Rounded.Check else Icons.Filled.Brush, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+        Text(
+            text = stringResource(R.string.feed_filter_hand),
+            color = content,
+            fontSize = 13.sp,
+            fontWeight = if (isOn) FontWeight.Bold else FontWeight.Medium,
+            fontFamily = AppFont,
+        )
     }
 }
 

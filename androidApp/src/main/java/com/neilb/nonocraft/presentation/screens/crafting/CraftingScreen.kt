@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
 import androidx.compose.foundation.text.TextAutoSize
+import com.neilb.nonocraft.presentation.components.MadeWithLabel
 import com.neilb.nonocraft.presentation.theme.OnNeon
 import com.neilb.nonocraft.presentation.theme.DangerRed
 import androidx.compose.material3.AlertDialog
@@ -723,7 +724,10 @@ private fun PublishSheetContent(state: CraftingUiState, sheet: PublishSheet, onE
                             }
                         }
                     }
-                    Text(stringResource(R.string.crafting_publish_hint), color = TextSecondary, fontFamily = AppFont, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.crafting_publish_hint), color = TextSecondary, fontFamily = AppFont, fontSize = 13.sp)
+                        state.madeWith?.let { MadeWithLabel(it) }
+                    }
                 }
                 OutlinedTextField(
                     value = state.title, onValueChange = { onEvent(CraftingUiEvent.SetTitle(it)) },

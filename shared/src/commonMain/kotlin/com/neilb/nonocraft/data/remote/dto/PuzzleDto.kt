@@ -36,6 +36,9 @@ data class PuzzleDto(
     val creatorAvatarPuzzleId: String? = null,
     val isPinned: Boolean? = null,
     val bestRating: Int? = null,
+    /** `hand`, `photo` or `ai`; null when unknown. */
+    val origin: String? = null,
+    val aiColored: Boolean? = null,
 )
 
 @Serializable
@@ -48,6 +51,10 @@ data class CreatePuzzleRequest(
     val type: String,
     val grid: CreatePuzzleGrid,
     val difficulty: String? = null,
+    /** `hand`, `photo` or `ai` ([com.neilb.nonocraft.domain.model.PuzzleOrigin]). */
+    val origin: String? = null,
+    /** AI chose the colours. */
+    val aiColored: Boolean = false,
 )
 
 @Serializable

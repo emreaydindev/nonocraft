@@ -64,7 +64,6 @@ fun PostRow(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    myUserId: String? = null,
 ) {
     val likesDescription = pluralStringResource(R.plurals.post_likes_count, post.likes, post.likes)
     val shape = RoundedCornerShape(16.dp)
@@ -79,7 +78,7 @@ fun PostRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PostThumbnail(post, myUserId, Modifier.size(56.dp))
+        PostThumbnail(post, Modifier.size(56.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -123,11 +122,11 @@ fun PostRow(
     }
 }
 
-/** The picture, or the cover pattern while the player may not see it. */
+/** The picture, or the cover pattern for a level the player hasn't solved. */
 @Composable
-fun PostThumbnail(post: PostItem, myUserId: String?, modifier: Modifier = Modifier) {
+fun PostThumbnail(post: PostItem, modifier: Modifier = Modifier) {
     val palette = AppPalette.current
-    if (post.showsPicture(myUserId)) {
+    if (post.showsPicture()) {
         PostPatternThumbnail(
             pattern = post.pattern,
             inkOf = { cell -> post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, palette)) } },

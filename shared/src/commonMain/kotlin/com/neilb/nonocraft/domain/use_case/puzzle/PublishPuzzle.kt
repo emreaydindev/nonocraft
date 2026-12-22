@@ -25,6 +25,8 @@ class PublishPuzzle(private val repository: PuzzleRepository) {
                 type = "community",
                 grid = CreatePuzzleGrid(palette = draft.palette, cells = draft.cells),
                 difficulty = difficultyFor(draft.size),
+                origin = draft.origin?.apiValue,
+                aiColored = draft.isAiColored,
             ),
         )
     }

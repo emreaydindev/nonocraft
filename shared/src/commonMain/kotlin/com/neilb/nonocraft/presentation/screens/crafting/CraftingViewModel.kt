@@ -10,6 +10,7 @@ import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.domain.engine.EditorTool
 import com.neilb.nonocraft.domain.engine.PuzzleEditor
 import com.neilb.nonocraft.domain.model.CraftDraft
+import com.neilb.nonocraft.domain.model.PuzzleOrigin
 import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import com.neilb.nonocraft.domain.use_case.config.ObserveRemoteConfig
@@ -65,7 +66,14 @@ class CraftingViewModel(
     /** The check runs off the main thread; tests replace it with their dispatcher. */
     internal var checkDispatcher: CoroutineDispatcher = Dispatchers.Default
 
-    private data class Snapshot(val size: Int, val palette: List<String>, val cells: List<List<Int>>)
+    /** Undo brings back how the drawing was made together with the drawing. */
+    private data class Snapshot(
+        val size: Int,
+        val palette: List<String>,
+        val cells: List<List<Int>>,
+        val origin: PuzzleOrigin?,
+        val isAiColored: Boolean,
+    )
 
     private val undo = ArrayDeque<Snapshot>()
     private val redo = ArrayDeque<Snapshot>()
@@ -120,7 +128,7 @@ class CraftingViewModel(
             CraftingUiEvent.StrokeEnd -> strokeEnd()
             CraftingUiEvent.Undo -> step(from = undo, to = redo)
             CraftingUiEvent.Redo -> step(from = redo, to = undo)
-            CraftingUiEvent.Clear -> edit { s -> s.copy(cells = PuzzleEditor.empty(s.size)) }
+            CraftingUiEvent.Clear -> edit { s -> s.copy(cells = PuzzleEditor.empty(s.size), origin = PuzzleOrigin.HAND, isAiColored = false) }
             // Text fields echo their value back (focus, keyboard); only a real change marks the board dirty.
             is CraftingUiEvent.SetTitle -> _uiState.update {
                 val title = event.title.take(TITLE_MAX)
@@ -223,7 +231,7 @@ class CraftingViewModel(
                     is AiGenerateProgress.Retry -> updateAi { it.copy(step = AiStep.Retrying, attempt = p.attempt) }
                     AiGenerateProgress.Validating -> updateAi { it.copy(step = AiStep.Checking) }
                     is AiGenerateProgress.Done -> {
-                        loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback }, isNewPicture = true)
+                        loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback }, newOrigin = PuzzleOrigin.AI)
                         updateAi { it.copy(isPromptOpen = false, notice = if (p.board.isFallback) AiNotice.TemplateUsed else AiNotice.Applied) }
                         refreshAi()
                     }
@@ -240,7 +248,7 @@ class CraftingViewModel(
         startAi(AiFeature.Photo, AiStep.Checking) {
             when (val r = photoToPuzzle(pixelsBase64, side, size, colors)) {
                 is Resource.Success -> {
-                    loadBoard(r.data!!, title = null, isNewPicture = true)
+                    loadBoard(r.data!!, title = null, newOrigin = PuzzleOrigin.PHOTO)
                     updateAi { it.copy(notice = AiNotice.Applied) }
                     refreshAi()
                 }
@@ -291,15 +299,19 @@ class CraftingViewModel(
         }
     }
 
-    /** Puts an AI board on the editor as one undoable step; a generated title fills an empty title. */
-    private fun loadBoard(board: AiBoard, title: String?, isNewPicture: Boolean = false) {
+    /**
+     * Puts an AI board on the editor as one undoable step; a generated title fills an empty title.
+     * [newOrigin] is set for a new picture; null means the same drawing in AI colours.
+     */
+    private fun loadBoard(board: AiBoard, title: String?, newOrigin: PuzzleOrigin? = null) {
+        val isNewPicture = newOrigin != null
         val size = board.cells.size
         if (size == 0 || board.cells.any { it.size != size }) {
             updateAi { it.copy(error = ErrorCode.AI_FAILED) }
             return
         }
         if (isNewPicture && _uiState.value.draftId != null && _uiState.value.canSave) save()
-        edit { Snapshot(size = size, palette = board.palette, cells = board.cells) }
+        edit { Snapshot(size, board.palette, board.cells, origin = newOrigin ?: it.origin, isAiColored = !isNewPicture) }
         if (isNewPicture) leaveSavedDraft()
         _uiState.update {
             it.copy(
@@ -376,6 +388,8 @@ class CraftingViewModel(
                 isPro = it.isPro,
                 isSignedIn = it.isSignedIn,
                 lastSavedAt = draft?.updatedAt,
+                origin = if (draft == null) PuzzleOrigin.HAND else draft.origin,
+                isAiColored = draft?.isAiColored ?: false,
                 drafts = it.drafts,
                 check = null,
                 ai = CraftingAiState(quota = it.ai.quota, isDisabledByConfig = it.ai.isDisabledByConfig),
@@ -398,7 +412,7 @@ class CraftingViewModel(
         if (colored == _uiState.value.isColored) return
         edit { s ->
             if (colored) s.copy(palette = PuzzleEditor.COLOR_PALETTE)
-            else s.copy(palette = PuzzleEditor.MONO_PALETTE, cells = PuzzleEditor.toMono(s.cells))
+            else s.copy(palette = PuzzleEditor.MONO_PALETTE, cells = PuzzleEditor.toMono(s.cells), isAiColored = false)
         }
         _uiState.update { it.copy(selectedColor = it.selectedColor.coerceIn(1, it.palette.size - 1)) }
     }
@@ -441,7 +455,10 @@ class CraftingViewModel(
     private fun strokeEnd() {
         val base = strokeBase ?: return
         strokeBase = null
-        if (base != snapshot()) push(base)
+        if (base == snapshot()) return
+        push(base)
+        // Rubbed out completely: whatever comes next is drawn by hand.
+        if (_uiState.value.filledCount == 0) _uiState.update { it.copy(origin = PuzzleOrigin.HAND, isAiColored = false) }
     }
 
     /** One undoable change outside a stroke. */
@@ -483,6 +500,8 @@ class CraftingViewModel(
                 palette = s.palette,
                 paletteArgb = argb(s.palette),
                 cells = s.cells,
+                origin = s.origin,
+                isAiColored = s.isAiColored,
                 selectedColor = it.selectedColor.coerceIn(1, s.palette.size - 1),
                 isDirty = true,
                 check = null,
@@ -491,7 +510,7 @@ class CraftingViewModel(
         scheduleCheck()
     }
 
-    private fun snapshot(): Snapshot = _uiState.value.let { Snapshot(it.size, it.palette, it.cells) }
+    private fun snapshot(): Snapshot = _uiState.value.let { Snapshot(it.size, it.palette, it.cells, it.origin, it.isAiColored) }
 
     /** Debounced so a drag over a 30×30 colour board checks once it settles. */
     private fun scheduleCheck(immediate: Boolean = false) {
@@ -524,6 +543,8 @@ class CraftingViewModel(
         palette = s.palette,
         cells = s.cells,
         updatedAt = now,
+        origin = s.origin,
+        isAiColored = s.isAiColored,
     )
 
     private fun delete(id: String) {

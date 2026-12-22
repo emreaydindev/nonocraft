@@ -6,5 +6,5 @@ import com.neilb.nonocraft.domain.model.FeedRange
 import com.neilb.nonocraft.domain.model.Puzzle
 
 interface FeedRepository {
-    suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int): Resource<List<Puzzle>>
+    suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int, handDrawnOnly: Boolean = false): Resource<List<Puzzle>>
 }

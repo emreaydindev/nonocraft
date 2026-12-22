@@ -864,4 +864,14 @@
     <string name="puzzle_level_title">Level %1$d</string>
     <string name="premium_terms">Terms</string>
     <string name="premium_privacy">Privacy</string>
+
+    <!-- How a drawing was made -->
+    <string name="made_hand">Drawn by hand</string>
+    <string name="made_hand_ai_colors">Drawn by hand, coloured by AI</string>
+    <string name="made_photo">Made from a photo</string>
+    <string name="made_photo_ai_colors">Made from a photo, coloured by AI</string>
+    <string name="made_ai">Made with AI</string>
+    <string name="feed_filter_hand">Hand-drawn</string>
+    <string name="feed_empty_hand">No hand-drawn art here yet</string>
+    <string name="feed_empty_hand_body">Try another tab, or draw something yourself.</string>
 </resources>

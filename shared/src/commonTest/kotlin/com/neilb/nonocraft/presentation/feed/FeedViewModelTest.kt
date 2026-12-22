@@ -106,8 +106,8 @@ class FeedViewModelTest {
     private val social = FakeSocialRepository()
 
     private inner class Feed : FeedRepository {
-        override suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int): Resource<List<Puzzle>> {
-            requests += "GET feed/${kind.path}?range=${range.apiValue}&limit=$limit&offset=$offset"
+        override suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int, handDrawnOnly: Boolean): Resource<List<Puzzle>> {
+            requests += "GET feed/${kind.path}?range=${range.apiValue}${if (handDrawnOnly) "&made=hand" else ""}&limit=$limit&offset=$offset"
             return Resource.Success(feedPage(offset))
         }
     }
@@ -153,6 +153,27 @@ class FeedViewModelTest {
     }
 
     private fun feedRequests() = requests.filter { it.startsWith("GET feed/") }
+
+    @Test
+    fun theHandDrawnFilterStaysOnAcrossTabsAndPages() = runTest(dispatcher) {
+        feedPage = { offset -> List(20) { item("p${offset + it}", "a") } }
+        val vm = vm()
+        requests.clear()
+        vm.toggleHandDrawn(); advanceUntilIdle()
+        assertTrue(vm.uiState.value.handDrawnOnly)
+        vm.loadMore(); advanceUntilIdle()
+        vm.selectTab(FeedTab.LATEST); advanceUntilIdle()
+        vm.toggleHandDrawn(); advanceUntilIdle()
+        assertEquals(
+            listOf(
+                "GET feed/featured?range=all&made=hand&limit=20&offset=0",
+                "GET feed/featured?range=all&made=hand&limit=20&offset=20",
+                "GET feed/latest?range=all&made=hand&limit=20&offset=0",
+                "GET feed/latest?range=all&limit=20&offset=0",
+            ),
+            feedRequests(),
+        )
+    }
 
     @Test
     fun tabsAndRangesLoadTheirOwnEndpoint() = runTest(dispatcher) {

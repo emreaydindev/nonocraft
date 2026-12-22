@@ -36,6 +36,8 @@ data class FeedUiState(
     val selectedTab: FeedTab = FeedTab.FEATURED,
     val selectedTimeRange: TimeRange = TimeRange.ALL_TIME,
     val showTimeRangeDropdown: Boolean = false,
+    /** Only drawings made and coloured by hand; works on every tab. */
+    val handDrawnOnly: Boolean = false,
     /** First page of the tab/range is loading (full-screen spinner). */
     val isLoading: Boolean = false,
     /** Pull to refresh is running; the list stays visible. */
@@ -183,7 +185,7 @@ class FeedViewModel(
         }
         val state = _uiState.value
         loadJob = viewModelScope.launch {
-            val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = 0)
+            val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = 0, handDrawnOnly = state.handDrawnOnly)
             // A newer tab or range cancelled this request: its answer (even a mapped error) must not land.
             ensureActive()
             _uiState.update {
@@ -222,7 +224,7 @@ class FeedViewModel(
         if (!state.canLoadMore || state.isLoading || state.isRefreshing || state.isLoadingMore) return
         _uiState.update { it.copy(isLoadingMore = true) }
         loadJob = viewModelScope.launch {
-            val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = state.posts.size)
+            val result = getFeed(state.selectedTab.toKind(), state.selectedTimeRange.toRange(), offset = state.posts.size, handDrawnOnly = state.handDrawnOnly)
             ensureActive()
             _uiState.update {
                 when (result) {
@@ -269,6 +271,11 @@ class FeedViewModel(
         val changed = range != _uiState.value.selectedTimeRange
         _uiState.update { it.copy(selectedTimeRange = range, showTimeRangeDropdown = false) }
         if (changed) reload(LoadKind.INITIAL)
+    }
+
+    fun toggleHandDrawn() {
+        _uiState.update { it.copy(handDrawnOnly = !it.handDrawnOnly, showTimeRangeDropdown = false) }
+        reload(LoadKind.INITIAL)
     }
 
     fun dismissTimeRangeDropdown() {

@@ -15,6 +15,9 @@ data class CraftDraft(
     val palette: List<String>,
     val cells: List<List<Int>>,
     val updatedAt: Long,
+    /** Null in drafts saved before this was tracked. */
+    val origin: PuzzleOrigin? = null,
+    val isAiColored: Boolean = false,
 ) {
     val isColored: Boolean get() = palette.size > 2
     val filledCount: Int get() = cells.sumOf { row -> row.count { it > 0 } }

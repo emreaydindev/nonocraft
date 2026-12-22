@@ -80,7 +80,7 @@ struct LibraryDetailContent: View {
                     downloadsSummary
                 }
                 ForEach(uiState.posts, id: \.id) { post in
-                    PostCard(post: post, showFollowButton: false, showSocialActions: !uiState.isDrafts, myUserId: uiState.myUserId) { action in
+                    PostCard(post: post, showFollowButton: false, showSocialActions: !uiState.isDrafts) { action in
                         switch action {
                         case .play:
                             if uiState.isDrafts { onNavigateToDraft(post.id) } else { gameLauncher.choose(post.id, pattern: post.pattern) }

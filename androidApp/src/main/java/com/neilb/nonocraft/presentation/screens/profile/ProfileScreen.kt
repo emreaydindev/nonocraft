@@ -188,7 +188,6 @@ fun ProfileScreen(
                         items(uiState.posts, key = { it.id }) { post ->
                             Box(modifier = Modifier.widthIn(max = ContentMaxWidth)) {
                                 PostCard(
-                                    myUserId = uiState.myUserId,
                                     post = post,
                                     showFollowButton = false,
                                     onAction = { action ->

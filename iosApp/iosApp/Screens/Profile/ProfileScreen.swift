@@ -63,7 +63,7 @@ struct ProfileScreen: View {
                         note(L10n.string("profile_empty_puzzles"))
                     }
                     ForEach(uiState.posts, id: \.id) { post in
-                        PostCard(post: post, showFollowButton: false, myUserId: uiState.myUserId) { action in
+                        PostCard(post: post, showFollowButton: false) { action in
                             switch action {
                             case .play: gameLauncher.choose(post.id, pattern: post.pattern)
                             case .like: viewModel.toggleLike(postId: post.id)

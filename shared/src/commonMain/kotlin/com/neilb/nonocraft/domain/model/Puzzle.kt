@@ -35,6 +35,10 @@ data class Puzzle(
     val isPinned: Boolean = false,
     /** The caller's best result, 1–3 stars; only Library › Solved carries it. */
     val bestRating: Int? = null,
+    /** How it was drawn; null when unknown. */
+    val origin: PuzzleOrigin? = null,
+    /** AI chose the colours of a drawing it didn't make. */
+    val isAiColored: Boolean = false,
 )
 
 data class CompletionResult(

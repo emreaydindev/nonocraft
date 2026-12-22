@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation
 
+import com.neilb.nonocraft.domain.model.PuzzleOrigin
+import com.neilb.nonocraft.presentation.model.MadeWith
+import com.neilb.nonocraft.presentation.model.madeWith
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.model.cover
 import com.neilb.nonocraft.presentation.model.coverPattern
@@ -26,14 +29,22 @@ class CoverPatternTest {
     }
 
     @Test
-    fun thePictureShowsOnlyWhenSolvedOrOwn() {
-        assertFalse(post.showsPicture(null))
-        assertFalse(post.showsPicture("me"))
-        assertTrue(post.showsPicture("maker"))
-        assertTrue(post.copy(isSolved = true).showsPicture(null))
-        assertTrue(post.copy(bestRating = 2).showsPicture("me"))
-        assertTrue(post.copy(isDraft = true).showsPicture(null))
+    fun communityArtAlwaysShowsAndOnlyLevelsHideTheirPicture() {
+        assertTrue(post.showsPicture())
+        val level = post.copy(isOfficial = true)
+        assertFalse(level.showsPicture())
+        assertTrue(level.copy(isSolved = true).showsPicture())
+        assertTrue(level.copy(bestRating = 2).showsPicture())
         // A solved daily has no picture to show.
-        assertFalse(post.copy(isSolved = true, pattern = List(5) { List(5) { 0 } }).showsPicture("me"))
+        assertFalse(post.copy(isSolved = true, pattern = List(5) { List(5) { 0 } }).showsPicture())
+    }
+
+    @Test
+    fun theLabelSaysHowADrawingWasMadeOrNothing() {
+        assertEquals(null, post.madeWith())
+        assertEquals(MadeWith.HAND, post.copy(origin = PuzzleOrigin.HAND).madeWith())
+        assertEquals(MadeWith.HAND_AI_COLORS, post.copy(origin = PuzzleOrigin.HAND, isAiColored = true).madeWith())
+        assertEquals(MadeWith.PHOTO, post.copy(origin = PuzzleOrigin.PHOTO).madeWith())
+        assertEquals(MadeWith.AI, post.copy(origin = PuzzleOrigin.AI, isAiColored = true).madeWith())
     }
 }

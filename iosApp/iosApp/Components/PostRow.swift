@@ -6,7 +6,6 @@ import SwiftUI
 struct PostRow: View {
     let post: PostItem
     let isSelected: Bool
-    var myUserId: String?
     let action: () -> Void
 
     private var accent: Color { Color(boardInkArgb: post.accentColor) }
@@ -15,7 +14,7 @@ struct PostRow: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Group {
-                    if post.showsPicture(myUserId: myUserId) {
+                    if post.showsPicture() {
                         PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: accent)
                     } else {
                         CoverArt(cells: post.coverCells(rows: 6, cols: 6), opacity: 0.55)

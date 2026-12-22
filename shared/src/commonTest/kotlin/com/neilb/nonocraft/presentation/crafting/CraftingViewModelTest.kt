@@ -31,6 +31,8 @@ import com.neilb.nonocraft.domain.model.AiHint
 import com.neilb.nonocraft.domain.model.AiQuota
 import com.neilb.nonocraft.domain.model.CellChange
 import com.neilb.nonocraft.domain.repository.AiRepository
+import com.neilb.nonocraft.domain.model.PuzzleOrigin
+import com.neilb.nonocraft.presentation.model.MadeWith
 import com.neilb.nonocraft.domain.use_case.ai.ColorizeDrawing
 import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
 import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
@@ -90,13 +92,15 @@ private class FakeAi : AiRepository {
     var enabled = true
     var generated: List<AiGenerateProgress> = emptyList()
     var hintResult: Resource<AiHint> = Resource.Success(AiHint(false, emptyList()))
+    var photoResult: Resource<AiBoard> = Resource.Error(ErrorCode.AI_FAILED)
+    var colorizeResult: Resource<AiBoard> = Resource.Error(ErrorCode.PREMIUM_REQUIRED)
     val calls = mutableListOf<String>()
     override suspend fun quota(): Resource<AiQuota> = Resource.Success(
         AiQuota(enabled, false, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null)
     )
     override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flowOf(*generated.toTypedArray()) }
-    override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> { calls += "photo"; return Resource.Error(ErrorCode.AI_FAILED) }
-    override suspend fun colorize(cells: List<List<Int>>, colors: Int, title: String?): Resource<AiBoard> { calls += "colorize:$title"; return Resource.Error(ErrorCode.PREMIUM_REQUIRED) }
+    override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> { calls += "photo"; return photoResult }
+    override suspend fun colorize(cells: List<List<Int>>, colors: Int, title: String?): Resource<AiBoard> { calls += "colorize:$title"; return colorizeResult }
     override suspend fun hint(cells: List<List<Int>>): Resource<AiHint> { calls += "hint"; return hintResult }
 }
 
@@ -394,6 +398,37 @@ class CraftingViewModelTest {
         assertEquals(listOf("generate:5:2"), ai.calls)
         vm.onEvent(E.Undo)
         assertEquals(1, vm.uiState.value.filledCount, "undo brings the drawing back")
+        assertEquals(MadeWith.HAND, vm.uiState.value.madeWith, "and what it says about itself")
+        vm.onEvent(E.Redo)
+        assertEquals(MadeWith.AI, vm.uiState.value.madeWith)
+        vm.tap(0, 4)
+        assertEquals(MadeWith.AI, vm.uiState.value.madeWith, "touching up AI art doesn't make it hand-drawn")
+        vm.onEvent(E.Clear)
+        assertEquals(MadeWith.HAND, vm.uiState.value.madeWith)
+    }
+
+    @Test
+    fun aiColoursAreStatedAndTravelWithTheDraftAndThePost() = test {
+        ai.remaining[AiFeature.Colorize] = 2
+        val vm = vm(pro = true)
+        vm.onEvent(E.SetSize(5))
+        val stairs = List(5) { r -> List(5) { c -> if (c <= r) 1 else 0 } }
+        for (r in 0..4) for (c in 0..r) vm.tap(r, c)
+        assertEquals(stairs, vm.uiState.value.cells)
+        ai.colorizeResult = Resource.Success(AiBoard("", listOf("#FFFFFF", "#FF0000", "#00FF00"), stairs))
+        vm.onEvent(E.Colorize)
+        advanceUntilIdle()
+        assertEquals(MadeWith.HAND_AI_COLORS, vm.uiState.value.madeWith)
+        vm.onEvent(E.SetTitle("Stairs"))
+        vm.onEvent(E.Save)
+        advanceUntilIdle()
+        assertEquals(PuzzleOrigin.HAND to true, CraftDraftStore(settings).drafts.value.last().let { it.origin to it.isAiColored })
+        vm.onEvent(E.OpenPublish)
+        vm.onEvent(E.Publish)
+        advanceUntilIdle()
+        assertEquals("hand" to true, puzzles.created.last().let { it.origin to it.aiColored })
+        vm.onEvent(E.SetColored(false))
+        assertEquals(MadeWith.HAND, vm.uiState.value.madeWith, "the AI colours are gone")
     }
 
     @Test

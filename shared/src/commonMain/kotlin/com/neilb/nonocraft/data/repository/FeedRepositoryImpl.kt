@@ -12,8 +12,8 @@ import com.neilb.nonocraft.domain.repository.FeedRepository
 class FeedRepositoryImpl(
     private val api: FeedApiService
 ) : FeedRepository {
-    override suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int): Resource<List<Puzzle>> =
-        when (val result = safeApiCall { api.getFeed(kind.path, range.apiValue, limit, offset) }) {
+    override suspend fun getFeed(kind: FeedKind, range: FeedRange, limit: Int, offset: Int, handDrawnOnly: Boolean): Resource<List<Puzzle>> =
+        when (val result = safeApiCall { api.getFeed(kind.path, range.apiValue, limit, offset, handDrawnOnly) }) {
             is Resource.Success -> Resource.Success(result.data.orEmpty().map { it.toPuzzle() })
             is Resource.Error -> Resource.Error(result.error)
             is Resource.Loading -> Resource.Loading()

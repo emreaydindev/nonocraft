@@ -863,4 +863,14 @@
     <string name="puzzle_level_title">Seviye %1$d</string>
     <string name="premium_terms">Koşullar</string>
     <string name="premium_privacy">Gizlilik</string>
+
+    <!-- How a drawing was made -->
+    <string name="made_hand">Elle çizildi</string>
+    <string name="made_hand_ai_colors">Elle çizildi, yapay zekâ renklendirdi</string>
+    <string name="made_photo">Fotoğraftan yapıldı</string>
+    <string name="made_photo_ai_colors">Fotoğraftan yapıldı, yapay zekâ renklendirdi</string>
+    <string name="made_ai">Yapay zekâyla yapıldı</string>
+    <string name="feed_filter_hand">Elle çizim</string>
+    <string name="feed_empty_hand">Burada henüz elle çizim yok</string>
+    <string name="feed_empty_hand_body">Başka bir sekmeye bak ya da kendin bir şey çiz.</string>
 </resources>

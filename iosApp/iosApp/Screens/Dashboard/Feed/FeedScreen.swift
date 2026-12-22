@@ -115,7 +115,7 @@ struct FeedScreen: View {
                         ForEach(uiState.entries, id: \.key) { entry in
                             switch onEnum(of: entry) {
                             case .post(let item):
-                                PostRow(post: item.post, isSelected: item.post.id == selectedPost?.id, myUserId: uiState.myUserId) {
+                                PostRow(post: item.post, isSelected: item.post.id == selectedPost?.id) {
                                     selectedPostId = item.post.id
                                 }
                             case .nativeAd(let ad):
@@ -163,18 +163,22 @@ struct FeedScreen: View {
                 .foregroundStyle(Color.dangerRed)
         } else if uiState.posts.isEmpty {
             let isFollowing = uiState.selectedTab == .following
-            EmptyState(
-                icon: isFollowing ? "person.2.fill" : "square.grid.3x3.fill",
-                title: L10n.string(isFollowing ? "feed_empty_following" : "feed_empty"),
-                message: L10n.string(isFollowing ? "feed_empty_following_body" : "feed_empty_body")
-            )
+            if uiState.handDrawnOnly {
+                EmptyState(icon: "paintbrush.pointed.fill", title: L10n.string("feed_empty_hand"), message: L10n.string("feed_empty_hand_body"))
+            } else {
+                EmptyState(
+                    icon: isFollowing ? "person.2.fill" : "square.grid.3x3.fill",
+                    title: L10n.string(isFollowing ? "feed_empty_following" : "feed_empty"),
+                    message: L10n.string(isFollowing ? "feed_empty_following_body" : "feed_empty_body")
+                )
+            }
         } else {
             posts()
         }
     }
 
     private func card(_ post: PostItem) -> some View {
-        PostCard(post: post, showFollowButton: uiState.showsFollow(post: post), myUserId: uiState.myUserId) { action in
+        PostCard(post: post, showFollowButton: uiState.showsFollow(post: post)) { action in
             handle(action, for: post)
         }
     }
@@ -183,6 +187,7 @@ struct FeedScreen: View {
     private var filterRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
+                handDrawnChip
                 ForEach(FeedTab.allCases, id: \.self) { tab in
                     let isSelected = tab == uiState.selectedTab
                     let supportsTimeRange = tab == .latest || tab == .mostLiked
@@ -218,6 +223,19 @@ struct FeedScreen: View {
         // Clip sideways only, so chips don't scroll under a side status bar (the Duo outer screen keeps
         // its clock at the trailing edge) while the glass shadows above and below stay visible.
         .mask(Rectangle().padding(.vertical, -24))
+    }
+
+    /// First in the row: real pixel art is what Explore is for (D§10). Combines with any tab.
+    private var handDrawnChip: some View {
+        let isOn = uiState.handDrawnOnly
+        return Button { viewModel.toggleHandDrawn() } label: {
+            Label(L10n.string("feed_filter_hand"), systemImage: isOn ? "checkmark" : "paintbrush.pointed.fill")
+                .font(.subheadline.weight(isOn ? .bold : .medium))
+                .foregroundStyle(isOn ? Color.onAccent : Color.textPrimary)
+        }
+        .buttonStyle(isOn ? AppGlassButtonStyle.appGlassProminent : .appGlass)
+        .tint(.purpleAccent)
+        .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
     }
 
     private func chipLabel(_ title: String, showsMenuIndicator: Bool, isSelected: Bool) -> some View {

@@ -17,7 +17,8 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 ## Walkthrough fixes (2026-12-22, `kmp`, not pushed)
 The full list with what was seen on which device is in `../TODO.md`. What a later session should know:
 - Filled cells are final and a finished line crosses its remaining cells (`BoardLines`, `GameViewModel`); the stick's pace lives in shared `StickPacer`.
-- Unsolved community puzzles show a cover pattern (`CoverPattern`), never the answer; own puzzles show their picture.
+- Community posts always show the real drawing (D§10). Only levels and dailies (`PostItem.isOfficial`) hide it behind a `CoverPattern` until solved: `PostItem.showsPicture()`.
+- `PuzzleOrigin` + `isAiColored` say how a drawing was made. The editor keeps them in its undo `Snapshot`, in `CraftDraft` and sends them on publish; `madeWith()` gives the label (`MadeWithLabel`), null when unknown. Any new way to fill the board must set the origin.
 - `ChapterTheme` gives each chapter its title, icon and colour; `AppTheme` has a Pro Gold theme.
 - Level titles come from the server in English ("Level 5"); show puzzle titles through `puzzleTitle()` in `DisplayText`.
 - Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.

@@ -241,7 +241,6 @@ fun LibraryDetailScreen(
                     }
                     items(uiState.posts, key = { it.id }) { post ->
                         PostCard(
-                            myUserId = uiState.myUserId,
                             post = post,
                             showFollowButton = false,
                             showSocialActions = !uiState.isDrafts,

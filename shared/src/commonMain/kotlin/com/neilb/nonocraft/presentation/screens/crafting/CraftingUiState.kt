@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import com.neilb.nonocraft.domain.model.PuzzleOrigin
+import com.neilb.nonocraft.presentation.model.MadeWith
+import com.neilb.nonocraft.presentation.model.madeWith
 import com.neilb.nonocraft.common.Constants
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.domain.engine.EditorCheck
@@ -98,6 +101,10 @@ data class CraftingUiState(
     /** Changes since the last save. */
     val isDirty: Boolean = false,
     val lastSavedAt: Long? = null,
+    /** How the drawing on the board was made; published with it. Null in drafts from before this was tracked. */
+    val origin: PuzzleOrigin? = PuzzleOrigin.HAND,
+    /** AI chose the colours. */
+    val isAiColored: Boolean = false,
     val drafts: List<CraftDraftItem> = emptyList(),
     /** One-shot: the player picked a Pro-only size; show the paywall, then send [CraftingUiEvent.PaywallShown]. */
     val showPaywall: Boolean = false,
@@ -121,6 +128,8 @@ data class CraftingUiState(
     /** Every size the picker offers; sizes above [maxSize] show a Pro lock. */
     val sizeOptions: List<Int> get() = (Constants.Economy.BOARD_MIN..Constants.Economy.BOARD_MAX_PRO step 5).toList()
     val filledCount: Int get() = cells.sumOf { row -> row.count { it > 0 } }
+    /** The label the post will carry. */
+    val madeWith: MadeWith? get() = madeWith(origin, isAiColored)
     val canSave: Boolean get() = isDirty && filledCount > 0
     fun isLocked(size: Int): Boolean = size > maxSize
 

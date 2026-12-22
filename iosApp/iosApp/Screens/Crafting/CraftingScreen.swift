@@ -657,7 +657,10 @@ private struct PublishSheetView: View {
                     } else {
                         HStack(spacing: 12) {
                             BoardThumb(state: state).frame(width: 72, height: 72)
-                            Text(L10n.string("crafting_publish_hint")).font(.footnote).foregroundStyle(Color.textSecondary)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(L10n.string("crafting_publish_hint")).font(.footnote).foregroundStyle(Color.textSecondary)
+                                if let made = state.madeWith { MadeWithLabel(made: made) }
+                            }
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             SyncedTextField(placeholder: L10n.string("crafting_title_hint"), value: state.title) {

@@ -520,12 +520,14 @@ class StagingApiIntegrationTest {
             palette = listOf("#FFFFFF", "#000000"), cells = frame, updatedAt = 0,
         )
         val publish = com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle(puzzles)
-        val published = publish(draft)
+        val published = publish(draft.copy(origin = com.neilb.nonocraft.domain.model.PuzzleOrigin.HAND))
         results["publish"] = published
         assertIs<Resource.Success<*>>(published, published.describe())
         val readBack = puzzles.getPuzzleById(published.data!!)
         results["published puzzle"] = readBack
         assertEquals(frame, readBack.data?.grid, readBack.describe())
+        // How it was made comes back with it, and puts it in the hand-drawn filter.
+        assertEquals(com.neilb.nonocraft.domain.model.PuzzleOrigin.HAND, readBack.data?.origin, readBack.describe())
         // Share links: the public read names the creator; an unknown id is PUZZLE_NOT_FOUND.
         assertEquals(true, readBack.data?.username?.isNotBlank(), readBack.describe())
         val unknown = puzzles.getPuzzleById("s18-does-not-exist")

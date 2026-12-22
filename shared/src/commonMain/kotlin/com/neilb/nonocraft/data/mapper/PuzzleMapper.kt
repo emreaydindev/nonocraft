@@ -31,6 +31,8 @@ fun PuzzleDto.toPuzzle(): Puzzle {
         creatorAvatarPuzzleId = creatorAvatarPuzzleId,
         isPinned = isPinned ?: false,
         bestRating = bestRating,
+        origin = PuzzleOrigin.fromApi(origin),
+        isAiColored = aiColored ?: false,
     )
 }
 

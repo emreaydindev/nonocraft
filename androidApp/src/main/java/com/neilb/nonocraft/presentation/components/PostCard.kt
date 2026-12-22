@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.foundation.layout.fillMaxSize
 import com.neilb.nonocraft.presentation.theme.BrightGreen
 import com.neilb.nonocraft.presentation.model.cover
+import com.neilb.nonocraft.presentation.model.madeWith
 import com.neilb.nonocraft.presentation.model.showsPicture
 import com.neilb.nonocraft.presentation.text.authorHandle
 import com.neilb.nonocraft.domain.model.ThemePalettes
@@ -83,8 +84,6 @@ fun PostCard(
     showFollowButton: Boolean = true,
     /** Like, comment and the post menu; off for local drafts, which aren't posts yet. */
     showSocialActions: Boolean = true,
-    /** The signed-in player: their own puzzles show the picture before it is solved. */
-    myUserId: String? = null,
     onAction: (PostAction) -> Unit
 ) {
     val moreOptionsLabel = stringResource(R.string.post_more_options)
@@ -92,7 +91,7 @@ fun PostCard(
     val likeState = stringResource(if (post.isLiked) R.string.post_liked else R.string.post_not_liked)
     val commentsDescription = pluralStringResource(R.plurals.post_comments_a11y, post.comments, post.comments)
     val shareLabel = stringResource(R.string.share_a11y)
-    val showsPicture = post.showsPicture(myUserId)
+    val showsPicture = post.showsPicture()
     val isSolved = post.isSolved || post.bestRating != null
     var showShare by remember { mutableStateOf(false) }
     if (showShare) ShareChoiceDialog(post.toShareContent(), onDismiss = { showShare = false })
@@ -211,6 +210,8 @@ fun PostCard(
                     HiddenPicture(post)
                 }
             }
+
+            post.madeWith()?.let { MadeWithLabel(it, Modifier.fillMaxWidth()) }
 
             if (showSocialActions) Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -345,7 +346,7 @@ fun PostCard(
     }
 }
 
-/** An unsolved puzzle: its colours as a pattern and a question mark, never the answer. */
+/** An unsolved level or daily: its colours as a pattern and a question mark, never the answer. */
 @Composable
 private fun HiddenPicture(post: PostItem) {
     val label = stringResource(R.string.post_hidden_a11y)
