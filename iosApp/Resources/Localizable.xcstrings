@@ -5087,13 +5087,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Past dailies are part of Pro."
+            "value" : "Dailies older than 5 days are part of Pro."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geçmiş günlerin bulmacaları Pro'ya dahil."
+            "value" : "5 günden eski günlük bulmacalar Pro'ya dahil."
           }
         }
       }
