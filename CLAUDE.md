@@ -24,7 +24,7 @@ The full list with what was seen on which device is in `../TODO.md`. What a late
 - `PictureNames` (shared) translates picture names for the win dialog and lists (EN/TR); the app never asks the player to guess. A name missing from it still works but only in the language it was written in: add new names there when seeding levels or changing the daily subjects.
 - `AppLogo` (both platforms) is always the neon cube recoloured by the theme (`ThemePalettes.logoMatrix`), never the launcher icon. Android 12+ has its own launch screen in `values-v31/themes.xml`.
 - `Appearance.matchingIcon/matchingTheme` decide when to offer an icon or theme along with the other: Gold ↔ Gold Neon, Light ↔ Prototype (`MATCHES`). The Prototype icon uses the Light theme's tokens; change both together.
-- Daily calendar: `DailyCalendarViewModel` (month by month, `GET /daily/days` + `/daily/archive`), one page for the home card's Calendar link and Library › Daily Journey (also its wide pane). Library detail no longer has a dailies list.
+- Daily calendar: `DailyCalendarViewModel` (month by month, `GET /daily/days` + `/daily/archive`), one page opened by tapping the home daily card (outside its buttons) and Library › Daily Journey (also its wide pane). Library detail no longer has a dailies list.
 - Chapter map pictures: `GET /puzzles/levels/solved?chapter=` → `CampaignRepository.solvedArt`, loaded per chapter shown; solved levels only.
 - Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.
 - Music plays only while a puzzle is open. Language can be changed in Settings on both platforms.

@@ -1,6 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
-import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.neilb.nonocraft.presentation.theme.AppLogo
 import androidx.compose.material.icons.rounded.AcUnit
@@ -17,7 +17,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,9 +59,6 @@ import com.neilb.nonocraft.presentation.adaptive.AdaptiveRow
 import com.neilb.nonocraft.presentation.adaptive.isLargeFontScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -78,7 +74,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -227,7 +222,7 @@ fun PlaygroundContent(
         }
 
         if (isLargeFontScale()) {
-            // Largest font scales: everything in one scrolling column, no mascot, so no card is squeezed
+            // Largest font scales: everything in one scrolling column, so no card is squeezed
             // into a sliver above the pinned bottom cards.
             Column(
                 modifier = Modifier
@@ -244,34 +239,16 @@ fun PlaygroundContent(
             Column(
                 modifier = Modifier.fillMaxSize(),
             ) {
-                BoxWithConstraints(
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                        .padding(top = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    val density = LocalDensity.current
-                    var topContentHeight by remember { mutableStateOf(0.dp) }
-                    val gap = maxHeight - topContentHeight
-                    // Same as iOS: the mascot sits centred between the daily card and the level card.
-                    if (gap > 64.dp) {
-                        WatermarkLogo(
-                            modifier = Modifier
-                                .padding(top = topContentHeight)
-                                .height(gap),
-                            logoSize = minOf(180.dp, gap - 24.dp),
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .onSizeChanged { topContentHeight = with(density) { it.height.toDp() } }
-                            .padding(horizontal = 18.dp)
-                            .padding(top = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        topCards()
-                    }
+                    topCards()
                 }
 
                 Column(
@@ -425,16 +402,19 @@ private fun PlaygroundHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(color = TextPrimary)) { append("Nono") }
-                withStyle(SpanStyle(color = NeonCyan)) { append("craft") }
-            },
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = AppFont,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppLogo(Modifier.size(34.dp))
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = TextPrimary)) { append("Nono") }
+                    withStyle(SpanStyle(color = NeonCyan)) { append("craft") }
+                },
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = AppFont,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onNavigateToTutorial) {
@@ -575,37 +555,6 @@ private fun WalletStrip(
 }
 
 @Composable
-private fun WatermarkLogo(
-    logoSize: Dp,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(logoSize * 1.55f)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            BackgroundDark,
-                            BackgroundDark.copy(alpha = 0.8f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
-
-        AppLogo(
-            Modifier
-                .size(logoSize)
-                .alpha(0.08f)
-        )
-    }
-}
-
-@Composable
 private fun DailyChallengeCard(
     date: String,
     isSolved: Boolean,
@@ -654,7 +603,12 @@ private fun DailyChallengeCard(
         cornerRadius = 20,
         borderColor = if (!isSolved) NeonCyan.copy(alpha = 0.35f) else BorderDark,
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        // The whole card opens the calendar; Play and the days keep their own taps.
+        Column(
+            modifier = Modifier
+                .clickable(onClickLabel = stringResource(R.string.calendar_open), role = Role.Button, onClick = onOpenCalendar)
+                .padding(18.dp),
+        ) {
             AdaptiveRow(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -689,13 +643,16 @@ private fun DailyChallengeCard(
                             fontFamily = AppFont,
                             fontWeight = FontWeight.Medium,
                         )
-                        Text(
-                            text = today,
-                            color = TextPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = AppFont,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = today,
+                                color = TextPrimary,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = AppFont,
+                            )
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(22.dp))
+                        }
                     }
                 }
 
@@ -833,7 +790,6 @@ private fun DailyChallengeCard(
                     }
                 }
             }
-            CardLink(Icons.Rounded.CalendarMonth, stringResource(R.string.calendar_open), onOpenCalendar)
         }
     }
 }

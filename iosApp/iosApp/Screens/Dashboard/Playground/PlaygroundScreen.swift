@@ -82,13 +82,8 @@ private struct PlaygroundContent: View {
                         if state.canOpenPastDailies { onNavigateToGame("daily-\(date)") } else { onNavigateToPremium() }
                     }
                 )
-                // Like Android: the mascot fills the gap and the level card and random row sit at the bottom.
-                Color.clear
-                    .frame(maxWidth: .infinity, minHeight: 24, maxHeight: .infinity)
-                    // Between the grid and the cards, as on Android: behind both cards, with the grid faded out
-                    // around it.
-                    .overlay { WatermarkLogo() }
-                    .zIndex(-1)
+                // On a tall screen the level card and the random row sit at the bottom.
+                Spacer(minLength: 0)
                 LevelProgressCard(
                     currentLevel: state.currentLevelNumber.map { Int(truncating: $0) },
                     isCampaignFinished: state.isCampaignFinished,
@@ -129,8 +124,11 @@ private struct PlaygroundContent: View {
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                BrandName(size: 24)
-                    .fixedSize()
+                HStack(spacing: 8) {
+                    AppLogo().frame(width: 32, height: 32)
+                    BrandName(size: 24)
+                }
+                .fixedSize()
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Nonocraft")
                 .accessibilityAddTraits(.isHeader)
@@ -322,12 +320,20 @@ private struct DailyCard: View {
                             .font(.app(11, .medium))
                             .kerning(1)
                             .foregroundStyle(isSolved ? Color.textMuted : Color.neonCyan)
-                        Text(today.formatted(.dateTime.day().month(.wide)))
-                            .font(.app(22, .bold))
-                            .foregroundStyle(Color.textPrimary)
+                        HStack(spacing: 6) {
+                            Text(today.formatted(.dateTime.day().month(.wide)))
+                                .font(.app(22, .bold))
+                                .foregroundStyle(Color.textPrimary)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Color.textSecondary)
+                                .accessibilityHidden(true)
+                        }
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityAddTraits([.isHeader, .isButton])
+                    .accessibilityHint(L10n.string("calendar_open"))
+                    .accessibilityAction { onOpenCalendar() }
 
                     Spacer(minLength: 0)
 
@@ -343,18 +349,11 @@ private struct DailyCard: View {
                 if streakCount > 0 || streakFreezes > 0 { streakRow }
 
                 weekRow
-
-                Button(action: onOpenCalendar) {
-                    Label(L10n.string("calendar_open"), systemImage: "calendar")
-                        .font(.app(14, .bold))
-                        .foregroundStyle(Color.neonCyan)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.vertical, -8)
             }
             .padding(18)
+            // The whole card opens the calendar; Play and the days keep their own taps.
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onOpenCalendar)
         }
     }
 
@@ -435,24 +434,6 @@ private struct DailyCard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(accessibilityLabel(day, solved: solved, missed: missed))
         }
-    }
-}
-
-private struct WatermarkLogo: View {
-    var body: some View {
-        AppLogo()
-            .frame(maxWidth: 180, maxHeight: 180)
-            .opacity(0.14)
-            .padding(.vertical, 8)
-            .background {
-                RadialGradient(
-                    colors: [.backgroundDark, .backgroundDark.opacity(0.85), .backgroundDark.opacity(0)],
-                    center: .center, startRadius: 0, endRadius: 150
-                )
-                .frame(width: 300, height: 300)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 
