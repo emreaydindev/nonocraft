@@ -28,6 +28,7 @@ import kotlinx.serialization.Serializable
     /** [draftId]: open that local crafting draft; null starts a new board. */
     @Serializable data class Crafting(val draftId: String? = null) : Route
     @Serializable data object CampaignMap : Route
+    @Serializable data object DailyCalendar : Route
     @Serializable data object Premium : Route
 
     @Serializable data object SettingsRoot : Route

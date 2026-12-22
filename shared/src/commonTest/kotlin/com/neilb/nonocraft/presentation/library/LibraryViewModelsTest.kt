@@ -8,16 +8,13 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.CraftDraftStore
 import com.neilb.nonocraft.domain.model.CraftDraft
-import com.neilb.nonocraft.domain.model.DailyDay
 import com.neilb.nonocraft.domain.model.LibraryCounts
 import com.neilb.nonocraft.domain.model.LibraryList
 import com.neilb.nonocraft.domain.model.LikeResult
 import com.neilb.nonocraft.domain.model.Puzzle
-import com.neilb.nonocraft.domain.repository.DailyRepository
 import com.neilb.nonocraft.domain.use_case.user.SetAvatar
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
 import com.neilb.nonocraft.presentation.social.FakeSocialRepository
-import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryCounts
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
 import com.neilb.nonocraft.domain.use_case.playlist.CreatePlaylist
@@ -48,12 +45,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private object NoDaily : DailyRepository {
-    override suspend fun getToday(): Resource<Puzzle> = error("unused")
-    override suspend fun getByDate(date: String): Resource<Puzzle> = error("unused")
-    override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> = error("unused")
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryViewModelsTest {
     private val dispatcher = StandardTestDispatcher()
@@ -76,7 +67,7 @@ class LibraryViewModelsTest {
 
     private suspend fun TestScope.detail(categoryId: String, loggedIn: Boolean = true): LibraryDetailViewModel {
         val vm = LibraryDetailViewModel(
-            SavedStateHandle(mapOf("categoryId" to categoryId)), GetDailyDays(NoDaily),
+            SavedStateHandle(mapOf("categoryId" to categoryId)),
             GetPlaylist(playlists), GetPlaylistPuzzles(playlists), RenamePlaylist(playlists), DeletePlaylist(playlists),
             SetPuzzleInPlaylist(playlists), playlists, GetLibraryPage(library), ToggleLike(puzzles), drafts, testSession(loggedIn),
             ObserveDownloads(offline), DownloadPuzzle(offline, puzzles, OfflineAllowance(FixedProMonetization())), RemoveDownload(offline),

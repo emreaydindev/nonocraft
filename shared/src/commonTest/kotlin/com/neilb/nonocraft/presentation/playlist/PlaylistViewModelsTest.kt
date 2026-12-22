@@ -6,11 +6,8 @@ import com.neilb.nonocraft.domain.use_case.offline.*
 import androidx.lifecycle.SavedStateHandle
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
-import com.neilb.nonocraft.domain.model.DailyDay
 import com.neilb.nonocraft.domain.model.Playlist
 import com.neilb.nonocraft.domain.model.Puzzle
-import com.neilb.nonocraft.domain.repository.DailyRepository
-import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.playlist.CreatePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.DeletePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylist
@@ -49,12 +46,6 @@ private fun puzzle(id: String) = Puzzle(
     createdAt = null, dailyDate = null,
 )
 
-private object NoDaily : DailyRepository {
-    override suspend fun getToday(): Resource<Puzzle> = error("unused")
-    override suspend fun getByDate(date: String): Resource<Puzzle> = error("unused")
-    override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> = error("unused")
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaylistViewModelsTest {
     private val dispatcher = StandardTestDispatcher()
@@ -72,7 +63,7 @@ class PlaylistViewModelsTest {
     )
 
     private suspend fun detail(id: String = "a") = LibraryDetailViewModel(
-        SavedStateHandle(mapOf("categoryId" to id)), GetDailyDays(NoDaily),
+        SavedStateHandle(mapOf("categoryId" to id)),
         GetPlaylist(repo), GetPlaylistPuzzles(repo), RenamePlaylist(repo), DeletePlaylist(repo), SetPuzzleInPlaylist(repo), repo,
         GetLibraryPage(FakeLibraryRepository()), ToggleLike(FakePuzzleRepository { error("unused") }),
         CraftDraftStore(MapSettings()), testSession(loggedIn = true),

@@ -161,8 +161,6 @@ struct LibraryDetailContent: View {
             EmptyState(icon: "pencil", title: L10n.string("library_empty_drafts"), message: L10n.string("library_empty_drafts_body"), tint: .textSecondary)
         case .completed:
             EmptyState(icon: "checkmark.circle.fill", title: L10n.string("library_empty_solved"), message: L10n.string("library_empty_solved_body"), tint: .brightGreen)
-        case .dailies:
-            EmptyState(icon: "calendar", title: L10n.string("library_empty_dailies"), tint: .purpleAccent)
         case .playlist:
             EmptyState(icon: "square.stack.fill", title: L10n.string("library_empty_playlist"), message: L10n.string("library_empty_playlist_body"))
         }

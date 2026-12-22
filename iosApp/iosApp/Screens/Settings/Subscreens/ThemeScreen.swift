@@ -7,6 +7,7 @@ struct ThemeScreen: View {
     @StateObject private var model = ObservedViewModel({ $0.settingsViewModel() }, state: \.appearance)
     @Environment(\.colorScheme) private var colorScheme
     @State private var asksForIcon = false
+    @State private var pending: AppTheme?
 
     var body: some View {
         SettingsForm(title: L10n.string("settings_theme")) {
@@ -17,12 +18,16 @@ struct ThemeScreen: View {
                 ForEach(AppTheme.allCases.filter(\.isPro), id: \.self) { row($0) }
             }
         }
-        // Gold goes with gold: asked before either switches.
-        .alert(L10n.string("gold_match_title"), isPresented: $asksForIcon) {
-            Button(L10n.string("gold_match_both")) { _ = model.viewModel.selectTheme(theme: .gold); _ = model.viewModel.selectAppIcon(icon: .goldNeon) }
-            Button(L10n.string("gold_match_only_theme"), role: .cancel) { _ = model.viewModel.selectTheme(theme: .gold) }
-        } message: {
-            Text(L10n.string("gold_match_icon"))
+        // The icon in the same colours is offered before the theme switches.
+        .alert(L10n.string(pending == .gold ? "gold_match_title" : "light_match_title"), isPresented: $asksForIcon, presenting: pending) { theme in
+            Button(L10n.string("gold_match_both")) {
+                let icon = model.state.matchingIcon(theme: theme)
+                _ = model.viewModel.selectTheme(theme: theme)
+                if let icon { _ = model.viewModel.selectAppIcon(icon: icon) }
+            }
+            Button(L10n.string("gold_match_only_theme"), role: .cancel) { _ = model.viewModel.selectTheme(theme: theme) }
+        } message: { theme in
+            Text(L10n.string(theme == .gold ? "gold_match_icon" : "light_match_icon"))
         }
     }
 
@@ -33,6 +38,7 @@ struct ThemeScreen: View {
         return Button {
             // A locked Pro theme opens the paywall instead (D§3).
             if appearance.matchingIcon(theme: theme) != nil {
+                pending = theme
                 asksForIcon = true
             } else if !model.viewModel.selectTheme(theme: theme) {
                 onNavigateToPremium()

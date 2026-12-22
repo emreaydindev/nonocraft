@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.remote.service
 
+import com.neilb.nonocraft.data.remote.dto.DailyArchiveDto
 import com.neilb.nonocraft.data.remote.ApiResponse
 import com.neilb.nonocraft.data.remote.dto.DailyDayDto
 import com.neilb.nonocraft.data.remote.dto.PuzzleDto
@@ -25,4 +26,7 @@ class DailyApiService(private val client: HttpClient) {
             parameter("to", to)
             parameter("localDate", localDate)
         }.body()
+
+    /** How far back the calendar goes. */
+    suspend fun getArchive(): ApiResponse<DailyArchiveDto> = client.get("daily/archive").body()
 }

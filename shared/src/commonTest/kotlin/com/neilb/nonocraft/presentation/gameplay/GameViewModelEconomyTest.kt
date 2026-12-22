@@ -131,6 +131,8 @@ private class FakeDaily(private val grid: List<List<Int>> = GRID, private val ti
         return Resource.Error(AppError(ErrorCode.PREMIUM_REQUIRED))
     }
     var days: List<DailyDay> = emptyList()
+    override suspend fun getDays(from: String, to: String): Resource<List<DailyDay>> = error("unused")
+    override suspend fun getFirstDate(): Resource<String?> = error("unused")
     override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> = Resource.Success(days)
 }
 

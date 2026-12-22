@@ -44,6 +44,7 @@ fun DashboardScreen(
     onNavigateToCrafting: () -> Unit,
     onNavigateToDraft: (draftId: String) -> Unit,
     onNavigateToCampaignMap: () -> Unit,
+    onNavigateToDailyCalendar: () -> Unit,
     onNavigateToLeaderboard: () -> Unit,
     onNavigateToCategory: (String) -> Unit,
     onNavigateToPlaylist: (String) -> Unit,
@@ -116,6 +117,7 @@ fun DashboardScreen(
                         onNavigateToSettings = onNavigateToSettings,
                         onNavigateToTutorial = onNavigateToTutorial,
                         onNavigateToCampaignMap = onNavigateToCampaignMap,
+                        onNavigateToDailyCalendar = onNavigateToDailyCalendar,
                         onNavigateToLeaderboard = onNavigateToLeaderboard,
                     )
 

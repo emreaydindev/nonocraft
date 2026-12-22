@@ -39,7 +39,12 @@ fun PuzzleDto.toPuzzle(): Puzzle {
 }
 
 /** The solved picture as pixels (avatars, the chapter map); null for an empty board. */
-fun Puzzle.toAvatar(): Avatar? {
+fun Puzzle.toAvatar(): Avatar? = avatarOf(grid, paletteHex)
+
+/** A solved day's picture; null while it isn't solved. */
+fun DailyDay.toAvatar(): Avatar? = grid?.let { avatarOf(it, paletteHex) }
+
+private fun avatarOf(grid: List<List<Int>>, paletteHex: List<String>): Avatar? {
     if (grid.isEmpty()) return null
     return Avatar(cells = grid, colors = paletteHex.map { it.hexToArgb() ?: FALLBACK_COLOR }.ifEmpty { listOf(FALLBACK_COLOR) })
 }

@@ -11,7 +11,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.BrightGreen
@@ -393,7 +392,6 @@ private fun EmptyList(uiState: LibraryDetailUiState) {
         LibraryCategory.SHARED -> EmptyState(Icons.Rounded.Palette, stringResource(R.string.library_empty_shared), body = stringResource(R.string.library_empty_shared_body))
         LibraryCategory.DRAFTS -> EmptyState(Icons.Rounded.Edit, stringResource(R.string.library_empty_drafts), body = stringResource(R.string.library_empty_drafts_body), tint = TextSecondary)
         LibraryCategory.COMPLETED -> EmptyState(Icons.Rounded.CheckCircle, stringResource(R.string.library_empty_solved), body = stringResource(R.string.library_empty_solved_body), tint = BrightGreen)
-        LibraryCategory.DAILIES -> EmptyState(Icons.Rounded.Today, stringResource(R.string.library_empty_dailies), tint = PurpleAccent)
         LibraryCategory.PLAYLIST -> EmptyState(Icons.Rounded.CollectionsBookmark, stringResource(R.string.library_empty_playlist), body = stringResource(R.string.library_empty_playlist_body))
     }
 }

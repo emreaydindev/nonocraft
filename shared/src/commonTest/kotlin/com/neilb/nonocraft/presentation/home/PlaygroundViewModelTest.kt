@@ -70,6 +70,8 @@ private class HomeDaily : DailyRepository {
     var calls = 0
     override suspend fun getToday(): Resource<Puzzle> = error("unused")
     override suspend fun getByDate(date: String): Resource<Puzzle> = error("unused")
+    override suspend fun getDays(from: String, to: String): Resource<List<DailyDay>> = error("unused")
+    override suspend fun getFirstDate(): Resource<String?> = error("unused")
     override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> {
         calls++
         return Resource.Success(listOf(day("2026-12-20", solved = false, today = false), day("2026-12-21", todaySolved, today = true)))

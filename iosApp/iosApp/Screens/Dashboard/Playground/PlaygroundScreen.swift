@@ -7,6 +7,7 @@ struct PlaygroundScreen: View {
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
     let onNavigateToCampaignMap: () -> Void
+    let onNavigateToDailyCalendar: () -> Void
     var onNavigateToLeaderboard: () -> Void = {}
 
     @StateObject private var model = ObservedViewModel({ $0.playgroundViewModel() }, state: \.uiState)
@@ -20,6 +21,7 @@ struct PlaygroundScreen: View {
             onNavigateToSettings: onNavigateToSettings,
             onNavigateToTutorial: onNavigateToTutorial,
             onNavigateToCampaignMap: onNavigateToCampaignMap,
+            onNavigateToDailyCalendar: onNavigateToDailyCalendar,
             onNavigateToLeaderboard: onNavigateToLeaderboard
         )
         // Back from a game (or the app): the daily strip and the wallet may have changed.
@@ -39,6 +41,7 @@ private struct PlaygroundContent: View {
     let onNavigateToSettings: () -> Void
     let onNavigateToTutorial: () -> Void
     let onNavigateToCampaignMap: () -> Void
+    let onNavigateToDailyCalendar: () -> Void
     var onNavigateToLeaderboard: () -> Void = {}
 
     /// Scroll view height between the navigation bar and the tab bar.
@@ -72,6 +75,7 @@ private struct PlaygroundContent: View {
                     streakCount: Int(state.streakCount),
                     streakFreezes: Int(state.streakFreezes),
                     streakFreezeCap: Int(state.streakFreezeCap),
+                    onOpenCalendar: onNavigateToDailyCalendar,
                     onPlayToday: { onNavigateToGame("daily-today") },
                     // Past days are the Pro archive (D§7): everyone else gets the paywall.
                     onPlayPast: { date in
@@ -258,6 +262,7 @@ private struct DailyCard: View {
     let streakCount: Int
     let streakFreezes: Int
     let streakFreezeCap: Int
+    let onOpenCalendar: () -> Void
     let onPlayToday: () -> Void
     let onPlayPast: (String) -> Void
 
@@ -338,6 +343,16 @@ private struct DailyCard: View {
                 if streakCount > 0 || streakFreezes > 0 { streakRow }
 
                 weekRow
+
+                Button(action: onOpenCalendar) {
+                    Label(L10n.string("calendar_open"), systemImage: "calendar")
+                        .font(.app(14, .bold))
+                        .foregroundStyle(Color.neonCyan)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -8)
             }
             .padding(18)
         }

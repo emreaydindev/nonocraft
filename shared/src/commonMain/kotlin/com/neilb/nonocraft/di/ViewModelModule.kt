@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.presentation.screens.daily.DailyCalendarViewModel
 import com.neilb.nonocraft.presentation.navigation.AppViewModel
 import com.neilb.nonocraft.presentation.screens.auth.AuthViewModel
 import com.neilb.nonocraft.presentation.screens.auth.verify.EmailVerificationViewModel
@@ -44,6 +45,7 @@ val viewModelModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::EmailVerificationViewModel)
     viewModelOf(::CampaignMapViewModel)
+    viewModelOf(::DailyCalendarViewModel)
     viewModelOf(::CommentsViewModel)
     viewModelOf(::AddToPlaylistViewModel)
     viewModelOf(::ChangePasswordViewModel)

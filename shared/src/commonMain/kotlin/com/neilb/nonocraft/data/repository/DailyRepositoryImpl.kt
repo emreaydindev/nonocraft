@@ -21,7 +21,15 @@ class DailyRepositoryImpl(
         safeApiCall { api.getByDate(date, time.localDate()) }.mapData { it.toPuzzle() }
 
     override suspend fun getRecentDays(count: Int) = time.localDate().let { today ->
-        safeApiCall { api.getDays(LocalDates.plusDays(today, -(count - 1)), today, today) }
-            .mapData { days -> days.map { it.toDailyDay() } }
+        getDays(LocalDates.plusDays(today, -(count - 1)), today)
+    }
+
+    override suspend fun getDays(from: String, to: String) =
+        safeApiCall { api.getDays(from, to, time.localDate()) }.mapData { days -> days.map { it.toDailyDay() } }
+
+    override suspend fun getFirstDate(): Resource<String?> = when (val result = safeApiCall { api.getArchive() }) {
+        is Resource.Success -> Resource.Success(result.data?.firstDate)
+        is Resource.Error -> Resource.Error(result.error)
+        is Resource.Loading -> Resource.Loading()
     }
 }

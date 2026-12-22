@@ -33,6 +33,7 @@ struct DashboardScreen: View {
                         onNavigateToSettings: { push(.settings) },
                         onNavigateToTutorial: { push(.tutorial) },
                         onNavigateToCampaignMap: { push(.campaignMap) },
+                        onNavigateToDailyCalendar: { push(.dailyCalendar) },
                         onNavigateToLeaderboard: { push(.leaderboard) }
                     )
                 }
@@ -52,7 +53,7 @@ struct DashboardScreen: View {
                     LibraryScreen(
                         onNavigateToCrafting: { push(.crafting()) },
                         onNavigateToPremium: { push(.premium) },
-                        onNavigateToCategory: { push(.libraryDetail(id: $0)) },
+                        onNavigateToCategory: { push($0 == "dailies" ? .dailyCalendar : .libraryDetail(id: $0)) },
                         onNavigateToPlaylist: { push(.libraryDetail(id: $0)) },
                         onNavigateToGame: { push(.game(id: $0)) },
                         onNavigateToProfile: { push(.profile(userId: $0)) },
@@ -231,6 +232,8 @@ struct DashboardScreen: View {
             CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium) }, onNavigateToSignIn: onNavigateToAuthGateway)
         case .campaignMap:
             CampaignMapScreen(onNavigateToGame: { push(.game(id: $0)) })
+        case .dailyCalendar:
+            DailyCalendarScreen(onNavigateToGame: { push(.game(id: $0)) }, onNavigateToPremium: { push(.premium) })
         case .leaderboard:
             LeaderboardScreen(onNavigateToProfile: { push(.profile(userId: $0)) }, onNavigateToSignIn: onNavigateToAuthGateway)
         }

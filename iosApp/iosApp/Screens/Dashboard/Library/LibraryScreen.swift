@@ -172,17 +172,23 @@ struct LibraryScreen: View {
                 .frame(width: 1)
                 .ignoresSafeArea(edges: .bottom)
 
-            LibraryDetailContent(
-                categoryId: selectedId,
-                showsTitleHeader: true,
-                onNavigateToGame: onNavigateToGame,
-                onNavigateToProfile: onNavigateToProfile,
-                onNavigateToDraft: onNavigateToDraft,
-                // A deleted playlist leaves the pane: back to the first section.
-                onPlaylistGone: { selectedId = "liked" }
-            )
-            // A fresh view model per section.
-            .id(selectedId)
+            Group {
+                if selectedId == "dailies" {
+                    DailyCalendarContent(showsTitle: true, onNavigateToGame: onNavigateToGame, onNavigateToPremium: onNavigateToPremium)
+                } else {
+                    LibraryDetailContent(
+                        categoryId: selectedId,
+                        showsTitleHeader: true,
+                        onNavigateToGame: onNavigateToGame,
+                        onNavigateToProfile: onNavigateToProfile,
+                        onNavigateToDraft: onNavigateToDraft,
+                        // A deleted playlist leaves the pane: back to the first section.
+                        onPlaylistGone: { selectedId = "liked" }
+                    )
+                    // A fresh view model per section.
+                    .id(selectedId)
+                }
+            }
             .frame(maxWidth: .infinity)
         }
     }

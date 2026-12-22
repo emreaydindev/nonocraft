@@ -127,7 +127,6 @@ fun LibraryCategory.title(playlistName: String? = null): String = when (this) {
     LibraryCategory.SHARED -> stringResource(R.string.library_shared)
     LibraryCategory.DRAFTS -> stringResource(R.string.library_drafts)
     LibraryCategory.COMPLETED -> stringResource(R.string.library_completed)
-    LibraryCategory.DAILIES -> stringResource(R.string.library_dailies)
     LibraryCategory.PLAYLIST -> playlistName ?: stringResource(R.string.library_playlist)
 }
 

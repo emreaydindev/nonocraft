@@ -56,14 +56,16 @@ data class Appearance(
     fun isLocked(theme: AppTheme) = theme.isPro && !isPro
     fun isLocked(icon: AppIconStyle) = icon.isPro && !isPro
 
-    /** The icon to offer along with [theme] when the player picks it: gold goes with gold. Null: just switch. */
-    fun matchingIcon(theme: AppTheme): AppIconStyle? = AppIconStyle.GOLD_NEON.takeIf {
-        theme == AppTheme.GOLD && theme != this.theme && it != icon && !isLocked(theme)
-    }
+    /** The icon to offer along with [theme] when the player picks it (see [MATCHES]). Null: just switch. */
+    fun matchingIcon(theme: AppTheme): AppIconStyle? = MATCHES[theme].takeIf { theme != this.theme && it != icon && !isLocked(theme) }
 
     /** The theme to offer along with [icon], the other way round. */
-    fun matchingTheme(icon: AppIconStyle): AppTheme? = AppTheme.GOLD.takeIf {
-        icon == AppIconStyle.GOLD_NEON && icon != this.icon && it != theme && !isLocked(icon)
+    fun matchingTheme(icon: AppIconStyle): AppTheme? =
+        MATCHES.entries.firstOrNull { it.value == icon }?.key?.takeIf { icon != this.icon && it != theme && !isLocked(icon) }
+
+    private companion object {
+        /** Themes and icons drawn in the same colours. */
+        val MATCHES = mapOf(AppTheme.GOLD to AppIconStyle.GOLD_NEON, AppTheme.LIGHT to AppIconStyle.PROTOTYPE)
     }
 }
 

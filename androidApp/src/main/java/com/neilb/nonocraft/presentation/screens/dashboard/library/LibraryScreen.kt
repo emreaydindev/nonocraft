@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library
 
+import com.neilb.nonocraft.presentation.screens.daily.DailyCalendarScreen
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.TextButton
@@ -211,7 +212,9 @@ fun LibraryScreen(
                 )
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     // A fresh view model per section, fed the id the way the navigation route would.
-                    key(selectedId) {
+                    if (selectedId == "dailies") DailyCalendarScreen(
+                        onNavigateBack = null, onNavigateToGame = onNavigateToGame, onNavigateToPremium = onNavigateToPremium,
+                    ) else key(selectedId) {
                         LibraryDetailScreen(
                             viewModel = libraryDetailViewModel(selectedId),
                             onNavigateBack = null,

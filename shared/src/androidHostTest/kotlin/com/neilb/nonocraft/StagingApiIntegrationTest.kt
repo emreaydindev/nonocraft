@@ -372,6 +372,10 @@ class StagingApiIntegrationTest {
         val days = daily.getRecentDays(7)
         results["daily/days"] = days
         assertEquals(today.data?.id, days.data?.firstOrNull { it.isToday }?.puzzleId, days.describe())
+        // The calendar page: how far back it goes, and a month.
+        val first = daily.getFirstDate()
+        assertTrue(first.data != null && first.data!! <= today.data!!.dailyDate!!, first.describe())
+        assertTrue(daily.getDays(first.data!!.take(8) + "01", first.data!!.take(8) + "28").data!!.any { it.date == first.data })
         // A fresh account isn't Pro: the archive is closed (D§7).
         val past = days.data?.firstOrNull { !it.isToday }
         if (past != null) {

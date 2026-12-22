@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.navigation
 
+import com.neilb.nonocraft.presentation.screens.daily.DailyCalendarScreen
 import com.neilb.nonocraft.presentation.screens.settings.subscreens.blocked.BlockedUsersScreen
 import com.neilb.nonocraft.presentation.theme.TextPrimary
 import com.neilb.nonocraft.presentation.theme.TextMuted
@@ -300,9 +301,12 @@ fun NavigationView() {
                 onNavigateToSettings = { rootNavController.navigate(Route.SettingsRoot) },
                 onNavigateToCrafting = { rootNavController.navigate(Route.Crafting()) },
                 onNavigateToDraft = { draftId -> rootNavController.navigate(Route.Crafting(draftId)) },
+                onNavigateToDailyCalendar = { rootNavController.navigate(Route.DailyCalendar) },
                 onNavigateToCampaignMap = { rootNavController.navigate(Route.CampaignMap) },
                 onNavigateToLeaderboard = { rootNavController.navigate(Route.Leaderboard) },
-                onNavigateToCategory = { categoryId -> rootNavController.navigate(Route.LibraryDetail(categoryId)) },
+                onNavigateToCategory = { categoryId ->
+                    rootNavController.navigate(if (categoryId == "dailies") Route.DailyCalendar else Route.LibraryDetail(categoryId))
+                },
                 onNavigateToPlaylist = { playlistId -> rootNavController.navigate(Route.LibraryDetail(playlistId)) },
                 onNavigateToTutorial = {
                     // Home stays underneath, so Back returns to it.
@@ -381,6 +385,14 @@ fun NavigationView() {
             CampaignMapScreen(
                 onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
                 onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) },
+            )
+        }
+
+        composable<Route.DailyCalendar> {
+            DailyCalendarScreen(
+                onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
+                onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) },
+                onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
             )
         }
 

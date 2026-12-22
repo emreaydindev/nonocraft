@@ -833,7 +833,6 @@
     <string name="library_empty_solved_body">Every puzzle you finish lands here with its picture.</string>
     <string name="library_empty_playlist">This list is empty</string>
     <string name="library_empty_playlist_body">Open the ••• menu on any puzzle and choose Add to playlist.</string>
-    <string name="library_empty_dailies">No daily puzzles yet</string>
     <string name="library_empty_guest">Sign in to see this</string>
     <string name="avatar_picker_title">Pick your picture</string>
     <string name="avatar_picker_body">Use one of your own puzzles or one you solved.</string>
@@ -887,4 +886,15 @@
     <string name="gold_match_both">Yes, both</string>
     <string name="gold_match_only_theme">Just the theme</string>
     <string name="gold_match_only_icon">Just the icon</string>
+
+    <!-- Daily calendar; Light theme and Prototype icon -->
+    <string name="calendar_open">Calendar</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_solved">%1$d of %2$d solved</string>
+    <string name="calendar_pro_note">Days you missed can be played with Pro.</string>
+    <string name="calendar_no_daily_a11y">%1$s, no puzzle</string>
+    <string name="light_match_title">Make them match?</string>
+    <string name="light_match_icon">The Prototype app icon has the same colours as the Light theme. Want it too?</string>
+    <string name="light_match_theme">The Light theme has the same colours as this icon. Want it too?</string>
 </resources>

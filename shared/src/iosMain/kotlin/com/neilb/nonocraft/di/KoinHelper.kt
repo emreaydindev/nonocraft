@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.presentation.screens.daily.DailyCalendarViewModel
 import com.neilb.nonocraft.presentation.screens.avatar.AvatarPickerViewModel
 import com.neilb.nonocraft.common.AppEnvironment
 import com.neilb.nonocraft.presentation.screens.campaign.CampaignMapViewModel
@@ -79,6 +80,7 @@ class ViewModelOwner {
     fun resetPasswordViewModel(): ResetPasswordViewModel = provider[ResetPasswordViewModel::class]
     fun premiumViewModel(): PremiumViewModel = provider[PremiumViewModel::class]
     fun playgroundViewModel(): PlaygroundViewModel = provider[PlaygroundViewModel::class]
+    fun dailyCalendarViewModel(): DailyCalendarViewModel = provider[DailyCalendarViewModel::class]
     fun campaignMapViewModel(): CampaignMapViewModel = provider[CampaignMapViewModel::class]
     /** Its SavedStateHandle starts empty on iOS (no process restoration; the draft is in Library › Drafts). */
     fun craftingViewModel(): CraftingViewModel = providerWithArguments(emptyMap())[CraftingViewModel::class]

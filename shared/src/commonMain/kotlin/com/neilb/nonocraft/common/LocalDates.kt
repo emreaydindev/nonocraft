@@ -5,6 +5,18 @@ object LocalDates {
     /** [date] moved by [days] (negative goes back). */
     fun plusDays(date: String, days: Int): String = fromEpochDay(toEpochDay(date) + days)
 
+    /** 1 = Monday … 7 = Sunday. */
+    fun dayOfWeek(date: String): Int = (((toEpochDay(date) + 3) % 7 + 7) % 7).toInt() + 1
+
+    /** `yyyy-MM-dd` of a day in a month (1-based). */
+    fun of(year: Int, month: Int, day: Int): String =
+        "${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
+
+    fun daysInMonth(year: Int, month: Int): Int {
+        val next = if (month == 12) of(year + 1, 1, 1) else of(year, month + 1, 1)
+        return (toEpochDay(next) - toEpochDay(of(year, month, 1))).toInt()
+    }
+
     fun toEpochDay(date: String): Long {
         val (y, m, d) = date.split('-').map { it.toInt() }
         val year = if (m <= 2) y - 1 else y

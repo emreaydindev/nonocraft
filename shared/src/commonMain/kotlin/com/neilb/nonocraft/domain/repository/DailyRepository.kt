@@ -11,4 +11,8 @@ interface DailyRepository {
     suspend fun getByDate(date: String): Resource<Puzzle>
     /** The last [count] days up to today, newest first, with the player's solved state. */
     suspend fun getRecentDays(count: Int): Resource<List<DailyDay>>
+    /** The days from [from] to [to] (inclusive, at most 92) that have a daily; none after today. */
+    suspend fun getDays(from: String, to: String): Resource<List<DailyDay>>
+    /** The first day that has a daily, or null when there is none yet. */
+    suspend fun getFirstDate(): Resource<String?>
 }

@@ -87,7 +87,6 @@ extension LibraryCategory {
         case .shared: L10n.string("library_shared")
         case .drafts: L10n.string("library_drafts")
         case .completed: L10n.string("library_completed")
-        case .dailies: L10n.string("library_dailies")
         case .playlist: playlistName ?? L10n.string("library_playlist")
         }
     }

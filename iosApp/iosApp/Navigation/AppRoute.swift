@@ -16,6 +16,7 @@ enum AppRoute: Hashable {
     /// `draftId` opens that local crafting draft; nil starts a new board.
     case crafting(draftId: String? = nil)
     case campaignMap
+    case dailyCalendar
     case tutorial
     /// `mode` is a `GameMode.apiName` (classic / hardcore / colored). `resume` continues the
     /// device's draft (its own mode; a random board comes back).

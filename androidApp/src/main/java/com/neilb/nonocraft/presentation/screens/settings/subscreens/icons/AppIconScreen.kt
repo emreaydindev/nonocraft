@@ -1,8 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.settings.subscreens.icons
 
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.neilb.nonocraft.presentation.screens.settings.subscreens.GoldMatchDialog
-import com.neilb.nonocraft.domain.model.AppTheme
+import com.neilb.nonocraft.presentation.screens.settings.subscreens.MatchDialog
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,12 +54,14 @@ fun AppIconScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
-    var asksForTheme by rememberSaveable { mutableStateOf(false) }
-    if (asksForTheme) {
-        GoldMatchDialog(pickedTheme = false) { both ->
-            asksForTheme = false
-            viewModel.selectAppIcon(AppIconStyle.GOLD_NEON)
-            if (both) viewModel.selectTheme(AppTheme.GOLD)
+    // The picked icon while the player is asked about its theme.
+    var pending by rememberSaveable { mutableStateOf<AppIconStyle?>(null) }
+    pending?.let { icon ->
+        val theme = appearance.matchingTheme(icon) ?: return@let
+        MatchDialog(theme, pickedTheme = false) { both ->
+            pending = null
+            viewModel.selectAppIcon(icon)
+            if (both) viewModel.selectTheme(theme)
         }
     }
 
@@ -99,7 +100,7 @@ fun AppIconScreen(
                         isLocked = appearance.isLocked(icon),
                         // A locked Pro icon opens the paywall instead (D§3).
                         onClick = {
-                            if (appearance.matchingTheme(icon) != null) asksForTheme = true
+                            if (appearance.matchingTheme(icon) != null) pending = icon
                             else if (!viewModel.selectAppIcon(icon)) onNavigateToPremium()
                         }
                     )

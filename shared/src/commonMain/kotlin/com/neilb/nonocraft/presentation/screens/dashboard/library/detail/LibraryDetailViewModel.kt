@@ -18,7 +18,6 @@ import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.repository.PlaylistRepository
 import com.neilb.nonocraft.domain.repository.SocialRepository
 import com.neilb.nonocraft.domain.use_case.user.SetAvatar
-import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
 import com.neilb.nonocraft.domain.use_case.playlist.DeletePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.GetPlaylist
@@ -29,7 +28,6 @@ import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.presentation.components.PostAction
 import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import com.neilb.nonocraft.presentation.mapper.toPostItem
-import com.neilb.nonocraft.presentation.model.Difficulty
 import com.neilb.nonocraft.presentation.model.PostItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -47,7 +45,7 @@ import com.neilb.nonocraft.presentation.screens.dashboard.feed.toDownloadNotice
 import kotlinx.coroutines.launch
 
 /** Which library list this is; the UI shows the localized title. */
-enum class LibraryCategory { LIKED, DOWNLOADED, SHARED, DRAFTS, COMPLETED, DAILIES, PLAYLIST }
+enum class LibraryCategory { LIKED, DOWNLOADED, SHARED, DRAFTS, COMPLETED, PLAYLIST }
 
 data class LibraryDetailUiState(
     val category: LibraryCategory = LibraryCategory.PLAYLIST,
@@ -87,12 +85,11 @@ data class LibraryDetailUiState(
 
 /**
  * One Library section or playlist (mobile Core MVP #10). Liked, Solved and Shared page from the server,
- * Drafts are this device's crafting drafts, Daily Journey the last 30 dailies, Downloaded the puzzles
- * kept on this device for offline play (D§6).
+ * Drafts are this device's crafting drafts, Downloaded the puzzles kept on this device for offline play (D§6).
+ * Daily Journey is its own page: the calendar (`DailyCalendarViewModel`).
  */
 class LibraryDetailViewModel(
     savedStateHandle: SavedStateHandle,
-    private val getDailyDays: GetDailyDays,
     private val getPlaylist: GetPlaylist,
     private val getPlaylistPuzzles: GetPlaylistPuzzles,
     private val renamePlaylistUseCase: RenamePlaylist,
@@ -122,11 +119,10 @@ class LibraryDetailViewModel(
         "shared" -> LibraryCategory.SHARED
         "drafts" -> LibraryCategory.DRAFTS
         "completed" -> LibraryCategory.COMPLETED
-        "dailies" -> LibraryCategory.DAILIES
         else -> LibraryCategory.PLAYLIST
     }
 
-    /** The server list behind [category]; null for the local and daily ones. */
+    /** The server list behind [category]; null for the local ones. */
     private val serverList: LibraryList? = when (category) {
         LibraryCategory.LIKED -> LibraryList.LIKED
         LibraryCategory.COMPLETED -> LibraryList.SOLVED
@@ -142,7 +138,6 @@ class LibraryDetailViewModel(
 
     init {
         when (category) {
-            LibraryCategory.DAILIES -> loadDailies()
             LibraryCategory.PLAYLIST -> startPlaylist()
             LibraryCategory.DRAFTS -> observeDrafts()
             LibraryCategory.DOWNLOADED -> observeDownloaded()
@@ -174,7 +169,6 @@ class LibraryDetailViewModel(
      */
     fun onReturn() {
         val state = _uiState.value
-        if (category == LibraryCategory.DAILIES && !state.isLoading) return loadDailies()
         if (!isRemote || state.isLoading || state.isRefreshing || state.isLoadingMore) return
         if (state.posts.isEmpty()) return refresh()
         pageJob = viewModelScope.launch {
@@ -190,7 +184,6 @@ class LibraryDetailViewModel(
 
     /** First page again (pull to refresh, retry). Drafts and downloads follow their own sources. */
     fun refresh() {
-        if (category == LibraryCategory.DAILIES) return loadDailies()
         if (!isRemote) return
         pageJob?.cancel()
         _uiState.update { it.copy(isLoading = it.posts.isEmpty(), isRefreshing = it.posts.isNotEmpty(), isLoadingMore = false, error = null) }
@@ -371,45 +364,7 @@ class LibraryDetailViewModel(
 
     // endregion
 
-    /**
-     * Daily Adventure: the last 30 dailies, newest first (D§7). The board shows empty (no spoiler);
-     * a past day starts only for Pro, the game screen offers the paywall otherwise.
-     */
-    private fun loadDailies() {
-        viewModelScope.launch {
-            val days = getDailyDays(DAILY_ADVENTURE_DAYS).data.orEmpty()
-            _uiState.update { state ->
-                state.copy(
-                    isLoading = false,
-                    posts = days.map { day ->
-                        PostItem(
-                            id = day.puzzleId,
-                            title = day.title,
-                            author = DAILY_AUTHOR,
-                            createdAtEpochMillis = null,
-                            likes = 0,
-                            comments = 0,
-                            isLiked = false,
-                            isSolved = day.isCompleted,
-                            difficulty = Difficulty.fromApi(day.difficulty),
-                            size = day.size,
-                            accentColor = if (day.isCompleted) SOLVED_ACCENT else OPEN_ACCENT,
-                            pattern = day.grid ?: List(day.size) { List(day.size) { 0 } },
-                            palette = day.paletteHex.mapNotNull { it.hexToArgb() },
-                            isOfficial = true,
-                            dailyDate = day.date,
-                        )
-                    },
-                )
-            }
-        }
-    }
-
     private companion object {
-        const val DAILY_ADVENTURE_DAYS = 30
-        const val DAILY_AUTHOR = "nonocraft"
-        const val SOLVED_ACCENT = 0xFF22D3EE
-        const val OPEN_ACCENT = 0xFF8B5CF6
         const val DRAFT_ACCENT = 0xFF4CAF50
     }
 
@@ -424,9 +379,9 @@ class LibraryDetailViewModel(
         }
     }
 
-    /** Likes or unlikes at once; the server's answer wins, a failure puts it back. Drafts and dailies can't be liked. */
+    /** Likes or unlikes at once; the server's answer wins, a failure puts it back. Drafts can't be liked. */
     private fun toggleLike(postId: String) {
-        if (category == LibraryCategory.DRAFTS || category == LibraryCategory.DAILIES) return
+        if (category == LibraryCategory.DRAFTS) return
         val post = _uiState.value.posts.firstOrNull { it.id == postId } ?: return
         if (sessionManager.userProfile.value?.registeredId() == null || postId in pendingLikes) return
         pendingLikes += postId

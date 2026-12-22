@@ -832,7 +832,6 @@
     <string name="library_empty_solved_body">Bitirdiğin her bulmaca resmiyle birlikte buraya gelir.</string>
     <string name="library_empty_playlist">Bu liste boş</string>
     <string name="library_empty_playlist_body">Herhangi bir bulmacada ••• menüsünü aç ve Listeye ekle\'yi seç.</string>
-    <string name="library_empty_dailies">Henüz günlük bulmaca yok</string>
     <string name="library_empty_guest">Bunu görmek için giriş yap</string>
     <string name="avatar_picker_title">Resmini seç</string>
     <string name="avatar_picker_body">Kendi bulmacalarından ya da çözdüklerinden birini kullan.</string>
@@ -886,4 +885,15 @@
     <string name="gold_match_both">Evet, ikisi de</string>
     <string name="gold_match_only_theme">Yalnızca tema</string>
     <string name="gold_match_only_icon">Yalnızca simge</string>
+
+    <!-- Daily calendar; Light theme and Prototype icon -->
+    <string name="calendar_open">Takvim</string>
+    <string name="calendar_previous_month">Önceki ay</string>
+    <string name="calendar_next_month">Sonraki ay</string>
+    <string name="calendar_solved">%2$d günden %1$d çözüldü</string>
+    <string name="calendar_pro_note">Kaçırdığın günler Pro ile oynanabilir.</string>
+    <string name="calendar_no_daily_a11y">%1$s, bulmaca yok</string>
+    <string name="light_match_title">Birbirine uysun mu?</string>
+    <string name="light_match_icon">Prototip uygulama simgesi Açık temayla aynı renklerde. Onu da ister misin?</string>
+    <string name="light_match_theme">Açık tema bu simgeyle aynı renklerde. Onu da ister misin?</string>
 </resources>

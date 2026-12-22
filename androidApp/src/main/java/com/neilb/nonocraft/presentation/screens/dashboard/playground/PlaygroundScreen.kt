@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.neilb.nonocraft.presentation.theme.AppLogo
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -117,6 +119,7 @@ fun PlaygroundScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToTutorial: () -> Unit,
     onNavigateToCampaignMap: () -> Unit,
+    onNavigateToDailyCalendar: () -> Unit,
     onNavigateToLeaderboard: () -> Unit = {},
     viewModel: PlaygroundViewModel = koinViewModel()
 ) {
@@ -135,6 +138,7 @@ fun PlaygroundScreen(
         onNavigateToSettings = onNavigateToSettings,
         onNavigateToTutorial = onNavigateToTutorial,
         onNavigateToCampaignMap = onNavigateToCampaignMap,
+        onNavigateToDailyCalendar = onNavigateToDailyCalendar,
         onNavigateToLeaderboard = onNavigateToLeaderboard,
     )
 }
@@ -148,6 +152,7 @@ fun PlaygroundContent(
     onNavigateToSettings: () -> Unit,
     onNavigateToTutorial: () -> Unit,
     onNavigateToCampaignMap: () -> Unit = {},
+    onNavigateToDailyCalendar: () -> Unit = {},
     onNavigateToLeaderboard: () -> Unit = {},
 ) {
     Box(
@@ -183,6 +188,7 @@ fun PlaygroundContent(
                 streakCount = state.streakCount,
                 streakFreezes = state.streakFreezes,
                 streakFreezeCap = state.streakFreezeCap,
+                onOpenCalendar = onNavigateToDailyCalendar,
                 onPlayToday = { onNavigateToGame("daily-today") },
                 // Past days are the Pro archive (D§7): everyone else gets the paywall.
                 onPlayPast = { date -> if (state.canOpenPastDailies) onNavigateToGame("daily-$date") else onNavigateToPremium() },
@@ -369,24 +375,7 @@ private fun LevelProgressCard(
 
             // The chapter map (D§8): every level with its best rating.
             Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .rippleClickable(onOpenMap)
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(imageVector = Icons.Rounded.Map, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(20.dp))
-                Text(
-                    text = stringResource(R.string.campaign_open_map),
-                    color = NeonCyan,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = AppFont,
-                )
-            }
+            CardLink(Icons.Rounded.Map, stringResource(R.string.campaign_open_map), onOpenMap)
 
             if (hasDraft) {
                 Spacer(Modifier.height(14.dp))
@@ -626,6 +615,7 @@ private fun DailyChallengeCard(
     streakCount: Int,
     streakFreezes: Int,
     streakFreezeCap: Int,
+    onOpenCalendar: () -> Unit,
     onPlayToday: () -> Unit,
     onPlayPast: (String) -> Unit,
 ) {
@@ -843,6 +833,7 @@ private fun DailyChallengeCard(
                     }
                 }
             }
+            CardLink(Icons.Rounded.CalendarMonth, stringResource(R.string.calendar_open), onOpenCalendar)
         }
     }
 }
@@ -1013,5 +1004,18 @@ private fun ToggleRow(label: String, value: Boolean, onToggle: (Boolean) -> Unit
                     .background(if (value) NeonCyan else TextMuted),
             )
         }
+    }
+}
+
+/** The text link at the bottom of a home card: the chapter map, the calendar. */
+@Composable
+private fun CardLink(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).rippleClickable(onClick).heightIn(min = 48.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(20.dp))
+        Text(text = label, color = NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
     }
 }

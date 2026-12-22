@@ -16,3 +16,7 @@ data class DailyDayDto(
     @Serializable(with = GridSerializer::class) val grid: List<List<Int>> = emptyList(),
     @Serializable(with = PaletteHexSerializer::class) val paletteHex: List<String> = emptyList(),
 )
+
+/** `GET /daily/archive`: the first day that has a daily (null when none has). */
+@Serializable
+data class DailyArchiveDto(val firstDate: String? = null)

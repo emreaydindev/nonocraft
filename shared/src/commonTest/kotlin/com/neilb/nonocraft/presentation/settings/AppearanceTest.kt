@@ -171,4 +171,13 @@ class AppearanceTest {
         assertEquals(listOf(255, 200, 61), out(0f, 1f, 1f), "cyan turns gold")
         assertEquals(listOf(25, 25, 25), out(0.1f, 0.1f, 0.1f), "dark cells stay dark")
     }
+
+    @Test
+    fun lightAndPrototypeOfferEachOtherWithoutPro() {
+        val free = Appearance()
+        assertEquals(AppIconStyle.PROTOTYPE, free.matchingIcon(AppTheme.LIGHT))
+        assertEquals(AppTheme.LIGHT, free.matchingTheme(AppIconStyle.PROTOTYPE))
+        assertEquals(null, free.copy(selectedTheme = AppTheme.LIGHT).matchingTheme(AppIconStyle.PROTOTYPE))
+        assertEquals(null, free.matchingIcon(AppTheme.AMOLED))
+    }
 }
