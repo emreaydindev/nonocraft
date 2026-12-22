@@ -485,6 +485,15 @@ class CraftingViewModelTest {
     }
 
     @Test
+    fun aFastStrokeDrawsTheCellsItSkipped() = test {
+        val vm = vm()
+        vm.onEvent(E.StrokeStart(0, 0))
+        vm.onEvent(E.StrokeMove(0, 4))
+        vm.onEvent(E.StrokeEnd)
+        assertEquals(listOf(1, 1, 1, 1, 1), vm.uiState.value.cells[0].take(5))
+    }
+
+    @Test
     fun remoteConfigKillSwitchHidesAiAndClosesThePrompt() = test {
         val vm = vm()
         assertTrue(vm.uiState.value.ai.isAvailable)

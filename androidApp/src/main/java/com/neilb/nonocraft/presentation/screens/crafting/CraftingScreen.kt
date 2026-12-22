@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.presentation.accessibility.rememberAccessibilityEnabled
 import com.neilb.nonocraft.presentation.components.EmailVerificationDialog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.imePadding
@@ -112,7 +113,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
@@ -222,6 +222,7 @@ fun CraftingContent(
                     Row(Modifier.fillMaxSize().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column(Modifier.weight(1f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                             CheckLine(state, onEvent)
+                            if (!state.ai.isRunning) AiStatus(state, onEvent)
                             Spacer(Modifier.height(8.dp))
                             EditorBoard(state, onEvent, Modifier.weight(1f).aspectRatio(1f, matchHeightConstraintsFirst = true))
                         }
@@ -236,6 +237,7 @@ fun CraftingContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         CheckLine(state, onEvent)
+                        if (!state.ai.isRunning) AiStatus(state, onEvent)
                         EditorBoard(state, onEvent, Modifier.widthIn(max = 560.dp).fillMaxWidth().aspectRatio(1f))
                         Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Controls(state, onEvent)
@@ -249,7 +251,7 @@ fun CraftingContent(
     state.publish?.let { sheet ->
         ModalBottomSheet(
             onDismissRequest = { onEvent(CraftingUiEvent.DismissPublish) },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !sheet.isPublishing }),
+            sheetState = rememberBusySheetState(isBusy = sheet.isPublishing),
             containerColor = SurfaceDark,
         ) {
             PublishSheetContent(state, sheet, onEvent, onSignIn = { onEvent(CraftingUiEvent.DismissPublish); onNavigateToSignIn() })
@@ -314,6 +316,7 @@ private fun CheckStatus(check: EditorCheck?) {
 private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit, modifier: Modifier = Modifier) {
     val size = state.size
     val currentEvent by rememberUpdatedState(onEvent)
+    val exposesCells = rememberAccessibilityEnabled()
     val palette = state.paletteArgb.map { Color(it) }
     val unresolved = (state.check?.takeIf { it.status == EditorCheck.Status.Ambiguous }?.unresolved).orEmpty()
     val changedNote = if (state.ai.changedCells.isNotEmpty()) ". " + stringResource(R.string.crafting_ai_changed_a11y, state.ai.changedCells.size) else ""
@@ -356,12 +359,14 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
     ) {
         val cell = this.size.width / size
         val gap = if (size > 20) 0.5f else 1f
+        val emptyRows = state.markedEmptyRows
+        val emptyCols = state.markedEmptyCols
         for (r in 0 until size) for (c in 0 until size) {
             val v = state.cells[r][c]
             // A light "paper" background (palette[0]) so black and dark colours stay visible.
             val color = if (v > 0) palette.getOrElse(v) { Color.Black } else palette.firstOrNull() ?: Color.White
             drawRect(color, Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap))
-            if (v == 0 && (r in state.markedEmptyRows || c in state.markedEmptyCols)) {
+            if (v == 0 && (r in emptyRows || c in emptyCols)) {
                 drawRect(Color(0xFFFFC83D).copy(alpha = 0.45f), Offset(c * cell + gap, r * cell + gap), Size(cell - 2 * gap, cell - 2 * gap))
             }
             if (patterns && v > 0) {
@@ -382,7 +387,8 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
             drawLine(BoardMajorLine, Offset(0f, i * cell), Offset(this.size.width, i * cell), 2.5f)
         }
     }
-    EditorCellSemantics(state, unresolved, cellDp) { row, col ->
+    if (state.ai.isRunning) AiBoardProgress(state.ai, onEvent, Modifier.fillMaxSize())
+    else if (exposesCells) EditorCellSemantics(state, unresolved, cellDp) { row, col ->
         currentEvent(CraftingUiEvent.StrokeStart(row, col))
         currentEvent(CraftingUiEvent.StrokeEnd)
     }

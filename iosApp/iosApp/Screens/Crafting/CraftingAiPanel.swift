@@ -30,7 +30,6 @@ struct AiToolsCard: View {
                 if state.canColorize, !state.hasTitle, !state.ai.isProOnly(feature: .colorize) {
                     Text(L10n.string("crafting_ai_colorize_hint")).font(.caption).foregroundStyle(Color.textMuted)
                 }
-                AiStatusView(state: state, onEvent: onEvent)
             }
             .padding(12)
             .appGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -62,6 +61,40 @@ struct AiToolsCard: View {
         .accessibilityLabel(L10n.string(key))
         .accessibilityValue(trailing)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+private extension CraftingAiState {
+    var stepText: String {
+        switch step {
+        case .generating: L10n.string("crafting_ai_step_drawing")
+        case .retrying: L10n.string("crafting_ai_step_retrying")
+        case .checking: L10n.string("crafting_ai_step_checking")
+        default: L10n.string("crafting_ai_step_sending")
+        }
+    }
+}
+
+/// Covers the board while AI works on it: what it is doing, and Cancel. Only the board waits; the rest of
+/// the page keeps working.
+struct AiBoardProgress: View {
+    let ai: CraftingAiState
+    let onEvent: (CraftingUiEvent) -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ProgressView().controlSize(.large).tint(.neonCyan)
+            Text(ai.stepText).font(.app(16, .bold)).foregroundStyle(.white).multilineTextAlignment(.center)
+            Button(L10n.string("crafting_ai_cancel")) { onEvent(CraftingUiEventCancelAi.shared) }
+                .font(.app(15, .bold))
+                .tint(.neonCyan)
+                .frame(minHeight: 44)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .contentShape(Rectangle())
+        .onAppear { UIAccessibility.post(notification: .announcement, argument: ai.stepText) }
     }
 }
 
@@ -105,12 +138,7 @@ struct AiStatusView: View {
     private var text: String? {
         let ai = state.ai
         if ai.isRunning {
-            switch ai.step {
-            case .generating: return L10n.string("crafting_ai_step_drawing")
-            case .retrying: return L10n.string("crafting_ai_step_retrying")
-            case .checking: return L10n.string("crafting_ai_step_checking")
-            default: return L10n.string("crafting_ai_step_sending")
-            }
+            return ai.stepText
         }
         if let error = ai.error { return error.message() }
         switch ai.notice {
@@ -145,7 +173,6 @@ struct AiPromptSheet: View {
                     Button(L10n.string("crafting_ai_generate")) { onEvent(CraftingUiEventGenerateFromPrompt.shared) }
                         .neonProminent(isEnabled: !ai.isRunning && ai.prompt.trimmingCharacters(in: .whitespaces).count >= 2)
                 }
-                AiStatusView(state: state, onEvent: onEvent)
                 Spacer(minLength: 0)
             }
             .padding(20)

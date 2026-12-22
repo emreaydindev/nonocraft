@@ -43,6 +43,7 @@ private struct CraftingContent: View {
                     HStack(alignment: .top, spacing: 20) {
                         VStack(spacing: 10) {
                             CheckLine(state: state, onEvent: onEvent)
+                            if !state.ai.isRunning { AiStatusView(state: state, onEvent: onEvent) }
                             EditorBoard(state: state, onEvent: onEvent)
                                 .aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -55,6 +56,7 @@ private struct CraftingContent: View {
                     ScrollView {
                         VStack(spacing: 14) {
                             CheckLine(state: state, onEvent: onEvent)
+                            if !state.ai.isRunning { AiStatusView(state: state, onEvent: onEvent) }
                             EditorBoard(state: state, onEvent: onEvent)
                                 .aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: 560)
@@ -103,7 +105,6 @@ private struct CraftingContent: View {
         )) {
             AiPromptSheet(state: state, onEvent: onEvent)
                 .presentationDetents([.medium, .large])
-                .interactiveDismissDisabled(state.ai.isRunning)
         }
         .sheet(isPresented: $showDrafts) {
             DraftsSheet(
@@ -219,6 +220,8 @@ private struct EditorBoard: View {
 
     @State private var lastCell: (Int, Int)?
     private let patternSetting = ColorPatternsReader()
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlOn
 
     var body: some View {
         let size = Int(state.size)
@@ -293,7 +296,13 @@ private struct EditorBoard: View {
                     }
             )
             .accessibilityHidden(true)
-            .overlay { cellNodes(cells: cells, cell: cell, changed: changed, unresolved: unresolved) }
+            .overlay {
+                if state.ai.isRunning {
+                    AiBoardProgress(ai: state.ai, onEvent: onEvent)
+                } else if voiceOverOn || switchControlOn {
+                    cellNodes(cells: cells, cell: cell, changed: changed, unresolved: unresolved)
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(L10n.format("crafting_board_a11y", size, size, Int(state.filledCount))

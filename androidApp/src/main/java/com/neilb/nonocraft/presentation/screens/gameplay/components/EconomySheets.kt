@@ -35,9 +35,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import com.neilb.nonocraft.presentation.screens.crafting.rememberBusySheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -344,10 +343,7 @@ private fun EconomySheet(
     isDismissible: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { isDismissible || it != SheetValue.Hidden },
-    )
+    val sheetState = rememberBusySheetState(isBusy = !isDismissible)
     ModalBottomSheet(
         onDismissRequest = { if (isDismissible) onDismiss() },
         sheetState = sheetState,

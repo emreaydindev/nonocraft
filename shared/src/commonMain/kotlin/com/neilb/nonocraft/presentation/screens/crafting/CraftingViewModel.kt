@@ -3,6 +3,8 @@ package com.neilb.nonocraft.presentation.screens.crafting
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.presentation.screens.gameplay.BoardCell
+import com.neilb.nonocraft.presentation.screens.gameplay.BoardViewport
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.TimeProvider
@@ -77,6 +79,7 @@ class CraftingViewModel(
 
     private val undo = ArrayDeque<Snapshot>()
     private val redo = ArrayDeque<Snapshot>()
+    private var strokeCell: BoardCell? = null
     private var strokeBase: Snapshot? = null
     private var strokeValue = 0
     private var checkJob: Job? = null
@@ -124,7 +127,7 @@ class CraftingViewModel(
             }
             is CraftingUiEvent.SetMirror -> _uiState.update { it.copy(mirror = event.mirror) }
             is CraftingUiEvent.StrokeStart -> strokeStart(event.row, event.col)
-            is CraftingUiEvent.StrokeMove -> strokeMove(event.row, event.col)
+            is CraftingUiEvent.StrokeMove -> strokeTo(event.row, event.col)
             CraftingUiEvent.StrokeEnd -> strokeEnd()
             CraftingUiEvent.Undo -> step(from = undo, to = redo)
             CraftingUiEvent.Redo -> step(from = redo, to = undo)
@@ -224,6 +227,8 @@ class CraftingViewModel(
         val s = _uiState.value
         if (s.ai.prompt.trim().length < GenerateAiPuzzle.PROMPT_MIN || !gate(AiFeature.Generate)) return
         val size = s.size
+        // The sheet closes at once: the board shows the progress, and the rest of the page stays usable.
+        updateAi { it.copy(isPromptOpen = false) }
         startAi(AiFeature.Generate, AiStep.Sending) {
             generateAiPuzzle(s.ai.prompt, size, aiColors()).collect { p ->
                 when (p) {
@@ -232,7 +237,7 @@ class CraftingViewModel(
                     AiGenerateProgress.Validating -> updateAi { it.copy(step = AiStep.Checking) }
                     is AiGenerateProgress.Done -> {
                         loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback }, newOrigin = PuzzleOrigin.AI)
-                        updateAi { it.copy(isPromptOpen = false, notice = if (p.board.isFallback) AiNotice.TemplateUsed else AiNotice.Applied) }
+                        updateAi { it.copy(notice = if (p.board.isFallback) AiNotice.TemplateUsed else AiNotice.Applied) }
                         refreshAi()
                     }
                     is AiGenerateProgress.Failed -> aiFailed(p.error.code)
@@ -421,6 +426,7 @@ class CraftingViewModel(
         val state = _uiState.value
         if (r !in 0 until state.size || c !in 0 until state.size) return
         strokeBase = snapshot()
+        strokeCell = BoardCell(r, c)
         if (state.ai.changedCells.isNotEmpty()) _uiState.update { it.copy(ai = it.ai.copy(changedCells = emptySet())) }
         when (state.tool) {
             EditorTool.Fill -> {
@@ -438,6 +444,13 @@ class CraftingViewModel(
                 strokeMove(r, c)
             }
         }
+    }
+
+    /** A fast finger skips cells between two touch samples; the ones on its way are drawn too. */
+    private fun strokeTo(r: Int, c: Int) {
+        val to = BoardCell(r, c)
+        for (cell in BoardViewport.cellsAlong(strokeCell, to)) strokeMove(cell.row, cell.col)
+        strokeCell = to
     }
 
     private fun strokeMove(r: Int, c: Int) {

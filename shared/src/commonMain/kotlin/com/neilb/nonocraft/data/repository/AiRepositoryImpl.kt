@@ -23,8 +23,10 @@ import com.neilb.nonocraft.domain.model.AiHint
 import com.neilb.nonocraft.domain.model.AiQuota
 import com.neilb.nonocraft.domain.model.CellChange
 import com.neilb.nonocraft.domain.repository.AiRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
 
@@ -61,7 +63,7 @@ class AiRepositoryImpl(
             result is Resource.Error -> send(AiGenerateProgress.Failed(result.error))
             !finished -> send(AiGenerateProgress.Failed(AppError(ErrorCode.NETWORK)))
         }
-    }
+    }.flowOn(Dispatchers.Default) // reading and decoding the stream stays off the main thread
 
     override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> =
         safeApiCall { api.photo(AiPhotoRequest(pixelsBase64, width, height, size, colors)) }.mapData { it.toDomain() }

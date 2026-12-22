@@ -57,6 +57,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -140,7 +143,6 @@ internal fun AiToolsCard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> U
             if (state.canColorize && !state.hasTitle && !ai.isProOnly(AiFeature.Colorize)) {
                 Text(stringResource(R.string.crafting_ai_colorize_hint), color = TextMuted, fontFamily = AppFont, fontSize = 12.sp)
             }
-            AiStatus(state, onEvent)
         }
     }
 }
@@ -185,12 +187,7 @@ internal fun AiStatus(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit
     LaunchedEffect(ai.notice) { if (ai.notice != null) { delay(5_000); onEvent(CraftingUiEvent.AiNoticeShown) } }
     LaunchedEffect(ai.error) { if (ai.error != null) { delay(6_000); onEvent(CraftingUiEvent.AiErrorShown) } }
     val text: String? = when {
-        ai.isRunning -> when (ai.step) {
-            AiStep.Generating -> stringResource(R.string.crafting_ai_step_drawing)
-            AiStep.Retrying -> stringResource(R.string.crafting_ai_step_retrying)
-            AiStep.Checking -> stringResource(R.string.crafting_ai_step_checking)
-            else -> stringResource(R.string.crafting_ai_step_sending)
-        }
+        ai.isRunning -> stepText(ai.step)
         ai.error != null -> ai.error!!.message()
         ai.notice == AiNotice.Applied -> stringResource(R.string.crafting_ai_notice_applied)
         ai.notice == AiNotice.TemplateUsed -> stringResource(R.string.crafting_ai_notice_template)
@@ -220,6 +217,56 @@ internal fun AiStatus(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit
     }
 }
 
+@Composable
+private fun stepText(step: AiStep?): String = stringResource(
+    when (step) {
+        AiStep.Generating -> R.string.crafting_ai_step_drawing
+        AiStep.Retrying -> R.string.crafting_ai_step_retrying
+        AiStep.Checking -> R.string.crafting_ai_step_checking
+        else -> R.string.crafting_ai_step_sending
+    },
+)
+
+/**
+ * Covers the board while AI works on it: what it is doing, and Cancel. Only the board waits; scrolling,
+ * drafts and leaving the page keep working.
+ */
+@Composable
+internal fun AiBoardProgress(ai: CraftingAiState, onEvent: (CraftingUiEvent) -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.7f))
+            // Swallows taps, not drags: the page still scrolls from here.
+            .clickable(interactionSource = null, indication = null, enabled = true, onClick = {})
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CircularProgressIndicator(Modifier.size(44.dp), color = NeonCyan)
+        Text(
+            stepText(ai.step), color = Color.White, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        TextButton(onClick = { onEvent(CraftingUiEvent.CancelAi) }) {
+            Text(stringResource(R.string.crafting_ai_cancel), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/**
+ * A full-height sheet that can't be swiped away while [isBusy]. The check must stay the same object:
+ * Material makes a new sheet (which slides in again) whenever it changes, as it did on every typed letter.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun rememberBusySheetState(isBusy: Boolean): SheetState {
+    val busy by rememberUpdatedState(isBusy)
+    val canChange = remember { { to: SheetValue -> !busy || to != SheetValue.Hidden } }
+    return rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = canChange)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit) {
@@ -227,7 +274,7 @@ internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) ->
     val ai = state.ai
     ModalBottomSheet(
         onDismissRequest = { onEvent(CraftingUiEvent.DismissAiPrompt) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !ai.isRunning }),
+        sheetState = rememberBusySheetState(isBusy = false),
         containerColor = SurfaceDark,
     ) {
         Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -261,7 +308,6 @@ internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) ->
                     Text(stringResource(R.string.crafting_ai_generate), fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
             }
-            AiStatus(state, onEvent)
         }
     }
 }

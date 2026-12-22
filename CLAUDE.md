@@ -28,6 +28,9 @@ The full list with what was seen on which device is in `../TODO.md`. What a late
 - Who may open a daily is `DailyAccess` (D§7): today and the last 5 days for everyone, older ones with Pro, never a day to come. The server applies the same rule.
 - Chapter map pictures: `GET /puzzles/levels/solved?chapter=` → `CampaignRepository.solvedArt`, loaded per chapter shown; solved levels only.
 - Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.
+- Big boards: the per-cell accessibility nodes are built only while an accessibility service runs (`rememberAccessibilityEnabled`, iOS VoiceOver / Switch Control); tests pass `exposesCells = true`. The Android board is three layers (cells, clues, marks), so keep new animations in the marks layer. The game draft is saved 400 ms after the last move and at once on leaving.
+- Bottom sheets that may not be dismissed use `rememberBusySheetState`: a `confirmValueChange` lambda that captures changing state makes the sheet slide in again on every change (`CraftingAiPanelTest`).
+- AI runs in the background: the prompt sheet closes at once and `AiBoardProgress` covers only the board.
 - Music plays only while a puzzle is open. Language can be changed in Settings on both platforms.
 
 ## Core MVP (do these first)
