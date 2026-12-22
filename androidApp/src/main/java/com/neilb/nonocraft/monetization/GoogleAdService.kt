@@ -75,7 +75,7 @@ class GoogleAdService(
 
     /**
      * Debug builds only, to test the consent form outside the EEA:
-     * `adb shell am start -n com.neilb.nonocraft/.MainActivity --es ump_test_device <hash from logcat> --ez ump_eea true [--ez ump_reset true]`.
+     * `adb shell am start -n com.neilb.nonogram/com.neilb.nonocraft.MainActivity --es ump_test_device <hash from logcat> --ez ump_eea true [--ez ump_reset true]`.
      */
     private fun consentParameters(activity: Activity): ConsentRequestParameters {
         val builder = ConsentRequestParameters.Builder()

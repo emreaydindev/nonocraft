@@ -35,15 +35,25 @@ plugins {
 }
 
 // Push (FCM): `google-services.json` is gitignored (copied from nonocraft_secrets). Without it the
-// app still builds; push then stays off (AndroidPushMessaging finds no FirebaseApp).
-if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+// app still builds; push then stays off (AndroidPushMessaging finds no FirebaseApp). The same goes for a
+// file made for another application id, which the plugin would otherwise refuse to build with.
+val playApplicationId = "com.neilb.nonogram"
+val googleServices = file("google-services.json")
+if (googleServices.exists()) {
+    if (googleServices.readText().contains("\"$playApplicationId\"")) {
+        apply(plugin = "com.google.gms.google-services")
+    } else {
+        logger.warn("google-services.json has no app $playApplicationId: push notifications are off in this build.")
+    }
+}
 
 android {
     namespace = "com.neilb.nonocraft"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.neilb.nonocraft"
+        // Nonocraft ships as an update of "Nonogram: Gridverse", so it keeps that app's Play id (D§15).
+        applicationId = playApplicationId
         minSdk = 24
         targetSdk = 36
         versionCode = appVersionCode

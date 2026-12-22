@@ -3,6 +3,7 @@ package com.neilb.nonocraft.presentation.screens.premium
 import com.neilb.nonocraft.presentation.components.ErrorState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalContext
+import com.neilb.nonocraft.BuildConfig
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.common.Constants
 import com.neilb.nonocraft.common.openInCustomTab
@@ -699,7 +700,7 @@ private fun SuccessOverlay() {
         }
     }
 }
-private const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions?package=com.neilb.nonocraft"
+private const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions?package=${BuildConfig.APPLICATION_ID}"
 
 @Composable
 private fun LinkButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
