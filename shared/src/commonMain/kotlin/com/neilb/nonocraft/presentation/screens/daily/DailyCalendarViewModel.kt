@@ -30,7 +30,7 @@ class DailyCalendarViewModel(
 
     init {
         viewModelScope.launch {
-            observeWallet().collect { wallet -> _uiState.update { it.copy(canOpenPast = wallet?.isPro == true) } }
+            observeWallet().collect { wallet -> _uiState.update { it.copy(isPro = wallet?.isPro == true) } }
         }
         refresh()
     }

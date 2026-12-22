@@ -58,6 +58,10 @@ import androidx.compose.foundation.horizontalScroll
 import com.neilb.nonocraft.presentation.adaptive.AdaptiveRow
 import com.neilb.nonocraft.presentation.adaptive.isLargeFontScale
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -179,14 +183,14 @@ fun PlaygroundContent(
                 isSolved = state.isDailySolved,
                 isLoading = state.isDailyLoading,
                 statusOf = state::dailyStatusOf,
-                canOpenPast = state.canOpenPastDailies,
+                canPlay = state::canPlayDaily,
                 streakCount = state.streakCount,
                 streakFreezes = state.streakFreezes,
                 streakFreezeCap = state.streakFreezeCap,
                 onOpenCalendar = onNavigateToDailyCalendar,
                 onPlayToday = { onNavigateToGame("daily-today") },
-                // Past days are the Pro archive (D§7): everyone else gets the paywall.
-                onPlayPast = { date -> if (state.canOpenPastDailies) onNavigateToGame("daily-$date") else onNavigateToPremium() },
+                // Days over five days back are the Pro archive (D§7): everyone else gets the paywall.
+                onPlayPast = { date -> if (state.canPlayDaily(date)) onNavigateToGame("daily-$date") else onNavigateToPremium() },
             )
         }
 
@@ -221,55 +225,24 @@ fun PlaygroundContent(
             )
         }
 
-        if (isLargeFontScale()) {
-            // Largest font scales: everything in one scrolling column, so no card is squeezed
-            // into a sliver above the pinned bottom cards.
+        // The level cards sit at the bottom when everything fits; on short screens and at large font
+        // scales the whole page scrolls instead of cutting the daily card.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
                     .padding(horizontal = 18.dp)
                     .padding(top = 20.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                topCards()
-                bottomCards()
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 18.dp)
-                        .padding(top = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    topCards()
-                }
-
-                Column(
-                    modifier = Modifier
-                        .padding(horizontal = 18.dp)
-                        .padding(top = 20.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
-                ) {
-                    bottomCards()
-                }
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { topCards() }
+                Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { bottomCards() }
             }
         }
     }
 }
-
-
-
-
-
-
-
 
 
 @Composable
@@ -437,7 +410,7 @@ private fun PlaygroundHeader(
 
 /** Ranking stars and the crystal fail pool (D§7) on one slim row; the timer ticks in the view model. */
 @Composable
-private fun WalletStrip(
+internal fun WalletStrip(
     stars: Int,
     /** Guests and signed-out players have no wallet (they only play offline): no crystal counter. */
     hasWallet: Boolean,
@@ -453,17 +426,7 @@ private fun WalletStrip(
     val starsDescription = pluralStringResource(R.plurals.playground_stars_a11y, stars, stars)
     val crystalsDescription = if (unlimitedCrystals) stringResource(R.string.crystals_unlimited_a11y)
         else pluralStringResource(R.plurals.playground_crystals_a11y, crystalCap, crystals, crystalCap)
-    DashboardCard(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 18,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+    val counters: @Composable RowScope.(showBars: Boolean) -> Unit = { showBars ->
             // Stars open the leaderboard (D§9); a trophy marks the chip as a button.
             val leaderboardLabel = stringResource(R.string.leaderboard_title)
             Row(
@@ -481,7 +444,7 @@ private fun WalletStrip(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(imageVector = Icons.Rounded.Star, contentDescription = null, tint = GameGold, modifier = Modifier.size(18.dp))
-                Text(text = "$stars", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                Text(text = "$stars", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, maxLines = 1, softWrap = false)
                 Icon(imageVector = Icons.Rounded.EmojiEvents, contentDescription = null, tint = GameGold.copy(alpha = 0.8f), modifier = Modifier.size(16.dp))
             }
 
@@ -500,8 +463,10 @@ private fun WalletStrip(
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = AppFont,
+                    maxLines = 1,
+                    softWrap = false,
                 )
-                if (!unlimitedCrystals) {
+                if (showBars && !unlimitedCrystals) {
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         repeat(crystalCap) { index ->
                             Box(
@@ -524,14 +489,12 @@ private fun WalletStrip(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(imageVector = Icons.Rounded.Lightbulb, contentDescription = null, tint = PurpleAccent, modifier = Modifier.size(18.dp))
-                    Text(text = "$hints", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont)
+                    Text(text = "$hints", color = TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont, maxLines = 1, softWrap = false)
                 }
             }
-
             }
-
-            Spacer(Modifier.weight(1f))
-
+    }
+    val timer: @Composable () -> Unit = {
             if (hasWallet && !unlimitedCrystals && refillSecondsLeft != null && crystals < crystalCap) {
                 val timerColor = if (crystals == 0) DangerRed else TextSecondary
                 val refillDescription = stringResource(R.string.crystals_next_in, countdownSpeech(resources, refillSecondsLeft))
@@ -547,10 +510,55 @@ private fun WalletStrip(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = AppFont,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
+    }
+    val row = Modifier.fillMaxWidth()
+    val gap = Arrangement.spacedBy(12.dp)
+    DashboardCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 18,
+    ) {
+        // Narrow phones, long numbers and large text: the bars go first, then the timer takes its own line.
+        FirstThatFits(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            {
+                Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+                    counters(true)
+                    Spacer(Modifier.weight(1f))
+                    timer()
+                }
+            },
+            {
+                Row(row, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+                    counters(false)
+                    Spacer(Modifier.weight(1f))
+                    timer()
+                }
+            },
+            {
+                Column(row, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) { counters(false) }
+                    timer()
+                }
+            },
+        )
+    }
+}
+
+/** Shows the first of [options] whose natural width fits, else the last one. */
+@Composable
+private fun FirstThatFits(modifier: Modifier, vararg options: @Composable () -> Unit) {
+    SubcomposeLayout(modifier) { constraints ->
+        val chosen = options.indices.firstNotNullOf { i ->
+            val measurables = subcompose(i, options[i])
+            measurables.takeIf { i == options.lastIndex || it.all { m -> m.maxIntrinsicWidth(Constraints.Infinity) <= constraints.maxWidth } }
         }
+        val placeables = chosen.map { it.measure(constraints) }
+        layout(constraints.maxWidth, placeables.maxOf { it.height }) { placeables.forEach { it.place(0, 0) } }
     }
 }
 
@@ -560,7 +568,7 @@ private fun DailyChallengeCard(
     isSolved: Boolean,
     isLoading: Boolean,
     statusOf: (String) -> DailyDayStatus,
-    canOpenPast: Boolean,
+    canPlay: (String) -> Boolean,
     streakCount: Int,
     streakFreezes: Int,
     streakFreezeCap: Int,
@@ -736,9 +744,9 @@ private fun DailyChallengeCard(
                                 contentDescription = when {
                                     day.isToday -> if (solved) daySolvedFormat.format(todayPuzzleLabel) else todayPuzzleLabel
                                     solved -> daySolvedFormat.format(day.fullDate)
-                                    missed && !canOpenPast -> dayProFormat.format(dayMissedFormat.format(day.fullDate))
+                                    missed && !canPlay(day.key) -> dayProFormat.format(dayMissedFormat.format(day.fullDate))
                                     missed -> dayMissedFormat.format(day.fullDate)
-                                    !canOpenPast -> dayProFormat.format(dayPuzzleFormat.format(day.fullDate))
+                                    !canPlay(day.key) -> dayProFormat.format(dayPuzzleFormat.format(day.fullDate))
                                     else -> dayPuzzleFormat.format(day.fullDate)
                                 }
                             },

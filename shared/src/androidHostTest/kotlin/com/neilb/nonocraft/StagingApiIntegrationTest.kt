@@ -3,6 +3,8 @@ package com.neilb.nonocraft
 import com.neilb.nonocraft.domain.model.GuestOutcome
 import com.neilb.nonocraft.data.local.DeviceSecretStore
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.common.LocalDates
+import com.neilb.nonocraft.domain.model.DailyAccess
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.remote.createHttpClient
@@ -298,7 +300,7 @@ class StagingApiIntegrationTest {
         val progress = campaign.refresh()
         results["levels/progress"] = progress
         assertEquals(1, progress.data?.currentLevel, progress.describe())
-        assertEquals(150, progress.data?.totalLevels, progress.describe())
+        assertEquals(1500, progress.data?.totalLevels, progress.describe())
         val level = puzzles.getPuzzleById("level-001")
         results["puzzle level-001"] = level
         assertTrue(level.data?.grid?.isNotEmpty() == true && level.data?.paletteHex?.isNotEmpty() == true, "level grid/palette")
@@ -376,12 +378,11 @@ class StagingApiIntegrationTest {
         val first = daily.getFirstDate()
         assertTrue(first.data != null && first.data!! <= today.data!!.dailyDate!!, first.describe())
         assertTrue(daily.getDays(first.data!!.take(8) + "01", first.data!!.take(8) + "28").data!!.any { it.date == first.data })
-        // A fresh account isn't Pro: the archive is closed (D§7).
-        val past = days.data?.firstOrNull { !it.isToday }
-        if (past != null) {
-            val archive = daily.getByDate(past.date)
-            assertEquals(ErrorCode.PREMIUM_REQUIRED, archive.error?.code, archive.describe())
-        }
+        // A fresh account isn't Pro: the last five days are open, older ones are the archive, none is early (D§7).
+        val now = today.data!!.dailyDate!!
+        assertTrue(daily.getByDate(LocalDates.plusDays(now, -DailyAccess.FREE_PAST_DAYS)).data != null)
+        assertEquals(ErrorCode.PREMIUM_REQUIRED, daily.getByDate(LocalDates.plusDays(now, -DailyAccess.FREE_PAST_DAYS - 1)).error?.code)
+        assertEquals(ErrorCode.DAILY_NOT_RELEASED, daily.getByDate("2027-07-15").error?.code)
         // Economy (DECISIONS.md §1, §2): wallet, sessions, hints, revive, fail, completion.
         val wallet = economy.refreshWallet()
         results["economy/wallet"] = wallet

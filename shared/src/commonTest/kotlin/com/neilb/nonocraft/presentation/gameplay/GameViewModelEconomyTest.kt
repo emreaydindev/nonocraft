@@ -830,7 +830,8 @@ class GameViewModelEconomyTest {
         assertEquals(DailyDayStatus.UNKNOWN, state.dailyStatusOf("2026-11-23"))
         assertEquals(4, state.streakCount)
         assertEquals(1, state.streakFreezes)
-        assertEquals(false, state.canOpenPastDailies)
+        assertEquals(false, state.copy(today = "2026-01-10").canPlayDaily("2026-01-04"))
+        assertEquals(true, state.copy(today = "2026-01-10").canPlayDaily("2026-01-05"))
     }
 
     // ---------- campaign and home (S2) ----------
@@ -945,7 +946,7 @@ class GameViewModelEconomyTest {
         daily = FakeDaily(title = "Daily 1970-01-01")
         assertEquals(null, vm("daily-today").state.value.answer)
         daily = FakeDaily(title = "Tree")
-        assertEquals("Tree", vm("daily-today").state.value.answer)
+        assertEquals("Tree", vm("daily-today").state.value.answer?.text)
     }
 
     // region S4: resume and pause

@@ -150,7 +150,7 @@ extension FeedNotice {
 
 extension OfficialTitle {
     /// "Level 5" or "Daily · 22 Dec"; the picture's name follows once the player solved it.
-    var text: String { name.map { L10n.format("title_with_name", unnamedText, PictureNames.shared.label(name: $0, language: L10n.languageCode)) } ?? unnamedText }
+    var text: String { name.map { L10n.format("title_with_name", unnamedText, $0.label(language: L10n.languageCode)) } ?? unnamedText }
 
     /// The same without the name, for titles while playing and for links.
     var unnamedText: String {

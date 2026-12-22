@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonNames
 data class PuzzleDto(
     val id: String,
     val title: String,
+    val titleTr: String? = null,
     val description: String? = null,
     @SerialName("creatorId") val userId: String = "",
     @SerialName("creatorUsername") val username: String? = null,

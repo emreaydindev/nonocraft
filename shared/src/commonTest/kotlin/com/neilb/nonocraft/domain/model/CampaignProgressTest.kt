@@ -57,7 +57,7 @@ class CampaignProgressTest {
         val p = CampaignProgress.fresh()
         assertEquals(1, p.currentLevel)
         assertEquals(1, p.currentChapter)
-        assertEquals(10, p.chapters.size)
+        assertEquals(100, p.chapters.size)
         assertTrue(p.chapters[0].isUnlocked)
         assertFalse(p.chapters[1].isUnlocked)
     }

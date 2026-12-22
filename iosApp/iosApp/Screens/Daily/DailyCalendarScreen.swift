@@ -61,7 +61,7 @@ struct DailyCalendarContent: View {
                         if drag.translation.width < -48 { send(DailyCalendarUiEventNextMonth.shared) }
                     })
                 }
-                if !state.canOpenPast {
+                if !state.isPro {
                     Text(L10n.string("calendar_pro_note"))
                         .font(.footnote)
                         .foregroundStyle(Color.textMuted)
@@ -274,7 +274,7 @@ private struct SolvedDaySheet: View {
                     .accessibilityHidden(true)
             }
             HStack(spacing: 28) {
-                if state.canPlayAgain(date: date) {
+                if state.canPlay(date: date) {
                     Button(L10n.string("win_play_again"), action: onPlayAgain).tint(.textSecondary)
                 }
                 Button(L10n.string("common_close")) { dismiss() }.fontWeight(.semibold).tint(.neonCyan)

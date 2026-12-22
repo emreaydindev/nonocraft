@@ -3,6 +3,7 @@ package com.neilb.nonocraft.presentation.screens.dashboard.playground
 import com.neilb.nonocraft.common.Constants
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.domain.model.CampaignProgress
+import com.neilb.nonocraft.domain.model.DailyAccess
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.domain.model.GameDraft
 import com.neilb.nonocraft.domain.model.GameMode
@@ -31,7 +32,7 @@ data class PlaygroundUiState(
     val isDailyLoading: Boolean = true,
     /**
      * The home strip's days (`yyyy-MM-dd`, local date) and how each looks; a day that isn't here is
-     * [DailyDayStatus.UNKNOWN] (not loaded yet, offline, or no daily). Past days are Pro (D§7).
+     * [DailyDayStatus.UNKNOWN] (not loaded yet, offline, or no daily). See [canPlayDaily].
      */
     val dailyStatus: Map<String, DailyDayStatus> = emptyMap(),
     /** Current streak and the auto-applied freezes in stock (D§7); from the wallet. */
@@ -59,8 +60,8 @@ data class PlaygroundUiState(
     /** Whole minutes left on the refill timer, rounded up (for compact labels). */
     val crystalRefillMinutes: Int get() = crystalRefillSecondsLeft?.let { ((it + 59) / 60).toInt() } ?: 0
 
-    /** A past day opens for Pro only; everyone else gets the paywall (D§7). */
-    val canOpenPastDailies: Boolean get() = isPro
+    /** Today and the last five days open for everyone, older ones with Pro; else the paywall (D§7). */
+    fun canPlayDaily(date: String): Boolean = DailyAccess.canPlay(date, today, isPro)
 
     fun dailyStatusOf(date: String): DailyDayStatus = dailyStatus[date] ?: DailyDayStatus.UNKNOWN
 

@@ -102,7 +102,7 @@ class CampaignMapViewModelTest {
         val s = vm.uiState.value
         assertTrue(s.isGuest)
         assertEquals(1, s.chapter?.number)
-        assertEquals(10, s.chapters.size)
+        assertEquals(100, s.chapters.size)
         assertNull(s.error)
     }
 

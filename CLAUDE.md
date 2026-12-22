@@ -19,12 +19,13 @@ The full list with what was seen on which device is in `../TODO.md`. What a late
 - Filled cells are final and a finished line crosses its remaining cells (`BoardLines`, `GameViewModel`); the stick's pace lives in shared `StickPacer`.
 - Community posts always show the real drawing (D§10). Only levels and dailies (`PostItem.isOfficial`) hide it behind a `CoverPattern` until solved: `PostItem.showsPicture()`.
 - `PuzzleOrigin` + `isAiColored` say how a drawing was made. The editor keeps them in its undo `Snapshot`, in `CraftDraft` and sends them on publish; `madeWith()` gives the label (`MadeWithLabel`), null when unknown. Any new way to fill the board must set the origin.
-- `ChapterTheme` gives each chapter its title, icon and colour; `AppTheme` has a Pro Gold theme.
+- `ChapterTheme` holds the 100 chapters (EN/TR name, emoji, colours), copied from the backend's `chapters.ts`: change both together; `AppTheme` has a Pro Gold theme.
 - Levels and dailies never show what they are before they are solved (D§8). Show titles through `postTitle()` (Android) / `PostItem.displayTitle` (iOS), or `Puzzle.unnamedTitle()` while playing; never print `title` of an official puzzle directly.
-- `PictureNames` (shared) translates picture names for the win dialog and lists (EN/TR); the app never asks the player to guess. A name missing from it still works but only in the language it was written in: add new names there when seeding levels or changing the daily subjects.
+- `PictureNames` (shared) translates picture names for the win dialog and lists (EN/TR); the app never asks the player to guess. A name missing from it still works but only in the language it was written in. Hand-made drawings bring their Turkish name from the server (`titleTr` → `PictureName`) and need no entry here.
 - `AppLogo` (both platforms) is the neon cube recoloured by the theme (`ThemePalettes.logoMatrix`), and on light themes the Prototype cube without a background (drawn by `icons/generate_icons.swift`). It never follows the launcher icon. Android 12+ has its own launch screen in `values-v31/themes.xml`.
 - `Appearance.matchingIcon/matchingTheme` decide when to offer an icon or theme along with the other: Gold ↔ Gold Neon, Light ↔ Prototype (`MATCHES`). The Prototype icon uses the Light theme's tokens; change both together.
 - Daily calendar: `DailyCalendarViewModel` (month by month, `GET /daily/days` + `/daily/archive`), one page opened by tapping the home daily card (outside its buttons) and Library › Daily Journey (also its wide pane). Library detail no longer has a dailies list.
+- Who may open a daily is `DailyAccess` (D§7): today and the last 5 days for everyone, older ones with Pro, never a day to come. The server applies the same rule.
 - Chapter map pictures: `GET /puzzles/levels/solved?chapter=` → `CampaignRepository.solvedArt`, loaded per chapter shown; solved levels only.
 - Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.
 - Music plays only while a puzzle is open. Language can be changed in Settings on both platforms.

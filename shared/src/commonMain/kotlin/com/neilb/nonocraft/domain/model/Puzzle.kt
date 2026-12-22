@@ -39,6 +39,8 @@ data class Puzzle(
     val origin: PuzzleOrigin? = null,
     /** AI chose the colours of a drawing it didn't make. */
     val isAiColored: Boolean = false,
+    /** The Turkish name of an official picture; [title] is English then. */
+    val titleTr: String? = null,
 )
 
 data class CompletionResult(

@@ -11,6 +11,7 @@ fun Puzzle.toPostItem(): PostItem {
     return PostItem(
         id = id,
         title = title,
+        titleTr = titleTr,
         author = username?.takeIf { it.isNotBlank() },
         createdAtEpochMillis = createdAt?.toEpochMillisOrNull(),
         likes = likeCount,

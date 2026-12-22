@@ -777,16 +777,6 @@
     <string name="game_zoom_hint_title">Yakınlaştırmak için iki parmağını aç</string>
     <string name="game_zoom_hint_body">Gezinmek için iki parmağınla sürükle.</string>
     <string name="game_zoom_hint_ok">Tamam</string>
-    <string name="chapter_first_pixels">İlk Pikseller</string>
-    <string name="chapter_neon_garden">Neon Bahçe</string>
-    <string name="chapter_deep_sea">Derin Deniz</string>
-    <string name="chapter_desert_sun">Çöl Güneşi</string>
-    <string name="chapter_frozen_peaks">Buzlu Zirveler</string>
-    <string name="chapter_night_city">Gece Şehri</string>
-    <string name="chapter_lost_jungle">Kayıp Orman</string>
-    <string name="chapter_clockwork">Çarklar</string>
-    <string name="chapter_outer_space">Uzay Boşluğu</string>
-    <string name="chapter_grand_gallery">Büyük Galeri</string>
     <string name="campaign_locked_message">Buraya gelmek için önce %1$d. seviyeyi çöz.</string>
     <plurals name="playground_hints_a11y">
         <item quantity="one">%1$d ipucu</item>
@@ -891,7 +881,7 @@
     <string name="calendar_previous_month">Önceki ay</string>
     <string name="calendar_next_month">Sonraki ay</string>
     <string name="calendar_solved">%2$d günden %1$d çözüldü</string>
-    <string name="calendar_pro_note">Kaçırdığın günler Pro ile oynanabilir.</string>
+    <string name="calendar_pro_note">Son 5 gün herkese açık. Daha eskiler Pro ile oynanır.</string>
     <string name="calendar_no_daily_a11y">%1$s, bulmaca yok</string>
     <string name="light_match_title">Birbirine uysun mu?</string>
     <string name="light_match_icon">Prototip uygulama simgesi Açık temayla aynı renklerde. Onu da ister misin?</string>

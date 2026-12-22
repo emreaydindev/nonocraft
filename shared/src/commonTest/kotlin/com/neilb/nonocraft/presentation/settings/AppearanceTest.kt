@@ -5,6 +5,7 @@ import com.neilb.nonocraft.data.local.PreferencesStore
 import com.neilb.nonocraft.domain.model.AppIconStyle
 import com.neilb.nonocraft.domain.model.AppTheme
 import com.neilb.nonocraft.domain.model.Appearance
+import com.neilb.nonocraft.domain.model.CampaignProgress
 import com.neilb.nonocraft.domain.model.ChapterTheme
 import com.neilb.nonocraft.domain.model.Entitlement
 import com.neilb.nonocraft.domain.model.PurchaseResult
@@ -144,7 +145,9 @@ class AppearanceTest {
 
     @Test
     fun chapterColoursAreReadable() {
-        assertEquals(10, ChapterTheme.entries.size)
+        assertEquals(CampaignProgress.chapterOf(CampaignProgress.DEFAULT_TOTAL_LEVELS), ChapterTheme.entries.size)
+        assertEquals(100, ChapterTheme.entries.map { it.id }.toSet().size)
+        assertEquals("Derin Deniz" to "Deep Sea", ChapterTheme.of(11).title("tr") to ChapterTheme.of(11).title("en"))
         for (theme in ChapterTheme.entries) for (app in AppTheme.entries) {
             val p = ThemePalettes.of(app, systemIsDark = true)
             assertTrue(ThemePalettes.contrast(theme.accent(p.isDark), p.surface) >= 4.5, "$theme on $app")

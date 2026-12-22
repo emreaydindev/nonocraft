@@ -18,6 +18,7 @@ import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.domain.model.Clue
 import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.model.PictureName
 import com.neilb.nonocraft.domain.model.PictureNames
 import com.neilb.nonocraft.presentation.model.unnamedTitle
 import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
@@ -184,7 +185,7 @@ data class GameUiState(
     val showsZoomHint: Boolean = false,
 ) {
     /** What the picture shows, for the win dialog; null when it has no name (community, random, unnamed boards). */
-    val answer: String? get() = puzzle?.takeIf { it.unnamedTitle() != null }?.let { PictureNames.secretName(it.title) }
+    val answer: PictureName? get() = puzzle?.takeIf { it.unnamedTitle() != null }?.let { PictureNames.secretName(it.title, it.titleTr) }
 
     val isLoading: Boolean get() = phase == GamePhase.LOADING
     val isGameOver: Boolean get() = phase == GamePhase.FAILED

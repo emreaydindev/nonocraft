@@ -71,7 +71,7 @@ private struct PlaygroundContent: View {
                     isSolved: state.isDailySolved,
                     isLoading: state.isDailyLoading,
                     statusOf: { state.dailyStatusOf(date: $0) },
-                    canOpenPast: state.canOpenPastDailies,
+                    canPlay: { state.canPlayDaily(date: $0) },
                     streakCount: Int(state.streakCount),
                     streakFreezes: Int(state.streakFreezes),
                     streakFreezeCap: Int(state.streakFreezeCap),
@@ -79,7 +79,7 @@ private struct PlaygroundContent: View {
                     onPlayToday: { onNavigateToGame("daily-today") },
                     // Past days are the Pro archive (D§7): everyone else gets the paywall.
                     onPlayPast: { date in
-                        if state.canOpenPastDailies { onNavigateToGame("daily-\(date)") } else { onNavigateToPremium() }
+                        if state.canPlayDaily(date: date) { onNavigateToGame("daily-\(date)") } else { onNavigateToPremium() }
                     }
                 )
                 // On a tall screen the level card and the random row sit at the bottom.
@@ -256,7 +256,7 @@ private struct DailyCard: View {
     let isSolved: Bool
     let isLoading: Bool
     let statusOf: (String) -> DailyDayStatus
-    let canOpenPast: Bool
+    let canPlay: (String) -> Bool
     let streakCount: Int
     let streakFreezes: Int
     let streakFreezeCap: Int
@@ -398,7 +398,7 @@ private struct DailyCard: View {
         let base = solved ? L10n.format("playground_day_solved_a11y", day.fullDate)
             : missed ? L10n.format("playground_day_missed_a11y", day.fullDate)
             : L10n.format("playground_day_puzzle_a11y", day.fullDate)
-        return solved || canOpenPast ? base : L10n.format("playground_day_pro_a11y", base)
+        return solved || canPlay(day.id) ? base : L10n.format("playground_day_pro_a11y", base)
     }
 
     private var days: some View {

@@ -61,6 +61,6 @@ fun Puzzle.toShareContent(): ShareContent? {
         cells = grid,
         // The card is light paper: a one-colour puzzle's white ink is printed black.
         colors = listOf(0xFFFFFFFF) + if (inks.size == 1 && inks[0] == 0xFFFFFFFF) listOf(0xFF000000) else inks,
-        officialTitle = unnamedTitle()?.copy(name = PictureNames.secretName(title)),
+        officialTitle = unnamedTitle()?.copy(name = PictureNames.secretName(title, titleTr)),
     )
 }

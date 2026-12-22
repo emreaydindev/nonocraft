@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation
 
+import com.neilb.nonocraft.domain.model.PictureName
 import com.neilb.nonocraft.presentation.model.OfficialTitle
 import com.neilb.nonocraft.presentation.model.officialTitle
 import com.neilb.nonocraft.presentation.model.toShareContent
@@ -56,7 +57,7 @@ class CoverPatternTest {
         assertEquals(null, post.officialTitle)
         val level = post.copy(id = "level-005", title = "Tree", isOfficial = true)
         assertEquals(OfficialTitle(5, null, null), level.officialTitle)
-        assertEquals(OfficialTitle(5, null, "Tree"), level.copy(isSolved = true).officialTitle)
+        assertEquals(OfficialTitle(5, null, PictureName("Tree")), level.copy(isSolved = true).officialTitle)
         val daily = post.copy(title = "Daily 2026-12-22", isOfficial = true, isSolved = true, dailyDate = "2026-12-22")
         assertEquals(OfficialTitle(null, "2026-12-22", null), daily.officialTitle, "an unnamed board has nothing to reveal")
         assertFalse(level.toShareContent().sharesImage)

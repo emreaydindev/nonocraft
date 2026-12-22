@@ -296,7 +296,7 @@ struct GameScreen: View {
         guard let answer = state.answer else {
             return puzzle.unnamedTitle() == nil && !puzzle.title.isEmpty ? puzzle.title : nil
         }
-        let what = PictureNames.shared.phrase(name: answer, language: L10n.languageCode)
+        guard let what = answer.phrase(language: L10n.languageCode) else { return answer.label(language: L10n.languageCode) }
         return L10n.format("win_reveal", what)
     }
 

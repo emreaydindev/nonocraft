@@ -13,7 +13,13 @@ import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material.icons.rounded.GridView
 import com.neilb.nonocraft.presentation.theme.AppPalette
-import com.neilb.nonocraft.domain.model.ChapterTheme
+import com.neilb.nonocraft.presentation.text.appLanguage
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
@@ -58,7 +64,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +75,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
@@ -211,45 +215,25 @@ private fun StarCount(stars: Int, max: Int, modifier: Modifier = Modifier) {
 /** The chapter's own colour in the current theme. */
 private val CampaignChapter.accent: Color get() = Color(theme.accent(AppPalette.current.isDark))
 
-private val CampaignChapter.themeTitleRes: Int
-    get() = when (theme) {
-        ChapterTheme.FIRST_PIXELS -> R.string.chapter_first_pixels
-        ChapterTheme.NEON_GARDEN -> R.string.chapter_neon_garden
-        ChapterTheme.DEEP_SEA -> R.string.chapter_deep_sea
-        ChapterTheme.DESERT_SUN -> R.string.chapter_desert_sun
-        ChapterTheme.FROZEN_PEAKS -> R.string.chapter_frozen_peaks
-        ChapterTheme.NIGHT_CITY -> R.string.chapter_night_city
-        ChapterTheme.LOST_JUNGLE -> R.string.chapter_lost_jungle
-        ChapterTheme.CLOCKWORK -> R.string.chapter_clockwork
-        ChapterTheme.OUTER_SPACE -> R.string.chapter_outer_space
-        ChapterTheme.GRAND_GALLERY -> R.string.chapter_grand_gallery
-    }
-
-private val CampaignChapter.themeIcon: ImageVector
-    get() = when (theme) {
-        ChapterTheme.FIRST_PIXELS -> Icons.Rounded.GridView
-        ChapterTheme.NEON_GARDEN -> Icons.Rounded.LocalFlorist
-        ChapterTheme.DEEP_SEA -> Icons.Rounded.Waves
-        ChapterTheme.DESERT_SUN -> Icons.Rounded.WbSunny
-        ChapterTheme.FROZEN_PEAKS -> Icons.Rounded.AcUnit
-        ChapterTheme.NIGHT_CITY -> Icons.Rounded.LocationCity
-        ChapterTheme.LOST_JUNGLE -> Icons.Rounded.Park
-        ChapterTheme.CLOCKWORK -> Icons.Rounded.Settings
-        ChapterTheme.OUTER_SPACE -> Icons.Rounded.RocketLaunch
-        ChapterTheme.GRAND_GALLERY -> Icons.Rounded.Palette
-    }
+private val CampaignChapter.title: String
+    @Composable get() = theme.title(appLanguage())
 
 /** One chip per chapter; locked chapters can be looked at but not played. */
 @Composable
 private fun ChapterTabs(state: CampaignMapUiState, onEvent: (CampaignMapUiEvent) -> Unit) {
-    val scroll = rememberScrollState()
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 18.dp, vertical = 4.dp),
+    // A hundred chapters: the row follows the one on screen, one chip before it still showing.
+    val selectedIndex = state.chapters.indexOfFirst { it.number == state.chapter?.number }.coerceAtLeast(0)
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0))
+    LaunchedEffect(selectedIndex) { list.animateScrollToItem((selectedIndex - 1).coerceAtLeast(0)) }
+    LazyRow(
+        state = list,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        state.chapters.forEach { c ->
+        items(state.chapters, key = { it.number }) { c ->
             val selected = c.number == state.chapter?.number
-            val name = stringResource(R.string.campaign_chapter, c.number) + ", " + stringResource(c.themeTitleRes)
+            val name = stringResource(R.string.campaign_chapter, c.number) + ", " + c.title
             val locked = stringResource(R.string.common_locked)
             Box(
                 modifier = Modifier
@@ -266,9 +250,10 @@ private fun ChapterTabs(state: CampaignMapUiState, onEvent: (CampaignMapUiEvent)
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (c.isUnlocked) c.themeIcon else Icons.Rounded.Lock, contentDescription = null,
-                        tint = if (selected) BackgroundDark else if (c.isUnlocked) c.accent else TextMuted, modifier = Modifier.size(14.dp),
+                    if (c.isUnlocked) Text(c.theme.icon, fontSize = 14.sp)
+                    else Icon(
+                        Icons.Rounded.Lock, contentDescription = null,
+                        tint = if (selected) BackgroundDark else TextMuted, modifier = Modifier.size(14.dp),
                     )
                     Spacer(Modifier.size(4.dp))
                     Text(
@@ -305,14 +290,14 @@ private fun ChapterHeader(state: CampaignMapUiState, chapter: CampaignChapter, o
                     )
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(chapter.themeIcon, contentDescription = null, tint = chapter.accent, modifier = Modifier.size(32.dp))
+                    Text(chapter.theme.icon, fontSize = 30.sp, modifier = Modifier.clearAndSetSemantics {})
                     Column(
                         Modifier.semantics(mergeDescendants = true) { heading() },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(stringResource(R.string.campaign_chapter, chapter.number), color = TextSecondary, fontFamily = AppFont, fontSize = 12.sp)
                         Text(
-                            stringResource(chapter.themeTitleRes), color = chapter.accent, fontFamily = AppFont, fontWeight = FontWeight.Bold,
+                            chapter.title, color = chapter.accent, fontFamily = AppFont, fontWeight = FontWeight.Bold,
                             fontSize = 24.sp, textAlign = TextAlign.Center,
                         )
                     }

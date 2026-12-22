@@ -153,7 +153,7 @@ fun DailyCalendarScreen(
                         }
                     }
                 }
-                if (!state.canOpenPast) {
+                if (!state.isPro) {
                     Text(
                         stringResource(R.string.calendar_pro_note), color = TextMuted, fontFamily = AppFont, fontSize = 13.sp,
                         textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 16.dp),
@@ -344,7 +344,7 @@ private fun SolvedDayDialog(state: DailyCalendarUiState, date: String, onDismiss
                 Text(stringResource(R.string.common_close), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = if (!state.canPlayAgain(date)) null else ({
+        dismissButton = if (!state.canPlay(date)) null else ({
             TextButton(onClick = onPlay) { Text(stringResource(R.string.win_play_again), color = TextSecondary, fontFamily = AppFont) }
         }),
     )

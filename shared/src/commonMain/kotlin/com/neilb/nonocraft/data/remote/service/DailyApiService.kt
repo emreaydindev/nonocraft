@@ -15,7 +15,7 @@ class DailyApiService(private val client: HttpClient) {
     suspend fun getToday(localDate: String): ApiResponse<PuzzleDto> =
         client.get("daily/today") { parameter("localDate", localDate) }.body()
 
-    /** A past date is the Pro archive: `PREMIUM_REQUIRED` for everyone else. */
+    /** A date more than five days back is the Pro archive: `PREMIUM_REQUIRED` for everyone else. */
     suspend fun getByDate(date: String, localDate: String): ApiResponse<PuzzleDto> =
         client.get("daily/$date") { parameter("localDate", localDate) }.body()
 

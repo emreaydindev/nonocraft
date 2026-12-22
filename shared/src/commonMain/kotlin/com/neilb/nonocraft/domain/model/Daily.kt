@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.domain.model
 
+import com.neilb.nonocraft.common.LocalDates
+
 /** One day's daily puzzle and the player's result (DECISIONS.md §7). */
 data class DailyDay(
     /** `yyyy-MM-dd`, the player's local date. */
@@ -13,6 +15,8 @@ data class DailyDay(
     /** The picture, only for a solved day. */
     val grid: List<List<Int>>? = null,
     val paletteHex: List<String> = emptyList(),
+    /** The Turkish name of the picture. */
+    val titleTr: String? = null,
 )
 
 /** How a day looks in the home strip. */
@@ -34,4 +38,14 @@ enum class DailyDayStatus {
             else -> MISSED
         }
     }
+}
+
+/** Who may open which daily (D§7). The server applies the same rule. */
+object DailyAccess {
+    /** How many days before today a free player may still play; older days are the Pro archive. */
+    const val FREE_PAST_DAYS = 5
+
+    /** Dates are `yyyy-MM-dd`. A day still to come opens for nobody. */
+    fun canPlay(date: String, today: String, isPro: Boolean): Boolean =
+        date <= today && (isPro || date >= LocalDates.plusDays(today, -FREE_PAST_DAYS))
 }

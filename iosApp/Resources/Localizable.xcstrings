@@ -12269,176 +12269,6 @@
         }
       }
     },
-    "chapter_first_pixels" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First Pixels"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İlk Pikseller"
-          }
-        }
-      }
-    },
-    "chapter_neon_garden" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neon Garden"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neon Bahçe"
-          }
-        }
-      }
-    },
-    "chapter_deep_sea" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deep Sea"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Derin Deniz"
-          }
-        }
-      }
-    },
-    "chapter_desert_sun" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desert Sun"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çöl Güneşi"
-          }
-        }
-      }
-    },
-    "chapter_frozen_peaks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frozen Peaks"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buzlu Zirveler"
-          }
-        }
-      }
-    },
-    "chapter_night_city" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Night City"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gece Şehri"
-          }
-        }
-      }
-    },
-    "chapter_lost_jungle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lost Jungle"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kayıp Orman"
-          }
-        }
-      }
-    },
-    "chapter_clockwork" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clockwork"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çarklar"
-          }
-        }
-      }
-    },
-    "chapter_outer_space" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outer Space"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uzay Boşluğu"
-          }
-        }
-      }
-    },
-    "chapter_grand_gallery" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grand Gallery"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Büyük Galeri"
-          }
-        }
-      }
-    },
     "campaign_locked_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14040,13 +13870,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Days you missed can be played with Pro."
+            "value" : "Everyone can play the last 5 days. Older ones open with Pro."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kaçırdığın günler Pro ile oynanabilir."
+            "value" : "Son 5 gün herkese açık. Daha eskiler Pro ile oynanır."
           }
         }
       }

@@ -4,6 +4,7 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.LocalDates
 import com.neilb.nonocraft.data.mapper.toAvatar
 import com.neilb.nonocraft.domain.model.Avatar
+import com.neilb.nonocraft.domain.model.DailyAccess
 import com.neilb.nonocraft.domain.model.DailyDay
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.domain.model.PictureNames
@@ -16,7 +17,7 @@ enum class DailyDayAction {
     PLAY,
     /** Solved: show the picture larger. */
     SHOW_PICTURE,
-    /** A missed past day is the Pro archive (D§7). */
+    /** A missed day more than five days back is the Pro archive (D§7). */
     GO_PRO,
 }
 
@@ -35,7 +36,7 @@ data class DailyCalendarUiState(
     val loadedMonths: Set<String> = emptySet(),
     /** The shown month couldn't be loaded. */
     val error: ErrorCode? = null,
-    val canOpenPast: Boolean = false,
+    val isPro: Boolean = false,
 ) {
     private val monthKey: String get() = LocalDates.of(year, month, 1).take(7)
     private val todayMonth: String get() = today.take(7)
@@ -71,18 +72,18 @@ data class DailyCalendarUiState(
 
     /** "Daily · Dec 20 · House": the name only once solved. */
     fun titleOf(date: String): OfficialTitle =
-        OfficialTitle(level = null, day = date, name = days[date]?.takeIf { it.isCompleted }?.let { PictureNames.secretName(it.title) })
+        OfficialTitle(level = null, day = date, name = days[date]?.takeIf { it.isCompleted }?.let { PictureNames.secretName(it.title, it.titleTr) })
 
     fun actionOf(date: String): DailyDayAction = when {
         statusOf(date) == DailyDayStatus.SOLVED -> DailyDayAction.SHOW_PICTURE
         isToday(date) -> DailyDayAction.PLAY
-        date !in days -> DailyDayAction.NONE
-        canOpenPast -> DailyDayAction.PLAY
+        date !in days || isFuture(date) -> DailyDayAction.NONE
+        canPlay(date) -> DailyDayAction.PLAY
         else -> DailyDayAction.GO_PRO
     }
 
-    /** A solved day can be played again: today by everyone, a past day with Pro. */
-    fun canPlayAgain(date: String): Boolean = isToday(date) || canOpenPast
+    /** Today and the last five days for everyone, older days with Pro; also for playing a solved day again. */
+    fun canPlay(date: String): Boolean = DailyAccess.canPlay(date, today, isPro)
 
     fun gameIdOf(date: String): String = if (isToday(date)) "daily-today" else "daily-$date"
 }

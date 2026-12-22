@@ -73,7 +73,7 @@ data class CampaignProgress(
         const val CHAPTER_SIZE = 15
 
         /** Before any server answer and for guests (no server account yet). */
-        const val DEFAULT_TOTAL_LEVELS = 150
+        const val DEFAULT_TOTAL_LEVELS = 1_500
 
         fun chapterOf(level: Int): Int = (level - 1) / CHAPTER_SIZE + 1
 

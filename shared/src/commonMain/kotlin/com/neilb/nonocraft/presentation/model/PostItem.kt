@@ -30,6 +30,8 @@ data class PostItem(
     val authorAvatarPuzzleId: String? = null,
     /** "Editor's pick": an admin pinned it. */
     val isPinned: Boolean = false,
+    /** The Turkish name of an official picture. */
+    val titleTr: String? = null,
     /** The player's best result, 1–3 stars (Library › Solved). */
     val bestRating: Int? = null,
     /** A drawing kept on this device, not a published puzzle. */

@@ -120,22 +120,7 @@ extension CampaignChapter {
         })
     }
 
-    var themeTitle: String { L10n.string("chapter_\(theme.id)") }
-
-    var themeSymbol: String {
-        switch theme {
-        case .firstPixels: "square.grid.3x3.fill"
-        case .neonGarden: "leaf.fill"
-        case .deepSea: "water.waves"
-        case .desertSun: "sun.max.fill"
-        case .frozenPeaks: "mountain.2.fill"
-        case .nightCity: "building.2.fill"
-        case .lostJungle: "tree.fill"
-        case .clockwork: "gearshape.2.fill"
-        case .outerSpace: "sparkles"
-        case .grandGallery: "photo.artframe"
-        }
-    }
+    var themeTitle: String { theme.title(language: L10n.languageCode) }
 }
 
 /// One chip per chapter; locked chapters can be looked at but not played.
@@ -144,16 +129,21 @@ private struct ChapterChips: View {
     let onEvent: (CampaignMapUiEvent) -> Void
 
     var body: some View {
+        // A hundred chapters: the row follows the one on screen.
+        ScrollViewReader { proxy in
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            LazyHStack(spacing: 8) {
                 ForEach(state.chapters, id: \.number) { chapter in
                     let selected = chapter.number == state.chapter?.number
                     Button {
                         onEvent(CampaignMapUiEventSelectChapter(number: chapter.number))
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: chapter.isUnlocked ? chapter.themeSymbol : "lock.fill").font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(selected ? Color.backgroundDark : (chapter.isUnlocked ? chapter.accent : .textMuted))
+                            if chapter.isUnlocked {
+                                Text(chapter.theme.icon).font(.system(size: 13))
+                            } else {
+                                Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
+                            }
                             Text("\(chapter.number)").font(.app(15, .bold))
                         }
                         .foregroundStyle(selected ? Color.backgroundDark : (chapter.isUnlocked ? Color.textPrimary : Color.textMuted))
@@ -165,10 +155,17 @@ private struct ChapterChips: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(chapterLabel(chapter))
                     .accessibilityAddTraits(selected ? .isSelected : [])
+                    .id(chapter.number)
                 }
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 4)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { proxy.scrollTo(state.chapter?.number ?? 1, anchor: .center) }
+        .onChange(of: state.chapter?.number) { _, number in
+            withAnimation { proxy.scrollTo(number ?? 1, anchor: .center) }
+        }
         }
     }
 
@@ -199,9 +196,8 @@ private struct ChapterHeader: View {
                     .disabled(!state.canGoBack)
                     .accessibilityLabel(L10n.string("campaign_previous_chapter"))
                     VStack(spacing: 4) {
-                        Image(systemName: chapter.themeSymbol)
-                            .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(chapter.accent)
+                        Text(chapter.theme.icon)
+                            .font(.system(size: 28))
                             .frame(height: 34)
                             .accessibilityHidden(true)
                         VStack(spacing: 0) {

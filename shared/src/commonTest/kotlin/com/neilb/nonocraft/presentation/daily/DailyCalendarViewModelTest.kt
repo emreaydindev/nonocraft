@@ -91,7 +91,7 @@ class DailyCalendarViewModelTest {
         assertEquals(2026 to 1, s.year to s.month)
         assertEquals(1 to 10, s.solvedCount to s.dayCount)
         assertNotNull(s.artOf("2026-01-02"))
-        assertEquals("House", s.titleOf("2026-01-02").name)
+        assertEquals("House", s.titleOf("2026-01-02").name?.text)
         assertNull(s.artOf("2026-01-03"))
         assertNull(s.titleOf("2026-01-03").name, "an unsolved day never says what it is")
         assertEquals(DailyDayAction.SHOW_PICTURE, s.actionOf("2026-01-02"))
@@ -99,7 +99,11 @@ class DailyCalendarViewModelTest {
         assertEquals(DailyDayAction.PLAY, s.actionOf("2026-01-10"))
         assertEquals("daily-today", s.gameIdOf("2026-01-10"))
         assertEquals(DailyDayAction.NONE, s.actionOf("2026-01-11"))
-        assertFalse(s.canPlayAgain("2026-01-02"))
+        assertFalse(s.canPlay("2026-01-02"))
+        // The last five days are open to everyone.
+        assertEquals(DailyDayAction.GO_PRO, s.actionOf("2026-01-04"))
+        assertEquals(DailyDayAction.PLAY, s.actionOf("2026-01-05"))
+        assertEquals("daily-2026-01-05", s.gameIdOf("2026-01-05"))
     }
 
     @Test
@@ -107,7 +111,9 @@ class DailyCalendarViewModelTest {
         val s = viewModel(isPro = true).uiState.value
         assertEquals(DailyDayAction.PLAY, s.actionOf("2026-01-03"))
         assertEquals("daily-2026-01-03", s.gameIdOf("2026-01-03"))
-        assertTrue(s.canPlayAgain("2026-01-02"))
+        assertTrue(s.canPlay("2026-01-02"))
+        assertFalse(s.canPlay("2026-01-11"), "not even Pro plays a day that hasn't come")
+        assertEquals(DailyDayAction.NONE, s.actionOf("2026-01-11"))
     }
 
     @Test

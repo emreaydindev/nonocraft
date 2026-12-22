@@ -585,7 +585,8 @@ private fun gameTitle(state: GameUiState): String {
 @Composable
 private fun revealText(state: GameUiState): String? {
     val answer = state.answer ?: return state.puzzle?.takeIf { it.unnamedTitle() == null }?.title?.takeIf { it.isNotEmpty() }
-    return stringResource(R.string.win_reveal, PictureNames.phrase(answer, appLanguage()))
+    val language = appLanguage()
+    return answer.phrase(language)?.let { stringResource(R.string.win_reveal, it) } ?: answer.label(language)
 }
 
 /**

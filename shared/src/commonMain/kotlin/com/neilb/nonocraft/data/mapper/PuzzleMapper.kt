@@ -11,6 +11,7 @@ fun PuzzleDto.toPuzzle(): Puzzle {
     return Puzzle(
         id = id,
         title = title,
+        titleTr = titleTr,
         description = description,
         userId = userId,
         username = username,
@@ -85,6 +86,7 @@ fun DailyDayDto.toDailyDay(): DailyDay = DailyDay(
     date = date,
     puzzleId = id,
     title = title,
+    titleTr = titleTr,
     size = size,
     difficulty = difficulty,
     isCompleted = isCompleted,

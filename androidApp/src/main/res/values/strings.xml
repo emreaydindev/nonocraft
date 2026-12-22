@@ -778,16 +778,6 @@
     <string name="game_zoom_hint_title">Pinch to zoom</string>
     <string name="game_zoom_hint_body">Drag with two fingers to move around.</string>
     <string name="game_zoom_hint_ok">Got it</string>
-    <string name="chapter_first_pixels">First Pixels</string>
-    <string name="chapter_neon_garden">Neon Garden</string>
-    <string name="chapter_deep_sea">Deep Sea</string>
-    <string name="chapter_desert_sun">Desert Sun</string>
-    <string name="chapter_frozen_peaks">Frozen Peaks</string>
-    <string name="chapter_night_city">Night City</string>
-    <string name="chapter_lost_jungle">Lost Jungle</string>
-    <string name="chapter_clockwork">Clockwork</string>
-    <string name="chapter_outer_space">Outer Space</string>
-    <string name="chapter_grand_gallery">Grand Gallery</string>
     <string name="campaign_locked_message">Solve level %1$d first to get here.</string>
     <plurals name="playground_hints_a11y">
         <item quantity="one">%1$d hint</item>
@@ -892,7 +882,7 @@
     <string name="calendar_previous_month">Previous month</string>
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_solved">%1$d of %2$d solved</string>
-    <string name="calendar_pro_note">Days you missed can be played with Pro.</string>
+    <string name="calendar_pro_note">Everyone can play the last 5 days. Older ones open with Pro.</string>
     <string name="calendar_no_daily_a11y">%1$s, no puzzle</string>
     <string name="light_match_title">Make them match?</string>
     <string name="light_match_icon">The Prototype app icon has the same colours as the Light theme. Want it too?</string>

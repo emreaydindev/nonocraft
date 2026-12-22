@@ -8,6 +8,7 @@ data class DailyDayDto(
     val date: String,
     val id: String,
     val title: String = "",
+    val titleTr: String? = null,
     val size: Int = 0,
     val difficulty: String? = null,
     val isCompleted: Boolean = false,

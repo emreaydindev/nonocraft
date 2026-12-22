@@ -186,7 +186,7 @@ fun OfficialTitle.text(context: Context): String {
         else -> context.getString(R.string.game_title_daily_plain)
     }
     val name = name ?: return base
-    return context.getString(R.string.title_with_name, base, PictureNames.label(name, context.resources.configuration.locales[0].language))
+    return context.getString(R.string.title_with_name, base, name.label(context.resources.configuration.locales[0].language))
 }
 
 /** A post's title. Levels and dailies don't say what they show until they are solved (D§8). */

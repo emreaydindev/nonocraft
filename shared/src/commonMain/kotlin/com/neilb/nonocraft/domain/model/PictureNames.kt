@@ -1,6 +1,19 @@
 package com.neilb.nonocraft.domain.model
 
 /**
+ * The name of a level's or daily's picture. Hand-made drawings bring both languages ([turkish]); older ones
+ * have one name, which [PictureNames] translates.
+ */
+data class PictureName(val text: String, val turkish: String? = null) {
+    /** "Tree" / "Ağaç". */
+    fun label(language: String): String =
+        if (turkish == null) PictureNames.label(text, language) else if (language == "tr") turkish else text
+
+    /** For the sentence "It's …"; null when the name is a title of its own ("Rooster at Dawn") and stands alone. */
+    fun phrase(language: String): String? = if (turkish == null) PictureNames.phrase(text, language) else null
+}
+
+/**
  * What a level or daily shows. The server keeps one title per puzzle (English; older dailies are Turkish),
  * so the names are translated here for the win dialog and the lists (D§8).
  * Add the names of new levels when they are seeded; an unknown name is shown as it is.
@@ -139,7 +152,8 @@ object PictureNames {
     }
 
     /** The real name behind [title]; null for "Level 5", "Daily 2026-12-22" and blanks, which name nothing. */
-    fun secretName(title: String): String? = title.trim().takeIf { it.isNotEmpty() && !PLACEHOLDER.matches(it) }
+    fun secretName(title: String, turkish: String? = null): PictureName? =
+        title.trim().takeIf { it.isNotEmpty() && !PLACEHOLDER.matches(it) }?.let { PictureName(it, turkish?.takeIf(String::isNotBlank)) }
 
     /** "Tree" / "Ağaç". */
     fun label(name: String, language: String): String {
