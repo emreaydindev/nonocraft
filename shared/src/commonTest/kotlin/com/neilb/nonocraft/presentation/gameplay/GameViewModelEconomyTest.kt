@@ -512,6 +512,8 @@ class GameViewModelEconomyTest {
         offline.syncError = ErrorCode.NETWORK
         val first = vm("p1")
         first.selectColor(1); first.onCellClicked(0, 0)
+        testScheduler.advanceTimeBy(500) // the board is saved once the player pauses
+        testScheduler.runCurrent()
         val draftId = drafts.draft.value?.offlineSessionId
         assertTrue(draftId != null)
 
@@ -1074,8 +1076,8 @@ class GameViewModelEconomyTest {
         val solution = first.state.value.puzzle!!.grid
         val (r, c) = solution.indices.flatMap { r -> solution[r].indices.map { r to it } }.first { (r, c) -> solution[r][c] > 0 }
         first.selectColor(1); first.onCellClicked(r, c)
-        assertEquals(solution, drafts.draft.value?.puzzleGrid)
         leave(first)
+        assertEquals(solution, drafts.draft.value?.puzzleGrid)
 
         val again = vm("random-5", loggedIn = false)
         assertEquals(0, again.state.value.userGrid[r][c])

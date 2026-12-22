@@ -40,7 +40,8 @@ final class BoardAccessibilityTests: XCTestCase {
                 fill: { [unowned self] row, col, color in moves.append("fill \(row) \(col) \(color)") },
                 cross: { [unowned self] row, col in moves.append("cross \(row) \(col)") },
                 clear: { [unowned self] row, col in moves.append("clear \(row) \(col)") }
-            )
+            ),
+            exposesCells: true
         )
         let host = UIHostingController(rootView: board.frame(width: 300, height: 300))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 300))

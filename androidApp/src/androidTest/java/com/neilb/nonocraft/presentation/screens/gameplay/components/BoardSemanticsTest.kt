@@ -52,7 +52,8 @@ class BoardSemanticsTest {
                 onCellClick = { r, c -> moves += "tap $r $c" },
                 isCursorVisible = false,
                 modifier = Modifier.fillMaxSize(),
-                cellActions = actions
+                cellActions = actions,
+                exposesCells = true,
             )
         }
     }

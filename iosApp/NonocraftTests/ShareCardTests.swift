@@ -11,7 +11,8 @@ final class ShareCardTests: XCTestCase {
             puzzleId: "ecb2a803", url: "https://nonocraft.emreaydin.dev/p/ecb2a803",
             shortUrl: "nonocraft.emreaydin.dev/p/ecb2a803", title: "Kedi", author: "neko",
             cells: [[1, 0, 2], [0, 1, 0], [2, 0, 1]].map { $0.map { KotlinInt(int: $0) } },
-            colors: [0xFFFFFFFF, 0xFFE24B4A, 0xFF00FFDC].map { KotlinLong(longLong: $0) }
+            colors: [0xFFFFFFFF, 0xFFE24B4A, 0xFF00FFDC].map { KotlinLong(longLong: $0) },
+            officialTitle: nil, sharesImage: true
         )
         let renderer = ImageRenderer(content: ShareCardView(content: content))
         renderer.scale = 1

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.neilb.nonocraft.domain.model.Clue
 import com.neilb.nonocraft.domain.model.Puzzle
@@ -59,7 +60,6 @@ internal fun BoardSemantics(
     val cols = viewport.firstVisibleCol..viewport.lastVisibleCol
     val palette = puzzle.paletteHex
     val speech = rememberBoardSpeech()
-    val res = LocalContext.current.resources
 
     fun Modifier.at(x: Float, y: Float) = offset { IntOffset(x.roundToInt(), y.roundToInt()) }
 
@@ -85,24 +85,42 @@ internal fun BoardSemantics(
         )
         values.forEachIndexed { col, value ->
             if (col !in cols) return@forEachIndexed
-            val position = speech.cellPosition(row, col)
-            val state = speech.cellState(value, palette)
-            Box(
-                Modifier
-                    .at(startX + col * cellSize, startY + row * cellSize)
-                    .size(cellDp.coerceAtLeast(1.dp))
-                    .semantics {
-                        contentDescription = position
-                        stateDescription = state
-                        // Filled cells are final; empty and crossed ones take moves.
-                        if (value <= 0) {
-                            onClick(label = res.getString(R.string.board_mark_with_tool)) { onCellClick(row, col); true }
-                            if (cellActions != null) customActions = cellActionsFor(row, col, value, palette, cellActions, speech, res)
-                        }
-                    }
-            )
+            BoardCellNode(row, col, value, startX + col * cellSize, startY + row * cellSize, cellDp, palette, speech, onCellClick, cellActions)
         }
     }
+}
+
+/** Its own composable, so a move only updates the cells it changed. */
+@Composable
+private fun BoardCellNode(
+    row: Int,
+    col: Int,
+    value: Int,
+    x: Float,
+    y: Float,
+    side: Dp,
+    palette: List<String>,
+    speech: BoardSpeech,
+    onCellClick: (row: Int, col: Int) -> Unit,
+    cellActions: BoardCellActions?,
+) {
+    val res = LocalContext.current.resources
+    val position = speech.cellPosition(row, col)
+    val state = speech.cellState(value, palette)
+    Box(
+        Modifier
+            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+            .size(side.coerceAtLeast(1.dp))
+            .semantics {
+                contentDescription = position
+                stateDescription = state
+                // Filled cells are final; empty and crossed ones take moves.
+                if (value <= 0) {
+                    onClick(label = res.getString(R.string.board_mark_with_tool)) { onCellClick(row, col); true }
+                    if (cellActions != null) customActions = cellActionsFor(row, col, value, palette, cellActions, speech, res)
+                }
+            }
+    )
 }
 
 private fun cellActionsFor(

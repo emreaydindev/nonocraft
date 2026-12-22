@@ -43,6 +43,8 @@ struct GameGridArea: View {
     /// The cell a hint just opened, ringed in gold at `hintOpacity`.
     var hintCell: (row: Int, col: Int)? = nil
     var hintOpacity: Double = 0
+    /// Builds the invisible per-cell elements; nil: only while VoiceOver or Switch Control runs (a 30×30 board has 900).
+    var exposesCells: Bool? = nil
 
     @State private var zoom = BoardZoom.companion.DEFAULT
     @State private var lastTouched: (Int, Int)?
@@ -52,6 +54,7 @@ struct GameGridArea: View {
     @State private var isTransforming = false
     @GestureState private var isDragging = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlOn
 
     /// Smallest cell a finger hits reliably (a zoomable board opens at least this big) and the zoom limit.
     private static let minTappableCell: Float = 22
@@ -106,7 +109,7 @@ struct GameGridArea: View {
                     zoom = viewport(available, zoom).pannedBy(dx: Float(delta.width), dy: Float(delta.height))
                 })
                 .accessibilityHidden(true)
-                .overlay { accessibilityNodes(v) }
+                .overlay { if exposesCells ?? (voiceOverOn || switchControlOn) { accessibilityNodes(v) } }
 
                 if v.isZoomable {
                     zoomControls(v, available: available)
@@ -363,7 +366,8 @@ struct GameGridArea: View {
         // Shapes only tell colours apart, so a one-colour puzzle needs none.
         let patterns = showColorPatterns && palette.count > 1
 
-        // Filled and crossed cells
+        // Filled and crossed cells; all crosses are one path, one draw call.
+        var cross = Path()
         for row in rows {
             for col in cols {
                 guard let value = userGrid[safe: row]?[safe: col] else { continue }
@@ -376,15 +380,14 @@ struct GameGridArea: View {
                     }
                 } else if value == -1 {
                     let inset = rect.insetBy(dx: cell * 0.25, dy: cell * 0.25)
-                    var cross = Path()
                     cross.move(to: CGPoint(x: inset.minX, y: inset.minY))
                     cross.addLine(to: CGPoint(x: inset.maxX, y: inset.maxY))
                     cross.move(to: CGPoint(x: inset.maxX, y: inset.minY))
                     cross.addLine(to: CGPoint(x: inset.minX, y: inset.maxY))
-                    grid.stroke(cross, with: .color(.dangerRed), lineWidth: cell * 0.1)
                 }
             }
         }
+        if !cross.isEmpty { grid.stroke(cross, with: .color(.dangerRed), lineWidth: cell * 0.1) }
 
         // Grid lines
         for index in 0...size {

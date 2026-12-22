@@ -59,9 +59,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import com.neilb.nonocraft.presentation.accessibility.rememberAccessibilityEnabled
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -85,8 +93,6 @@ import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.DangerRed
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipRect
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
@@ -134,8 +140,12 @@ fun GameGridArea(
     /** Wrong-move warning: this cell is painted red at [flashAlpha] (it fades out). */
     flashCell: Pair<Int, Int>? = null,
     flashAlpha: () -> Float = { 0f },
+    /** Builds the invisible nodes screen readers use (see [rememberAccessibilityEnabled]). */
+    exposesCells: Boolean = rememberAccessibilityEnabled(),
 ) {
-    val textMeasurer = rememberTextMeasurer()
+    // Room for every clue number of a big board in each colour, plain and dimmed; the default keeps 8.
+    val textMeasurer = rememberTextMeasurer(cacheSize = 512)
+    val colors = remember(puzzle.paletteHex) { puzzle.paletteHex.map { it.toColor() } }
     // Keyed by the board size so a new puzzle starts at the default zoom, but a recreation keeps it.
     var zoom by rememberSaveable(puzzle.size, stateSaver = BoardZoomSaver) { mutableStateOf(BoardZoom.DEFAULT) }
     val currentOnCellClick by rememberUpdatedState(onCellClick)
@@ -160,7 +170,12 @@ fun GameGridArea(
             puzzle.size, maxRowClueCount, maxColClueCount, availableWidth, availableHeight, z,
             minCellPx = minCellPx, maxCellPx = maxCellPx, preferFit = screenReaderOn,
         )
-        val viewport = viewportFor(zoom)
+        // Remembered, so the layers below are only drawn again when the view really changed.
+        val viewport = remember(zoom, puzzle.size, maxRowClueCount, maxColClueCount, availableWidth, availableHeight, minCellPx, maxCellPx, screenReaderOn) {
+            viewportFor(zoom)
+        }
+        val patterns = showColorPatterns && puzzle.paletteHex.size > 1 // shapes only tell colours apart
+        val bloom = remember(userGrid, colors, neonGlow) { if (neonGlow) bloomImage(userGrid, colors) else null }
 
         // The keyboard / stick cursor never leaves the visible part of a zoomed board.
         LaunchedEffect(cursorRow, cursorCol, isCursorVisible) {
@@ -177,9 +192,12 @@ fun GameGridArea(
         val clueDensity = remember(density.density) { Density(density.density, fontScale = 1f) }
         val gestureKeys = arrayOf<Any>(puzzle.size, availableWidth, availableHeight, maxRowClueCount, maxColClueCount, screenReaderOn)
 
+        // Three layers, each kept by the system until its own content changes: the cells (a move), the clues
+        // (a finished line, a zoom) and the marks (cursor, flash and hint animations).
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer()
                 .pointerInput(*gestureKeys) {
                     // A touch or click registers on press, and a drag reports each cell once as the pointer
                     // enters it. On zoomable boards two fingers pinch and pan instead.
@@ -269,33 +287,41 @@ fun GameGridArea(
             if (neonGlow) drawNeonHalo(gridRect.left, gridRect.top, gridRect.size)
             clipRect(gridRect.left, gridRect.top, gridRect.right, gridRect.bottom) {
                 drawRect(SurfaceDark, gridRect.topLeft, gridRect.size)
-                if (neonGlow) drawNeonBloom(userGrid, puzzle.paletteHex, cellSize, startX, startY, v)
-                // Shapes only tell colours apart, so a one-colour puzzle needs none.
-                val patterns = showColorPatterns && puzzle.paletteHex.size > 1
-                drawUserCells(userGrid, puzzle.paletteHex, cellSize, startX, startY, patterns, textMeasurer, clueDensity, v)
+                if (bloom != null) drawNeonBloom(bloom, puzzle.size, cellSize, startX, startY)
+                drawUserCells(userGrid, colors, cellSize, startX, startY, patterns, textMeasurer, clueDensity, v)
+                drawGridLines(puzzle.size, subGridSize, cellSize, startX, startY)
+            }
+        }
+
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            drawClues(rowClues, colClues, colors, viewport, textMeasurer, clueDensity, patterns, rowsDone, colsDone)
+        }
+
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            val v = viewport
+            val cellSize = v.cell
+            fun at(row: Int, col: Int) = Offset(v.originX + col * cellSize, v.originY + row * cellSize)
+            clipRect(v.gridLeft, v.gridTop, v.gridLeft + v.gridVisibleWidth, v.gridTop + v.gridVisibleHeight) {
                 flashCell?.let { (row, col) ->
                     val alpha = flashAlpha()
-                    if (alpha > 0f) drawRect(DangerRed.copy(alpha = alpha), Offset(startX + col * cellSize, startY + row * cellSize), Size(cellSize, cellSize))
+                    if (alpha > 0f) drawRect(DangerRed.copy(alpha = alpha), at(row, col), Size(cellSize, cellSize))
                 }
-                drawGridLines(puzzle.size, subGridSize, cellSize, startX, startY)
                 hintCell?.let { (row, col) ->
                     val alpha = hintAlpha()
                     if (alpha > 0f) {
                         val stroke = max(3.dp.toPx(), cellSize * 0.12f)
-                        val at = Offset(startX + col * cellSize, startY + row * cellSize)
-                        drawRect(GameGold.copy(alpha = 0.35f * alpha), at, Size(cellSize, cellSize))
+                        drawRect(GameGold.copy(alpha = 0.35f * alpha), at(row, col), Size(cellSize, cellSize))
                         drawRect(
-                            GameGold.copy(alpha = alpha), at + Offset(stroke / 2, stroke / 2),
+                            GameGold.copy(alpha = alpha), at(row, col) + Offset(stroke / 2, stroke / 2),
                             Size(cellSize - stroke, cellSize - stroke), style = Stroke(stroke),
                         )
                     }
                 }
-                drawCursor(cursorRow, cursorCol, cellSize, startX, startY, isCursorVisible)
+                drawCursor(cursorRow, cursorCol, cellSize, v.originX, v.originY, isCursorVisible)
             }
-            drawClues(rowClues, colClues, puzzle.paletteHex, v, textMeasurer, clueDensity, showColorPatterns && puzzle.paletteHex.size > 1, rowsDone, colsDone)
         }
 
-        BoardSemantics(
+        if (exposesCells) BoardSemantics(
             puzzle = puzzle,
             userGrid = userGrid,
             rowClues = rowClues,
@@ -323,7 +349,7 @@ fun GameGridArea(
                 if (viewport.isPannable && puzzle.size >= BoardViewport.MINIMAP_FROM_SIZE) {
                     BoardMinimap(
                         userGrid = userGrid,
-                        paletteHex = puzzle.paletteHex,
+                        colors = colors,
                         visible = viewport.visibleFraction,
                         onMoveTo = { colFraction, rowFraction -> zoom = viewportFor(zoom).centeredOn(colFraction, rowFraction) },
                         modifier = Modifier.size(minimapSide),
@@ -407,7 +433,7 @@ private suspend fun AwaitPointerEventScope.transform(first: PointerEvent, apply:
 @Composable
 private fun BoardMinimap(
     userGrid: List<List<Int>>,
-    paletteHex: List<String>,
+    colors: List<Color?>,
     visible: List<Float>,
     onMoveTo: (colFraction: Float, rowFraction: Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -440,7 +466,7 @@ private fun BoardMinimap(
         for (row in userGrid.indices) for (col in userGrid[row].indices) {
             val value = userGrid[row][col]
             if (value <= 0) continue
-            val color = paletteHex.getOrNull(value - 1)?.toColor() ?: NeonCyan
+            val color = colors.getOrNull(value - 1) ?: NeonCyan
             drawRect(color, Offset(col * cell, row * cell), Size(cell, cell))
         }
         val (left, top, width, height) = visible
@@ -485,7 +511,7 @@ private const val PaintDelayMillis = 90L
 private fun DrawScope.drawClues(
     rowClues: List<List<Clue>>,
     colClues: List<List<Clue>>,
-    paletteHex: List<String>,
+    colors: List<Color?>,
     v: BoardViewport,
     textMeasurer: TextMeasurer,
     clueDensity: Density,
@@ -497,7 +523,7 @@ private fun DrawScope.drawClues(
     // With colour patterns on, each clue number moves up and its colour's shape sits under it. A slot is a
     // cell along the line and may be thinner across the strip (sticky strips on a zoomed board).
     fun drawClue(clue: Clue, x: Float, y: Float, w: Float, h: Float, isDone: Boolean) {
-        val color = (paletteHex.getOrNull(clue.colorIndex - 1)?.toColor() ?: NeonCyan).copy(alpha = if (isDone) 0.35f else 1f)
+        val color = (colors.getOrNull(clue.colorIndex - 1) ?: NeonCyan).copy(alpha = if (isDone) 0.35f else 1f)
         val side = min(w, h)
         val textLayoutResult = textMeasurer.measure(
             text = clue.count.toString(),
@@ -572,29 +598,37 @@ private fun DrawScope.drawNeonHalo(startX: Float, startY: Float, boardSize: Size
     }
 }
 
-/** Neon effects: each filled cell's colour bleeds softly into its neighbours (blurred, kept inside the board). */
-private fun DrawScope.drawNeonBloom(userGrid: List<List<Int>>, paletteHex: List<String>, cellSize: Float, startX: Float, startY: Float, v: BoardViewport) {
-    val size = userGrid.size
-    val blur = android.graphics.BlurMaskFilter(cellSize * 0.25f, android.graphics.BlurMaskFilter.Blur.NORMAL)
-    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { maskFilter = blur }
-    clipRect(startX, startY, startX + size * cellSize, startY + size * cellSize) {
-        drawIntoCanvas { canvas ->
-            for (row in v.firstVisibleRow..v.lastVisibleRow) for (col in v.firstVisibleCol..v.lastVisibleCol) {
-                val value = userGrid.getOrNull(row)?.getOrNull(col) ?: continue
-                if (value <= 0) continue
-                val color = paletteHex.getOrNull(value - 1)?.toColor() ?: NeonCyan
-                paint.color = color.copy(alpha = 0.45f).toArgb()
-                val x = startX + col * cellSize
-                val y = startY + row * cellSize
-                canvas.nativeCanvas.drawRect(x, y, x + cellSize, y + cellSize, paint)
-            }
+/** One pixel per cell with an empty edge around; stretched over the board it gives the soft glow of [drawNeonBloom]. */
+private fun bloomImage(userGrid: List<List<Int>>, colors: List<Color?>): ImageBitmap {
+    val side = userGrid.size + 2
+    val pixels = IntArray(side * side)
+    userGrid.forEachIndexed { row, values ->
+        values.forEachIndexed { col, value ->
+            if (value > 0) pixels[(row + 1) * side + col + 1] = (colors.getOrNull(value - 1) ?: NeonCyan).copy(alpha = 0.45f).toArgb()
         }
+    }
+    return android.graphics.Bitmap.createBitmap(pixels, side, side, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
+/**
+ * Neon effects: each filled cell's colour bleeds softly into its neighbours, kept inside the board. Smooth
+ * scaling of one tiny picture does the blending; blurring every cell by itself was too slow on big boards.
+ */
+private fun DrawScope.drawNeonBloom(image: ImageBitmap, size: Int, cellSize: Float, startX: Float, startY: Float) {
+    clipRect(startX, startY, startX + size * cellSize, startY + size * cellSize) {
+        val side = ((size + 2) * cellSize).roundToInt()
+        drawImage(
+            image,
+            dstOffset = IntOffset((startX - cellSize).roundToInt(), (startY - cellSize).roundToInt()),
+            dstSize = IntSize(side, side),
+            filterQuality = FilterQuality.Low,
+        )
     }
 }
 
 private fun DrawScope.drawUserCells(
     userGrid: List<List<Int>>,
-    paletteHex: List<String>,
+    colors: List<Color?>,
     cellSize: Float,
     startX: Float,
     startY: Float,
@@ -603,35 +637,43 @@ private fun DrawScope.drawUserCells(
     textDensity: Density,
     v: BoardViewport,
 ) {
+    // Neighbours of one colour are one rectangle and all crosses one draw call: far fewer calls on big boards.
+    val crosses = ArrayList<Offset>()
+    val inset = cellSize * 0.25f
     for (row in v.firstVisibleRow..v.lastVisibleRow) {
-        for (col in v.firstVisibleCol..v.lastVisibleCol) {
-            val cellValue = userGrid.getOrNull(row)?.getOrNull(col) ?: continue
-            val x = startX + (col * cellSize)
-            val y = startY + (row * cellSize)
-
-            if (cellValue > 0) {
-                val color = paletteHex.getOrNull(cellValue - 1)?.toColor() ?: NeonCyan
-                drawRect(color = color, topLeft = Offset(x, y), size = Size(cellSize, cellSize))
-                if (showPatterns) {
-                    val inset = cellSize * 0.3f
-                    drawPaletteGlyph(
-                        cellValue,
-                        Rect(Offset(x + inset, y + inset), Size(cellSize - 2 * inset, cellSize - 2 * inset)),
-                        PaletteGlyph.contrastOn(color), textMeasurer, textDensity
-                    )
-                }
-            } else if (cellValue == -1) {
-                val padding = cellSize * 0.25f
-                val path = Path().apply {
-                    moveTo(x + padding, y + padding)
-                    lineTo(x + cellSize - padding, y + cellSize - padding)
-                    moveTo(x + cellSize - padding, y + padding)
-                    lineTo(x + padding, y + cellSize - padding)
-                }
-                drawPath(path = path, color = DangerRed, style = Stroke(width = cellSize * 0.1f))
+        val values = userGrid.getOrNull(row) ?: continue
+        val y = startY + row * cellSize
+        val last = min(v.lastVisibleCol, values.lastIndex)
+        var col = v.firstVisibleCol
+        while (col <= last) {
+            val value = values[col]
+            val x = startX + col * cellSize
+            if (value == -1) {
+                crosses += Offset(x + inset, y + inset)
+                crosses += Offset(x + cellSize - inset, y + cellSize - inset)
+                crosses += Offset(x + cellSize - inset, y + inset)
+                crosses += Offset(x + inset, y + cellSize - inset)
             }
+            if (value <= 0) {
+                col++
+                continue
+            }
+            var end = col + 1
+            while (end <= last && values[end] == value) end++
+            val color = colors.getOrNull(value - 1) ?: NeonCyan
+            drawRect(color, Offset(x, y), Size((end - col) * cellSize, cellSize))
+            if (showPatterns) {
+                val glyph = cellSize * 0.3f
+                for (c in col until end) drawPaletteGlyph(
+                    value,
+                    Rect(Offset(startX + c * cellSize + glyph, y + glyph), Size(cellSize - 2 * glyph, cellSize - 2 * glyph)),
+                    PaletteGlyph.contrastOn(color), textMeasurer, textDensity
+                )
+            }
+            col = end
         }
     }
+    if (crosses.isNotEmpty()) drawPoints(crosses, PointMode.Lines, DangerRed, strokeWidth = cellSize * 0.1f)
 }
 
 private fun DrawScope.drawGridLines(size: Int, subGridSize: Int, cellSize: Float, startX: Float, startY: Float) {

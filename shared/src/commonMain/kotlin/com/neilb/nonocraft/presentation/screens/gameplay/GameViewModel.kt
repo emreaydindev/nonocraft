@@ -249,6 +249,7 @@ class GameViewModel(
     private var timerJob: Job? = null
     private var cursorHideJob: Job? = null
     private var countdownJob: Job? = null
+    private var draftJob: Job? = null
     /** One press or drag. Its first cell decides what the whole stroke does. */
     private class Stroke {
         var visited = 0
@@ -581,8 +582,9 @@ class GameViewModel(
         _state.update { cs ->
             cs.copy(
                 userGrid = board,
-                rowsDone = solution.indices.map { BoardLines.isRowDone(board, solution, it) },
-                colsDone = solution.indices.map { BoardLines.isColDone(board, solution, it) },
+                // The same list while nothing changed, so the clues aren't drawn again for every cell.
+                rowsDone = solution.indices.map { BoardLines.isRowDone(board, solution, it) }.let { if (it == cs.rowsDone) cs.rowsDone else it },
+                colsDone = solution.indices.map { BoardLines.isColDone(board, solution, it) }.let { if (it == cs.colsDone) cs.colsDone else it },
             )
         }
     }
@@ -732,7 +734,7 @@ class GameViewModel(
             _state.update { it.copy(userGrid = currentGrid) }
             emit(GameEvent.TriggerTickHaptic)
             emit(GameEvent.PlaySound(SoundEffect.CROSS))
-            saveDraft()
+            saveDraftSoon()
             return
         }
         if (currentValue == -1 && !isFirstOfStroke) return
@@ -748,7 +750,7 @@ class GameViewModel(
                 val line = GameSounds.completesLine(currentGrid, puzzle.grid, row, col)
                 emit(GameEvent.PlaySound(if (line) SoundEffect.LINE_COMPLETE else SoundEffect.FILL))
             }
-            saveDraft()
+            saveDraftSoon()
             return
         }
         // A mistake costs a heart; the cell is marked so it can't cost another.
@@ -1032,10 +1034,23 @@ class GameViewModel(
     }
 
     /**
+     * [saveDraft] once the player pauses for a moment: writing a big board on every cell of a stroke made
+     * drawing stutter. Leaving the screen or the app saves at once ([setScreenActive], [onCleared]).
+     */
+    private fun saveDraftSoon() {
+        draftJob?.cancel()
+        draftJob = viewModelScope.launch {
+            delay(DRAFT_DELAY_MS.milliseconds)
+            saveDraft()
+        }
+    }
+
+    /**
      * Writes the board as the device's draft. Opening a game doesn't replace another game's draft;
      * the first move here does.
      */
     private fun saveDraft() {
+        draftJob?.cancel()
         val cs = _state.value
         val puzzle = cs.puzzle ?: return
         val id = gameId ?: return
@@ -1083,6 +1098,8 @@ class GameViewModel(
     companion object {
         /** Navigation argument: open the game from its draft (resume card, level card "Continue"). */
         const val RESUME_KEY = "resume"
+
+        private const val DRAFT_DELAY_MS = 400
 
         /** Offline random generator ids: `random-<size>`. */
         private val RANDOM_ID = Regex("random-(\\d+)")
