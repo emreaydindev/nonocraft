@@ -83,15 +83,21 @@ func load(_ name: String) -> CGImage {
 let clueGrid = load("clue-grid-dark.png")
 let paper = load("clue-grid-light.png")
 /// Drawn from its SVG (the neon cube's size and crosses).
-let prototype: CGImage = {
-    let svg = NSImage(contentsOf: URL(fileURLWithPath: root + "/icons/source/prototype.svg"))!
+func drawPrototype(_ source: String) -> CGImage {
+    let svg = NSImage(data: Data(source.utf8))!
     return canvas(1024) { c in
         c.saveGState(); c.translateBy(x: 0, y: S); c.scaleBy(x: 1, y: -1)
         NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
         svg.draw(in: CGRect(x: 0, y: 0, width: S, height: S))
         c.restoreGState()
     }
-}()
+}
+let prototypeSource = try! String(contentsOfFile: root + "/icons/source/prototype.svg", encoding: .utf8)
+let prototype = drawPrototype(prototypeSource)
+/// The logo inside the app on light themes: the same cube with no background, as large as the neon logo in its image.
+let lightLogo = drawPrototype(prototypeSource
+    .replacingOccurrences(of: ##"<rect width="100" height="100" fill="#FFFFFF" />"##, with: "")
+    .replacingOccurrences(of: "scale(1.26)", with: "scale(1.426)"))
 
 /// The logo shrunk onto its own background colour (sampled near the top-left corner), so the brackets
 /// stay inside Android's adaptive-icon safe zone.
@@ -174,4 +180,6 @@ for icon in icons {
     try? FileManager.default.createDirectory(atPath: root + "/\(res)/mipmap-anydpi-v26", withIntermediateDirectories: true)
     try! xml.write(toFile: root + "/\(res)/mipmap-anydpi-v26/ic_launcher_\(icon.id).xml", atomically: true, encoding: .utf8)
 }
+write(lightLogo, size: 512, to: "\(res)/drawable-nodpi/ic_light_cube_logo.png")
+write(lightLogo, size: 512, to: "iosApp/Resources/Assets.xcassets/LogoLight.imageset/logo.png")
 print("done")

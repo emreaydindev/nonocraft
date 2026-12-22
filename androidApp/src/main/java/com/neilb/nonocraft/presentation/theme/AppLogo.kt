@@ -10,10 +10,18 @@ import androidx.compose.ui.res.painterResource
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.domain.model.ThemePalettes
 
-/** The neon cube in the theme's colour. It never follows the launcher icon. Decorative: the name is read next to it. */
+/**
+ * The neon cube in the theme's colour; on a light theme the Prototype cube, since the neon one is made to glow on
+ * dark (`icons/generate_icons.swift` draws it in the Light theme's colours). It never follows the launcher icon.
+ * Decorative: the name is read next to it.
+ */
 @Composable
 fun AppLogo(modifier: Modifier = Modifier) {
     val palette = AppPalette.current
+    if (!palette.isDark) {
+        Image(painterResource(R.drawable.ic_light_cube_logo), contentDescription = null, modifier = modifier)
+        return
+    }
     val filter = remember(palette) {
         ThemePalettes.logoMatrix(palette)?.let { m ->
             val values = FloatArray(20)

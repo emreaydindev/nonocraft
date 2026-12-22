@@ -1,17 +1,18 @@
 import Shared
 import SwiftUI
 
-/// The neon cube in the theme's colour (shared `ThemePalettes.logoMatrix`). It never follows the launcher
+/// The neon cube in the theme's colour (shared `ThemePalettes.logoMatrix`); on a light theme the Prototype cube, since the
+/// neon one is made to glow on dark. It never follows the launcher
 /// icon. Hidden from VoiceOver: the name is read next to it.
 struct AppLogo: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let palette = ThemePalettes.shared.of(theme: ThemeStore.shared.theme, systemIsDark: colorScheme == .dark)
-        let matrix = ThemePalettes.shared.logoMatrix(palette: palette)?.map { Float(truncating: $0) }
+        let matrix = !palette.isDark ? nil : ThemePalettes.shared.logoMatrix(palette: palette)?.map { Float(truncating: $0) }
         Canvas { context, size in
             if let matrix { context.addFilter(.colorMatrix(Self.colorMatrix(matrix))) }
-            context.draw(Image("Logo"), in: CGRect(origin: .zero, size: size))
+            context.draw(Image(palette.isDark ? "Logo" : "LogoLight"), in: CGRect(origin: .zero, size: size))
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
