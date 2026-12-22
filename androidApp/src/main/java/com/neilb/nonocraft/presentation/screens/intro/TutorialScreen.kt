@@ -349,7 +349,7 @@ private fun Step1Content(grid: List<CellState>, handOffset: Float, onFill: () ->
 private fun Step2Content(grid: List<CellState>, onCross: (Int) -> Unit) {
     val clueLabel = stringResource(R.string.tutorial_row_clue, "1, 3")
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier
             .padding(end = 16.dp)
             .clearAndSetSemantics { contentDescription = clueLabel }) {
             Text("1", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -371,7 +371,7 @@ private fun Step3Content(grid: List<CellState>, handOffset: Float, onFill: () ->
             stringResource(R.string.board_clue_part, 2, stringResource(R.string.color_gold))
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier
             .padding(end = 16.dp)
             .clearAndSetSemantics { contentDescription = clueLabel }) {
             Text("3", color = PurpleAccent, fontSize = 18.sp, fontWeight = FontWeight.Bold)

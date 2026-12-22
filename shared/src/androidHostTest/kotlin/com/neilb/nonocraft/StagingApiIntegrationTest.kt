@@ -418,26 +418,7 @@ class StagingApiIntegrationTest {
 
         checkLeaderboards(results)
 
-        // Publishing (D§4): a frame has one solution, a 2×2 checker two.
-        val frame = List(5) { r -> List(5) { c -> if (r == 0 || r == 4 || c == 0 || c == 4) 1 else 0 } }
-        val draft = com.neilb.nonocraft.domain.model.CraftDraft(
-            id = "local", title = "IT frame", description = "integration test", size = 5,
-            palette = listOf("#FFFFFF", "#000000"), cells = frame, updatedAt = 0,
-        )
-        val publish = com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle(puzzles)
-        val published = publish(draft)
-        results["publish"] = published
-        assertIs<Resource.Success<*>>(published, published.describe())
-        val readBack = puzzles.getPuzzleById(published.data!!)
-        results["published puzzle"] = readBack
-        assertEquals(frame, readBack.data?.grid, readBack.describe())
-        // Share links: the public read names the creator; an unknown id is PUZZLE_NOT_FOUND.
-        assertEquals(true, readBack.data?.username?.isNotBlank(), readBack.describe())
-        val unknown = puzzles.getPuzzleById("s18-does-not-exist")
-        assertEquals(ErrorCode.PUZZLE_NOT_FOUND, (unknown as? Resource.Error)?.error?.code, unknown.describe())
-        val checker = List(5) { r -> List(5) { c -> if (r < 2 && c < 2 && (r + c) % 2 == 0) 1 else 0 } }
-        val refused = publish(draft.copy(cells = checker))
-        assertEquals(ErrorCode.PUZZLE_NOT_UNIQUE, (refused as? Resource.Error)?.error?.code, refused.describe())
+        val (frame, published) = checkPublishing(results)
 
         // Playlists: create, add, picker flag, feed-shaped puzzles, rename, remove, delete.
         val playlist = playlists.create("  IT list  ")
@@ -528,6 +509,33 @@ class StagingApiIntegrationTest {
         results.forEach { (call, result) -> println("${call.padEnd(18)} ${result.describe()}") }
         val failed = results.filterValues { it !is Resource.Success }.keys
         assertTrue(failed.isEmpty(), "Failed calls: $failed")
+    }
+
+    /** On its own because the calling test is close to the JVM's method size limit. Returns the board and the published id. */
+    private suspend fun checkPublishing(results: MutableMap<String, Resource<*>>): Pair<List<List<Int>>, Resource<String>> {
+        // Publishing (D§4): a frame has one solution, a diagonal many, a corner checker leaves lines empty.
+        val frame = List(5) { r -> List(5) { c -> if (r == 0 || r == 4 || c == 0 || c == 4) 1 else 0 } }
+        val draft = com.neilb.nonocraft.domain.model.CraftDraft(
+            id = "local", title = "IT frame", description = "integration test", size = 5,
+            palette = listOf("#FFFFFF", "#000000"), cells = frame, updatedAt = 0,
+        )
+        val publish = com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle(puzzles)
+        val published = publish(draft)
+        results["publish"] = published
+        assertIs<Resource.Success<*>>(published, published.describe())
+        val readBack = puzzles.getPuzzleById(published.data!!)
+        results["published puzzle"] = readBack
+        assertEquals(frame, readBack.data?.grid, readBack.describe())
+        // Share links: the public read names the creator; an unknown id is PUZZLE_NOT_FOUND.
+        assertEquals(true, readBack.data?.username?.isNotBlank(), readBack.describe())
+        val unknown = puzzles.getPuzzleById("s18-does-not-exist")
+        assertEquals(ErrorCode.PUZZLE_NOT_FOUND, (unknown as? Resource.Error)?.error?.code, unknown.describe())
+        val checker = List(5) { r -> List(5) { c -> if (r < 2 && c < 2 && (r + c) % 2 == 0) 1 else 0 } }
+        val refused = publish(draft.copy(cells = checker))
+        assertEquals(ErrorCode.PUZZLE_EMPTY_LINE, (refused as? Resource.Error)?.error?.code, refused.describe())
+        val diagonal = publish(draft.copy(cells = List(5) { r -> List(5) { c -> if (r == c) 1 else 0 } }))
+        assertEquals(ErrorCode.PUZZLE_NOT_UNIQUE, (diagonal as? Resource.Error)?.error?.code, diagonal.describe())
+        return frame to published
     }
 
     /** Leaderboards (D§9), after a win: this account is ranked on this week's board and on its own Following board. */

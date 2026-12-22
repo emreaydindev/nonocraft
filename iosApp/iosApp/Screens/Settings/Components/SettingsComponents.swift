@@ -75,6 +75,7 @@ struct SettingsLabel: View {
     let title: String
     let systemImage: String
     var tint: Color = .neonCyan
+    var detail: String?
 
     @ScaledMetric(relativeTo: .body) private var tileSize: CGFloat = 30
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -84,14 +85,25 @@ struct SettingsLabel: View {
             // The tile sits above the title so long words (Uygulama, Customisation) keep a full line.
             VStack(alignment: .leading, spacing: 6) {
                 tile
-                Text(title)
+                texts
             }
         } else {
             Label {
-                Text(title)
+                texts
             } icon: {
                 tile
             }
+        }
+    }
+
+    @ViewBuilder private var texts: some View {
+        if let detail {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail).font(.caption).foregroundStyle(Color.textMuted)
+            }
+        } else {
+            Text(title)
         }
     }
 

@@ -339,8 +339,10 @@ fun PremiumScreen(
 
                 val p = selectedPlan.product
                 // Lifetime is a one-time purchase: no renewal terms to show.
-                if (p.kind != ProductKind.PRO_LIFETIME) Text(
-                    text = if (p.showsTrial) pluralStringResource(R.plurals.premium_trial_then, p.trialDays, p.trialDays, p.priceText)
+                // Its place stays, so the plans don't move under the finger when the choice changes.
+                Text(
+                    minLines = 3,
+                    text = if (p.kind == ProductKind.PRO_LIFETIME) "" else if (p.showsTrial) pluralStringResource(R.plurals.premium_trial_then, p.trialDays, p.trialDays, p.priceText)
                         else stringResource(R.string.premium_renewal_note),
                     color = TextMuted,
                     fontSize = 12.sp,
@@ -380,8 +382,8 @@ fun PremiumScreen(
                 if (!state.isPro) {
                     LinkButton(stringResource(R.string.premium_restore), enabled = !state.isProcessing) { viewModel.restore() }
                 }
-                LinkButton(stringResource(R.string.common_terms)) { context.openInCustomTab(Constants.TERMS_OF_SERVICE_URL) }
-                LinkButton(stringResource(R.string.common_privacy_policy)) { context.openInCustomTab(Constants.PRIVACY_POLICY_URL) }
+                LinkButton(stringResource(R.string.premium_terms)) { context.openInCustomTab(Constants.TERMS_OF_SERVICE_URL) }
+                LinkButton(stringResource(R.string.premium_privacy)) { context.openInCustomTab(Constants.PRIVACY_POLICY_URL) }
             }
         }
 

@@ -290,7 +290,7 @@ struct GameScreen: View {
         guard let puzzle = state.puzzle else { return "" }
         if state.isRandom { return L10n.string("game_title_random") }
         if state.isDaily, let day = puzzle.dailyDate { return L10n.format("game_title_daily", DayText.short(day)) }
-        return puzzle.title
+        return puzzleTitle(puzzle.title)
     }
 
     private var shareContent: ShareContent? { state.puzzle.flatMap { $0.toShareContent() } }
@@ -314,7 +314,7 @@ struct GameScreen: View {
                 WinPictureReveal(grid: puzzle.grid.map { $0.map(\.intValue) }, palette: palette, animate: !reduceMotion, side: 176)
                     .padding(.top, 18)
                 if !puzzle.title.isEmpty {
-                    Text(puzzle.title)
+                    Text(puzzleTitle(puzzle.title))
                         .font(.app(20, .bold))
                         .foregroundStyle(Color.textPrimary)
                         .multilineTextAlignment(.center)

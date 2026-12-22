@@ -61,8 +61,10 @@ struct PostCard: View {
 
             HStack(spacing: 8) {
                 if showFollowButton {
-                    Button(L10n.string(post.isFollowed ? "post_following" : "post_follow")) { onAction(.follow) }
-                        .font(.footnote.weight(.bold))
+                    // The font sits on the text: on the button, the glass style replaces it with a larger one.
+                    Button { onAction(.follow) } label: {
+                        Text(L10n.string(post.isFollowed ? "post_following" : "post_follow")).font(.app(13, .bold))
+                    }
                         .foregroundStyle(post.isFollowed ? Color.textPrimary : Color.onNeon)
                         .buttonStyle(post.isFollowed ? AppGlassButtonStyle.appGlass : .appGlassProminent)
                         .tint(.neonCyan)
@@ -179,7 +181,7 @@ struct PostCard: View {
     private var footer: some View {
         AdaptiveStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(post.title)
+                Text(puzzleTitle(post.title))
                     .font(.app(15, .bold))
                     .foregroundColor(.textPrimary)
                     .lineLimit(1)

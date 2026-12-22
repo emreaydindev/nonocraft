@@ -195,8 +195,10 @@ private struct WalletStrip: View {
                             .font(.app(17, .bold))
                             .foregroundStyle(Color.textPrimary)
                             .contentTransition(.numericText())
+                            .fixedSize()
+                        // The dots give way first when the row is full.
                         if !dynamicTypeSize.isAccessibilitySize && !unlimitedCrystals {
-                            crystalDots
+                            ViewThatFits(in: .horizontal) { crystalDots; Color.clear.frame(width: 0, height: 0) }
                         }
                     }
                     .accessibilityElement(children: .ignore)

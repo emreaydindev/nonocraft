@@ -337,7 +337,7 @@
     <string name="crafting_new">Yeni tablo</string>
     <string name="crafting_save">Kaydet</string>
     <string name="crafting_saved">Kaydedildi</string>
-    <string name="crafting_unsaved">Kaydedilmemiş değişiklik</string>
+    <string name="crafting_unsaved">Kaydedilmedi</string>
     <string name="crafting_size">Boyut</string>
     <string name="crafting_mode_mono">Tek renk</string>
     <string name="crafting_mode_color">Renkli</string>
@@ -537,7 +537,7 @@
     <string name="premium_start_trial">Ücretsiz denemeyi başlat</string>
     <string name="premium_buy_lifetime">Bir kez satın al (%1$s)</string>
     <string name="premium_s1_b5">Sınırsız ipucu ve ücretsiz canlanma</string>
-    <string name="premium_restore">Satın alımları geri yükle</string>
+    <string name="premium_restore">Geri yükle</string>
     <string name="premium_manage">Aboneliği yönet</string>
     <string name="premium_active_title">Pro üyesin</string>
     <string name="premium_active_lifetime">Bu hesapta ömür boyu Pro etkin.</string>
@@ -686,7 +686,7 @@
     <string name="share_link">Bağlantı paylaş</string>
     <string name="share_message">“%1$s” bulmacasını çözebilir misin? %2$s</string>
     <string name="share_by_creator">Nonocraft\'ta @%1$s</string>
-    <string name="share_failed">Görsel oluşturulamadı</string>
+    <string name="share_failed">Paylaşılamadı. Tekrar dene.</string>
     <string name="shared_puzzle_not_found">Bu bulmaca gizli ya da artık yok.</string>
     <string name="shared_puzzle_title">Paylaşılan bulmaca</string>
     <!-- Offline downloads (D§6) -->
@@ -733,7 +733,7 @@
     <string name="crafting_ai_photo_source">Fotoğraf seç</string>
     <string name="crafting_ai_photo_camera">Fotoğraf çek</string>
     <string name="crafting_ai_photo_library">Galeriden</string>
-    <string name="crafting_ai_crop_title">Kadrajı kaydır ve yakınlaştır</string>
+    <string name="crafting_ai_crop_title">Kırp</string>
     <string name="crafting_ai_crop_use">Fotoğrafı kullan</string>
     <string name="crafting_ai_changed_a11y">Yapay zekânın değiştirdiği %1$d hücre işaretli</string>
     <string name="app_gate_update_required_title">Güncelleme gerekli</string>
@@ -860,4 +860,7 @@
     <string name="tutorial_crystals_title">Kristaller</string>
     <string name="tutorial_crystals_body">Kaybedince bir tane gider. Sen yokken geri dolar.</string>
     <string name="tutorial_column_clue">Sütun ipucu: %1$s</string>
+    <string name="puzzle_level_title">Seviye %1$d</string>
+    <string name="premium_terms">Koşullar</string>
+    <string name="premium_privacy">Gizlilik</string>
 </resources>

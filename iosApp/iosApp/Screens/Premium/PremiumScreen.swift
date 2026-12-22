@@ -279,8 +279,10 @@ struct PremiumScreen: View {
                 .padding(.top, 4)
 
                 // Lifetime is a one-time purchase: no renewal terms to show.
-                if selectedPlan.product.kind != .proLifetime {
-                    Text(renewalNote(selectedPlan.product))
+                // Its place stays, so the plans don't move under the finger when the choice changes.
+                Group {
+                    Text(selectedPlan.product.kind == .proLifetime ? "" : renewalNote(selectedPlan.product))
+                        .lineLimit(2...)
                         .font(.caption2)
                         .foregroundStyle(Color.textSecondary)
                         .multilineTextAlignment(.center)
@@ -325,9 +327,9 @@ struct PremiumScreen: View {
                 .disabled(state.isProcessing)
                 .frame(minHeight: 44)
         }
-        Button(L10n.string("common_terms")) { open(Constants.shared.TERMS_OF_SERVICE_URL) }
+        Button(L10n.string("premium_terms")) { open(Constants.shared.TERMS_OF_SERVICE_URL) }
             .frame(minHeight: 44)
-        Button(L10n.string("common_privacy_policy")) { open(Constants.shared.PRIVACY_POLICY_URL) }
+        Button(L10n.string("premium_privacy")) { open(Constants.shared.PRIVACY_POLICY_URL) }
             .frame(minHeight: 44)
     }
 

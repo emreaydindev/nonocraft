@@ -3217,13 +3217,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move and zoom to frame it"
+            "value" : "Crop"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kadrajı kaydır ve yakınlaştır"
+            "value" : "Kırp"
           }
         }
       }
@@ -4254,13 +4254,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unsaved changes"
+            "value" : "Not saved"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kaydedilmemiş değişiklik"
+            "value" : "Kaydedilmedi"
           }
         }
       }
@@ -9347,13 +9347,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restore purchases"
+            "value" : "Restore"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Satın alımları geri yükle"
+            "value" : "Geri yükle"
           }
         }
       }
@@ -13622,6 +13622,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sütun ipucu: %1$@"
+          }
+        }
+      }
+    },
+    "share_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't share that. Try again."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paylaşılamadı. Tekrar dene."
+          }
+        }
+      }
+    },
+    "puzzle_level_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %1$lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seviye %1$lld"
+          }
+        }
+      }
+    },
+    "premium_terms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koşullar"
+          }
+        }
+      }
+    },
+    "premium_privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik"
           }
         }
       }

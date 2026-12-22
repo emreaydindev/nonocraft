@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.components
 
+import com.neilb.nonocraft.presentation.text.puzzleTitle
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Replay
@@ -287,7 +288,7 @@ fun PostCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = post.title,
+                        text = puzzleTitle(post.title),
                         color = TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,

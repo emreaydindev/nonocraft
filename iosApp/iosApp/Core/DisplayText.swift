@@ -148,3 +148,9 @@ extension FeedNotice {
         }
     }
 }
+
+/// Campaign levels come from the server as "Level 5": the app writes them in its own language.
+func puzzleTitle(_ title: String) -> String {
+    guard title.hasPrefix("Level "), let level = Int(title.dropFirst(6)) else { return title }
+    return L10n.format("puzzle_level_title", level)
+}

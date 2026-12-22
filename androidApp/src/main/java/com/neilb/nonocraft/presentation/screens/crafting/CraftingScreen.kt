@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import androidx.compose.foundation.text.TextAutoSize
 import com.neilb.nonocraft.presentation.theme.OnNeon
 import com.neilb.nonocraft.presentation.theme.DangerRed
 import androidx.compose.material3.AlertDialog
@@ -184,6 +185,7 @@ fun CraftingContent(
                     Text(
                         stringResource(R.string.crafting_title),
                         color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = AppFont,
+                        maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 20.sp),
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(

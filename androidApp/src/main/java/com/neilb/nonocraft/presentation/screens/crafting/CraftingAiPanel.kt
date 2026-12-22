@@ -247,7 +247,7 @@ internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) ->
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(stringResource(R.string.crafting_ai_prompt_note, state.size), color = TextMuted, fontFamily = AppFont, fontSize = 12.sp)
+            Text(stringResource(R.string.crafting_ai_prompt_note, state.size, state.size), color = TextMuted, fontFamily = AppFont, fontSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.crafting_ai_left, ai.remaining(AiFeature.Generate)),

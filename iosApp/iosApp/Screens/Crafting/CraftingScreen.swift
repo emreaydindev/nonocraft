@@ -532,12 +532,12 @@ private struct DetailsCard: View {
             SyncedTextField(placeholder: L10n.string("crafting_title_hint"), value: state.title) {
                 onEvent(CraftingUiEventSetTitle(title: $0))
             }
-            .textFieldStyle(.roundedBorder)
+            .fieldBox()
             SyncedTextField(placeholder: L10n.string("crafting_description_hint"), value: state.description_, axis: .vertical) {
                 onEvent(CraftingUiEventSetDescription(description: $0))
             }
             .lineLimit(2...4)
-            .textFieldStyle(.roundedBorder)
+            .fieldBox()
         }
         .padding(12)
         .background(Color.surfaceDark, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -663,7 +663,7 @@ private struct PublishSheetView: View {
                             SyncedTextField(placeholder: L10n.string("crafting_title_hint"), value: state.title) {
                                 onEvent(CraftingUiEventSetTitle(title: $0))
                             }
-                            .textFieldStyle(.roundedBorder)
+                            .fieldBox()
                             if !state.hasTitle {
                                 Text(L10n.string("crafting_publish_needs_title")).font(.caption).foregroundStyle(Color.textMuted)
                             }
@@ -672,7 +672,7 @@ private struct PublishSheetView: View {
                             onEvent(CraftingUiEventSetDescription(description: $0))
                         }
                         .lineLimit(2...4)
-                        .textFieldStyle(.roundedBorder)
+                        .fieldBox()
                         if let error = sheet.error {
                             Text(error.message()).foregroundStyle(.red).accessibilityAddTraits(.updatesFrequently)
                         }
@@ -740,6 +740,7 @@ struct SyncedTextField: View {
     let placeholder: String
     let value: String
     var axis: Axis = .horizontal
+    var autoFocus = false
     let onChange: (String) -> Void
 
     @State private var text = ""
@@ -748,8 +749,21 @@ struct SyncedTextField: View {
     var body: some View {
         TextField(placeholder, text: $text, axis: axis)
             .focused($focused)
-            .onAppear { text = value }
+            .onAppear {
+                text = value
+                if autoFocus { focused = true }
+            }
             .onChange(of: text) { _, new in if new != value { onChange(new) } }
             .onChange(of: value) { _, new in if !focused && new != text { text = new } }
+    }
+}
+
+extension View {
+    /// The app's text field look; the system's rounded border is a hairline that all but vanishes on a card.
+    func fieldBox() -> some View {
+        padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color.surfaceVariantDark, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.borderDark, lineWidth: 1.5))
     }
 }

@@ -56,10 +56,7 @@ struct SettingsScreen: View {
                 }
                 // Off by default (D§17), and only heard while solving.
                 Toggle(isOn: toggle(\.music, model.viewModel.setMusic)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        SettingsLabel(title: L10n.string("settings_music"), systemImage: "music.note")
-                        Text(L10n.string("settings_music_detail")).font(.caption).foregroundStyle(Color.textMuted)
-                    }
+                    SettingsLabel(title: L10n.string("settings_music"), systemImage: "music.note", detail: L10n.string("settings_music_detail"))
                 }
                 Toggle(isOn: toggle(\.wrongMoveWarning, model.viewModel.setWrongMoveWarning)) {
                     SettingsLabel(title: L10n.string("settings_wrong_move_alert"), systemImage: "exclamationmark.triangle.fill", tint: .dangerRed)

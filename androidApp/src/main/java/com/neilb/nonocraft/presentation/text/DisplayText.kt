@@ -163,3 +163,12 @@ fun relativeTime(epochMillis: Long?, now: Long = System.currentTimeMillis()): St
     now - epochMillis < DateUtils.MINUTE_IN_MILLIS -> stringResource(R.string.time_just_now)
     else -> DateUtils.getRelativeTimeSpanString(epochMillis, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
 }
+
+private val levelTitle = Regex("Level ([0-9]+)")
+
+/** Campaign levels come from the server as "Level 5": the app writes them in its own language. */
+@Composable
+fun puzzleTitle(title: String): String {
+    val level = levelTitle.matchEntire(title)?.groupValues?.get(1)?.toIntOrNull() ?: return title
+    return stringResource(R.string.puzzle_level_title, level)
+}

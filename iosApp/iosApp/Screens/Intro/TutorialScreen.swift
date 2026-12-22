@@ -124,7 +124,7 @@ struct TutorialScreen: View {
             }
         case 1:
             HStack(spacing: 16) {
-                VStack(alignment: .trailing, spacing: 0) {
+                HStack(spacing: 10) {
                     Text("1")
                     Text("3")
                 }
@@ -146,7 +146,7 @@ struct TutorialScreen: View {
         case 3:
             let filled = grid3.filter { $0 != .empty }.count
             HStack(spacing: 16) {
-                VStack(alignment: .trailing, spacing: 0) {
+                HStack(spacing: 10) {
                     Text("3").foregroundColor(.purpleAccent)
                     Text("2").foregroundColor(.gameGold)
                 }

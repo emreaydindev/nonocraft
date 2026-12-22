@@ -1,5 +1,6 @@
 package com.neilb.nonocraft
 
+import com.neilb.nonocraft.domain.model.AppIconStyle
 import com.neilb.nonocraft.common.appLanguageOverride
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -42,6 +43,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 
 /** AppCompatActivity so the per-app language (AppCompatDelegate) also applies below API 33. */
 class MainActivity : AppCompatActivity() {
+    private var launcherIcon: AppIconStyle? = null
+
     private val appViewModel: AppViewModel by viewModel()
     private val audio: AppAudio by inject()
 
@@ -80,7 +83,7 @@ class MainActivity : AppCompatActivity() {
             if (AppPalette.current != palette) AppPalette.current = palette
             LaunchedEffect(palette.isDark) { applySystemBars(palette.isDark) }
             // A Pro icon goes back to Classic when Pro ends; it returns with Pro.
-            LaunchedEffect(appearance.icon) { AppIconSwitcher.apply(applicationContext, appearance.icon) }
+            LaunchedEffect(appearance.icon) { launcherIcon = appearance.icon }
             LaunchedEffect(preferences.soundEffects, preferences.music) {
                 audio.applySettings(soundEffects = preferences.soundEffects, music = preferences.music)
             }
@@ -118,6 +121,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        // Android closes a screen that was opened from the old icon, so the switch waits until the player leaves.
+        if (!isChangingConfigurations) launcherIcon?.let { AppIconSwitcher.apply(applicationContext, it) }
         audio.setForeground(false)
         super.onStop()
     }

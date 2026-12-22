@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.gameplay
 
+import com.neilb.nonocraft.presentation.text.puzzleTitle
 import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Share
@@ -475,7 +476,7 @@ private fun WinCard(
         state.puzzle?.let { puzzle ->
             WinPictureReveal(grid = puzzle.grid, paletteHex = puzzle.paletteHex, animate = celebrate, side = 176.dp)
             if (puzzle.title.isNotEmpty()) {
-                Text(puzzle.title, color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center)
+                Text(puzzleTitle(puzzle.title), color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
         }
         CelebrationStars(rating = result.rating, animate = celebrate)
@@ -579,7 +580,7 @@ private fun gameTitle(state: GameUiState): String {
     return when {
         state.isRandom -> stringResource(R.string.game_title_random)
         state.isDaily && day != null -> stringResource(R.string.game_title_daily, shortDay(day))
-        else -> puzzle.title
+        else -> puzzleTitle(puzzle.title)
     }
 }
 
@@ -614,7 +615,8 @@ private fun GameContent(
         viewModel.event.filterIsInstance<GameEvent.MistakeFlash>().collectLatest { flash ->
             flashCell = flash.row to flash.col
             flashAlpha.snapTo(0.75f)
-            flashAlpha.animateTo(0f, tween(durationMillis = 500))
+            delay(200)
+            flashAlpha.animateTo(0f, tween(durationMillis = 300))
         }
     }
     // A hint's cell is ringed in gold for a moment, then fades.
@@ -624,7 +626,9 @@ private fun GameContent(
         viewModel.event.filterIsInstance<GameEvent.HintRevealed>().collectLatest { hint ->
             hintCell = hint.row to hint.col
             hintAlpha.snapTo(1f)
-            hintAlpha.animateTo(0f, tween(durationMillis = 700, delayMillis = 1100))
+            // A real wait: with animations turned off a tween's delay takes no time and nobody would see it.
+            delay(1100)
+            hintAlpha.animateTo(0f, tween(durationMillis = 700))
         }
     }
     val board = remember(viewModel) {

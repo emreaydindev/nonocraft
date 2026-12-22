@@ -338,7 +338,7 @@
     <string name="crafting_new">New board</string>
     <string name="crafting_save">Save</string>
     <string name="crafting_saved">Saved</string>
-    <string name="crafting_unsaved">Unsaved changes</string>
+    <string name="crafting_unsaved">Not saved</string>
     <string name="crafting_size">Size</string>
     <string name="crafting_mode_mono">Mono</string>
     <string name="crafting_mode_color">Colour</string>
@@ -538,7 +538,7 @@
     <string name="premium_start_trial">Start free trial</string>
     <string name="premium_buy_lifetime">Buy once (%1$s)</string>
     <string name="premium_s1_b5">Endless hints and a free revive</string>
-    <string name="premium_restore">Restore purchases</string>
+    <string name="premium_restore">Restore</string>
     <string name="premium_manage">Manage subscription</string>
     <string name="premium_active_title">You\'re Pro</string>
     <string name="premium_active_lifetime">Lifetime Pro is active on this account.</string>
@@ -687,7 +687,7 @@
     <string name="share_link">Share link</string>
     <string name="share_message">Can you solve “%1$s”? %2$s</string>
     <string name="share_by_creator">@%1$s on Nonocraft</string>
-    <string name="share_failed">Couldn\'t make the image</string>
+    <string name="share_failed">Couldn\'t share that. Try again.</string>
     <string name="shared_puzzle_not_found">This puzzle is private or no longer exists.</string>
     <string name="shared_puzzle_title">Shared puzzle</string>
     <!-- Offline downloads (D§6) -->
@@ -734,7 +734,7 @@
     <string name="crafting_ai_photo_source">Choose a photo</string>
     <string name="crafting_ai_photo_camera">Take a photo</string>
     <string name="crafting_ai_photo_library">From library</string>
-    <string name="crafting_ai_crop_title">Move and zoom to frame it</string>
+    <string name="crafting_ai_crop_title">Crop</string>
     <string name="crafting_ai_crop_use">Use photo</string>
     <string name="crafting_ai_changed_a11y">%1$d cells changed by AI are marked</string>
     <string name="app_gate_update_required_title">Update required</string>
@@ -861,4 +861,7 @@
     <string name="tutorial_crystals_title">Crystals</string>
     <string name="tutorial_crystals_body">Losing a puzzle takes one. They come back while you\'re away.</string>
     <string name="tutorial_column_clue">Column clue: %1$s</string>
+    <string name="puzzle_level_title">Level %1$d</string>
+    <string name="premium_terms">Terms</string>
+    <string name="premium_privacy">Privacy</string>
 </resources>

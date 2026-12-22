@@ -131,11 +131,12 @@ struct AiPromptSheet: View {
         let ai = state.ai
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
-                SyncedTextField(placeholder: L10n.string("crafting_ai_prompt_hint"), value: ai.prompt) {
+                SyncedTextField(placeholder: L10n.string("crafting_ai_prompt_hint"), value: ai.prompt, autoFocus: true) {
                     onEvent(CraftingUiEventSetAiPrompt(prompt: $0))
                 }
+                .fieldBox()
                 .disabled(ai.isRunning)
-                Text(L10n.format("crafting_ai_prompt_note", Int(state.size)))
+                Text(L10n.format("crafting_ai_prompt_note", Int(state.size), Int(state.size)))
                     .font(.caption).foregroundStyle(Color.textMuted)
                 HStack {
                     Text(L10n.format("crafting_ai_left", Int(ai.remaining(feature: .generate))))
