@@ -122,7 +122,7 @@ import com.neilb.nonocraft.presentation.screens.gameplay.components.ReviveCard
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.domain.model.GameMode
-import com.neilb.nonocraft.presentation.screens.gameplay.components.toColor
+import com.neilb.nonocraft.presentation.screens.gameplay.components.toBoardColors
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.BorderDark
@@ -647,7 +647,7 @@ private fun GameControlsPanel(
     isSideBySide: Boolean,
     showColorPatterns: Boolean
 ) {
-    val activeColor = state.puzzle?.paletteHex?.getOrNull(state.selectedColorIndex - 1)?.toColor() ?: NeonCyan
+    val activeColor = state.puzzle?.paletteHex?.toBoardColors()?.getOrNull(state.selectedColorIndex - 1) ?: NeonCyan
     val boardSpeech = rememberBoardSpeech()
     val locale = LocalConfiguration.current.locales[0]
     Column(
@@ -691,7 +691,7 @@ private fun GameControlsPanel(
 
         val palette = state.puzzle?.paletteHex.orEmpty()
         ToolPaletteBar(
-            paletteColors = palette.map { it.toColor() },
+            paletteColors = palette.toBoardColors(),
             usedColors = state.usedColors,
             showColorPatterns = showColorPatterns,
             colorLabels = palette.indices.map { index ->

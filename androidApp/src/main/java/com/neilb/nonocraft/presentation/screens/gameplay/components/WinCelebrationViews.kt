@@ -61,7 +61,7 @@ fun WinPictureReveal(grid: List<List<Int>>, paletteHex: List<String>, animate: B
     LaunchedEffect(Unit) {
         if (animate) progress.animateTo(1f, tween(WinCelebration.REVEAL_MILLIS, easing = LinearEasing))
     }
-    val colors = remember(paletteHex) { paletteHex.map { it.toColor() } }
+    val colors = remember(paletteHex) { paletteHex.toPictureColors() }
     val shape = RoundedCornerShape(12.dp)
     Canvas(
         modifier = Modifier

@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.domain.model
 
+import kotlin.math.sqrt
+import kotlin.math.pow
 /** App themes (Settings › App Theme). Cyberpunk, Retro Wave and Gold are Pro (D§3 perk 11). */
 enum class AppTheme(val id: String, val isPro: Boolean) {
     SYSTEM("system", false),
@@ -177,6 +179,42 @@ object ThemePalettes {
             palette.isDark -> lighten(argb or 0xFF000000, surface)
             else -> palette.textPrimary
         }
+
+    /** The colours of a finished picture (cards, thumbnails, avatars), colour 1 first. See [drawingInks]. */
+    fun pictureInks(argbs: List<Long>, palette: ThemePalette): List<Long> = drawingInks(argbs, palette, MIN_INK_CONTRAST)
+
+    /** The colours of a board being played; darker on Light than in a picture, the clue numbers use them too. */
+    fun gameInks(argbs: List<Long>, palette: ThemePalette): List<Long> = drawingInks(argbs, palette, MIN_CLUE_CONTRAST_LIGHT)
+
+    /**
+     * [boardInk] for a whole drawing. With several colours on a light theme a pale one keeps its hue and is
+     * only darkened to [target] (white becomes a light grey, yellow stays yellow), a bit more when it would
+     * look like another colour of the drawing. A lone pale colour still turns into the text colour.
+     */
+    private fun drawingInks(argbs: List<Long>, palette: ThemePalette, target: Double): List<Long> {
+        if (palette.isDark || argbs.distinct().size < 2) return argbs.map { boardInk(it, palette) }
+        val (pale, clear) = argbs.distinct().partition { contrast(it or 0xFF000000, palette.surface) < MIN_INK_CONTRAST }
+        val shown = clear.associateWith { it }.toMutableMap()
+        for (ink in pale.sortedByDescending { contrast(it or 0xFF000000, 0xFF000000) }) {
+            shown[ink] = (0..30).map { darken(ink, it / 50.0) }.firstOrNull { c ->
+                contrast(c, palette.surface) >= target && shown.values.all { distance(it, c) >= MIN_INK_DISTANCE }
+            } ?: darken(ink, 0.6)
+        }
+        return argbs.map { shown.getValue(it) }
+    }
+
+    private fun darken(argb: Long, share: Double): Long {
+        fun channel(shift: Int): Long = (((argb shr shift) and 0xFF) * (1 - share)).toLong() shl shift
+        return 0xFF000000 or channel(16) or channel(8) or channel(0)
+    }
+
+    private fun distance(a: Long, b: Long): Double =
+        sqrt(listOf(16, 8, 0).sumOf { s -> (((a shr s) and 0xFF) - ((b shr s) and 0xFF)).toDouble().pow(2) })
+
+    private const val MIN_CLUE_CONTRAST_LIGHT = 2.2
+
+    /** Two colours of one drawing closer than this (in RGB) are hard to tell apart. */
+    private const val MIN_INK_DISTANCE = 40.0
 
     /** Below this a colour can't be told from what it is drawn on. */
     const val MIN_INK_CONTRAST = 1.6

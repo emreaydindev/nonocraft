@@ -145,7 +145,7 @@ fun GameGridArea(
 ) {
     // Room for every clue number of a big board in each colour, plain and dimmed; the default keeps 8.
     val textMeasurer = rememberTextMeasurer(cacheSize = 512)
-    val colors = remember(puzzle.paletteHex) { puzzle.paletteHex.map { it.toColor() } }
+    val colors = remember(puzzle.paletteHex) { puzzle.paletteHex.toBoardColors() }
     // Keyed by the board size so a new puzzle starts at the default zoom, but a recreation keeps it.
     var zoom by rememberSaveable(puzzle.size, stateSaver = BoardZoomSaver) { mutableStateOf(BoardZoom.DEFAULT) }
     val currentOnCellClick by rememberUpdatedState(onCellClick)

@@ -2,6 +2,7 @@ package com.neilb.nonocraft.presentation.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -15,6 +16,10 @@ import com.neilb.nonocraft.domain.model.ThemePalettes
 @Composable
 fun CoverArt(cells: List<List<Long?>>, modifier: Modifier = Modifier, alpha: Float = 1f, empty: Color = SurfaceVariantDark) {
     val palette = AppPalette.current
+    val inks = remember(cells, palette) {
+        val used = cells.flatten().filterNotNull().distinct()
+        used.zip(ThemePalettes.pictureInks(used, palette)).toMap()
+    }
     Canvas(modifier) {
         val rows = cells.size
         val cols = cells.firstOrNull()?.size ?: return@Canvas
@@ -24,7 +29,7 @@ fun CoverArt(cells: List<List<Long?>>, modifier: Modifier = Modifier, alpha: Flo
         cells.forEachIndexed { r, row ->
             row.forEachIndexed { c, argb ->
                 drawRoundRect(
-                    color = argb?.let { Color(ThemePalettes.boardInk(it, palette)).copy(alpha = alpha) } ?: empty,
+                    color = inks[argb]?.let { Color(it).copy(alpha = alpha) } ?: empty,
                     topLeft = Offset(c * w + gap / 2, r * h + gap / 2),
                     size = Size(w - gap, h - gap),
                     cornerRadius = CornerRadius(minOf(w, h) * 0.14f),

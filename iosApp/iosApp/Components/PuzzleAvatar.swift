@@ -35,7 +35,7 @@ struct PixelArt: View {
 
     var body: some View {
         let rows = art.cells.map { $0.map { Int(truncating: $0) } }
-        let colors = art.colors.map { Color(boardInkArgb: Int64(truncating: $0)) }
+        let colors = [Color].pictureInks(art.colors)
         return Canvas { context, canvas in
             let cols = max(rows.map(\.count).max() ?? 1, 1)
             let cell = min(canvas.width / CGFloat(cols), canvas.height / CGFloat(rows.count))

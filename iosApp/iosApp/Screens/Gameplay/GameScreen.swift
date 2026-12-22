@@ -54,7 +54,7 @@ struct GameScreen: View {
 
     private var paletteHex: [String] { state.puzzle?.paletteHex ?? [] }
 
-    private var palette: [Color] { paletteHex.map { Color(boardInkHex: $0) } }
+    private var palette: [Color] { .gameInks(paletteHex.map(\.puzzleArgb)) }
 
     private var userGrid: [[Int]] { state.userGrid.map { $0.map(\.intValue) } }
 
@@ -311,7 +311,7 @@ struct GameScreen: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             if let puzzle = state.puzzle {
-                WinPictureReveal(grid: puzzle.grid.map { $0.map(\.intValue) }, palette: palette, animate: !reduceMotion, side: 176)
+                WinPictureReveal(grid: puzzle.grid.map { $0.map(\.intValue) }, palette: .pictureInks(paletteHex.map(\.puzzleArgb)), animate: !reduceMotion, side: 176)
                     .padding(.top, 18)
                 if let reveal = revealText(puzzle) {
                     Text(reveal)

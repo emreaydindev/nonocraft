@@ -3,6 +3,7 @@ package com.neilb.nonocraft.presentation.mapper
 import com.neilb.nonocraft.data.mapper.inkColours
 import com.neilb.nonocraft.data.mapper.toPuzzle
 import com.neilb.nonocraft.data.remote.dto.PuzzleDto
+import com.neilb.nonocraft.domain.model.ThemePalettes
 import com.neilb.nonocraft.presentation.model.Difficulty
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,7 +41,7 @@ class PuzzleUiMapperTest {
     fun aCardDrawsEveryColour() {
         val item = PuzzleDto(id = "p", title = "t", size = 2, paletteHex = listOf("#FFFFFF", "#E24B4A", "#22C55E"), grid = listOf(listOf(1, 2), listOf(0, 1))).toPuzzle().toPostItem()
         assertEquals(0xFFE24B4A, item.accentColor)
-        assertEquals(listOf(0xFFE24B4A, 0xFF22C55E, null), listOf(1, 2, 0).map(item::inkOf))
+        assertEquals(listOf(0xFFE24B4A, 0xFF22C55E, null), listOf(1, 2, 0).map { item.inkOf(it, item.shownInks(ThemePalettes.dark)) })
     }
 
     @Test

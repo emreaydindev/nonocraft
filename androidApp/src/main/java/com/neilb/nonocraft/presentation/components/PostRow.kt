@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import com.neilb.nonocraft.presentation.text.authorHandle
 import com.neilb.nonocraft.presentation.theme.AppPalette
-import com.neilb.nonocraft.domain.model.ThemePalettes
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.pluralStringResource
 import com.neilb.nonocraft.R
@@ -30,6 +29,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -126,10 +126,11 @@ fun PostRow(
 @Composable
 fun PostThumbnail(post: PostItem, modifier: Modifier = Modifier) {
     val palette = AppPalette.current
+    val inks = remember(post, palette) { post.shownInks(palette) }
     if (post.showsPicture()) {
         PostPatternThumbnail(
             pattern = post.pattern,
-            inkOf = { cell -> post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, palette)) } },
+            inkOf = { cell -> post.inkOf(cell, inks)?.let { Color(it) } },
             modifier = modifier,
         )
     } else {

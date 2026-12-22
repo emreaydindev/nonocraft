@@ -56,7 +56,7 @@ struct PostRow: View {
 
 extension PostItem {
     /// The pattern's colours as the current theme shows them, colour 1 first.
-    var inkColors: [Color] { palette.map { Color(boardInkArgb: $0.int64Value) } }
+    var inkColors: [Color] { .pictureInks(palette) }
 }
 
 /// The post's pixel pattern drawn small, for thumbnails.

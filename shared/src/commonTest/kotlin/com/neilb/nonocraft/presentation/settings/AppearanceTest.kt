@@ -144,6 +144,24 @@ class AppearanceTest {
     }
 
     @Test
+    fun paleColoursOfADrawingKeepTheirHueOnLight() {
+        val white = 0xFFFFFFFF; val pale = 0xFFCBD5E1; val yellow = 0xFFFACC15; val black = 0xFF000000; val grey = 0xFF94A3B8
+        val drawing = listOf(white, pale, yellow, black, grey)
+        for (inks in listOf(ThemePalettes.pictureInks(drawing, ThemePalettes.light), ThemePalettes.gameInks(drawing, ThemePalettes.light))) {
+            assertEquals(listOf(black, grey), inks.drop(3), "clear colours stay")
+            for (i in inks.indices) {
+                assertTrue(ThemePalettes.contrast(inks[i], ThemePalettes.light.surface) >= ThemePalettes.MIN_INK_CONTRAST)
+                for (j in 0 until i) assertTrue(inks[i] != inks[j])
+            }
+            assertTrue(inks.take(3).all { ThemePalettes.contrast(it, black) > 4 }, "none turns dark: $inks")
+            assertTrue(((inks[2] shr 16) and 0xFF) > (inks[2] and 0xFF) * 4, "yellow stays yellow")
+        }
+        // A lone white ink still becomes readable text colour, and dark themes are untouched.
+        assertEquals(listOf(ThemePalettes.light.textPrimary), ThemePalettes.pictureInks(listOf(white), ThemePalettes.light))
+        assertEquals(drawing.map { ThemePalettes.boardInk(it, ThemePalettes.dark) }, ThemePalettes.gameInks(drawing, ThemePalettes.dark))
+    }
+
+    @Test
     fun chapterColoursAreReadable() {
         assertEquals(CampaignProgress.chapterOf(CampaignProgress.DEFAULT_TOTAL_LEVELS), ChapterTheme.entries.size)
         assertEquals(100, ChapterTheme.entries.map { it.id }.toSet().size)

@@ -1,6 +1,8 @@
 package com.neilb.nonocraft.presentation.model
 
 import com.neilb.nonocraft.domain.model.PuzzleOrigin
+import com.neilb.nonocraft.domain.model.ThemePalette
+import com.neilb.nonocraft.domain.model.ThemePalettes
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -45,8 +47,11 @@ data class PostItem(
     /** AI chose the colours. */
     val isAiColored: Boolean = false,
 ) {
-    /** ARGB of a [pattern] cell; null for an empty one. */
-    fun inkOf(cell: Int): Long? = if (cell <= 0) null else palette.getOrNull(cell - 1) ?: accentColor
+    /** The drawing's colours in [theme], colour 1 first; never empty. */
+    fun shownInks(theme: ThemePalette): List<Long> = ThemePalettes.pictureInks(palette.ifEmpty { listOf(accentColor) }, theme)
+
+    /** The colour of a [pattern] cell out of [shownInks]; null for an empty one. */
+    fun inkOf(cell: Int, inks: List<Long>): Long? = if (cell <= 0) null else inks.getOrElse(cell - 1) { inks.first() }
 }
 
 /**

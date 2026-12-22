@@ -86,26 +86,45 @@ extension UIColor {
 }
 
 extension Color {
-    /// A puzzle colour as the board shows it in the current theme: white ink turns into the text colour
-    /// on Light (shared `ThemePalettes.boardInk`), so mono puzzles stay readable; near-black turns grey on dark themes.
-    init(boardInkHex hex: String) {
-        let digits = hex.trimmingCharacters(in: CharacterSet(charactersIn: "# "))
-        guard digits.count == 6, let value = Int64(digits, radix: 16) else { self = .gray; return }
-        let argb = value | 0xFF000000
-        let theme = ThemeStore.shared.theme
-        self.init(uiColor: UIColor { traits in
-            let palette = ThemePalettes.shared.of(theme: theme, systemIsDark: traits.userInterfaceStyle != .light)
-            return UIColor(argb: ThemePalettes.shared.boardInk(argb: argb, palette: palette, surface: palette.surface))
-        })
-    }
-
-    /// The same rule for colours that arrive as ARGB (post previews, avatars, share cards).
+    /// One colour out of context, such as a post's accent (shared `ThemePalettes.boardInk`): white turns into
+    /// the text colour on Light, near-black turns grey on dark themes. Whole drawings use `pictureInks` / `gameInks`.
     init(boardInkArgb argb: Int64) {
         let theme = ThemeStore.shared.theme
         self.init(uiColor: UIColor { traits in
             let palette = ThemePalettes.shared.of(theme: theme, systemIsDark: traits.userInterfaceStyle != .light)
             return UIColor(argb: ThemePalettes.shared.boardInk(argb: argb, palette: palette, surface: palette.surface))
         })
+    }
+}
+
+extension Array where Element == Color {
+    /// The colours of a finished picture in the current theme, colour 1 first (shared `ThemePalettes.pictureInks`).
+    static func pictureInks(_ argbs: [KotlinLong]) -> [Color] {
+        shown(argbs) { ThemePalettes.shared.pictureInks(argbs: argbs, palette: $0) }
+    }
+
+    /// The colours of a board being played; the clue numbers use them too (`ThemePalettes.gameInks`).
+    static func gameInks(_ argbs: [KotlinLong]) -> [Color] {
+        shown(argbs) { ThemePalettes.shared.gameInks(argbs: argbs, palette: $0) }
+    }
+
+    private static func shown(_ argbs: [KotlinLong], _ rule: @escaping (ThemePalette) -> [KotlinLong]) -> [Color] {
+        let theme = ThemeStore.shared.theme
+        return argbs.indices.map { index in
+            Color(uiColor: UIColor { traits in
+                let palette = ThemePalettes.shared.of(theme: theme, systemIsDark: traits.userInterfaceStyle != .light)
+                return UIColor(argb: rule(palette)[index].int64Value)
+            })
+        }
+    }
+}
+
+extension String {
+    /// "#RRGGBB" as opaque ARGB; grey when it can't be read.
+    var puzzleArgb: KotlinLong {
+        let digits = trimmingCharacters(in: CharacterSet(charactersIn: "# "))
+        let value = digits.count == 6 ? Int64(digits, radix: 16) : nil
+        return KotlinLong(value: (value ?? 0x888888) | 0xFF000000)
     }
 }
 

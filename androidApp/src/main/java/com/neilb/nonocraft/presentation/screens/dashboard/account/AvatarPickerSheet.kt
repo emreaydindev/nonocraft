@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,7 +47,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.presentation.components.EmptyState
 import com.neilb.nonocraft.presentation.components.PostPatternThumbnail
-import com.neilb.nonocraft.domain.model.ThemePalettes
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.avatar.AvatarPickerViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
@@ -118,6 +118,7 @@ fun AvatarPickerSheet(onDismiss: () -> Unit, onDraw: () -> Unit, viewModel: Avat
 @Composable
 private fun Picture(post: PostItem, isCurrent: Boolean, isSaving: Boolean, onClick: () -> Unit) {
     val palette = AppPalette.current
+    val inks = remember(post, palette) { post.shownInks(palette) }
     val shape = RoundedCornerShape(14.dp)
     Box(
         modifier = Modifier
@@ -130,7 +131,7 @@ private fun Picture(post: PostItem, isCurrent: Boolean, isSaving: Boolean, onCli
     ) {
         PostPatternThumbnail(
             pattern = post.pattern,
-            inkOf = { cell -> post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, palette)) } },
+            inkOf = { cell -> post.inkOf(cell, inks)?.let { Color(it) } },
             modifier = Modifier.fillMaxSize(),
         )
         if (isSaving) CircularProgressIndicator(color = NeonCyan, modifier = Modifier.size(28.dp))

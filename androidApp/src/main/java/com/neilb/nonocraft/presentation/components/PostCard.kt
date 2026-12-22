@@ -189,6 +189,8 @@ fun PostCard(
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        val palette = AppPalette.current
+                        val inks = remember(post, palette) { post.shownInks(palette) }
                         post.pattern.forEach { row ->
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -200,7 +202,7 @@ fun PostCard(
                                             .weight(1f)
                                             .aspectRatio(1f)
                                             .clip(RoundedCornerShape(2.dp))
-                                            .background(post.inkOf(cell)?.let { Color(ThemePalettes.boardInk(it, AppPalette.current)) } ?: SurfaceVariantDark)
+                                            .background(post.inkOf(cell, inks)?.let { Color(it) } ?: SurfaceVariantDark)
                                     )
                                 }
                             }

@@ -351,15 +351,15 @@ private fun ToolItem(
     }
 }
 
-/** A puzzle colour as the board shows it in the current theme (white ink turns dark on Light). */
-fun String.toColor(): Color {
-    return try {
-        val argb = this.toColorInt().toLong() and 0xFFFFFFFFL
-        Color(ThemePalettes.boardInk(argb, AppPalette.current))
-    } catch (e: Exception) {
-        Color.Gray
-    }
-}
+/** A puzzle's colours as the board shows them in the current theme, colour 1 first (`ThemePalettes.gameInks`). */
+fun List<String>.toBoardColors(): List<Color> =
+    ThemePalettes.gameInks(map { it.toArgbOrGray() }, AppPalette.current).map { Color(it) }
+
+/** The same colours in the finished picture (`ThemePalettes.pictureInks`). */
+fun List<String>.toPictureColors(): List<Color> =
+    ThemePalettes.pictureInks(map { it.toArgbOrGray() }, AppPalette.current).map { Color(it) }
+
+private fun String.toArgbOrGray(): Long = runCatching { toColorInt().toLong() and 0xFFFFFFFFL }.getOrDefault(0xFF888888)
 
 private fun Modifier.rippleClickable(onClick: () -> Unit): Modifier = composed {
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = ripple(color = Color(0xFF0D0D10)), onClick = onClick)

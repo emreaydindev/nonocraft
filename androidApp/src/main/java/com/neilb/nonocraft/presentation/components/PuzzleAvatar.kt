@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +70,7 @@ fun PuzzleAvatar(
 @Composable
 fun PixelArt(art: Avatar, modifier: Modifier = Modifier) {
     val palette = AppPalette.current
+    val inks = remember(art, palette) { ThemePalettes.pictureInks(art.colors, palette) }
     Canvas(modifier) {
         val rows = art.cells.size
         val cols = art.cells.maxOf { it.size }.coerceAtLeast(1)
@@ -78,9 +80,9 @@ fun PixelArt(art: Avatar, modifier: Modifier = Modifier) {
         art.cells.forEachIndexed { r, row ->
             row.forEachIndexed { c, value ->
                 if (value > 0) {
-                    val argb = art.colors.getOrElse(value - 1) { art.colors.first() }
+                    val argb = inks.getOrElse(value - 1) { inks.first() }
                     drawRect(
-                        color = Color(ThemePalettes.boardInk(argb, palette)),
+                        color = Color(argb),
                         topLeft = Offset(left + c * cell, top + r * cell),
                         // A hair wider so neighbouring cells don't show seams.
                         size = Size(cell + 0.5f, cell + 0.5f),
