@@ -14,6 +14,15 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 - **Premium paywall:** monthly / yearly (trial, highlighted) / lifetime from RevenueCat, perks from D§3, restore.
 - **Crafting (create puzzle):** editor with local drafts on both platforms (S6); publishing still missing.
 
+## Walkthrough fixes (2026-12-22, `kmp`, not pushed)
+The full list with what was seen on which device is in `../TODO.md`. What a later session should know:
+- Filled cells are final and a finished line crosses its remaining cells (`BoardLines`, `GameViewModel`); the stick's pace lives in shared `StickPacer`.
+- Unsolved community puzzles show a cover pattern (`CoverPattern`), never the answer; own puzzles show their picture.
+- `ChapterTheme` gives each chapter its title, icon and colour; `AppTheme` has a Pro Gold theme.
+- Level titles come from the server in English ("Level 5"); show puzzle titles through `puzzleTitle()` in `DisplayText`.
+- Android switches the launcher icon in `MainActivity.onStop`: switching while the app is open makes Android close it.
+- Music plays only while a puzzle is open. Language can be changed in Settings on both platforms.
+
 ## Core MVP (do these first)
 The app's frame is real (auth, game board and engine, economy, Pro, ads, layouts, accessibility, TR/EN), but most screens around the game still show demo or mock data. Finish this section before any polish item below. Findings from a code read on 2026-11-26 against the design above and `DECISIONS.md`.
 
