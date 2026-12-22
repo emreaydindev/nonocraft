@@ -22,12 +22,12 @@ def cubes(seed,cols,n,z=1,box=(0,1080,380,1880),avoid=(210,870)):
 T={"en":dict(
  s1=("Solve the clues.<br>Reveal the picture.",""),s2=("1,500 levels.<br>1,500 pictures.","100 chapters to explore"),s3=("A new puzzle<br>every day","Keep your streak alive"),
  s4=("No mistakes?<br>Three stars.",""),s5=("Draw your<br>own puzzles","Nonocraft checks they can be solved"),s6=("Share them.<br>Let others solve.",""),
- s7=("Make it yours","Some themes are part of Pro"),s8=("No internet?<br>Keep playing.","Random puzzles that never run out"),
+ s7=("Make it yours",""),s8=("No internet?<br>Keep playing.","Random puzzles that never run out"),
  f=("Solve the clues.","Reveal the picture.")),
 "tr":dict(
  s1=("İpuçlarını çöz.<br>Resmi ortaya çıkar.",""),s2=("1.500 seviye.<br>1.500 resim.","Keşfedilecek 100 bölüm"),s3=("Her gün yeni<br>bir bulmaca","Serini sakın bozma"),
  s4=("Hatasız çöz,<br>üç yıldızı kap",""),s5=("Kendi<br>bulmacanı çiz","Çözülebilir mi, anında gör"),s6=("Paylaş,<br>başkaları çözsün",""),
- s7=("Tarzını seç","Bazı temalar Pro'ya dahil"),s8=("İnternet yok mu?<br>Oynamaya devam.","Hiç bitmeyen rastgele bulmacalar"),
+ s7=("Tarzını seç",""),s8=("İnternet yok mu?<br>Oynamaya devam.","Hiç bitmeyen rastgele bulmacalar"),
  f=("İpuçlarını çöz.","Resmi ortaya çıkar."))}
 def page(name,lang,bg,body,key,fs=112,g="#ffffff12",ink="#fff",suby=None,extra="",glow=""):
     h,s=T[lang][key]; lines=h.count("<br>")+1; suby=suby or 104+lines*fs*1.02+26
@@ -44,8 +44,8 @@ def build(L):
     page("s4",L,"linear-gradient(170deg,#e11d48,#9f1239 50%,#4c0519)",phone(f"win_{L}",790,145,560)+vox("samurai",690,480,1395,4)+conf,"s4",118,glow=glow("#fda4af",540,820,1300,.6))
     page("s5",L,"linear-gradient(170deg,#fde047,#facc15 45%,#f59e0b)",phone(f"edit_{L}",800,140,630)+vox("bee",720,500,1275,0)+cubes(21,["#111827","#38bdf8","#f97316","#ffffff"],16,avoid=(110,930)),"s5",124,g="#00000010",ink="#1c1503",glow=glow("#fffbeb",540,800,1300,.8))
     page("s6",L,"linear-gradient(170deg,#0d9488,#115e59 50%,#042f2e)",phone(f"feed_{L}",790,145,560)+vox("icecream",640,-190,1300,-6)+vox("whale",760,500,1290,0)+cubes(5,["#fb7185","#f9a8d4","#fdba74","#7dd3fc"],14,avoid=(110,930)),"s6",112,glow=glow("#5eead4",540,800,1300,.55))
-    p="".join(phone(f"th-{k}_{L}",w,x,y,f"rotate({r}deg)",z) for k,w,x,y,r,z in [("theme_retro",560,-215,1010,-16,2),("theme_dark",560,735,1010,16,2),("theme_light",610,-70,560,-9,3),("theme_gold",610,540,560,9,3),("theme_cyberpunk",650,215,470,0,4)])
-    page("s7",L,"linear-gradient(165deg,#f97316,#ec4899 45%,#7c3aed)",p+cubes(31,["#facc15","#22d3ee","#f8fafc","#ff71ce"],18,z=1,box=(0,1080,330,800),avoid=(230,800))+vox("cube",720,180,1270,0),"s7",140,glow=glow("#fde68a",540,760,1300,.6))
+    p="".join(phone(f"th-{k}_{L}",w,x,y,f"rotate({r}deg)",z) for k,w,x,y,r,z in [("theme_retro",560,-215,960,-16,2),("theme_dark",560,735,960,16,2),("theme_light",610,-70,480,-9,3),("theme_gold",610,540,480,9,3),("theme_cyberpunk",690,195,370,0,4)])
+    page("s7",L,"linear-gradient(165deg,#f97316,#ec4899 45%,#7c3aed)",p+cubes(31,["#facc15","#22d3ee","#f8fafc","#ff71ce"],18,z=1,box=(0,1080,330,800),avoid=(230,800))+vox("cube",720,180,1250,0),"s7",150,glow=glow("#fde68a",540,760,1300,.6))
     clouds=vox("cloud",560,-190,430,0,1)+vox("cloud2",520,760,640,0,1)+vox("cloud2",460,-210,1180,0,1)+vox("cloud",620,690,1480,0,7)
     page("s8",L,"linear-gradient(175deg,#4338ca,#6366f1 45%,#f472b6)",clouds+phone(f"random_{L}",790,145,630)+vox("rocket",660,-190,1310,-4)+vox("balloon",430,740,640,6),"s8",116 if L=="en" else 108,glow=glow("#c7d2fe",540,800,1300,.4))
     a,b=T[L]["f"]
