@@ -1,12 +1,17 @@
 package com.neilb.nonocraft.domain.model
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
 /** A solved campaign level and its best rating (1–3 stars, D§1). */
+@Serializable
 data class CompletedLevel(val level: Int, val bestRating: Int)
 
 /**
  * A chapter of the campaign (D§8): 15 levels; it opens once the previous chapter is finished (any
  * rating), and finishing it grants a one-time bonus hint.
  */
+@Serializable
 data class CampaignChapter(
     val number: Int,
     val firstLevel: Int,
@@ -34,6 +39,7 @@ data class LevelNode(val level: Int, val state: LevelNodeState, val bestRating: 
  * The player's campaign (D§8). [currentLevel] is the lowest level not solved yet, null once all
  * are solved. A level is open when it is solved or not after the current one; later ones are locked.
  */
+@Serializable
 data class CampaignProgress(
     val totalLevels: Int,
     val currentLevel: Int?,
@@ -42,6 +48,7 @@ data class CampaignProgress(
     /** From the server; derived from [totalLevels] and [completed] when it sent none (guests). */
     val chapters: List<CampaignChapter> = deriveChapters(totalLevels, completed, emptySet()),
 ) {
+    @Transient
     private val ratings: Map<Int, Int> = completed.associate { it.level to it.bestRating }
 
     val isFinished: Boolean get() = totalLevels > 0 && currentLevel == null

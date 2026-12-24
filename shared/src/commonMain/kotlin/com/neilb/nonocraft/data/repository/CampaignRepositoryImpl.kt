@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.data.local.SessionCache
 import com.neilb.nonocraft.data.mapper.toAvatar
 import com.neilb.nonocraft.data.mapper.toPuzzle
 import com.neilb.nonocraft.domain.model.Avatar
@@ -15,13 +17,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class CampaignRepositoryImpl(private val api: CampaignApiService) : CampaignRepository {
+class CampaignRepositoryImpl(private val api: CampaignApiService, private val saved: SessionCache? = null) : CampaignRepository {
     private val _progress = MutableStateFlow<CampaignProgress?>(null)
     override val progress: StateFlow<CampaignProgress?> = _progress.asStateFlow()
 
     override suspend fun refresh(): Resource<CampaignProgress> =
         safeApiCall { api.getProgress() }.mapData { it.toCampaignProgress() }.also { result ->
-            if (result is Resource.Success) _progress.value = result.data
+            if (result is Resource.Success) {
+                _progress.value = result.data
+                saved?.campaign = result.data
+            } else if (result is Resource.Error && result.error.code == ErrorCode.NETWORK && _progress.value == null) {
+                // Offline launch: where the player was.
+                _progress.value = saved?.campaign
+            }
         }
 
     private val _solvedArt = MutableStateFlow<Map<Int, Avatar>>(emptyMap())
@@ -38,6 +46,7 @@ class CampaignRepositoryImpl(private val api: CampaignApiService) : CampaignRepo
 
     override fun clear() {
         _progress.value = null
+        saved?.campaign = null
         _solvedArt.value = emptyMap()
     }
 }
