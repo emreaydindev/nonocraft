@@ -233,8 +233,13 @@ fun CraftingContent(
                         }
                     }
                 } else {
+                    val pageScroll = rememberScrollState()
+                    // The AI buttons are at the bottom, its progress and answer at the board.
+                    LaunchedEffect(state.ai.isRunning, state.ai.error) {
+                        if (state.ai.isRunning || state.ai.error != null) pageScroll.animateScrollTo(0)
+                    }
                     Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                        Modifier.fillMaxSize().verticalScroll(pageScroll).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {

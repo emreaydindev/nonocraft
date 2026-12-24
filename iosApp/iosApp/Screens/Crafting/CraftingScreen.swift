@@ -53,21 +53,27 @@ private struct CraftingContent: View {
                     }
                     .padding(20)
                 } else {
-                    ScrollView {
-                        VStack(spacing: 14) {
-                            CheckLine(state: state, onEvent: onEvent)
-                            if !state.ai.isRunning { AiStatusView(state: state, onEvent: onEvent) }
-                            EditorBoard(state: state, onEvent: onEvent)
-                                .aspectRatio(1, contentMode: .fit)
-                                .frame(maxWidth: 560)
-                            controls.frame(maxWidth: 560)
+                    ScrollViewReader { page in
+                        ScrollView {
+                            VStack(spacing: 14) {
+                                CheckLine(state: state, onEvent: onEvent).id("top")
+                                if !state.ai.isRunning { AiStatusView(state: state, onEvent: onEvent) }
+                                EditorBoard(state: state, onEvent: onEvent)
+                                    .aspectRatio(1, contentMode: .fit)
+                                    .frame(maxWidth: 560)
+                                controls.frame(maxWidth: 560)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity)
+                        // Drawing on the board must not scroll the page.
+                        .scrollBounceBehavior(.basedOnSize)
+                        // The AI buttons are at the bottom, its progress and answer at the board.
+                        .onChange(of: state.ai.isRunning || state.ai.error != nil) { _, shows in
+                            if shows { withAnimation { page.scrollTo("top", anchor: .top) } }
+                        }
                     }
-                    // Drawing on the board must not scroll the page.
-                    .scrollBounceBehavior(.basedOnSize)
                 }
             }
         }

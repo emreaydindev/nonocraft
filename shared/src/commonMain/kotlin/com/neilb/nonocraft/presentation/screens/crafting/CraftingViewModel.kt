@@ -624,8 +624,8 @@ class CraftingViewModel(
         const val CHECK_DEBOUNCE_MS = 200L
         /** Palette size (background + 4 colours) for AI boards in colour mode. */
         const val AI_COLORS = 5
-        /** Colorize gives every part of the drawing its own colour. */
-        const val COLORIZE_COLORS = 8
+        /** Colorize gives every part of the drawing its own colour (6 is the most the server takes). */
+        const val COLORIZE_COLORS = 6
         val QUOTA_RETRIES_MS = listOf(1_500L, 3_000L, 5_000L, 10_000L, 20_000L, 30_000L)
 
     }
