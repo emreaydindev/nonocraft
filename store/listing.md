@@ -111,7 +111,7 @@ Gridverse artık Nonocraft: elle çizilmiş 1.500 bölüm, günlük bulmaca, çi
 
 # Data safety answers
 
-App content › Data safety. Written from what the app does on 2026-12-24 plus Crashlytics and Analytics, which are planned. **If those two are not in the release, leave out the lines marked (planned).** Compare with the Google Mobile Ads, Firebase and RevenueCat disclosure pages when you fill it in, because SDKs change.
+App content › Data safety. Written from what the app does on 2026-12-24, usage statistics (Firebase Analytics) included, plus Crashlytics, which is planned. **If Crashlytics is not in the release, leave out the line marked (planned).** Compare with the Google Mobile Ads, Firebase and RevenueCat disclosure pages when you fill it in, because SDKs change.
 
 **First questions**
 - Collects or shares user data: **yes**
@@ -125,21 +125,21 @@ App content › Data safety. Written from what the app does on 2026-12-24 plus C
 |---|---|---|---|---|
 | Name (only from Google sign-in, to suggest a username) | yes | no | optional | Account management |
 | Email address | yes | no | optional | Account management, app functionality |
-| User IDs | yes | no | required | App functionality, account management, analytics (planned) |
+| User IDs | yes | no | required | App functionality, account management |
 | Approximate location (AdMob, from the IP address) | yes | yes | required | Advertising |
 | Purchase history | yes | no | optional | App functionality |
 | Photos (made into a puzzle and thrown away at once: tick "processed ephemerally") | yes | no | optional | App functionality |
-| App interactions | yes | yes | required | App functionality, advertising, analytics |
+| App interactions (the usage statistics can be turned off, the game results and ads can't) | yes | yes | required | App functionality, advertising, analytics |
 | Other user-generated content (puzzles, comments, lists, bio) | yes | no | optional | App functionality |
-| Crash logs (planned) | yes | no | required | Analytics |
+| Crash logs (planned; same switch as the usage statistics) | yes | no | optional | Analytics |
 | Diagnostics (AdMob) | yes | yes | required | Advertising, analytics |
-| Device or other IDs (advertising ID, push token) | yes | yes | required | Advertising, app functionality |
+| Device or other IDs (advertising ID, push token, Firebase's random installation ID) | yes | yes | required | Advertising, app functionality, analytics |
 
 Not collected: phone number, address, card details, precise location, contacts, calendar, messages, files, audio, health, web history.
 
 # Other forms
 
-- Ads: **yes**. Advertising ID: **yes**, for advertising (and analytics, planned)
+- Ads: **yes**. Advertising ID: **yes**, for advertising only. Our usage statistics don't use it
 - Target age: 13–15, 16–17, 18 and over. Nothing below 13
 - Content rating: a game with user-made content and chat-like comments that can be reported and blocked, and digital purchases. No violence, gambling, sex or drugs
 - News, health, finance, government app: no

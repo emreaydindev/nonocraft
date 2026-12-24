@@ -56,6 +56,12 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 - `AppVersion.gate`: maintenance beats forced update beats optional update. Any 503 `MAINTENANCE` answer triggers a config check (`maintenanceAnswers`).
 - `features.ads` off hides every ad, `features.social` off closes the feed and comments (`SOCIAL_OFF`), `features.ai` off hides the AI tools. Maintenance, forced update and social off were tried on staging on 2026-12-24.
 
+### Usage statistics (D§18)
+- Report with `TrackEvent(AnalyticsEvent.…)` from shared code only. `AnalyticsRepositoryImpl` decides whether anything goes out; the native `FirebaseAnalyticsSender`s only pass it on. The SDK is off by default in the manifest and `project.yml`.
+- A new event needs a class in `AnalyticsEvent`, and a new kind of data also a line in the privacy policy (both languages) and `store/listing.md`. A new parameter must be registered in Google Analytics as a custom dimension.
+- Never put an account id, puzzle id, name or typed text in an event.
+- Crashlytics, when added, follows `AnalyticsRepository.isEnabled`.
+
 ### AI in the editor
 - `gate()` in `CraftingViewModel` decides between running, the paywall and an error. A Pro player never sees a lock: after a purchase the quota is asked again a few times, and `PRO_PENDING` covers the seconds until the server knows.
 - Colorize sends at most 6 colours, the server's limit.
