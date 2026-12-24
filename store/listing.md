@@ -13,7 +13,7 @@ Nonocraft: Nonogram Puzzles
 **Short description**
 
 ```
-1,500 hand-drawn nonograms, a new puzzle every day, and a studio for your own.
+1,500+ nonograms, a new puzzle every day, and a studio for your own.
 ```
 
 **Full description**
@@ -21,8 +21,8 @@ Nonocraft: Nonogram Puzzles
 ```
 Every nonogram hides a picture. Read the numbers, fill the squares, and find out what it is.
 
-1,500 HAND-DRAWN LEVELS
-One hundred chapters, from tiny first drawings to big boards. Each picture was drawn by hand, and every puzzle can be solved by logic alone. You never have to guess.
+1,500+ PUZZLES
+One hundred chapters, from tiny first drawings to big boards. Every puzzle can be solved by logic alone. You never have to guess.
 
 A NEW PUZZLE EVERY DAY
 Come back daily, keep your streak, and watch the calendar fill with the pictures you solved.
@@ -60,7 +60,7 @@ Nonocraft: Nonogram Bulmaca
 **Kısa açıklama**
 
 ```
-Elle çizilmiş 1.500 nonogram, her gün yeni bulmaca ve kendi çizimlerin.
+1.500’den fazla nonogram, her gün yeni bulmaca ve kendi çizimlerin.
 ```
 
 **Uzun açıklama**
@@ -68,8 +68,8 @@ Elle çizilmiş 1.500 nonogram, her gün yeni bulmaca ve kendi çizimlerin.
 ```
 Her nonogram bir resim saklar. Sayıları oku, kareleri doldur ve ne olduğunu bul.
 
-ELLE ÇİZİLMİŞ 1.500 BÖLÜM
-Küçük ilk çizimlerden büyük tahtalara yüz bölüm başlığı. Her resim elle çizildi ve her bulmaca yalnızca mantıkla çözülür. Tahmin etmen gerekmez.
+1.500’DEN FAZLA BULMACA
+Küçük ilk çizimlerden büyük tahtalara yüz bölüm başlığı. Her bulmaca yalnızca mantıkla çözülür. Tahmin etmen gerekmez.
 
 HER GÜN YENİ BİR BULMACA
 Her gün uğra, serini sürdür ve takvimin çözdüğün resimlerle dolmasını izle.
@@ -100,10 +100,10 @@ Nonogram nedir bilmiyor musun? Kısa anlatım bir dakikada her şeyi gösterir.
 
 ```
 <en-US>
-Gridverse is now Nonocraft: a completely new game with 1,500 hand-drawn levels, a daily puzzle, a drawing studio and a community.
+Gridverse is now Nonocraft: a completely new game with 1,500+ puzzles, a daily puzzle, a drawing studio and a community.
 </en-US>
 <tr-TR>
-Gridverse artık Nonocraft: elle çizilmiş 1.500 bölüm, günlük bulmaca, çizim stüdyosu ve toplulukla yepyeni bir oyun.
+Gridverse artık Nonocraft: 1.500’den fazla bulmaca, günlük bulmaca, çizim stüdyosu ve toplulukla yepyeni bir oyun.
 </tr-TR>
 ```
 
