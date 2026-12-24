@@ -454,7 +454,7 @@ private fun WinCard(
     GameDialogCard(title = title, accent = NeonCyan, foreground = { ConfettiLayer(animate = celebrate) }) {
         DialogTitle(title, NeonCyan)
         state.puzzle?.let { puzzle ->
-            WinPictureReveal(grid = puzzle.grid, paletteHex = puzzle.paletteHex, animate = celebrate, side = 176.dp)
+            WinPictureReveal(grid = puzzle.grid, paletteHex = puzzle.paletteHex, backgroundHex = puzzle.backgroundHex, animate = celebrate, side = 176.dp)
             revealText(state)?.let { reveal ->
                 Text(reveal, color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
@@ -468,8 +468,9 @@ private fun WinCard(
             WinStat(if (state.mistakes == 0) Icons.Rounded.Check else Icons.Rounded.Close, mistakes, mistakes)
         }
         val note = when {
-            state.isQueued -> stringResource(R.string.win_queued)
-            state.isOffline -> stringResource(R.string.win_offline)
+            state.winNote == WinNote.STARS_LATER -> stringResource(R.string.win_queued)
+            state.winNote == WinNote.SOLVED_LATER -> stringResource(R.string.win_solved_later)
+            state.winNote == WinNote.NOT_COUNTED -> stringResource(R.string.win_offline)
             result.isConfirmed && result.starsEarned > 0 ->
                 pluralStringResource(R.plurals.win_ranking_stars, result.starsEarned, result.starsEarned) +
                     if (result.isNewBest) "  ·  " + stringResource(R.string.win_new_best) else ""

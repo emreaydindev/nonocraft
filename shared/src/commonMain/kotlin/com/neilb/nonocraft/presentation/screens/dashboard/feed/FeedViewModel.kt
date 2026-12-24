@@ -105,13 +105,14 @@ enum class TimeRange { TODAY, WEEK, MONTH, ALL_TIME }
 enum class FeedNotice {
     REPORTED, BLOCKED, FAILED, AVATAR_SET, DELETED,
 
-    /** Offline downloads (D§6): saved, at the plan's limit (free 10, Pro 200), or the fetch failed. */
-    DOWNLOADED, DOWNLOAD_LIMIT, DOWNLOAD_FAILED,
+    /** Offline downloads (D§6): saved, at the limit (200), Pro only (the screen opens the paywall), or the fetch failed. */
+    DOWNLOADED, DOWNLOAD_PRO, DOWNLOAD_LIMIT, DOWNLOAD_FAILED,
 }
 
 /** The notice for a [DownloadPuzzle] answer. */
 fun Resource<*>.toDownloadNotice(): FeedNotice = when {
     this is Resource.Success -> FeedNotice.DOWNLOADED
+    error?.code == ErrorCode.PREMIUM_REQUIRED -> FeedNotice.DOWNLOAD_PRO
     error?.code == ErrorCode.DOWNLOAD_LIMIT -> FeedNotice.DOWNLOAD_LIMIT
     else -> FeedNotice.DOWNLOAD_FAILED
 }

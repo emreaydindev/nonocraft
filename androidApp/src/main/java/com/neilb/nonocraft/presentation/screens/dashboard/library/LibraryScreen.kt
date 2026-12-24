@@ -92,6 +92,7 @@ import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.Library
 import com.neilb.nonocraft.presentation.theme.BorderDark
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.components.PlaylistSelectionDialog
+import com.neilb.nonocraft.presentation.components.PuzzleDeck
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
 import com.neilb.nonocraft.presentation.theme.AppFont
@@ -560,7 +561,7 @@ private fun LibraryGridCard(
     }
 }
 
-/** A playlist with its own pixel cover, always the same one for the same list. */
+/** A playlist: its last puzzles as a card deck, or its own pixel cover while it is empty. */
 @Composable
 private fun PlaylistGridCard(
     playlist: Playlist,
@@ -571,11 +572,14 @@ private fun PlaylistGridCard(
         cornerRadius = 24
     ) {
         Column {
-            CoverArt(
+            val tint = Color(playlist.coverColor)
+            val cover = Modifier.fillMaxWidth().aspectRatio(1.6f).background(tint.copy(alpha = 0.10f)).padding(10.dp)
+            if (playlist.covers.isNotEmpty()) PuzzleDeck(playlist.covers, tint, cover)
+            else CoverArt(
                 cells = remember(playlist.id) { playlist.cover(rows = 5, cols = 8) },
-                modifier = Modifier.fillMaxWidth().aspectRatio(1.6f).background(Color(playlist.coverColor).copy(alpha = 0.10f)).padding(10.dp),
+                modifier = cover,
                 alpha = 0.85f,
-                empty = Color(playlist.coverColor).copy(alpha = 0.08f),
+                empty = tint.copy(alpha = 0.08f),
             )
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(

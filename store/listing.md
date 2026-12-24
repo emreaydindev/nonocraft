@@ -41,7 +41,7 @@ EASY TO PLAY
 • Hardcore mode: one mistake and it's over
 
 MADE FOR YOU
-• Plays offline
+• Random puzzles work offline
 • Dark and light looks
 • Shapes for colour-blind players, large text and screen reader support
 • English and Turkish
@@ -88,7 +88,7 @@ OYNAMASI KOLAY
 • Hardcore modu: tek hata ve oyun biter
 
 SANA GÖRE
-• İnternetsiz oynanır
+• Rastgele bulmacalar internetsiz de oynanır
 • Koyu ve açık görünüm
 • Renk körlüğü için şekiller, büyük yazı ve ekran okuyucu desteği
 • Türkçe ve İngilizce

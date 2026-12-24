@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
@@ -64,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.common.LocalDates
 import com.neilb.nonocraft.domain.model.DailyDayStatus
+import com.neilb.nonocraft.presentation.components.OfflineSaveButton
 import com.neilb.nonocraft.presentation.components.PixelArt
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
@@ -147,6 +149,12 @@ fun DailyCalendarScreen(
                         }
                     }
                 }
+                OfflineSaveButton(
+                    state.offline,
+                    text = stringResource(R.string.offline_save_dailies), doneText = stringResource(R.string.offline_saved_dailies, state.offline.saved),
+                    onSave = { viewModel.onEvent(DailyCalendarUiEvent.SaveOffline) }, onErrorShown = { viewModel.onEvent(DailyCalendarUiEvent.OfflineErrorShown) },
+                    modifier = Modifier.padding(bottom = if (state.isPro) 16.dp else 0.dp),
+                )
                 if (!state.isPro) {
                     Text(
                         stringResource(R.string.calendar_pro_note), color = TextMuted, fontFamily = AppFont, fontSize = 13.sp,
@@ -276,7 +284,7 @@ private fun DayCell(state: DailyCalendarUiState, date: String, fullDate: String,
         action == DailyDayAction.GO_PRO -> stringResource(R.string.playground_day_pro_a11y, stringResource(R.string.playground_day_missed_a11y, fullDate))
         action == DailyDayAction.PLAY -> stringResource(R.string.playground_day_missed_a11y, fullDate)
         else -> stringResource(R.string.calendar_no_daily_a11y, fullDate)
-    }
+    } + if (state.isSaved(date)) ", " + stringResource(R.string.offline_saved_a11y) else ""
     val tap by rememberUpdatedState(onTap)
     Box(
         Modifier
@@ -313,6 +321,10 @@ private fun DayCell(state: DailyCalendarUiState, date: String, fullDate: String,
                 },
             )
         }
+        if (state.isSaved(date)) Icon(
+            Icons.Rounded.DownloadDone, contentDescription = null, tint = if (isToday) OnNeon else NeonCyan,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).size(11.dp),
+        )
     }
 }
 

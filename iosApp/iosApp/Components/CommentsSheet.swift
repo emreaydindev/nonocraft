@@ -207,6 +207,9 @@ extension View {
     }
 
     /// A short capsule at the bottom for one-off results; it announces itself and goes away after 2 s.
+    /// A post-menu result as a toast; a download without Pro opens the paywall instead.
+    func feedNotice(_ notice: FeedNotice?, onDone: @escaping () -> Void) -> some View { modifier(FeedNoticeModifier(notice: notice, onDone: onDone)) }
+
     func noticeToast(_ text: String?, onDone: @escaping () -> Void) -> some View {
         overlay(alignment: .bottom) {
             if let text {
@@ -237,5 +240,21 @@ private extension ReportReason {
         case .copyright: "report_reason_copyright"
         case .other: "report_reason_other"
         }
+    }
+}
+
+private struct FeedNoticeModifier: ViewModifier {
+    let notice: FeedNotice?
+    let onDone: () -> Void
+    @Environment(\.openPremium) private var openPremium
+
+    func body(content: Content) -> some View {
+        content
+            .noticeToast(notice == .downloadPro ? nil : notice?.message, onDone: onDone)
+            .onChange(of: notice) { _, notice in
+                guard notice == .downloadPro else { return }
+                onDone()
+                openPremium()
+            }
     }
 }

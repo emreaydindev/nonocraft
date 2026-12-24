@@ -9,6 +9,7 @@ import com.neilb.nonocraft.presentation.model.isOwn
 import com.neilb.nonocraft.presentation.model.canBeAvatar
 import com.neilb.nonocraft.presentation.text.messageRes
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+import com.neilb.nonocraft.presentation.navigation.LocalOpenPremium
 
 import androidx.compose.ui.semantics.onClick
 import com.neilb.nonocraft.R
@@ -125,6 +126,7 @@ fun FeedScreen(
     onNavigateToSignIn: () -> Unit = {},
 ) {
     val gameLauncher = LocalGameLauncher.current
+    val openPremium = LocalOpenPremium.current
     val createLabel = stringResource(R.string.common_create)
     val uiState by viewModel.uiState.collectAsState()
 
@@ -378,7 +380,8 @@ fun FeedScreen(
         }
         LaunchedEffect(uiState.notice) {
             val notice = uiState.notice ?: return@LaunchedEffect
-            Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
+            if (notice == FeedNotice.DOWNLOAD_PRO) openPremium()
+            else Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
             viewModel.dismissNotice()
         }
 

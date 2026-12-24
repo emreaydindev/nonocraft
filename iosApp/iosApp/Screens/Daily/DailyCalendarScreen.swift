@@ -57,6 +57,10 @@ struct DailyCalendarContent: View {
                         if drag.translation.width < -48 { send(DailyCalendarUiEventNextMonth.shared) }
                     })
                 }
+                OfflineSaveButton(
+                    state: state.offline, text: L10n.string("offline_save_dailies"),
+                    doneText: L10n.format("offline_saved_dailies", Int(state.offline.saved))
+                ) { send(DailyCalendarUiEventSaveOffline.shared) }
                 if !state.isPro {
                     Text(L10n.string("calendar_pro_note"))
                         .font(.footnote)
@@ -70,6 +74,7 @@ struct DailyCalendarContent: View {
             .frame(maxWidth: .infinity)
         }
         .refreshable { try? await model.viewModel.reloadAll() }
+        .noticeToast(state.offlineError?.message()) { send(DailyCalendarUiEventOfflineErrorShown.shared) }
         // Back from a game: a day may be solved now.
         .onAppear { send(DailyCalendarUiEventRefresh.shared) }
         .onChange(of: scenePhase) { _, phase in
@@ -241,11 +246,19 @@ private struct DayCell: View {
                             .background(isToday ? Color.neonCyan : tapAction == .none ? Color.clear : Color.surfaceVariantDark, in: shape)
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    if state.isSaved(date: date) {
+                        Image(systemName: "arrow.down.circle.fill")
+                            .font(.system(size: 9))
+                            .foregroundStyle(isToday ? Color.onNeon : Color.neonCyan)
+                            .padding(3)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(tapAction == .none)
-        .accessibilityLabel(label)
+        .accessibilityLabel(state.isSaved(date: date) ? label + ", " + L10n.string("offline_saved_a11y") : label)
     }
 }
 

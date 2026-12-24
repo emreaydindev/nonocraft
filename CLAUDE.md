@@ -47,6 +47,11 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 - `ReloadSignal` fires when the connection returns or the app comes back after 2 minutes. A ViewModel that shows server data collects it and offers `suspend fun reloadAll()` for pull to refresh (`PullToReload` on Android, `.refreshable` on iOS). A failed refresh keeps what is on screen.
 - `SessionCache` holds the last profile, wallet, campaign progress, playlists and library counts for an offline start; signing out clears it.
 
+### Playing offline
+- Downloads are Pro only (`DownloadPuzzle`, `DownloadDailies`, `RefreshAutoDownloads`). `GameViewModel` falls back to the saved copy, `RecordOfflineWin` queues the result, `SyncOfflineResults` sends it and then updates stars and progress. The queue is sent before a new online game starts.
+- A game that started online and lost the connection is queued too; the server closes its open session with it.
+- `WinNote` decides the text in the win dialog: ranking stars only for levels and dailies.
+
 ### Remote control (`/config`)
 - `AppVersion.gate`: maintenance beats forced update beats optional update. Any 503 `MAINTENANCE` answer triggers a config check (`maintenanceAnswers`).
 - `features.ads` off hides every ad, `features.social` off closes the feed and comments (`SOCIAL_OFF`), `features.ai` off hides the AI tools. Maintenance, forced update and social off were tried on staging on 2026-12-24.

@@ -54,7 +54,7 @@ struct AvatarPickerSheet: View {
     private func picture(_ post: PostItem) -> some View {
         let isCurrent = post.id == state.currentPuzzleId
         return Button { model.viewModel.pick(puzzleId: post.id) } label: {
-            PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: Color(boardInkArgb: post.accentColor))
+            PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: Color(boardInkArgb: post.accentColor), empty: post.emptyColor)
                 .aspectRatio(1, contentMode: .fit)
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)

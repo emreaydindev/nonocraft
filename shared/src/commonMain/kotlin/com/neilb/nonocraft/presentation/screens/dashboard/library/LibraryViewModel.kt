@@ -83,6 +83,10 @@ class LibraryViewModel(
             playlistRepository.playlists.collect { list -> _uiState.update { it.copy(playlists = list.orEmpty()) } }
         }
         viewModelScope.launch {
+            // A puzzle went in or out somewhere: the deck on that playlist's cover changes.
+            playlistRepository.contentChanges.collect { getPlaylists() }
+        }
+        viewModelScope.launch {
             // Load on start and again whenever the account changes (sign-in, sign-out).
             // A silent guest account has counts, but playlists need a real one.
             sessionManager.userProfile.map { it?.id to it?.registeredId() }.distinctUntilChanged().collect { (_, registeredId) ->

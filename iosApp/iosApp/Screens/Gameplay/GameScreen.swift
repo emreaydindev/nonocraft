@@ -311,7 +311,13 @@ struct GameScreen: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             if let puzzle = state.puzzle {
-                WinPictureReveal(grid: puzzle.grid.map { $0.map(\.intValue) }, palette: .pictureInks(paletteHex.map(\.puzzleArgb)), animate: !reduceMotion, side: 176)
+                WinPictureReveal(
+                    grid: puzzle.grid.map { $0.map(\.intValue) },
+                    // On its own background the drawing keeps its colours in every theme.
+                    palette: puzzle.backgroundHex == nil ? .pictureInks(paletteHex.map(\.puzzleArgb)) : paletteHex.map { Color(argb: $0.puzzleArgb.int64Value) },
+                    paper: puzzle.backgroundHex.map { Color(argb: $0.puzzleArgb.int64Value) } ?? .backgroundDark,
+                    animate: !reduceMotion, side: 176
+                )
                     .padding(.top, 18)
                 if let reveal = revealText(puzzle) {
                     Text(reveal)
@@ -421,8 +427,12 @@ struct GameScreen: View {
     }
 
     private func winNote(_ result: GameResult) -> String? {
-        if state.isQueued { return L10n.string("win_queued") }
-        if state.isOffline { return L10n.string("win_offline") }
+        switch state.winNote {
+        case .starsLater: return L10n.string("win_queued")
+        case .solvedLater: return L10n.string("win_solved_later")
+        case .notCounted: return L10n.string("win_offline")
+        case nil: break
+        }
         guard result.isConfirmed, result.starsEarned > 0 else { return nil }
         let stars = L10n.format("win_ranking_stars", Int(result.starsEarned))
         return result.isNewBest ? stars + "  ·  " + L10n.string("win_new_best") : stars

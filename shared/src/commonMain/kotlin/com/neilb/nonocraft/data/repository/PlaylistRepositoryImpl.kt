@@ -122,7 +122,7 @@ class PlaylistRepositoryImpl(
     }
 
     private fun upsert(playlist: Playlist) {
-        cache.update { list -> list?.map { if (it.id == playlist.id) playlist.copy(containsPuzzle = false) else it } }
+        cache.update { list -> list?.map { if (it.id == playlist.id) playlist.copy(containsPuzzle = false, covers = it.covers) else it } }
     }
 
     private fun adjustCount(playlistId: String, delta: Int) {

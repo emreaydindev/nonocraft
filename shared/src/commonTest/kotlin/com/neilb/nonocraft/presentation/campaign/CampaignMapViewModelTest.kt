@@ -1,5 +1,14 @@
 package com.neilb.nonocraft.presentation.campaign
 
+import com.neilb.nonocraft.domain.model.DailyDay
+import com.neilb.nonocraft.domain.model.Puzzle
+import com.neilb.nonocraft.domain.repository.DailyRepository
+import com.neilb.nonocraft.domain.use_case.offline.ObserveDownloads
+import com.neilb.nonocraft.domain.use_case.offline.OfflineAllowance
+import com.neilb.nonocraft.domain.use_case.offline.RefreshAutoDownloads
+import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.domain.platform.NetworkMonitor
 import com.neilb.nonocraft.domain.model.Avatar
 import com.neilb.nonocraft.domain.use_case.campaign.LoadSolvedArt
 import com.neilb.nonocraft.domain.use_case.campaign.ObserveSolvedArt
@@ -41,6 +50,7 @@ private class FakeCampaign(var next: Resource<CampaignProgress>) : CampaignRepos
     private val flow = MutableStateFlow<CampaignProgress?>(null)
     override val progress: StateFlow<CampaignProgress?> = flow
     override suspend fun refresh(): Resource<CampaignProgress> = next.also { if (it is Resource.Success) flow.value = it.data }
+    override fun recordWin(level: Int, rating: Int) = Unit
     override fun clear() { flow.value = null }
     override val solvedArt = MutableStateFlow<Map<Int, Avatar>>(emptyMap())
     val artRequests = mutableListOf<Int>()
@@ -55,6 +65,26 @@ private class FakeCampaign(var next: Resource<CampaignProgress>) : CampaignRepos
     fun publish(p: CampaignProgress) { flow.value = p }
 }
 
+/** Mobile data: the button downloads anyway. */
+private object OnlineNetwork : NetworkMonitor {
+    override val isOnline = MutableStateFlow(true)
+    override val isUnmetered = MutableStateFlow(false)
+}
+
+private fun savedPuzzle(id: String, date: String? = null) = Puzzle(
+    id = id, title = "t", description = null, userId = "o", username = null, size = 1, paletteHex = listOf("#000000"), grid = listOf(listOf(1)),
+    type = "level", difficulty = null, isPublic = true, likeCount = 0, commentCount = 0, playCount = 0, isLiked = false, isCompleted = false,
+    createdAt = null, dailyDate = date,
+)
+
+private object TodaysDaily : DailyRepository {
+    override suspend fun getToday(): Resource<Puzzle> = Resource.Success(savedPuzzle("daily", "1970-01-01"))
+    override suspend fun getByDate(date: String): Resource<Puzzle> = error("unused")
+    override suspend fun getDays(from: String, to: String): Resource<List<DailyDay>> = error("unused")
+    override suspend fun getFirstDate(): Resource<String?> = error("unused")
+    override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> = error("unused")
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class CampaignMapViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -62,9 +92,35 @@ class CampaignMapViewModelTest {
     @BeforeTest fun setUp() { Dispatchers.setMain(dispatcher) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
-    private fun viewModel(repo: FakeCampaign, loggedIn: Boolean = true): CampaignMapViewModel {
+    private val offline = com.neilb.nonocraft.data.FakeOfflineRepository()
+
+    private fun viewModel(repo: FakeCampaign, loggedIn: Boolean = true, isPro: Boolean = false): CampaignMapViewModel {
+        val monetization = com.neilb.nonocraft.data.FixedProMonetization(isPro)
         val tokens = TokenManager(MapSettings()).apply { if (loggedIn) accessToken = "t" else setGuestMode() }
-        return CampaignMapViewModel(tokens, GetCampaignProgress(repo), ObserveCampaignProgress(repo), ObserveSolvedArt(repo), LoadSolvedArt(repo))
+        return CampaignMapViewModel(tokens, GetCampaignProgress(repo), ObserveCampaignProgress(repo), ObserveSolvedArt(repo), LoadSolvedArt(repo),
+            ObserveDownloads(offline), RefreshAutoDownloads(offline, OnlineNetwork, OfflineAllowance(monetization), tokens, TodaysDaily, TimeProvider { 0L }), ObserveEntitlement(monetization))
+    }
+
+    @Test
+    fun proSavesTheNextLevelsOnAnyConnectionAndFreeDoesnt() = runTest(dispatcher) {
+        // 30 levels in all: 13 are left.
+        offline.autoLevels = (18..30).map { savedPuzzle(CampaignProgress.puzzleIdOf(it)) }
+        val free = viewModel(FakeCampaign(Resource.Success(progress(solved = 17))))
+        advanceUntilIdle()
+        assertTrue(free.uiState.value.offline.isLocked)
+        free.onEvent(CampaignMapUiEvent.SaveOffline)
+        advanceUntilIdle()
+        assertTrue(offline.downloads.value.isEmpty())
+
+        val pro = viewModel(FakeCampaign(Resource.Success(progress(solved = 17))), isPro = true)
+        advanceUntilIdle()
+        assertEquals(13, pro.uiState.value.offline.missing)
+        pro.onEvent(CampaignMapUiEvent.SaveOffline)
+        advanceUntilIdle()
+        assertTrue(pro.uiState.value.offline.isDone)
+        assertEquals(13, pro.uiState.value.offline.saved)
+        // Today's daily came along.
+        assertEquals("1970-01-01", offline.downloads.value.first { it.puzzle.dailyDate != null }.puzzle.dailyDate)
     }
 
     @Test

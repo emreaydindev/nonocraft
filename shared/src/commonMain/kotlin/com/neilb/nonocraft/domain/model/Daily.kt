@@ -17,6 +17,8 @@ data class DailyDay(
     val paletteHex: List<String> = emptyList(),
     /** The Turkish name of the picture. */
     val titleTr: String? = null,
+    /** The colour behind the picture; null for a plain board. */
+    val backgroundHex: String? = null,
 )
 
 /** How a day looks in the home strip. */

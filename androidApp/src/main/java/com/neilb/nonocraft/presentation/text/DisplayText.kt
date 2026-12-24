@@ -36,6 +36,7 @@ fun FeedNotice.messageRes(): Int = when (this) {
     FeedNotice.AVATAR_SET -> R.string.avatar_set_done
     FeedNotice.DELETED -> R.string.post_deleted_done
     FeedNotice.DOWNLOADED -> R.string.download_done
+    FeedNotice.DOWNLOAD_PRO -> R.string.error_premium_required
     FeedNotice.DOWNLOAD_LIMIT -> R.string.error_download_limit
     FeedNotice.DOWNLOAD_FAILED -> R.string.download_failed
 }

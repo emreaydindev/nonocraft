@@ -95,6 +95,7 @@ import com.neilb.nonocraft.domain.model.CampaignProgress
 import com.neilb.nonocraft.domain.model.LevelNode
 import com.neilb.nonocraft.domain.model.LevelNodeState
 import com.neilb.nonocraft.presentation.adaptive.ReadableWidth
+import com.neilb.nonocraft.presentation.components.OfflineSaveButton
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
 import com.neilb.nonocraft.presentation.theme.AppFont
@@ -172,6 +173,12 @@ fun CampaignMapContent(
                 else -> state.chapter?.let { chapter ->
                     ChapterTabs(state, onEvent)
                     ChapterHeader(state, chapter, onEvent)
+                    OfflineSaveButton(
+                        state.offline,
+                        text = stringResource(R.string.offline_save_levels), doneText = stringResource(R.string.offline_saved_levels, state.offline.saved),
+                        onSave = { onEvent(CampaignMapUiEvent.SaveOffline) }, onErrorShown = { onEvent(CampaignMapUiEvent.OfflineErrorShown) },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
                     PullToReload(onReload, Modifier.fillMaxSize()) { LevelPath(
                         chapter = chapter,
                         nodes = state.nodes,

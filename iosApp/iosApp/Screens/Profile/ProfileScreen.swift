@@ -32,7 +32,7 @@ struct ProfileScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .postSheets(sheets)
             .blockConfirmation(isPresented: $isConfirmingBlock, username: uiState.profile?.username ?? "") { viewModel.blockUser() }
-            .noticeToast(noticeText) { viewModel.dismissNotice() }
+            .feedNotice(uiState.notice) { viewModel.dismissNotice() }
             .alert(L10n.string("feed_sign_in_title"), isPresented: signInPrompt) {
                 Button(L10n.string("crafting_publish_sign_in_button")) {
                     viewModel.dismissSignInPrompt()
@@ -165,12 +165,6 @@ struct ProfileScreen: View {
             .padding(24)
     }
 
-    private var noticeText: String? {
-        switch uiState.notice {
-        case let notice?: notice.message
-        case nil: nil
-        }
-    }
 
     private var signInPrompt: Binding<Bool> {
         Binding(get: { uiState.showSignInPrompt }, set: { if !$0 { viewModel.dismissSignInPrompt() } })

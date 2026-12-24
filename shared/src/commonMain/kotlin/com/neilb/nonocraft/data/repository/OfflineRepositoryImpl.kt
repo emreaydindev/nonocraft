@@ -11,6 +11,7 @@ import com.neilb.nonocraft.data.remote.dto.OfflineSyncRequest
 import com.neilb.nonocraft.data.remote.safeApiCall
 import com.neilb.nonocraft.data.remote.service.OfflineApiService
 import com.neilb.nonocraft.domain.model.DownloadedPuzzle
+import com.neilb.nonocraft.domain.model.OfflineOutcome
 import com.neilb.nonocraft.domain.model.OfflineResult
 import com.neilb.nonocraft.domain.model.OfflineSyncSummary
 import com.neilb.nonocraft.domain.model.Puzzle
@@ -33,6 +34,10 @@ class OfflineRepositoryImpl(
 
     override fun get(puzzleId: String): DownloadedPuzzle? = store.downloads.value.firstOrNull { it.puzzle.id == puzzleId }
 
+    override fun getDaily(date: String): DownloadedPuzzle? = store.downloads.value.firstOrNull { it.puzzle.dailyDate == date }
+
+    override fun saveAuto(puzzle: Puzzle) = store.put(puzzle, isAuto = true, nowMillis = time.nowMillis())
+
     override fun saveManual(puzzle: Puzzle) = store.put(puzzle, isAuto = false, nowMillis = time.nowMillis())
 
     override fun remove(puzzleId: String) = store.remove(setOf(puzzleId))
@@ -43,7 +48,7 @@ class OfflineRepositoryImpl(
                 val levels = r.data!!.levels.map { it.toPuzzle() }
                 val ids = levels.map { it.id }.toSet()
                 // Levels solved meanwhile (no longer in the bundle) leave; the bundle comes in.
-                store.remove(store.downloads.value.filter { it.isAuto && it.puzzle.id !in ids }.map { it.puzzle.id }.toSet())
+                store.remove(store.downloads.value.filter { it.isAuto && it.puzzle.id !in ids && it.puzzle.dailyDate != time.localDate() }.map { it.puzzle.id }.toSet())
                 store.putAll(levels, isAuto = true, nowMillis = time.nowMillis())
                 Resource.Success(levels.size)
             }
@@ -62,6 +67,8 @@ class OfflineRepositoryImpl(
         var applied = 0
         var rejected = 0
         var stars = 0
+        var total: Int? = null
+        val solved = mutableSetOf<String>()
         while (true) {
             val batch = store.queue.value.sortedBy { it.playedAtMillis }.take(Offline.SYNC_BATCH)
             if (batch.isEmpty()) break
@@ -79,7 +86,13 @@ class OfflineRepositoryImpl(
                 val answer = answers.getOrNull(i) ?: return@forEachIndexed
                 when (answer.status) {
                     // A duplicate carries the stars its first sync earned; count them once.
-                    "applied" -> { applied++; stars += answer.starsEarned ?: 0; done += sent.clientSessionId }
+                    "applied" -> {
+                        applied++
+                        stars += answer.starsEarned ?: 0
+                        answer.totalStars?.let { total = it }
+                        if (sent.outcome == OfflineOutcome.WON.apiName) solved += sent.puzzleId
+                        done += sent.clientSessionId
+                    }
                     "duplicate" -> { applied++; done += sent.clientSessionId }
                     "rejected" -> { rejected++; done += sent.clientSessionId }
                 }
@@ -87,7 +100,7 @@ class OfflineRepositoryImpl(
             store.setQueue(store.queue.value.filterNot { it.clientSessionId in done })
             if (done.isEmpty()) break
         }
-        Resource.Success(OfflineSyncSummary(applied, rejected, store.queue.value.size, stars))
+        Resource.Success(OfflineSyncSummary(applied, rejected, store.queue.value.size, stars, total, solved))
     }
 
     override fun clearQueue() = store.setQueue(emptyList())

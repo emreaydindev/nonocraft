@@ -188,6 +188,8 @@ val useCaseModule = module {
     factoryOf(::OfflineAllowance)
     factoryOf(::ObserveDownloads)
     factoryOf(::DownloadPuzzle)
+    factoryOf(::DownloadDailies)
+    factoryOf(::RecordOfflineWin)
     factoryOf(::RemoveDownload)
     factoryOf(::GetDownloadedPuzzle)
     factoryOf(::QueueOfflineResult)

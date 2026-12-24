@@ -13,6 +13,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.common.LocalDates
+import com.neilb.nonocraft.domain.model.DailyDay
+import com.neilb.nonocraft.domain.model.OfflineOutcome
+import com.neilb.nonocraft.domain.use_case.offline.DownloadDailies
+import com.neilb.nonocraft.domain.use_case.offline.ObserveDownloads
 import kotlinx.coroutines.launch
 
 /** The daily calendar (home and Collection › Daily Journey). Months stay loaded while the page is open. */
@@ -21,6 +27,8 @@ class DailyCalendarViewModel(
     private val getFirstDailyDate: GetFirstDailyDate,
     private val observeWallet: ObserveWallet,
     private val time: TimeProvider,
+    private val observeDownloads: ObserveDownloads,
+    private val downloadDailies: DownloadDailies,
     reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
@@ -36,6 +44,9 @@ class DailyCalendarViewModel(
         viewModelScope.launch {
             observeWallet().collect { wallet -> _uiState.update { it.copy(isPro = wallet?.isPro == true) } }
         }
+        viewModelScope.launch {
+            observeDownloads().collect { list -> _uiState.update { it.copy(savedDates = list.mapNotNull { d -> d.puzzle.dailyDate }.toSet()) } }
+        }
         refresh()
     }
 
@@ -44,8 +55,37 @@ class DailyCalendarViewModel(
             DailyCalendarUiEvent.Refresh -> refresh()
             DailyCalendarUiEvent.PreviousMonth -> if (_uiState.value.canGoBack) moveBy(-1)
             DailyCalendarUiEvent.NextMonth -> if (_uiState.value.canGoForward) moveBy(1)
+            DailyCalendarUiEvent.SaveOffline -> saveOffline()
+            DailyCalendarUiEvent.OfflineErrorShown -> _uiState.update { it.copy(offlineError = null) }
             is DailyCalendarUiEvent.SelectYear -> selectYear(event.year)
         }
+    }
+
+    private fun saveOffline() {
+        val state = _uiState.value
+        if (state.isSavingOffline || state.datesToSave.isEmpty()) return
+        _uiState.update { it.copy(isSavingOffline = true, offlineError = null) }
+        viewModelScope.launch {
+            val result = downloadDailies(state.datesToSave)
+            _uiState.update { it.copy(isSavingOffline = false, offlineError = (result as? Resource.Error)?.error?.code) }
+        }
+    }
+
+    /**
+     * Without a connection the month still shows the dailies on this device, with the ones won
+     * meanwhile solved. Null when there are none: then the error stands.
+     */
+    private fun savedMonth(year: Int, month: Int): List<DailyDay>? {
+        val prefix = LocalDates.of(year, month, 1).take(7)
+        val today = time.localDate()
+        val won = observeDownloads.pendingResults.value.filter { it.outcome == OfflineOutcome.WON.apiName }.map { it.puzzleId }.toSet()
+        return observeDownloads().value.map { it.puzzle }.filter { it.dailyDate?.startsWith(prefix) == true }.map { p ->
+            val isWon = p.id in won
+            DailyDay(
+                date = p.dailyDate!!, puzzleId = p.id, title = p.title, size = p.size, difficulty = p.difficulty, isCompleted = isWon,
+                isToday = p.dailyDate == today, grid = if (isWon) p.grid else null, paletteHex = p.paletteHex, titleTr = p.titleTr, backgroundHex = p.backgroundHex,
+            )
+        }.takeIf { it.isNotEmpty() && _uiState.value.isPro }
     }
 
     /** On every return: a day may have been solved, or a new one begun. */
@@ -105,7 +145,11 @@ class DailyCalendarViewModel(
                         loadedMonths = state.loadedMonths + "${year.toString().padStart(4, '0')}-${month.toString().padStart(2, '0')}",
                     )
                     // A month that is already there stays; another month on screen isn't touched.
-                    is Resource.Error -> if (state.year == year && state.month == month && state.isLoading) state.copy(error = result.error.code) else state
+                    is Resource.Error -> {
+                        val saved = if (result.error.code == ErrorCode.NETWORK) savedMonth(year, month) else null
+                        if (saved != null) state.copy(days = saved.associateBy { it.date } + state.days, loadedMonths = state.loadedMonths + LocalDates.of(year, month, 1).take(7))
+                        else if (state.year == year && state.month == month && state.isLoading) state.copy(error = result.error.code) else state
+                    }
                     is Resource.Loading -> state
                 }
             }

@@ -21,4 +21,6 @@ struct GameLauncher {
 
 extension EnvironmentValues {
     @Entry var gameLauncher = GameLauncher()
+    /// Opens the paywall from anywhere in a tab (a download without Pro).
+    @Entry var openPremium: () -> Void = {}
 }

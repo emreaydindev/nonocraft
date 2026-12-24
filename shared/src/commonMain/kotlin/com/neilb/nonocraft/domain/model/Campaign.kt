@@ -64,6 +64,20 @@ data class CampaignProgress(
     /** The level after [level] when it exists and is open, else null. */
     fun nextLevelAfter(level: Int): Int? = (level + 1).takeIf { isUnlocked(it) }
 
+    /** This progress with [level] solved, by the server's rules. */
+    fun withWin(level: Int, rating: Int): CampaignProgress {
+        val best = maxOf(rating, ratings[level] ?: 0)
+        val solved = (completed.filterNot { it.level == level } + CompletedLevel(level, best)).sortedBy { it.level }
+        val numbers = solved.map { it.level }.toSet()
+        return CampaignProgress(
+            totalLevels = totalLevels,
+            currentLevel = (1..totalLevels).firstOrNull { it !in numbers },
+            currentSize = currentSize,
+            completed = solved,
+            chapters = deriveChapters(totalLevels, solved, chapters.filter { it.isBonusClaimed }.map { it.number }.toSet()),
+        )
+    }
+
     fun chapter(number: Int): CampaignChapter? = chapters.firstOrNull { it.number == number }
 
     fun nodes(chapter: CampaignChapter): List<LevelNode> = chapter.levels.map { level ->

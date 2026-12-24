@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.daily
 
+import com.neilb.nonocraft.domain.use_case.offline.ObserveDownloads
+import com.neilb.nonocraft.domain.use_case.offline.OfflineAllowance
+import com.neilb.nonocraft.domain.use_case.offline.DownloadDailies
 import com.neilb.nonocraft.domain.model.AdReward
 import com.neilb.nonocraft.domain.model.AdRewardKind
 import com.neilb.nonocraft.domain.model.GameMode
@@ -42,7 +45,13 @@ private class CalendarDailies(var today: String, val solved: MutableSet<String>)
     val requests = mutableListOf<String>()
     var isOffline = false
     override suspend fun getToday(): Resource<Puzzle> = error("unused")
-    override suspend fun getByDate(date: String): Resource<Puzzle> = error("unused")
+    override suspend fun getByDate(date: String): Resource<Puzzle> = if (isOffline) Resource.Error(ErrorCode.NETWORK) else Resource.Success(
+        Puzzle(
+            id = "id-$date", title = "House", description = null, userId = "o", username = null, size = 1, paletteHex = listOf("#FF0000"), grid = listOf(listOf(1)),
+            type = "daily", difficulty = "easy", isPublic = true, likeCount = 0, commentCount = 0, playCount = 0, isLiked = false, isCompleted = false,
+            createdAt = null, dailyDate = date,
+        )
+    )
     override suspend fun getRecentDays(count: Int): Resource<List<DailyDay>> = error("unused")
     override suspend fun getFirstDate(): Resource<String?> = Resource.Success("2025-11-14")
     override suspend fun getDays(from: String, to: String): Resource<List<DailyDay>> {
@@ -77,12 +86,42 @@ class DailyCalendarViewModelTest {
 
     private val daily = CalendarDailies("2026-01-10", mutableSetOf("2026-01-02", "2025-12-31"))
 
+    private val offline = com.neilb.nonocraft.data.FakeOfflineRepository()
+
     private fun TestScope.viewModel(isPro: Boolean = false): DailyCalendarViewModel {
         val time = object : TimeProvider {
             override fun nowMillis() = 0L
             override fun localDate() = daily.today
         }
-        return DailyCalendarViewModel(GetDailyMonth(daily), GetFirstDailyDate(daily), ObserveWallet(CalendarEconomy(Wallet(crystals = 5, hints = 2, isPro = isPro)).also { it.wallet.value = it.server }), time).also { advanceUntilIdle() }
+        return DailyCalendarViewModel(GetDailyMonth(daily), GetFirstDailyDate(daily), ObserveWallet(CalendarEconomy(Wallet(crystals = 5, hints = 2, isPro = isPro)).also { it.wallet.value = it.server }), time,
+            ObserveDownloads(offline), DownloadDailies(offline, daily, OfflineAllowance(com.neilb.nonocraft.data.FixedProMonetization(isPro)))).also { advanceUntilIdle() }
+    }
+
+    @Test
+    fun proSavesTheMonthAndSeesItWithoutAConnection() = runTest(dispatcher) {
+        val vm = viewModel(isPro = true)
+        assertEquals(9, vm.uiState.value.datesToSave.size)
+        vm.onEvent(DailyCalendarUiEvent.SaveOffline)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.offline.isDone)
+        assertTrue(vm.uiState.value.isSaved("2026-01-03"))
+        assertFalse(vm.uiState.value.isSaved("2026-01-02"), "a solved day needs no copy")
+
+        daily.isOffline = true
+        val later = viewModel(isPro = true).uiState.value
+        assertNull(later.error)
+        assertEquals(DailyDayAction.PLAY, later.actionOf("2026-01-03"))
+        assertNull(later.artOf("2026-01-03"))
+    }
+
+    @Test
+    fun aFreePlayersButtonIsLocked() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertTrue(vm.uiState.value.offline.isLocked)
+        vm.onEvent(DailyCalendarUiEvent.SaveOffline)
+        advanceUntilIdle()
+        assertEquals(ErrorCode.PREMIUM_REQUIRED, vm.uiState.value.offlineError)
+        assertTrue(offline.downloads.value.isEmpty())
     }
 
     @Test

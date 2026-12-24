@@ -17,12 +17,16 @@ class FakeOfflineRepository(var syncError: ErrorCode? = null) : OfflineRepositor
     var autoLevels: List<Puzzle> = emptyList()
 
     override fun get(puzzleId: String) = downloads.value.firstOrNull { it.puzzle.id == puzzleId }
+    override fun getDaily(date: String) = downloads.value.firstOrNull { it.puzzle.dailyDate == date }
+    override fun saveAuto(puzzle: Puzzle) {
+        downloads.value = listOf(DownloadedPuzzle(puzzle, true, 0L)) + downloads.value.filter { it.puzzle.id != puzzle.id }
+    }
     override fun saveManual(puzzle: Puzzle) {
         downloads.value = listOf(DownloadedPuzzle(puzzle, false, 0L)) + downloads.value.filter { it.puzzle.id != puzzle.id }
     }
     override fun remove(puzzleId: String) { downloads.value = downloads.value.filter { it.puzzle.id != puzzleId } }
     override suspend fun refreshAutoLevels(count: Int): Resource<Int> {
-        val manual = downloads.value.filter { !it.isAuto }
+        val manual = downloads.value.filter { !it.isAuto || it.puzzle.dailyDate != null }
         downloads.value = manual + autoLevels.take(count).filter { a -> manual.none { it.puzzle.id == a.id } }.map { DownloadedPuzzle(it, true, 0L) }
         return Resource.Success(downloads.value.count { it.isAuto })
     }

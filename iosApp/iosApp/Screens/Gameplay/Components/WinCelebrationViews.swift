@@ -6,6 +6,7 @@ import SwiftUI
 struct WinPictureReveal: View {
     let grid: [[Int]]
     let palette: [Color]
+    var paper: Color = .backgroundDark
     let animate: Bool
     var side: CGFloat = 144
 
@@ -37,7 +38,7 @@ struct WinPictureReveal: View {
         }
         .padding(8)
         .frame(width: side, height: side)
-        .background(Color.backgroundDark, in: RoundedRectangle(cornerRadius: 12))
+        .background(paper, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.neonCyan.opacity(0.6), lineWidth: 1))
         .accessibilityHidden(true)
         .onAppear { start = Date() }

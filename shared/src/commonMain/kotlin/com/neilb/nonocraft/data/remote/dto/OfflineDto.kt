@@ -37,6 +37,8 @@ data class OfflineSyncItemDto(
     val code: String? = null,
     val rating: Int? = null,
     val starsEarned: Int? = null,
+    /** A win: the player's ranking stars afterwards. */
+    val totalStars: Int? = null,
 )
 
 @Serializable

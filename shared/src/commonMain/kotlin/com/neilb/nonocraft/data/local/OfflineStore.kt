@@ -91,19 +91,20 @@ class OfflineStore(private val settings: Settings) {
         val commentCount: Int = 0,
         val playCount: Int = 0,
         val titleTr: String? = null,
+        val backgroundHex: String? = null,
     ) {
         fun toPuzzle() = Puzzle(
             id = id, title = title, description = description, userId = userId, username = username, size = size,
             // Downloads made before the colours were normalised still hold the background first.
             paletteHex = inkColours(paletteHex, grid), grid = grid, type = type, difficulty = difficulty, isPublic = true,
             likeCount = likeCount, commentCount = commentCount, playCount = playCount, isLiked = false, isCompleted = false,
-            createdAt = createdAt, dailyDate = dailyDate, titleTr = titleTr,
+            createdAt = createdAt, dailyDate = dailyDate, titleTr = titleTr, backgroundHex = backgroundHex,
         )
 
         companion object {
             fun of(p: Puzzle) = StoredPuzzle(
                 p.id, p.title, p.description, p.userId, p.username, p.size, p.paletteHex, p.grid, p.type, p.difficulty,
-                p.dailyDate, p.createdAt, p.likeCount, p.commentCount, p.playCount, p.titleTr,
+                p.dailyDate, p.createdAt, p.likeCount, p.commentCount, p.playCount, p.titleTr, p.backgroundHex,
             )
         }
     }

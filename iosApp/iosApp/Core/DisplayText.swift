@@ -145,6 +145,7 @@ extension FeedNotice {
         case .avatarSet: L10n.string("avatar_set_done")
         case .deleted: L10n.string("post_deleted_done")
         case .downloaded: L10n.string("download_done")
+        case .downloadPro: L10n.string("error_premium_required")
         case .downloadLimit: L10n.string("error_download_limit")
         case .downloadFailed: L10n.string("download_failed")
         }

@@ -40,6 +40,10 @@ private struct CampaignMapContent: View {
                             ChapterHeader(state: state, chapter: chapter, onEvent: onEvent)
                                 .padding(.horizontal, 18)
                                 .frame(maxWidth: 640)
+                            OfflineSaveButton(
+                                state: state.offline, text: L10n.string("offline_save_levels"),
+                                doneText: L10n.format("offline_saved_levels", Int(state.offline.saved))
+                            ) { onEvent(CampaignMapUiEventSaveOffline.shared) }
                             LevelPath(nodes: state.nodes, accent: chapter.accent, artOf: { state.artOf(node: $0) }) { node in
                                 if node.state == .locked {
                                     isLockedMessageShown = true
@@ -72,6 +76,7 @@ private struct CampaignMapContent: View {
         ) {
             Button(L10n.string("common_ok"), role: .cancel) {}
         }
+        .noticeToast(state.offline.error?.message()) { onEvent(CampaignMapUiEventOfflineErrorShown.shared) }
         .navigationTitle(L10n.string("campaign_title"))
         .toolbarTitleDisplayMode(.inline)
         .toolbar {

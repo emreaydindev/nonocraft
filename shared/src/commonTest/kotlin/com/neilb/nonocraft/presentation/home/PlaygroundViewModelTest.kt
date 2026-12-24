@@ -62,6 +62,7 @@ private class HomeCampaign(var next: CampaignProgress) : CampaignRepository {
     override suspend fun loadSolvedArt(chapter: Int): Resource<Unit> = Resource.Success(Unit)
     override val progress = MutableStateFlow<CampaignProgress?>(null)
     override suspend fun refresh(): Resource<CampaignProgress> { progress.value = next; return Resource.Success(next) }
+    override fun recordWin(level: Int, rating: Int) = Unit
     override fun clear() { progress.value = null }
 }
 

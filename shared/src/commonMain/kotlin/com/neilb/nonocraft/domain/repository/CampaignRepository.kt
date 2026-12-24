@@ -12,6 +12,9 @@ interface CampaignRepository {
     /** Loads the progress from the server and publishes it to [progress]. */
     suspend fun refresh(): Resource<CampaignProgress>
 
+    /** Counts a win the server doesn't know yet, until the next [refresh]. */
+    fun recordWin(level: Int, rating: Int)
+
     /** What the solved levels look like, by level number; filled one chapter at a time by [loadSolvedArt]. */
     val solvedArt: StateFlow<Map<Int, Avatar>>
 

@@ -70,13 +70,14 @@ fun PuzzleAvatar(
 @Composable
 fun PixelArt(art: Avatar, modifier: Modifier = Modifier) {
     val palette = AppPalette.current
-    val inks = remember(art, palette) { ThemePalettes.pictureInks(art.colors, palette) }
+    val inks = remember(art, palette) { if (art.background != null) art.colors else ThemePalettes.pictureInks(art.colors, palette) }
     Canvas(modifier) {
         val rows = art.cells.size
         val cols = art.cells.maxOf { it.size }.coerceAtLeast(1)
         val cell = minOf(this.size.width / cols, this.size.height / rows)
         val left = (this.size.width - cell * cols) / 2
         val top = (this.size.height - cell * rows) / 2
+        art.background?.let { drawRect(Color(it), Offset(left, top), Size(cell * cols, cell * rows)) }
         art.cells.forEachIndexed { r, row ->
             row.forEachIndexed { c, value ->
                 if (value > 0) {

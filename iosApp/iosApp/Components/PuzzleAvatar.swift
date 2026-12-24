@@ -35,12 +35,16 @@ struct PixelArt: View {
 
     var body: some View {
         let rows = art.cells.map { $0.map { Int(truncating: $0) } }
-        let colors = [Color].pictureInks(art.colors)
+        let background = art.background.map { Color(argb: $0.int64Value) }
+        let colors = background == nil ? [Color].pictureInks(art.colors) : art.colors.map { Color(argb: $0.int64Value) }
         return Canvas { context, canvas in
             let cols = max(rows.map(\.count).max() ?? 1, 1)
             let cell = min(canvas.width / CGFloat(cols), canvas.height / CGFloat(rows.count))
             let left = (canvas.width - cell * CGFloat(cols)) / 2
             let top = (canvas.height - cell * CGFloat(rows.count)) / 2
+            if let background {
+                context.fill(Path(CGRect(x: left, y: top, width: cell * CGFloat(cols), height: cell * CGFloat(rows.count))), with: .color(background))
+            }
             for (r, row) in rows.enumerated() {
                 for (c, value) in row.enumerated() where value > 0 {
                     let color = value - 1 < colors.count ? colors[value - 1] : (colors.first ?? .neonCyan)

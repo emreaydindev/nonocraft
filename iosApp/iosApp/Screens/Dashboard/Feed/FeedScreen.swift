@@ -35,7 +35,7 @@ struct FeedScreen: View {
             }
         }
         .postSheets(sheets)
-        .noticeToast(feedNoticeText) { viewModel.dismissNotice() }
+        .feedNotice(uiState.notice) { viewModel.dismissNotice() }
         .alert(L10n.string("feed_sign_in_title"), isPresented: signInPrompt) {
             Button(L10n.string("crafting_publish_sign_in_button")) {
                 viewModel.dismissSignInPrompt()
@@ -47,12 +47,6 @@ struct FeedScreen: View {
         }
     }
 
-    private var feedNoticeText: String? {
-        switch uiState.notice {
-        case let notice?: notice.message
-        case nil: nil
-        }
-    }
 
     private var signInPrompt: Binding<Bool> {
         Binding(get: { uiState.showSignInPrompt }, set: { if !$0 { viewModel.dismissSignInPrompt() } })

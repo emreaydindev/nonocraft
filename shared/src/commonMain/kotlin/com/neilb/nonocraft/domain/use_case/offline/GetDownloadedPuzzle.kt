@@ -9,4 +9,8 @@ import com.neilb.nonocraft.domain.repository.OfflineRepository
 class GetDownloadedPuzzle(private val repository: OfflineRepository) {
     operator fun invoke(puzzleId: String): Resource<DownloadedPuzzle> =
         repository.get(puzzleId)?.let { Resource.Success(it) } ?: Resource.Error(ErrorCode.NOT_FOUND)
+
+    /** The copy of the daily of [date] (`yyyy-MM-dd`). */
+    fun daily(date: String): Resource<DownloadedPuzzle> =
+        repository.getDaily(date)?.let { Resource.Success(it) } ?: Resource.Error(ErrorCode.NOT_FOUND)
 }

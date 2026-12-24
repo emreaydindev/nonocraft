@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.domain.model
 
+import kotlinx.serialization.Serializable
+
 /** Another player's (or your own) public profile, `GET /users/:id`. */
 data class PublicProfile(
     val id: String,
@@ -57,7 +59,10 @@ data class FollowPage(
  * A profile picture: a puzzle's solution drawn as pixels. [cells] are 0 (empty) or a 1-based index into
  * [colors] (ARGB).
  */
+@Serializable
 data class Avatar(
     val cells: List<List<Int>>,
     val colors: List<Long>,
+    /** ARGB of the empty cells; null lets the screen's own colour through. */
+    val background: Long? = null,
 )

@@ -10,8 +10,17 @@ data class PlaylistDto(
     val description: String? = null,
     val postCount: Int? = null,
     val createdAt: String? = null,
+    /** The puzzles added last, newest first; only in the list. */
+    val covers: List<PlaylistCoverDto>? = null,
     /** Present only when the list was asked about a puzzle (`?puzzleId=`). */
     val containsPuzzle: Boolean? = null,
+)
+
+/** Empty for a level or daily the player hasn't solved. */
+@Serializable
+data class PlaylistCoverDto(
+    @Serializable(with = GridSerializer::class) val grid: List<List<Int>> = emptyList(),
+    @Serializable(with = PaletteHexSerializer::class) val paletteHex: List<String> = emptyList(),
 )
 
 @Serializable

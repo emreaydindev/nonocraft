@@ -32,6 +32,12 @@ class CampaignRepositoryImpl(private val api: CampaignApiService, private val sa
             }
         }
 
+    override fun recordWin(level: Int, rating: Int) {
+        val progress = (_progress.value ?: saved?.campaign)?.withWin(level, rating) ?: return
+        _progress.value = progress
+        saved?.campaign = progress
+    }
+
     private val _solvedArt = MutableStateFlow<Map<Int, Avatar>>(emptyMap())
     override val solvedArt: StateFlow<Map<Int, Avatar>> = _solvedArt.asStateFlow()
 

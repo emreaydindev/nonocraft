@@ -56,18 +56,19 @@ import kotlinx.coroutines.delay
  * Decorative: the win dialog's title and rating carry the meaning for TalkBack.
  */
 @Composable
-fun WinPictureReveal(grid: List<List<Int>>, paletteHex: List<String>, animate: Boolean, side: Dp = 144.dp) {
+fun WinPictureReveal(grid: List<List<Int>>, paletteHex: List<String>, backgroundHex: String?, animate: Boolean, side: Dp = 144.dp) {
     val progress = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(Unit) {
         if (animate) progress.animateTo(1f, tween(WinCelebration.REVEAL_MILLIS, easing = LinearEasing))
     }
-    val colors = remember(paletteHex) { paletteHex.toPictureColors() }
+    val colors = remember(paletteHex, backgroundHex) { if (backgroundHex != null) paletteHex.map { Color(it.toArgbOrGray()) } else paletteHex.toPictureColors() }
+    val paper = backgroundHex?.let { Color(it.toArgbOrGray()) }
     val shape = RoundedCornerShape(12.dp)
     Canvas(
         modifier = Modifier
             .size(side)
             .clip(shape)
-            .background(BackgroundDark)
+            .background(paper ?: BackgroundDark)
             .border(1.dp, NeonCyan.copy(alpha = 0.6f), shape)
             .padding(8.dp)
             .clearAndSetSemantics { },

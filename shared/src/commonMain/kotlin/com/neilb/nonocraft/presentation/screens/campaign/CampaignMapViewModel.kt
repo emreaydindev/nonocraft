@@ -14,7 +14,12 @@ import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import com.neilb.nonocraft.common.Constants.Offline
+import com.neilb.nonocraft.domain.use_case.offline.ObserveDownloads
+import com.neilb.nonocraft.domain.use_case.offline.RefreshAutoDownloads
+import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
 import kotlinx.coroutines.launch
 
 /**
@@ -27,6 +32,9 @@ class CampaignMapViewModel(
     private val observeCampaignProgress: ObserveCampaignProgress,
     private val observeSolvedArt: ObserveSolvedArt,
     private val loadSolvedArt: LoadSolvedArt,
+    private val observeDownloads: ObserveDownloads,
+    private val refreshAutoDownloads: RefreshAutoDownloads,
+    private val observeEntitlement: ObserveEntitlement,
     reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
@@ -37,9 +45,10 @@ class CampaignMapViewModel(
     private val isGuest: Boolean get() = !tokenManager.isLoggedIn
 
     init {
+        observeOffline()
         viewModelScope.launch { reload.events.collect { onReload() } }
         if (isGuest) {
-            _uiState.value = CampaignMapUiState(isLoading = false, progress = CampaignProgress.fresh(), selectedChapter = 1, isGuest = true)
+            _uiState.update { it.copy(isLoading = false, progress = CampaignProgress.fresh(), selectedChapter = 1, isGuest = true) }
         } else {
             observe()
             refresh()
@@ -51,7 +60,30 @@ class CampaignMapViewModel(
             CampaignMapUiEvent.Refresh -> if (!isGuest) refresh()
             is CampaignMapUiEvent.SelectChapter -> select(event.number)
             CampaignMapUiEvent.PreviousChapter -> _uiState.value.chapter?.let { select(it.number - 1) }
+            CampaignMapUiEvent.SaveOffline -> saveOffline()
+            CampaignMapUiEvent.OfflineErrorShown -> _uiState.update { it.copy(offline = it.offline.copy(error = null)) }
             CampaignMapUiEvent.NextChapter -> _uiState.value.chapter?.let { select(it.number + 1) }
+        }
+    }
+
+    private fun observeOffline() {
+        viewModelScope.launch {
+            combine(observeDownloads(), observeCampaignProgress(), observeEntitlement.isPro) { downloads, progress, isPro ->
+                val current = progress?.currentLevel ?: return@combine Triple(0, 0, isPro)
+                val saved = downloads.count { d -> CampaignProgress.levelOf(d.puzzle.id).let { it != null && it >= current } }
+                Triple(saved, (minOf(Offline.AUTO_LEVELS_PRO, progress.totalLevels - current + 1) - saved).coerceAtLeast(0), isPro)
+            }.collect { (saved, missing, isPro) ->
+                _uiState.update { it.copy(offline = it.offline.copy(saved = if (isPro) saved else 0, missing = missing, isLocked = !isPro)) }
+            }
+        }
+    }
+
+    private fun saveOffline() {
+        if (_uiState.value.offline.isSaving) return
+        _uiState.update { it.copy(offline = it.offline.copy(isSaving = true, error = null)) }
+        viewModelScope.launch {
+            val result = refreshAutoDownloads(force = true)
+            _uiState.update { it.copy(offline = it.offline.copy(isSaving = false, error = (result as? Resource.Error)?.error?.code)) }
         }
     }
 
@@ -99,7 +131,7 @@ class CampaignMapViewModel(
     private fun onReload() {
         if (isGuest) return
         if (_uiState.value.isGuest) {
-            _uiState.value = CampaignMapUiState()
+            _uiState.update { CampaignMapUiState(offline = it.offline) }
             observe()
         }
         refresh()

@@ -27,6 +27,7 @@ import com.neilb.nonocraft.domain.use_case.playlist.RenamePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.presentation.components.PostAction
+import com.neilb.nonocraft.data.mapper.backgroundColour
 import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import com.neilb.nonocraft.presentation.mapper.toPostItem
 import com.neilb.nonocraft.presentation.model.PostItem
@@ -66,13 +67,13 @@ data class LibraryDetailUiState(
     val isPlaylistGone: Boolean = false,
     /** A rename, delete or remove failed. */
     val playlistActionFailed: Boolean = false,
-    /** Downloaded: manual downloads against the plan's limit (D§6: free 10, Pro 200); auto levels apart. */
+    /** Downloaded: manual downloads against the plan's limit (D§6: Pro 200, 0 without); auto levels apart. */
     val manualDownloads: Int = 0,
     val downloadLimit: Int = 0,
     val autoDownloads: Int = 0,
     /** Offline results waiting for a connection. */
     val pendingResults: Int = 0,
-    /** A download from this list's post menu finished (or hit the limit). */
+    /** A download from this list's post menu finished (or hit the limit, or needs Pro). */
     val notice: FeedNotice? = null,
     val myUserId: String? = null,
 ) {
@@ -261,7 +262,7 @@ class LibraryDetailViewModel(
                         posts = list.map { d -> d.puzzle.toPostItem() },
                         manualDownloads = list.count { d -> !d.isAuto },
                         autoDownloads = list.count { d -> d.isAuto },
-                        downloadLimit = offlineAllowance.manualLimit,
+                        downloadLimit = offlineAllowance.limit,
                         pendingResults = pending,
                     )
                 }
@@ -294,6 +295,7 @@ class LibraryDetailViewModel(
         accentColor = if (isColored) palette.getOrNull(1)?.hexToArgb() ?: DRAFT_ACCENT else DRAFT_ACCENT,
         pattern = cells,
         palette = if (isColored) palette.drop(1).map { it.hexToArgb() ?: DRAFT_ACCENT } else emptyList(),
+        background = backgroundColour(palette, cells)?.hexToArgb(),
     )
 
     // endregion

@@ -318,7 +318,13 @@ private struct PlaylistGridCard: View {
         Button(action: action) {
             DashboardCard(cornerRadius: 24) {
                 VStack(alignment: .leading, spacing: 0) {
-                    CoverArt(cells: playlist.coverCells(rows: 5, cols: 8), opacity: 0.85, empty: tint.opacity(0.08))
+                    Group {
+                        if playlist.covers.isEmpty {
+                            CoverArt(cells: playlist.coverCells(rows: 5, cols: 8), opacity: 0.85, empty: tint.opacity(0.08))
+                        } else {
+                            PuzzleDeck(covers: playlist.covers, tint: tint)
+                        }
+                    }
                         .padding(10)
                         .aspectRatio(1.6, contentMode: .fit)
                         .background(tint.opacity(0.10))

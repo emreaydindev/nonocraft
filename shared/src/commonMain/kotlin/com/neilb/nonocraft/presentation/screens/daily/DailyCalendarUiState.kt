@@ -6,6 +6,7 @@ import com.neilb.nonocraft.data.mapper.toAvatar
 import com.neilb.nonocraft.domain.model.Avatar
 import com.neilb.nonocraft.domain.model.DailyAccess
 import com.neilb.nonocraft.domain.model.DailyDay
+import com.neilb.nonocraft.presentation.model.OfflineSaveState
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.domain.model.PictureNames
 import com.neilb.nonocraft.presentation.model.OfficialTitle
@@ -37,6 +38,11 @@ data class DailyCalendarUiState(
     /** The shown month couldn't be loaded. */
     val error: ErrorCode? = null,
     val isPro: Boolean = false,
+    /** Days whose daily is kept on this device (D§6, Pro). */
+    val savedDates: Set<String> = emptySet(),
+    val isSavingOffline: Boolean = false,
+    /** The last download failed; shown once. */
+    val offlineError: ErrorCode? = null,
 ) {
     private val monthKey: String get() = LocalDates.of(year, month, 1).take(7)
     private val todayMonth: String get() = today.take(7)
@@ -85,6 +91,16 @@ data class DailyCalendarUiState(
     /** Today and the last five days for everyone, older days with Pro; also for playing a solved day again. */
     fun canPlay(date: String): Boolean = DailyAccess.canPlay(date, today, isPro)
 
+    fun isSaved(date: String): Boolean = isPro && date in savedDates && !(days[date]?.isCompleted ?: false)
+
+    /** The unsolved dailies of the shown month that aren't on the device yet, newest first. */
+    val datesToSave: List<String> get() = monthDays.filter { !it.isCompleted && it.date <= today && it.date !in savedDates }.map { it.date }.sortedDescending()
+
+    /** The month's "save for offline play" button. */
+    val offline: OfflineSaveState get() = OfflineSaveState(
+        saved = monthDays.count { isSaved(it.date) }, missing = datesToSave.size, isSaving = isSavingOffline, isLocked = !isPro, error = offlineError,
+    )
+
     fun gameIdOf(date: String): String = if (isToday(date)) "daily-today" else "daily-$date"
 }
 
@@ -92,5 +108,8 @@ sealed interface DailyCalendarUiEvent {
     data object Refresh : DailyCalendarUiEvent
     data object PreviousMonth : DailyCalendarUiEvent
     data object NextMonth : DailyCalendarUiEvent
+    /** Keeps the shown month's unsolved dailies on the device. */
+    data object SaveOffline : DailyCalendarUiEvent
+    data object OfflineErrorShown : DailyCalendarUiEvent
     data class SelectYear(val year: Int) : DailyCalendarUiEvent
 }

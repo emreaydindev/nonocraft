@@ -27,6 +27,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.semantics
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailUiState
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+import com.neilb.nonocraft.presentation.navigation.LocalOpenPremium
+import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
 import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -121,6 +123,7 @@ fun LibraryDetailScreen(
     onNavigateToDraft: (draftId: String) -> Unit
 ) {
     val gameLauncher = LocalGameLauncher.current
+    val openPremium = LocalOpenPremium.current
     val uiState by viewModel.uiState.collectAsState()
     val isEmbedded = onNavigateBack == null
     val context = LocalContext.current
@@ -141,7 +144,8 @@ fun LibraryDetailScreen(
     }
     LaunchedEffect(uiState.notice) {
         val notice = uiState.notice ?: return@LaunchedEffect
-        Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
+        if (notice == FeedNotice.DOWNLOAD_PRO) openPremium()
+        else Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
         viewModel.dismissNotice()
     }
     // Back from a game or another screen: solved, liked and published puzzles show up.

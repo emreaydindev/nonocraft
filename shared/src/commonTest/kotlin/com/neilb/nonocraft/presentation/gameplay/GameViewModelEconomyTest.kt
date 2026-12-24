@@ -1,4 +1,5 @@
 package com.neilb.nonocraft.presentation.gameplay
+import com.neilb.nonocraft.presentation.screens.gameplay.WinNote
 import com.neilb.nonocraft.data.FixedProMonetization
 import com.neilb.nonocraft.domain.use_case.offline.*
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
@@ -111,6 +112,7 @@ import kotlin.test.assertTrue
 
 /** A 2×2 puzzle: top row filled (colour 1), bottom row empty. */
 private val GRID = listOf(listOf(1, 1), listOf(0, 0))
+private val WIDE = listOf(listOf(1, 1, 1, 1, 1)) + List(4) { listOf(0, 0, 0, 0, 0) }
 
 private fun puzzle(id: String, grid: List<List<Int>> = GRID) = Puzzle(
     id = id, title = "t", description = null, userId = "other", username = null, size = grid.size,
@@ -142,6 +144,7 @@ private class FakeCampaign(var next: CampaignProgress = progress(current = 1)) :
     override suspend fun loadSolvedArt(chapter: Int): Resource<Unit> = Resource.Success(Unit)
     override val progress = MutableStateFlow<CampaignProgress?>(null)
     var loads = 0
+    override fun recordWin(level: Int, rating: Int) { progress.value = (progress.value ?: next).withWin(level, rating) }
     override suspend fun refresh(): Resource<CampaignProgress> {
         loads++
         progress.value = next
@@ -169,6 +172,7 @@ private class FakePuzzles(private val grid: List<List<Int>> = GRID, private val 
 private class FakeEconomy : EconomyRepository {
     val calls = mutableListOf<String>()
     var startResult: Resource<PlaySession>? = null
+    var completeError: ErrorCode? = null
     var hearts = 3
     var isPro = false
     var hintsLeft = 2
@@ -188,6 +192,7 @@ private class FakeEconomy : EconomyRepository {
     }
     override suspend fun complete(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<SessionResult> {
         calls += "complete:$mistakes"
+        completeError?.let { return Resource.Error(it) }
         return Resource.Success(SessionResult(rating = if (mistakes == 0) 3 else 2, bestRating = 3, isNewBest = true, starsEarned = 3, totalStars = 10))
     }
     override suspend fun fail(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<FailResult> {
@@ -302,7 +307,8 @@ class GameViewModelEconomyTest {
             observePreferences = ObservePreferences(prefs),
             getDownloadedPuzzle = GetDownloadedPuzzle(offline),
             queueOfflineResult = QueueOfflineResult(offline),
-            syncOfflineResults = SyncOfflineResults(offline, economy, campaign, tokens),
+            syncOfflineResults = SyncOfflineResults(offline, economy, campaign, tokens, sessionManager),
+            recordOfflineWin = com.neilb.nonocraft.domain.use_case.offline.RecordOfflineWin(campaign),
             network = network,
             updatePreferences = com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences(prefs),
         )
@@ -414,10 +420,25 @@ class GameViewModelEconomyTest {
     /** Places a wrong fill on the empty bottom row. */
     private fun GameViewModel.mistake(col: Int) { selectColor(1); onCellClicked(1, col) }
 
+    @Test
+    fun aWrongColourCostsAHeartButTheSquareCanStillBeFilled() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 2), listOf(0, 0)))
+        vm.selectColor(1); vm.onCellClicked(0, 1)
+        assertEquals(1, vm.state.value.mistakes)
+        assertEquals(0, vm.state.value.userGrid[0][1])
+        vm.onCellClicked(0, 0)
+        vm.selectColor(2); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+    }
+
     // region offline downloads (D§6)
+
+    private fun pro() { economy.wallet.value = Wallet(crystals = 5, hints = 2, isPro = true) }
 
     @Test
     fun aDownloadedPuzzleOfflinePlaysWithoutTheServerAndQueuesTheWin() = test {
+        pro()
         offline.saveManual(puzzle("p1"))
         network.isOnline.value = false
         offline.syncError = ErrorCode.NETWORK
@@ -425,7 +446,7 @@ class GameViewModelEconomyTest {
         val s = vm.state.value
         assertEquals(GamePhase.PLAYING, s.phase)
         assertTrue(s.isQueued && s.isOffline)
-        assertEquals(3, s.heartsTotal)
+        assertEquals(5, s.heartsTotal)
         assertEquals(false, s.canRevive)
         assertTrue(economy.calls.none { it.startsWith("start") })
 
@@ -443,6 +464,7 @@ class GameViewModelEconomyTest {
 
     @Test
     fun aQueuedResultSyncsAtOnceWhenTheServerIsBack() = test {
+        pro()
         offline.saveManual(puzzle("p1"))
         network.isOnline.value = false
         val vm = vm("p1")
@@ -457,6 +479,7 @@ class GameViewModelEconomyTest {
 
     @Test
     fun anUnreachableServerFallsBackToTheDownloadedCopy() = test {
+        pro()
         offline.saveManual(puzzle("p1"))
         serverReachable = false
         val vm = vm("p1")
@@ -475,18 +498,20 @@ class GameViewModelEconomyTest {
 
     @Test
     fun anOfflineFailIsQueuedWithoutARevive() = test {
-        offline.saveManual(puzzle("p1", listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0))))
+        pro()
+        offline.saveManual(puzzle("p1", WIDE))
         network.isOnline.value = false
         offline.syncError = ErrorCode.NETWORK
-        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
-        repeat(3) { vm.mistake(it) }
+        val vm = vm("p1", grid = WIDE)
+        repeat(5) { vm.mistake(it) }
         assertEquals(GamePhase.FAILED, vm.state.value.phase)
         assertEquals("failed", offline.pendingResults.value.single().outcome)
-        assertEquals(3, offline.pendingResults.value.single().mistakes)
+        assertEquals(5, offline.pendingResults.value.single().mistakes)
     }
 
     @Test
     fun hintsNeedTheServer() = test {
+        pro()
         offline.saveManual(puzzle("p1"))
         network.isOnline.value = false
         val vm = vm("p1")
@@ -496,17 +521,59 @@ class GameViewModelEconomyTest {
     }
 
     @Test
-    fun aFreePlayerAtZeroCrystalsCantStartOfflineEither() = test {
-        economy.wallet.value = Wallet(crystals = 0, hints = 2, rewardedAdsLeft = 10, nextCrystalAtMillis = 10_000_000L)
+    fun aFreePlayersOldDownloadDoesntPlayOffline() = test {
         offline.saveManual(puzzle("p1"))
         network.isOnline.value = false
+        serverReachable = false
         val vm = vm("p1")
-        assertEquals(GamePhase.NO_CRYSTALS, vm.state.value.phase)
-        assertTrue(offline.pendingResults.value.isEmpty())
+        assertEquals(GamePhase.ERROR, vm.state.value.phase)
+        assertEquals(ErrorCode.NETWORK, vm.state.value.error)
+    }
+
+    @Test
+    fun aGameStartedOnlineAndFinishedOfflineKeepsItsResultForTheSync() = test {
+        offline.syncError = ErrorCode.NETWORK
+        val vm = vm("level-001")
+        economy.completeError = ErrorCode.NETWORK
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        val s = vm.state.value
+        assertEquals(GamePhase.WON, s.phase)
+        assertEquals(WinNote.STARS_LATER, s.winNote)
+        val queued = offline.pendingResults.value.single()
+        // The server's own session, so it closes with its real result.
+        assertEquals("s1", queued.clientSessionId)
+        assertEquals("won", queued.outcome)
+        // The map already moved on.
+        assertEquals(2, campaign.progress.value?.currentLevel)
+    }
+
+    @Test
+    fun aCommunityPuzzlePlayedOfflinePromisesNoRankingStars() = test {
+        pro()
+        offline.saveManual(puzzle("p1"))
+        network.isOnline.value = false
+        offline.syncError = ErrorCode.NETWORK
+        val vm = vm("p1")
+        vm.selectColor(1); vm.onCellClicked(0, 0); vm.onCellClicked(0, 1)
+        runCurrent()
+        assertEquals(WinNote.SOLVED_LATER, vm.state.value.winNote)
+    }
+
+    @Test
+    fun aDownloadedDailyPlaysOfflineByItsDate() = test {
+        pro()
+        offline.saveManual(puzzle("daily-p").copy(dailyDate = "2026-01-02", type = "daily"))
+        network.isOnline.value = false
+        val vm = vm("daily-2026-01-02")
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertEquals("daily-p", vm.state.value.puzzle?.id)
+        assertTrue(vm.state.value.isQueued)
     }
 
     @Test
     fun aGameBegunOfflineContinuesOfflineOnceTheConnectionIsBack() = test {
+        pro()
         offline.saveManual(puzzle("p1"))
         network.isOnline.value = false
         offline.syncError = ErrorCode.NETWORK
@@ -649,8 +716,8 @@ class GameViewModelEconomyTest {
     fun proRevivesFreeAndKeepsPlaying() = test {
         economy.isPro = true
         economy.hearts = 3 // keep the board small
-        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
-        repeat(3) { vm.mistake(it) }
+        val vm = vm("p1", grid = WIDE)
+        repeat(5) { vm.mistake(it) }
         assertEquals(GamePhase.OUT_OF_HEARTS, vm.state.value.phase)
         vm.revive()
         runCurrent()
@@ -714,8 +781,8 @@ class GameViewModelEconomyTest {
     @Test
     fun aRevivePutsBackAHeartWithoutAddingAPlaceForIt() = test {
         economy.isPro = true
-        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
-        repeat(3) { vm.mistake(it) }
+        val vm = vm("p1", grid = WIDE)
+        repeat(5) { vm.mistake(it) }
         vm.revive()
         runCurrent()
         assertEquals(3, vm.state.value.heartsShown)

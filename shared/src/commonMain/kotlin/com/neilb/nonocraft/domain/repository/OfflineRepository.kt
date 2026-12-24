@@ -15,11 +15,16 @@ interface OfflineRepository {
 
     fun get(puzzleId: String): DownloadedPuzzle?
 
+    /** The copy of the daily of [date] (`yyyy-MM-dd`). */
+    fun getDaily(date: String): DownloadedPuzzle?
+
     /** Keeps [puzzle] as a manual download (replacing an older copy). */
     fun saveManual(puzzle: Puzzle)
+    /** Keeps [puzzle] until the next refresh, like the auto levels. */
+    fun saveAuto(puzzle: Puzzle)
     fun remove(puzzleId: String)
 
-    /** `GET /puzzles/levels/offline`: replaces the auto-downloaded levels; returns how many there are now. */
+    /** `GET /puzzles/levels/offline`: replaces the auto-downloaded levels (today's daily stays); returns how many there are now. */
     suspend fun refreshAutoLevels(count: Int): Resource<Int>
     fun clearAuto()
 

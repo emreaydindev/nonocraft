@@ -80,6 +80,7 @@ import com.neilb.nonocraft.presentation.components.PuzzleAvatar
 import com.neilb.nonocraft.presentation.components.ReportReasonDialog
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.navigation.LocalGameLauncher
+import com.neilb.nonocraft.presentation.navigation.LocalOpenPremium
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.feed.FeedNotice
 import com.neilb.nonocraft.presentation.theme.AppFont
@@ -107,6 +108,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val gameLauncher = LocalGameLauncher.current
+    val openPremium = LocalOpenPremium.current
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val listState = rememberLazyListState()
@@ -259,7 +261,8 @@ fun ProfileScreen(
         }
         LaunchedEffect(uiState.notice) {
             val notice = uiState.notice ?: return@LaunchedEffect
-            Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
+            if (notice == FeedNotice.DOWNLOAD_PRO) openPremium()
+            else Toast.makeText(context, notice.messageRes(), Toast.LENGTH_SHORT).show()
             viewModel.dismissNotice()
         }
         if (uiState.showSignInPrompt) {

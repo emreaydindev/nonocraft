@@ -186,7 +186,7 @@ fun NavigationView() {
             .weight(1f)
             .then(if (showOfflineBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
     ) {
-    CompositionLocalProvider(LocalGameLauncher provides gameLauncher) {
+    CompositionLocalProvider(LocalGameLauncher provides gameLauncher, LocalOpenPremium provides { rootNavController.navigate(Route.Premium) }) {
     NavHost(rootNavController, startDestination = Route.Splash) {
         composable<Route.Splash> {
             SplashScreen(

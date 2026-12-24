@@ -129,17 +129,17 @@ class OfflineRepositoryTest {
     }
 
     @Test
-    fun freePlayersKeepTenDownloadsProTwoHundred() = runTest {
+    fun downloadsAreProOnlyUpToTwoHundred() = runTest {
         val r = repo { error("unused") }
         val puzzles = FakePuzzleRepository { error("unused") }.apply { byId = { Resource.Success(puzzle(it)) } }
         val free = DownloadPuzzle(r, puzzles, OfflineAllowance(FixedProMonetization(pro = false)))
-        repeat(10) { r.saveManual(puzzle("p$it")) }
-        assertEquals(ErrorCode.DOWNLOAD_LIMIT, free("new").error?.code)
-        // Downloading one already kept again is a refresh, not a new download.
-        assertIs<Resource.Success<*>>(free("p3"))
+        assertEquals(ErrorCode.PREMIUM_REQUIRED, free("new").error?.code)
 
         val pro = DownloadPuzzle(r, puzzles, OfflineAllowance(FixedProMonetization(pro = true)))
-        assertIs<Resource.Success<*>>(pro("new"))
-        assertEquals(11, r.downloads.value.size)
+        repeat(200) { r.saveManual(puzzle("p$it")) }
+        assertEquals(ErrorCode.DOWNLOAD_LIMIT, pro("new").error?.code)
+        // Downloading one already kept again is a refresh, not a new download.
+        assertIs<Resource.Success<*>>(pro("p3"))
+        assertEquals(200, r.downloads.value.size)
     }
 }

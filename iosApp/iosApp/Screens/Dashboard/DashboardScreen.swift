@@ -168,6 +168,7 @@ struct DashboardScreen: View {
                 }
         }
         .environment(\.gameLauncher, launcher)
+        .environment(\.openPremium) { push(.premium) }
     }
 
     @ViewBuilder

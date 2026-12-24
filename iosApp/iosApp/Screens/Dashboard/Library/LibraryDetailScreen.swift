@@ -131,7 +131,7 @@ struct LibraryDetailContent: View {
         .postSheets(sheets)
         .onChange(of: uiState.isPlaylistGone) { _, gone in if gone { onPlaylistGone() } }
         .noticeToast(uiState.playlistActionFailed ? L10n.string("action_failed") : nil) { viewModel.dismissPlaylistActionFailed() }
-        .noticeToast(uiState.notice?.message) { viewModel.dismissNotice() }
+        .feedNotice(uiState.notice) { viewModel.dismissNotice() }
         .alert(L10n.string("playlist_rename"), isPresented: $isRenaming) {
             TextField(L10n.string("playlist_name"), text: $renameText)
             Button(L10n.string("common_cancel"), role: .cancel) {}
