@@ -118,7 +118,7 @@ struct PostCard: View {
                 HStack(spacing: 3) {
                     ForEach(rows[row].indices, id: \.self) { col in
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(rows[row][col] > 0 ? inks[safe: rows[row][col] - 1] ?? accent : Color.surfaceVariantDark)
+                            .fill(rows[row][col] > 0 ? inks[safe: rows[row][col] - 1] ?? accent : post.emptyColor)
                             .aspectRatio(1, contentMode: .fit)
                     }
                 }

@@ -18,7 +18,9 @@ class PhotoToPuzzle(private val ai: AiRepository) {
     companion object {
         const val MAX_SIDE = 256
 
-        /** Pixels per side to send for a board: about 6 per cell, at most [MAX_SIDE]. */
-        fun sampleSide(size: Int): Int = (size * 6).coerceIn(size, MAX_SIDE)
+        /** Pixels per side to send. The server needs a clear picture to tell the subject from its background, whatever the board size. */
+        fun sampleSide(size: Int): Int = SAMPLE_SIDE.coerceAtLeast(size)
+
+        private const val SAMPLE_SIDE = 192
     }
 }

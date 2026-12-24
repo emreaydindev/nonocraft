@@ -64,7 +64,7 @@ class ShareLinksTest {
             id = id, title = "Cat", author = "neko", createdAtEpochMillis = null, likes = 0, comments = 0,
             isLiked = false, difficulty = null, size = 2, accentColor = 0xFF888888,
             pattern = listOf(listOf(1, 0), listOf(2, 3)),
-            palette = listOf(0xFFFFFFFF, 0xFFE24B4A, 0xFF00FFDC),
+            palette = listOf(0xFFE24B4A, 0xFF00FFDC),
         )
         Constants.environment = AppEnvironment.PRODUCTION
         val share = post.toShareContent()

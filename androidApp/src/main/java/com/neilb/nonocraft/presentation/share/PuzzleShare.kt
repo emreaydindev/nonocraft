@@ -92,7 +92,7 @@ object PuzzleShare {
 
         // The solved art on a light "paper" panel, so black cells read on the dark card.
         val panel = RectF(80f, 210f, W - 80f, 210f + (W - 160f))
-        fill.color = 0xFFF4F1EA.toInt()
+        fill.color = (content.background ?: 0xFFF4F1EA).toInt()
         canvas.drawRoundRect(panel, 36f, 36f, fill)
         val cols = content.width.coerceAtLeast(1)
         val rows = content.height.coerceAtLeast(1)

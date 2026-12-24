@@ -16,9 +16,8 @@ object Constants {
      * Economy numbers from DECISIONS.md §1, §3, §4 and §7, mirrored for display and offline play.
      * The server is authoritative: online games take hearts, crystals and hints from the API.
      */
-    /** DECISIONS.md §6; the backend's `offlineDownloads` / `offlineAutoCampaignLevels`. */
+    /** DECISIONS.md §6, all of it Pro; the backend's `offlineDownloads` / `offlineAutoCampaignLevels`. */
     object Offline {
-        const val DOWNLOADS_FREE = 10
         const val DOWNLOADS_PRO = 200
         const val AUTO_LEVELS_PRO = 50
         /** Results per `POST /sessions/offline` (the server's `OFFLINE_BATCH_MAX`). */

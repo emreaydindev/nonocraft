@@ -17,6 +17,7 @@ fun PuzzleDto.toPuzzle(): Puzzle {
         username = username,
         size = size,
         paletteHex = inkColours(paletteHex, grid),
+        backgroundHex = backgroundColour(paletteHex, grid),
         grid = grid,
         type = type,
         difficulty = difficulty,
@@ -40,14 +41,14 @@ fun PuzzleDto.toPuzzle(): Puzzle {
 }
 
 /** The solved picture as pixels (avatars, the chapter map); null for an empty board. */
-fun Puzzle.toAvatar(): Avatar? = avatarOf(grid, paletteHex)
+fun Puzzle.toAvatar(): Avatar? = avatarOf(grid, paletteHex, backgroundHex)
 
 /** A solved day's picture; null while it isn't solved. */
-fun DailyDay.toAvatar(): Avatar? = grid?.let { avatarOf(it, paletteHex) }
+fun DailyDay.toAvatar(): Avatar? = grid?.let { avatarOf(it, paletteHex, backgroundHex) }
 
-private fun avatarOf(grid: List<List<Int>>, paletteHex: List<String>): Avatar? {
+internal fun avatarOf(grid: List<List<Int>>, paletteHex: List<String>, backgroundHex: String?): Avatar? {
     if (grid.isEmpty()) return null
-    return Avatar(cells = grid, colors = paletteHex.map { it.hexToArgb() ?: FALLBACK_COLOR }.ifEmpty { listOf(FALLBACK_COLOR) })
+    return Avatar(cells = grid, colors = paletteHex.map { it.hexToArgb() ?: FALLBACK_COLOR }.ifEmpty { listOf(FALLBACK_COLOR) }, background = backgroundHex?.hexToArgb())
 }
 
 private const val FALLBACK_COLOR = 0xFF00FFCC
@@ -63,6 +64,12 @@ internal fun inkColours(palette: List<String>, cells: List<List<Int>>): List<Str
     val inks = (if (palette.size > used) palette.drop(1) else palette).take(used)
     val only = inks.singleOrNull()?.hexToArgb() ?: return inks
     return if (ThemePalettes.contrast(only, BLACK) < ThemePalettes.MIN_INK_CONTRAST) listOf("#FFFFFF") else inks
+}
+
+/** The palette's background when it is a real colour: white is every plain board's "nothing here". */
+internal fun backgroundColour(palette: List<String>, cells: List<List<Int>>): String? {
+    val used = cells.maxOfOrNull { row -> row.maxOrNull() ?: 0 } ?: 0
+    return palette.firstOrNull()?.takeIf { palette.size > used && used > 0 && !it.equals("#FFFFFF", ignoreCase = true) && it.hexToArgb() != null }
 }
 
 private const val BLACK = 0xFF000000
@@ -93,6 +100,7 @@ fun DailyDayDto.toDailyDay(): DailyDay = DailyDay(
     isToday = isToday,
     grid = grid.ifEmpty { null },
     paletteHex = if (grid.isEmpty()) emptyList() else inkColours(paletteHex, grid),
+    backgroundHex = backgroundColour(paletteHex, grid),
 )
 
 fun CommentDto.toComment(): Comment = Comment(

@@ -46,12 +46,17 @@ data class PostItem(
     val origin: PuzzleOrigin? = null,
     /** AI chose the colours. */
     val isAiColored: Boolean = false,
+    /** ARGB of the empty cells; null for a plain board. */
+    val background: Long? = null,
 ) {
     /** The drawing's colours in [theme], colour 1 first; never empty. */
-    fun shownInks(theme: ThemePalette): List<Long> = ThemePalettes.pictureInks(palette.ifEmpty { listOf(accentColor) }, theme)
+    fun shownInks(theme: ThemePalette): List<Long> = palette.ifEmpty { listOf(accentColor) }.let { inks ->
+        // On its own background the drawing keeps its colours in every theme.
+        if (background != null) inks else ThemePalettes.pictureInks(inks, theme)
+    }
 
-    /** The colour of a [pattern] cell out of [shownInks]; null for an empty one. */
-    fun inkOf(cell: Int, inks: List<Long>): Long? = if (cell <= 0) null else inks.getOrElse(cell - 1) { inks.first() }
+    /** The colour of a [pattern] cell out of [shownInks]; an empty one has the [background]'s, if any. */
+    fun inkOf(cell: Int, inks: List<Long>): Long? = if (cell <= 0) background else inks.getOrElse(cell - 1) { inks.first() }
 }
 
 /**

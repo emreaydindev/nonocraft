@@ -15,7 +15,7 @@ struct PostRow: View {
             HStack(spacing: 12) {
                 Group {
                     if post.showsPicture() {
-                        PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: accent)
+                        PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: accent, empty: post.emptyColor)
                     } else {
                         CoverArt(cells: post.coverCells(rows: 6, cols: 6), opacity: 0.55)
                             .padding(6)
@@ -56,7 +56,13 @@ struct PostRow: View {
 
 extension PostItem {
     /// The pattern's colours as the current theme shows them, colour 1 first.
-    var inkColors: [Color] { .pictureInks(palette) }
+    var inkColors: [Color] {
+        // On its own background the drawing keeps its colours in every theme.
+        background == nil ? .pictureInks(palette) : palette.map { Color(argb: $0.int64Value) }
+    }
+
+    /// The colour of the empty cells.
+    var emptyColor: Color { background.map { Color(argb: $0.int64Value) } ?? .surfaceVariantDark }
 }
 
 /// The post's pixel pattern drawn small, for thumbnails.
@@ -65,6 +71,7 @@ struct PostPatternThumbnail: View {
     /// Colour 1 first; [accent] fills in when a colour is unknown.
     let inks: [Color]
     let accent: Color
+    var empty: Color = .surfaceVariantDark
 
     var body: some View {
         Canvas { context, size in
@@ -78,7 +85,7 @@ struct PostPatternThumbnail: View {
                     let rect = CGRect(
                         x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell
                     ).insetBy(dx: cell * 0.06, dy: cell * 0.06)
-                    context.fill(Path(rect), with: .color(value > 0 ? inks[safe: value - 1] ?? accent : .surfaceVariantDark))
+                    context.fill(Path(rect), with: .color(value > 0 ? inks[safe: value - 1] ?? accent : empty))
                 }
             }
         }

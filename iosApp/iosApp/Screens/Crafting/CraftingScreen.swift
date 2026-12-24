@@ -169,8 +169,8 @@ private struct CheckLine: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { status; fixButton }
-            VStack(spacing: 4) { status; fixButton }
+            HStack(spacing: 10) { status; fixButton; guessButton }
+            VStack(spacing: 4) { status; HStack(spacing: 14) { fixButton; guessButton } }
         }
     }
 
@@ -188,6 +188,18 @@ private struct CheckLine: View {
             Button(L10n.string("crafting_ai_hint"), systemImage: "wand.and.stars") { onEvent(CraftingUiEventAskAiHint.shared) }
                 .font(.app(13, .bold))
                 .tint(.neonCyan)
+                .disabled(state.ai.isRunning)
+        }
+    }
+
+    @ViewBuilder private var guessButton: some View {
+        if state.canShowGuessCells {
+            Button(
+                L10n.string(state.showsGuessCells ? "crafting_guess_hide" : "crafting_guess_show"),
+                systemImage: state.showsGuessCells ? "eye.slash" : "eye"
+            ) { onEvent(CraftingUiEventToggleGuessCells.shared) }
+                .font(.app(13, .bold))
+                .tint(.gameGold)
                 .disabled(state.ai.isRunning)
         }
     }
@@ -214,7 +226,7 @@ private struct CheckLine: View {
         case .empty: return L10n.string("crafting_check_empty")
         case .solvable: return L10n.string("crafting_check_ok")
         case .emptyLines: return L10n.format("crafting_check_empty_lines", Int(check.emptyLineCount))
-        case .ambiguous: return L10n.format("crafting_check_ambiguous", check.unresolved.count)
+        case .ambiguous: return L10n.string("crafting_check_ambiguous")
         }
     }
 }
@@ -233,8 +245,7 @@ private struct EditorBoard: View {
         let size = Int(state.size)
         let cells = state.cells.map { $0.map(\.intValue) }
         let palette = state.paletteArgb.map { Color(argb: $0.int64Value) }
-        let unresolved: Set<Int> = state.check?.status == .ambiguous
-            ? Set(state.check!.unresolved.map { Int(truncating: $0) }) : []
+        let unresolved = Set(state.guessCells.map { Int(truncating: $0) })
         let emptyRows = Set(state.markedEmptyRows.map { Int(truncating: $0) })
         let emptyCols = Set(state.markedEmptyCols.map { Int(truncating: $0) })
         let changed: Set<Int> = Set(state.ai.changedCells.map { Int(truncating: $0) })

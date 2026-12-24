@@ -32,6 +32,7 @@ fun Puzzle.toPostItem(): PostItem {
         isOfficial = type == "level" || type == "daily",
         origin = origin,
         isAiColored = isAiColored,
+        background = backgroundHex?.hexToArgb(),
     )
 }
 

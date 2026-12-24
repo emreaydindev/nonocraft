@@ -60,7 +60,7 @@ struct ShareCardView: View {
             .padding(.top, 70)
 
             ZStack {
-                RoundedRectangle(cornerRadius: 36).fill(Color(argb: 0xFFF4F1EA))
+                RoundedRectangle(cornerRadius: 36).fill(Color(argb: content.background?.int64Value ?? 0xFFF4F1EA))
                 Canvas { context, _ in
                     let left = (920 - cell * CGFloat(cols)) / 2
                     let top = (920 - cell * CGFloat(rows)) / 2

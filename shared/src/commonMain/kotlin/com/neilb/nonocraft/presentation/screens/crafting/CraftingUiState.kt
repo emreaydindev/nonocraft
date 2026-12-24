@@ -97,6 +97,8 @@ data class CraftingUiState(
     val canRedo: Boolean = false,
     /** Null while the check runs after an edit. */
     val check: EditorCheck? = EditorCheck(EditorCheck.Status.Empty),
+    /** The player asked to see the cells that need guessing; off at first, a board full of dots looks scary. */
+    val showsGuessCells: Boolean = false,
     val isPro: Boolean = false,
     /** Changes since the last save. */
     val isDirty: Boolean = false,
@@ -114,6 +116,9 @@ data class CraftingUiState(
     val publish: PublishSheet? = null,
     val ai: CraftingAiState = CraftingAiState(),
 ) {
+    val canShowGuessCells: Boolean get() = check?.status == EditorCheck.Status.Ambiguous
+    /** Cells (`row * size + col`) to mark on the board. */
+    val guessCells: Set<Int> get() = if (showsGuessCells && canShowGuessCells) check?.unresolved.orEmpty().toSet() else emptySet()
     /** Offer the AI hint: the drawing has ink but line logic can't finish it. */
     val canAskAiHint: Boolean get() = ai.isAvailable && check?.status == EditorCheck.Status.Ambiguous
     val canColorize: Boolean get() = ai.isAvailable && filledCount > 0
@@ -208,6 +213,8 @@ sealed interface CraftingUiEvent {
      */
     data class PhotoReady(val pixelsBase64: String, val side: Int) : CraftingUiEvent
     data object Colorize : CraftingUiEvent
+    /** Shows or hides the cells that need guessing. */
+    data object ToggleGuessCells : CraftingUiEvent
     data object AskAiHint : CraftingUiEvent
     data object CancelAi : CraftingUiEvent
     data object AiNoticeShown : CraftingUiEvent

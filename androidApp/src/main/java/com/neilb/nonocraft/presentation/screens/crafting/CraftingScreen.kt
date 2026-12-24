@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -65,6 +66,8 @@ import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -288,13 +291,26 @@ fun CraftingContent(
 
 @Composable
 private fun CheckLine(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         CheckStatus(state.check)
-        if (state.canAskAiHint) {
-            TextButton(onClick = { onEvent(CraftingUiEvent.AskAiHint) }, enabled = !state.ai.isRunning) {
-                Icon(Icons.Rounded.AutoFixHigh, null, tint = NeonCyan, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.crafting_ai_hint), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        // Both buttons move to the next line together.
+        if (state.canAskAiHint || state.canShowGuessCells) Row {
+            if (state.canAskAiHint) {
+                TextButton(onClick = { onEvent(CraftingUiEvent.AskAiHint) }, enabled = !state.ai.isRunning) {
+                    Icon(Icons.Rounded.AutoFixHigh, null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.crafting_ai_hint), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+            if (state.canShowGuessCells) {
+                TextButton(onClick = { onEvent(CraftingUiEvent.ToggleGuessCells) }, enabled = !state.ai.isRunning) {
+                    Icon(if (state.showsGuessCells) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, null, tint = GameGold, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(if (state.showsGuessCells) R.string.crafting_guess_hide else R.string.crafting_guess_show),
+                        color = GameGold, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    )
+                }
             }
         }
     }
@@ -307,7 +323,7 @@ private fun CheckStatus(check: EditorCheck?) {
         EditorCheck.Status.Empty -> Triple(null, TextMuted, stringResource(R.string.crafting_check_empty))
         EditorCheck.Status.EmptyLines -> Triple(Icons.Rounded.WarningAmber, GameGold, pluralStringResource(R.plurals.crafting_check_empty_lines, check.emptyLineCount, check.emptyLineCount))
         EditorCheck.Status.Solvable -> Triple(Icons.Rounded.CheckCircle, BrightGreen, stringResource(R.string.crafting_check_ok))
-        EditorCheck.Status.Ambiguous -> Triple(Icons.Rounded.WarningAmber, GameGold, stringResource(R.string.crafting_check_ambiguous, check.unresolved.size))
+        EditorCheck.Status.Ambiguous -> Triple(Icons.Rounded.WarningAmber, GameGold, stringResource(R.string.crafting_check_ambiguous))
     }
     Row(
         Modifier.semantics(mergeDescendants = true) {},
@@ -325,7 +341,7 @@ private fun EditorBoard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Un
     val currentEvent by rememberUpdatedState(onEvent)
     val exposesCells = rememberAccessibilityEnabled()
     val palette = state.paletteArgb.map { Color(it) }
-    val unresolved = (state.check?.takeIf { it.status == EditorCheck.Status.Ambiguous }?.unresolved).orEmpty()
+    val unresolved = state.guessCells
     val changedNote = if (state.ai.changedCells.isNotEmpty()) ". " + stringResource(R.string.crafting_ai_changed_a11y, state.ai.changedCells.size) else ""
     val description = stringResource(R.string.crafting_board_a11y, size, size, state.filledCount) + changedNote
     // Shapes only tell colours apart, so a one-colour drawing needs none.

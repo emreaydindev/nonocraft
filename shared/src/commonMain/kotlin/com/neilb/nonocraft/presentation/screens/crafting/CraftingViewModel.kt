@@ -171,6 +171,7 @@ class CraftingViewModel(
             CraftingUiEvent.PhotoPickerShown -> updateAi { it.copy(pickPhoto = false) }
             is CraftingUiEvent.PhotoReady -> photo(event.pixelsBase64, event.side)
             CraftingUiEvent.Colorize -> colorize()
+            CraftingUiEvent.ToggleGuessCells -> _uiState.update { it.copy(showsGuessCells = !it.showsGuessCells) }
             CraftingUiEvent.AskAiHint -> hint()
             CraftingUiEvent.CancelAi -> {
                 aiJob?.cancel()
@@ -272,9 +273,8 @@ class CraftingViewModel(
     private fun photo(pixelsBase64: String, side: Int) {
         if (!gate(AiFeature.Photo, CraftingUiEvent.PhotoReady(pixelsBase64, side))) return
         val size = _uiState.value.size
-        val colors = if (_uiState.value.isColored) AI_COLORS else 2
         startAi(AiFeature.Photo, AiStep.Checking) {
-            when (val r = photoToPuzzle(pixelsBase64, side, size, colors)) {
+            when (val r = photoToPuzzle(pixelsBase64, side, size, PHOTO_COLORS)) {
                 is Resource.Success -> {
                     loadBoard(r.data!!, title = null, newOrigin = PuzzleOrigin.PHOTO)
                     updateAi { it.copy(notice = AiNotice.Applied) }
@@ -624,6 +624,8 @@ class CraftingViewModel(
         const val CHECK_DEBOUNCE_MS = 200L
         /** Palette size (background + 4 colours) for AI boards in colour mode. */
         const val AI_COLORS = 5
+        /** A photo becomes its five main colours on the colour behind the subject. */
+        const val PHOTO_COLORS = 6
         /** Colorize gives every part of the drawing its own colour (6 is the most the server takes). */
         const val COLORIZE_COLORS = 6
         val QUOTA_RETRIES_MS = listOf(1_500L, 3_000L, 5_000L, 10_000L, 20_000L, 30_000L)

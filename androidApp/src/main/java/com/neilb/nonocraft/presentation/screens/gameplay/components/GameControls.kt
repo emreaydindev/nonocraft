@@ -359,7 +359,7 @@ fun List<String>.toBoardColors(): List<Color> =
 fun List<String>.toPictureColors(): List<Color> =
     ThemePalettes.pictureInks(map { it.toArgbOrGray() }, AppPalette.current).map { Color(it) }
 
-private fun String.toArgbOrGray(): Long = runCatching { toColorInt().toLong() and 0xFFFFFFFFL }.getOrDefault(0xFF888888)
+internal fun String.toArgbOrGray(): Long = runCatching { toColorInt().toLong() and 0xFFFFFFFFL }.getOrDefault(0xFF888888)
 
 private fun Modifier.rippleClickable(onClick: () -> Unit): Modifier = composed {
     this.clickable(interactionSource = remember { MutableInteractionSource() }, indication = ripple(color = Color(0xFF0D0D10)), onClick = onClick)

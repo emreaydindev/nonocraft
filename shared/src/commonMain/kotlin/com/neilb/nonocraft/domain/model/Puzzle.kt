@@ -41,6 +41,8 @@ data class Puzzle(
     val isAiColored: Boolean = false,
     /** The Turkish name of an official picture; [title] is English then. */
     val titleTr: String? = null,
+    /** The colour behind the finished picture (`#RRGGBB`); null for a plain board. Not shown while playing. */
+    val backgroundHex: String? = null,
 )
 
 data class CompletionResult(
