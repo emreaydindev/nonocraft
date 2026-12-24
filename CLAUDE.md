@@ -60,7 +60,7 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 - Report with `TrackEvent(AnalyticsEvent.…)` from shared code only. `AnalyticsRepositoryImpl` decides whether anything goes out; the native `FirebaseAnalyticsSender`s only pass it on. The SDK is off by default in the manifest and `project.yml`.
 - A new event needs a class in `AnalyticsEvent`, and a new kind of data also a line in the privacy policy (both languages) and `store/listing.md`. A new parameter must be registered in Google Analytics as a custom dimension.
 - Never put an account id, puzzle id, name or typed text in an event.
-- Crashlytics, when added, follows `AnalyticsRepository.isEnabled`.
+- Crashlytics sits behind the same `AnalyticsSender.setEnabled`. Release builds upload the R8 mapping (Android) and the dSYM (iPhone, device builds only). Test on Android with `adb shell am crash --user 0 <pid>`, then reopen the app.
 
 ### AI in the editor
 - `gate()` in `CraftingViewModel` decides between running, the paywall and an error. A Pro player never sees a lock: after a purchase the quota is asked again a few times, and `PRO_PENDING` covers the seconds until the server knows.

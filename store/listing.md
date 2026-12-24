@@ -111,7 +111,7 @@ Gridverse artık Nonocraft: elle çizilmiş 1.500 bölüm, günlük bulmaca, çi
 
 # Data safety answers
 
-App content › Data safety. Written from what the app does on 2026-12-24, usage statistics (Firebase Analytics) included, plus Crashlytics, which is planned. **If Crashlytics is not in the release, leave out the line marked (planned).** Compare with the Google Mobile Ads, Firebase and RevenueCat disclosure pages when you fill it in, because SDKs change.
+App content › Data safety. Written from what the app does on 2026-12-24, usage statistics (Firebase Analytics) and crash reports (Crashlytics) included. Compare with the Google Mobile Ads, Firebase and RevenueCat disclosure pages when you fill it in, because SDKs change.
 
 **First questions**
 - Collects or shares user data: **yes**
@@ -131,7 +131,7 @@ App content › Data safety. Written from what the app does on 2026-12-24, usage
 | Photos (made into a puzzle and thrown away at once: tick "processed ephemerally") | yes | no | optional | App functionality |
 | App interactions (the usage statistics can be turned off, the game results and ads can't) | yes | yes | required | App functionality, advertising, analytics |
 | Other user-generated content (puzzles, comments, lists, bio) | yes | no | optional | App functionality |
-| Crash logs (planned; same switch as the usage statistics) | yes | no | optional | Analytics |
+| Crash logs (same switch as the usage statistics) | yes | no | optional | Analytics |
 | Diagnostics (AdMob) | yes | yes | required | Advertising, analytics |
 | Device or other IDs (advertising ID, push token, Firebase's random installation ID) | yes | yes | required | Advertising, app functionality, analytics |
 
