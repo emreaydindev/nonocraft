@@ -1,8 +1,9 @@
 import FirebaseAnalytics
 import FirebaseCore
+import FirebaseCrashlytics
 import Shared
 
-/// Firebase Analytics behind the shared `AnalyticsSender`. Silent when the build has no `GoogleService-Info.plist`.
+/// Firebase Analytics and Crashlytics behind the shared `AnalyticsSender`. Silent when the build has no `GoogleService-Info.plist`.
 final class FirebaseAnalyticsSender: AnalyticsSender {
     private let isAvailable: Bool
 
@@ -18,7 +19,11 @@ final class FirebaseAnalyticsSender: AnalyticsSender {
     }
 
     func setEnabled(isEnabled: Bool) {
-        if isAvailable { Analytics.setAnalyticsCollectionEnabled(isEnabled) }
+        guard isAvailable else { return }
+        Analytics.setAnalyticsCollectionEnabled(isEnabled)
+        Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(isEnabled)
+        // Crashlytics keeps crashes on the phone while it is off; a later yes doesn't cover those.
+        if !isEnabled { Crashlytics.crashlytics().deleteUnsentReports() }
     }
 
     func reset() {

@@ -137,8 +137,9 @@
             android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
             android:value="true" />
 
-        <!-- Usage statistics (D§18): off until the shared layer turns them on, and never with an advertising id or for ads. -->
+        <!-- Usage statistics and crash reports (D§18): off until the shared layer turns them on, and never with an advertising id or for ads. -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_ssaid_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_automatic_screen_reporting_enabled" android:value="false" />

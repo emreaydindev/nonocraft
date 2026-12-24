@@ -42,8 +42,10 @@ val googleServices = file("google-services.json")
 if (googleServices.exists()) {
     if (googleServices.readText().contains("\"$playApplicationId\"")) {
         apply(plugin = "com.google.gms.google-services")
+        // Uploads R8's mapping file with a release build, so crash reports show real names.
+        apply(plugin = "com.google.firebase.crashlytics")
     } else {
-        logger.warn("google-services.json has no app $playApplicationId: push notifications are off in this build.")
+        logger.warn("google-services.json has no app $playApplicationId: push notifications, usage statistics and crash reports are off in this build.")
     }
 }
 
@@ -146,6 +148,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.kotlinx.coroutines.play.services)
 
     // Auth

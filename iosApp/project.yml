@@ -40,6 +40,8 @@ targets:
       # Analytics without the advertising id (D§18).
       - package: Firebase
         product: FirebaseAnalyticsCore
+      - package: Firebase
+        product: FirebaseCrashlytics
     info:
       path: iosApp/Info.plist
       properties:
@@ -69,8 +71,9 @@ targets:
           - CFBundleURLName: com.neilb.nonocraft.share
             CFBundleURLSchemes: [nonocraft]
         GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
-        # Usage statistics (D§18): off until the shared layer turns them on, and never for ads.
+        # Usage statistics and crash reports (D§18): off until the shared layer turns them on, and never for ads.
         FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
+        FirebaseCrashlyticsCollectionEnabled: false
         FirebaseAutomaticScreenReportingEnabled: false
         FirebaseAppDelegateProxyEnabled: false
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE: false
@@ -125,7 +128,22 @@ targets:
           FILE="$SRCROOT/Firebase/$CONFIGURATION/GoogleService-Info.plist"
           DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           rm -f "$DEST/GoogleService-Info.plist"
-          if [ -f "$FILE" ]; then mkdir -p "$DEST" && cp "$FILE" "$DEST/"; else echo "warning: no Firebase file for $CONFIGURATION: usage statistics are off in this build."; fi
+          if [ -f "$FILE" ]; then mkdir -p "$DEST" && cp "$FILE" "$DEST/"; else echo "warning: no Firebase file for $CONFIGURATION: usage statistics and crash reports are off in this build."; fi
+    postBuildScripts:
+      # Sends the debug symbols of a Release build to Crashlytics, so crash reports show real names. Must stay last.
+      - name: Upload debug symbols
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}
+          - ${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)
+        script: |
+          PLIST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/GoogleService-Info.plist"
+          if [ "$CONFIGURATION" = "Release" ] && [ "$PLATFORM_NAME" = "iphoneos" ] && [ -f "$PLIST" ]; then
+            "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"
+          fi
     scheme:
       testTargets: [NonocraftTests, NonocraftUITests]
   # Unit tests hosted in the app (board VoiceOver elements and actions).
