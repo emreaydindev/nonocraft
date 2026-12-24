@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
@@ -32,8 +33,7 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Medium and expanded window widths (600 dp and up): tablets, unfolded foldables, Chromebooks and wide
- * multi-window / freeform windows. These get the navigation rail and the two-pane layouts; compact
- * windows keep the phone layouts.
+ * multi-window / freeform windows. These get the navigation rail; compact windows keep the phone layouts.
  */
 @Composable
 fun isWideWindow(): Boolean =
@@ -42,6 +42,16 @@ fun isWideWindow(): Boolean =
 
 /** List pane width of the two-pane layouts; the same 360 pt column as on iOS. */
 val ListPaneWidth: Dp = 360.dp
+
+/** Navigation rail, list pane and a pane still wide enough for a puzzle card. */
+private val TwoPaneMinWidth: Dp = 80.dp + ListPaneWidth + 320.dp
+
+/**
+ * Room for a list with the picked item next to it. A 7-inch tablet held upright (600 dp) is wide enough
+ * for the rail but not for this: the card would be squeezed into a strip.
+ */
+@Composable
+fun fitsTwoPanes(): Boolean = LocalWindowInfo.current.containerSize.width.pxToDp() >= TwoPaneMinWidth
 
 /** Widest a single column of cards or text should get, so lines stay readable on big screens. */
 val ReadableWidth: Dp = 640.dp

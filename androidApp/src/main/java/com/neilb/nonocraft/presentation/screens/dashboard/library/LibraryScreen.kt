@@ -86,7 +86,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.neilb.nonocraft.presentation.adaptive.ListPaneWidth
-import com.neilb.nonocraft.presentation.adaptive.isWideWindow
+import com.neilb.nonocraft.presentation.adaptive.fitsTwoPanes
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailScreen
 import com.neilb.nonocraft.presentation.screens.dashboard.library.detail.LibraryDetailViewModel
 import com.neilb.nonocraft.presentation.theme.BorderDark
@@ -141,7 +141,7 @@ fun LibraryScreen(
 
     // Tablets, unfolded foldables and wide windows show the picked section next to the list instead of
     // opening its own page.
-    val isTwoPane = isWideWindow()
+    val isTwoPane = fitsTwoPanes()
     val isTwoPaneState by rememberUpdatedState(isTwoPane)
     var selectedId by rememberSaveable { mutableStateOf("liked") }
 

@@ -87,7 +87,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.neilb.nonocraft.presentation.adaptive.ListPaneWidth
 import com.neilb.nonocraft.presentation.adaptive.ReadableWidth
-import com.neilb.nonocraft.presentation.adaptive.isWideWindow
+import com.neilb.nonocraft.presentation.adaptive.fitsTwoPanes
 import com.neilb.nonocraft.presentation.components.PostRow
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.ui.semantics.toggleableState
@@ -191,7 +191,7 @@ fun FeedScreen(
                 }
             }
 
-            if (isWideWindow()) {
+            if (fitsTwoPanes()) {
                 // Tablets, unfolded foldables and wide windows: post list on the left, the picked post's
                 // card on the right (same as the iOS two-pane Explore).
                 val selectedPost = uiState.posts.firstOrNull { it.id == selectedPostId } ?: uiState.posts.firstOrNull()
