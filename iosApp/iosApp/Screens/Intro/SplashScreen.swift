@@ -10,8 +10,11 @@ struct SplashScreen: View {
     @State private var nameVisible = false
     @State private var tagVisible = false
 
-    /// The entrance plays at once; the app opens as soon as it is done and the session is ready (as on Android).
-    private let nameStart = 0.18, tagStart = 0.32, minimumShown = 1.25
+    @State private var millis: Int64 = 0
+    @State private var destination: SplashDestination?
+
+    /// The entrance plays at once; the app opens when the session is ready and the loader has shown its pictures (as on Android).
+    private let nameStart = 0.18, tagStart = 0.32
 
     var body: some View {
         ScreenBackground {
@@ -47,8 +50,8 @@ struct SplashScreen: View {
             }
         }
         .overlay(alignment: .bottom) {
-            SplashLoader()
-                .opacity(tagVisible ? 1 : 0)
+            SplashLoader(millis: millis)
+                .opacity(logoVisible ? 1 : 0)
                 .padding(.bottom, 64)
         }
         .task {
@@ -56,12 +59,25 @@ struct SplashScreen: View {
             withAnimation(.easeOut(duration: 0.52).delay(nameStart)) { nameVisible = true }
             withAnimation(.easeOut(duration: 0.52).delay(tagStart)) { tagVisible = true }
 
-            async let minimumTime: Void = { try? await Task.sleep(for: .seconds(minimumShown)) }()
-            let destination = await resolvedDestination()
-            await minimumTime
+            await runLoader()
             if let destination, !Task.isCancelled {
                 onFinished(destination)
             }
+        }
+        .task { destination = await resolvedDestination() }
+    }
+
+    /// Returns on the picture the app opens with: it stays complete while the next screen loads.
+    private func runLoader() async {
+        let pictures = SplashPictures.shared
+        var last = Date()
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(16))
+            let now = Date()
+            millis = pictures.advance(millis: millis, sinceLastFrame: Int64(now.timeIntervalSince(last) * 1000))
+            last = now
+            let isDone = reduceMotion ? pictures.canLeaveStill(millis: millis) : pictures.canLeave(millis: millis)
+            if isDone, destination != nil { return }
         }
     }
 
@@ -78,31 +94,28 @@ struct SplashScreen: View {
 /// Tiny nonogram pictures that fill in square by square; the first one, still, under Reduce Motion.
 private struct SplashLoader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var start = Date()
+    let millis: Int64
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { timeline in
-            let millis = Int64(max(0, timeline.date.timeIntervalSince(start)) * 1000)
-            Canvas { context, size in
-                let count = Int(SplashPictures.shared.SIZE)
-                let pitch = size.width / CGFloat(count)
-                let side = pitch * 0.8
-                func square(_ side: CGFloat, row: Int, col: Int) -> Path {
-                    let rect = CGRect(
-                        x: (CGFloat(col) + 0.5) * pitch - side / 2, y: (CGFloat(row) + 0.5) * pitch - side / 2, width: side, height: side
-                    )
-                    return Path(roundedRect: rect, cornerRadius: side * 0.22)
-                }
-                for row in 0..<count {
-                    for col in 0..<count {
-                        context.fill(square(side, row: row, col: col), with: .color(.neonCyan.opacity(0.13)))
-                        let fill = reduceMotion
-                            ? SplashPictures.shared.still(row: Int32(row), col: Int32(col))
-                            : SplashPictures.shared.fill(row: Int32(row), col: Int32(col), millis: millis)
-                        guard fill > 0 else { continue }
-                        let drawn = side * (0.45 + 0.55 * CGFloat(fill))
-                        context.fill(square(drawn, row: row, col: col), with: .color(.neonCyan.opacity(Double(fill))))
-                    }
+        Canvas { context, size in
+            let count = Int(SplashPictures.shared.SIZE)
+            let pitch = size.width / CGFloat(count)
+            let side = pitch * 0.8
+            func square(_ side: CGFloat, row: Int, col: Int) -> Path {
+                let rect = CGRect(
+                    x: (CGFloat(col) + 0.5) * pitch - side / 2, y: (CGFloat(row) + 0.5) * pitch - side / 2, width: side, height: side
+                )
+                return Path(roundedRect: rect, cornerRadius: side * 0.22)
+            }
+            for row in 0..<count {
+                for col in 0..<count {
+                    context.fill(square(side, row: row, col: col), with: .color(.neonCyan.opacity(0.13)))
+                    let fill = reduceMotion
+                        ? SplashPictures.shared.still(row: Int32(row), col: Int32(col))
+                        : SplashPictures.shared.fill(row: Int32(row), col: Int32(col), millis: millis)
+                    guard fill > 0 else { continue }
+                    let drawn = side * (0.45 + 0.55 * CGFloat(fill))
+                    context.fill(square(drawn, row: row, col: col), with: .color(.neonCyan.opacity(Double(fill))))
                 }
             }
         }

@@ -26,18 +26,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.Modifier
-import android.os.SystemClock
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -57,10 +55,9 @@ import com.neilb.nonocraft.presentation.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-/** The entrance plays at once; the app opens as soon as it is done and the session is ready. */
+/** The entrance plays at once; the app opens when the session is ready and the loader has shown its pictures. */
 private const val NAME_START_MS = 180L
 private const val TAG_START_MS = 320L
-private const val MIN_SHOWN_MS = 1_250L
 private const val ENTRANCE_MS = 520
 
 @Composable
@@ -71,12 +68,11 @@ fun SplashScreen(
     onNavigateToTutorial: () -> Unit,
     viewModel: SplashViewModel = koinViewModel(),
 ) {
-    val destination by viewModel.destination.collectAsState()
-
     var logoVisible  by remember { mutableStateOf(false) }
     var nameVisible  by remember { mutableStateOf(false) }
     var tagVisible   by remember { mutableStateOf(false) }
-    val openedAt = remember { SystemClock.uptimeMillis() }
+    val reduceMotion = rememberReduceMotion()
+    var millis by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(Unit) {
         logoVisible = true
@@ -86,11 +82,18 @@ fun SplashScreen(
         tagVisible = true
     }
 
-    LaunchedEffect(destination) {
-        if (destination == SplashDestination.Loading) return@LaunchedEffect
-        delay((openedAt + MIN_SHOWN_MS - SystemClock.uptimeMillis()).coerceAtLeast(0).milliseconds)
+    LaunchedEffect(reduceMotion) {
+        var last = withFrameMillis { it }
+        // Stops on the picture the app opens with: it stays complete while the next screen loads.
+        while (true) {
+            val now = withFrameMillis { it }
+            millis = SplashPictures.advance(millis, now - last)
+            last = now
+            val isDone = if (reduceMotion) SplashPictures.canLeaveStill(millis) else SplashPictures.canLeave(millis)
+            if (isDone && viewModel.destination.value != SplashDestination.Loading) break
+        }
 
-        when (destination) {
+        when (viewModel.destination.value) {
             SplashDestination.Onboarding -> onNavigateToOnboarding()
             SplashDestination.AuthGateway -> onNavigateToAuthGateway()
             SplashDestination.Dashboard -> onNavigateToDashboard()
@@ -219,23 +222,19 @@ fun SplashScreen(
 
         SplashLoader(
             color = primaryColor,
+            millis = millis,
+            reduceMotion = reduceMotion,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 64.dp)
-                .alpha(tagAlpha),
+                .alpha(logoAlpha),
         )
     }
 }
 
 /** Tiny nonogram pictures that fill in square by square; the first one, still, under Reduce Motion. */
 @Composable
-private fun SplashLoader(color: Color, modifier: Modifier = Modifier) {
-    val reduceMotion = rememberReduceMotion()
-    val millis by produceState(0L, reduceMotion) {
-        if (reduceMotion) return@produceState
-        val start = withFrameMillis { it }
-        while (true) withFrameMillis { value = it - start }
-    }
+private fun SplashLoader(color: Color, millis: Long, reduceMotion: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier.size(56.dp)) {
         val pitch = size.width / SplashPictures.SIZE
         val side = pitch * 0.8f
