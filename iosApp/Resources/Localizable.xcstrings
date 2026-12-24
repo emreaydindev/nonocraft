@@ -3625,13 +3625,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cells that need guessing: %lld"
+            "value" : "Some cells need a guess"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tahmin gerektiren hücre: %lld"
+            "value" : "Bazı kareler tahmin istiyor"
           }
         }
       }
@@ -7047,13 +7047,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Download puzzles from Explore to play them offline."
+            "value" : "Save levels from the campaign map, dailies from the calendar, or any puzzle from Explore."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrim dışı oynamak için Keşfet'ten bulmaca indir."
+            "value" : "Bölümleri haritadan, günlükleri takvimden, diğer bulmacaları Keşfet'ten kaydet."
           }
         }
       }
@@ -7646,13 +7646,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You're offline. Downloaded and random puzzles still work."
+            "value" : "You're offline. Random and saved puzzles still work."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrim dışısın. İndirilen ve rastgele bulmacalar yine oynanır."
+            "value" : "Çevrim dışısın. Rastgele ve kayıtlı bulmacalar yine oynanır."
           }
         }
       }
@@ -9500,13 +9500,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "50 levels saved for offline play"
+            "value" : "Levels, dailies and posts saved for offline play"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrimdışı oynamak için 50 seviye"
+            "value" : "Çevrimdışı için bölüm, günlük ve gönderi kaydet"
           }
         }
       }
@@ -11365,13 +11365,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The 4 means four squares in a row are filled. Drag your finger across to fill them."
+            "value" : "The 4 means four squares in a row are filled. Slide your finger across all four."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4, yan yana dört karenin dolu olduğunu söyler. Doldurmak için parmağını sürükle."
+            "value" : "4, yan yana dört karenin dolu olduğunu söyler. Parmağını dört karenin üzerinde kaydır."
           }
         }
       }
@@ -11399,13 +11399,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 and 3 are two separate groups, so there's a gap between them. Pick the cross and tap it."
+            "value" : "1 and 3 are two separate groups, so there's a gap between them. Pick the cross, then tap the empty square."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 ve 3 iki ayrı grup, yani aralarında boşluk var. Çarpıyı seç ve boşluğa dokun."
+            "value" : "1 ve 3 iki ayrı grup, aralarında boşluk var. Çarpıyı seç, sonra boş kareye dokun."
           }
         }
       }
@@ -11433,13 +11433,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Here the numbers have colours. Fill three purple squares, then switch to gold for the last two."
+            "value" : "Here the numbers have colours. Slide over three squares in purple, then pick gold and slide over the last two."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Burada sayılar renkli. Üç kareyi mor doldur, son ikisi için altına geç."
+            "value" : "Burada sayıların rengi var. Mor ile üç karenin üzerinde kaydır, sonra altını seçip son ikisinin üzerinde kaydır."
           }
         }
       }
@@ -11491,40 +11491,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hepsi Bu!"
-          }
-        }
-      }
-    },
-    "tutorial_drag_row" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Row to fill"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doldurulacak satır"
-          }
-        }
-      }
-    },
-    "tutorial_drag_row_hint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double-tap to fill the next square"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sonraki kareyi doldurmak için iki kez dokun"
           }
         }
       }
@@ -11858,13 +11824,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved! Your stars count once you're back online."
+            "value" : "Saved! Your ranking stars count once you're back online."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kaydedildi! İnternet gelince yıldızların sayılacak."
+            "value" : "Kaydedildi! Sıralama yıldızların bağlanınca eklenir."
           }
         }
       }
@@ -13377,13 +13343,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The numbers on top do the same for columns. The middle one says 3: fill the two missing squares."
+            "value" : "The numbers on top do the same for columns. The middle one says 3: tap the two missing squares."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üstteki sayılar sütunlar içindir. Ortadaki 3 diyor: eksik iki kareyi doldur."
+            "value" : "Üstteki sayılar sütunlar için aynı işi yapar. Ortadaki 3 diyor: eksik iki kareye dokun."
           }
         }
       }
@@ -14017,23 +13983,6 @@
         }
       }
     },
-    "onboarding_2_try" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a colour and tap the squares"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir renk seç, karelere dokun"
-          }
-        }
-      }
-    },
     "tutorial_slide_hint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14234,6 +14183,176 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulmaca oluştur"
+          }
+        }
+      }
+    },
+    "crafting_guess_show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show them"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göster"
+          }
+        }
+      }
+    },
+    "crafting_guess_hide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide them"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizle"
+          }
+        }
+      }
+    },
+    "tutorial_tap_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just tap the square"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kareye sadece dokun"
+          }
+        }
+      }
+    },
+    "win_solved_later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved! It counts as solved once you're back online."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedildi! Bağlanınca çözülmüş sayılır."
+          }
+        }
+      }
+    },
+    "offline_save_levels" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the next 50 levels offline"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki 50 bölümü çevrimdışı kaydet"
+          }
+        }
+      }
+    },
+    "offline_save_dailies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save this month offline"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ayı çevrimdışı kaydet"
+          }
+        }
+      }
+    },
+    "offline_saved_levels" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld levels ready offline"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld bölüm çevrimdışı hazır"
+          }
+        }
+      }
+    },
+    "offline_saved_dailies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld dailies ready offline"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld günlük çevrimdışı hazır"
+          }
+        }
+      }
+    },
+    "offline_saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydediliyor…"
+          }
+        }
+      }
+    },
+    "offline_saved_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "saved offline"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "çevrimdışı kayıtlı"
           }
         }
       }

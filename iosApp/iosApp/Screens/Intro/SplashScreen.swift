@@ -75,30 +75,38 @@ struct SplashScreen: View {
     }
 }
 
-/// A rounded line with a soft light gliding through it.
+/// Tiny nonogram pictures that fill in square by square; the first one, still, under Reduce Motion.
 private struct SplashLoader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let width: CGFloat = 120
-    private let glow: CGFloat = 66
+    @State private var start = Date()
 
     var body: some View {
-        Capsule()
-            .fill(Color.neonCyan.opacity(0.16))
-            .overlay(alignment: .leading) {
-                if reduceMotion {
-                    Color.neonCyan.opacity(0.6).frame(width: width / 2)
-                } else {
-                    // Read off the clock, so a busy launch never leaves it standing still or jumping back.
-                    TimelineView(.animation) { context in
-                        let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.1) / 1.1
-                        LinearGradient(colors: [.clear, .neonCyan, .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: glow)
-                            .offset(x: -glow + (width + glow) * (t * t * (3 - 2 * t)))
+        TimelineView(.animation(paused: reduceMotion)) { timeline in
+            let millis = Int64(max(0, timeline.date.timeIntervalSince(start)) * 1000)
+            Canvas { context, size in
+                let count = Int(SplashPictures.shared.SIZE)
+                let pitch = size.width / CGFloat(count)
+                let side = pitch * 0.8
+                func square(_ side: CGFloat, row: Int, col: Int) -> Path {
+                    let rect = CGRect(
+                        x: (CGFloat(col) + 0.5) * pitch - side / 2, y: (CGFloat(row) + 0.5) * pitch - side / 2, width: side, height: side
+                    )
+                    return Path(roundedRect: rect, cornerRadius: side * 0.22)
+                }
+                for row in 0..<count {
+                    for col in 0..<count {
+                        context.fill(square(side, row: row, col: col), with: .color(.neonCyan.opacity(0.13)))
+                        let fill = reduceMotion
+                            ? SplashPictures.shared.still(row: Int32(row), col: Int32(col))
+                            : SplashPictures.shared.fill(row: Int32(row), col: Int32(col), millis: millis)
+                        guard fill > 0 else { continue }
+                        let drawn = side * (0.45 + 0.55 * CGFloat(fill))
+                        context.fill(square(drawn, row: row, col: col), with: .color(.neonCyan.opacity(Double(fill))))
                     }
                 }
             }
-            .frame(width: width, height: 4)
-            .clipShape(Capsule())
-            .accessibilityHidden(true)
+        }
+        .frame(width: 56, height: 56)
+        .accessibilityHidden(true)
     }
 }

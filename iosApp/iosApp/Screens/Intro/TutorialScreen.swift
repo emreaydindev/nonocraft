@@ -17,6 +17,8 @@ struct TutorialScreen: View {
     @State private var grid3: [CellState] = Array(repeating: .empty, count: 5)
 
     private static let steps = ["1", "2", "columns", "3", "4"]
+    /// The colour step: this many purple squares, then gold ones.
+    private static let purpleCount = 3
     private static let lastPage = steps.count - 1
     private let successGreen = Color.neonCyan
     private let wrongToolHaptic = UINotificationFeedbackGenerator()
@@ -117,13 +119,13 @@ struct TutorialScreen: View {
     private var stepContent: some View {
         switch page {
         case 0:
-            HStack(spacing: 16) {
+            HStack(spacing: 0) {
                 Text("4").font(.app(24, .bold)).foregroundColor(.textPrimary)
                     .accessibilityLabel(L10n.format("tutorial_row_clue", "4"))
-                DragFillRow(cells: grid1, handStartCell: grid1.filter { $0 != .empty }.count, showsHand: grid1.contains(.empty), onReachNextCell: fillStep1)
+                SlideRow(cells: grid1, handCell: grid1.firstIndex(of: .empty), onSlideOver: fillStep1)
             }
         case 1:
-            HStack(spacing: 16) {
+            HStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Text("1")
                     Text("3")
@@ -132,26 +134,22 @@ struct TutorialScreen: View {
                 .foregroundColor(.textPrimary)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L10n.format("tutorial_row_clue", "1, 3"))
-                HStack(spacing: 4) {
-                    ForEach(grid2.indices, id: \.self) { index in
-                        Button { crossStep2(index) } label: { TutorialCell(state: grid2[index]) }
-                            .buttonStyle(.plain)
-                            // Filled squares are only there to look at.
-                            .allowsHitTesting(grid2[index] == .empty)
-                            .overlay(alignment: .topLeading) {
-                                if index == 1, grid2[1] == .empty, selectedTool == .cross { PointingHand().offset(x: 18, y: 20) }
-                            }
-                            .zIndex(index == 1 ? 1 : 0)
-                            .accessibilityLabel(L10n.format("tutorial_square", index + 1))
-                            .accessibilityValue(grid2[index].spokenName)
+                TapBoard(columns: grid2.count, rows: 1, onTap: crossStep2) {
+                    HStack(spacing: 4) {
+                        ForEach(grid2.indices, id: \.self) { index in
+                            TutorialCell(state: grid2[index])
+                                .spoken(index: index, state: grid2[index]) { crossStep2(index) }
+                        }
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if grid2[1] == .empty, selectedTool == .cross { PointingHand().offset(x: 72, y: 20) }
                     }
                 }
             }
         case 2:
             columnsBoard
         case 3:
-            let filled = grid3.filter { $0 != .empty }.count
-            HStack(spacing: 16) {
+            HStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Text("3").foregroundColor(.purpleAccent)
                     Text("2").foregroundColor(.gameGold)
@@ -163,7 +161,10 @@ struct TutorialScreen: View {
                     L10n.format("board_clue_part", 3, L10n.string("color_purple")) + ", "
                         + L10n.format("board_clue_part", 2, L10n.string("color_gold"))
                 ))
-                DragFillRow(cells: grid3, handStartCell: filled, showsHand: filled < 5 && !needsGold, onReachNextCell: fillStep3)
+                SlideRow(
+                    cells: grid3, handCell: needsGold || needsPurple ? nil : grid3.firstIndex(of: .empty),
+                    onWrong: wrongToolError, onSlideOver: fillStep3
+                )
             }
         default:
             goodToKnow
@@ -172,28 +173,39 @@ struct TutorialScreen: View {
 
     private var columnsBoard: some View {
         let clues = ["1", "3", "1"]
-        return Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            GridRow {
-                Color.clear.frame(width: 24, height: 1)
-                ForEach(clues.indices, id: \.self) { col in
-                    Text(clues[col])
-                        .foregroundColor(col == 1 ? .neonCyan : .textMuted)
-                        .accessibilityLabel(L10n.format("tutorial_column_clue", clues[col]))
+        // The clues sit in the board's own margin, so the squares start where the touches are counted from.
+        return TapBoard(columns: 3, rows: 3, onTap: fillColumn) {
+            VStack(spacing: 4) {
+                ForEach(clues.indices, id: \.self) { row in
+                    HStack(spacing: 4) {
+                        ForEach(clues.indices, id: \.self) { col in
+                            let index = row * 3 + col
+                            TutorialCell(state: gridColumns[index])
+                                .spoken(index: index, state: gridColumns[index]) { fillColumn(index) }
+                        }
+                    }
+                    .overlay(alignment: .leading) {
+                        Text(clues[row])
+                            .foregroundColor(.textMuted)
+                            .offset(x: -24)
+                            .accessibilityLabel(L10n.format("tutorial_row_clue", clues[row]))
+                    }
                 }
             }
-            ForEach(clues.indices, id: \.self) { row in
-                GridRow {
-                    Text(clues[row])
-                        .foregroundColor(.textMuted)
-                        .accessibilityLabel(L10n.format("tutorial_row_clue", clues[row]))
+            .overlay(alignment: .top) {
+                HStack(spacing: 4) {
                     ForEach(clues.indices, id: \.self) { col in
-                        let index = row * 3 + col
-                        Button { fillColumn(index) } label: { TutorialCell(state: gridColumns[index]) }
-                            .buttonStyle(.plain)
-                            .allowsHitTesting(gridColumns[index] == .empty)
-                            .accessibilityLabel(L10n.format("tutorial_square", index + 1))
-                            .accessibilityValue(gridColumns[index].spokenName)
+                        Text(clues[col])
+                            .foregroundColor(col == 1 ? .neonCyan : .textMuted)
+                            .frame(width: 50)
+                            .accessibilityLabel(L10n.format("tutorial_column_clue", clues[col]))
                     }
+                }
+                .offset(y: -28)
+            }
+            .overlay(alignment: .topLeading) {
+                if let target = [1, 7].first(where: { gridColumns[$0] == .empty }) {
+                    PointingHand().offset(x: CGFloat(target % 3) * 54 + 20, y: CGFloat(target / 3) * 54 + 22)
                 }
             }
         }
@@ -236,7 +248,7 @@ struct TutorialScreen: View {
                 }
                 toolButton(.fill, tint: .neonCyan, label: L10n.string("game_fill")) { swatch(.neonCyan) }
             } else if page == 3 {
-                toolButton(.purple, tint: .purpleAccent, label: L10n.string("tutorial_tool_purple")) { swatch(.purpleAccent) }
+                toolButton(.purple, tint: .purpleAccent, label: L10n.string("tutorial_tool_purple"), showsHand: needsPurple) { swatch(.purpleAccent) }
                 toolButton(.gold, tint: .gameGold, label: L10n.string("tutorial_tool_gold"), showsHand: needsGold) { swatch(.gameGold) }
             }
         }
@@ -244,7 +256,10 @@ struct TutorialScreen: View {
     }
 
     /// The purple squares are done and gold isn't picked yet: the hand points at the gold button.
-    private var needsGold: Bool { grid3.filter { $0 != .empty }.count == 3 && selectedTool != .gold }
+    private var needsGold: Bool { isPurpleDone && !isGoldDone && selectedTool != .gold }
+    private var needsPurple: Bool { isGoldDone && !isPurpleDone && selectedTool != .purple }
+    private var isPurpleDone: Bool { !grid3.prefix(Self.purpleCount).contains(.empty) }
+    private var isGoldDone: Bool { !grid3.dropFirst(Self.purpleCount).contains(.empty) }
 
     private func swatch(_ color: Color) -> some View {
         RoundedRectangle(cornerRadius: 4).fill(color).frame(width: 24, height: 24)
@@ -271,15 +286,17 @@ struct TutorialScreen: View {
 
     // MARK: - Step logic (same rules as Android)
 
-    private func fillStep1() {
-        guard let next = grid1.firstIndex(of: .empty) else { return }
-        grid1[next] = .cyan
+    private func fillStep1(_ index: Int) -> Bool {
+        guard grid1[index] == .empty else { return true }
+        grid1[index] = .cyan
         if !grid1.contains(.empty) { advance(to: 1, after: 0.6) }
+        return true
     }
 
     private func crossStep2(_ index: Int) {
-        guard selectedTool == .cross, index == 1 else { return wrongToolError() }
-        grid2[1] = .cross
+        guard grid2[index] == .empty else { return }
+        guard selectedTool == .cross else { return wrongToolError() }
+        grid2[index] = .cross
         advance(to: 2, after: 0.8)
     }
 
@@ -290,12 +307,13 @@ struct TutorialScreen: View {
         if gridColumns[1] == .cyan && gridColumns[7] == .cyan { advance(to: 3, after: 0.6) }
     }
 
-    private func fillStep3() {
-        guard let next = grid3.firstIndex(of: .empty) else { return }
-        let required: Tool = next < 3 ? .purple : .gold
-        guard selectedTool == required else { return wrongToolError() }
-        grid3[next] = required == .purple ? .purple : .gold
+    /// False for a square the colour in hand can't fill.
+    private func fillStep3(_ index: Int) -> Bool {
+        guard grid3[index] == .empty else { return true }
+        guard selectedTool == (index < Self.purpleCount ? .purple : .gold) else { return false }
+        grid3[index] = index < Self.purpleCount ? .purple : .gold
         if !grid3.contains(.empty) { advance(to: 4, after: 0.6) }
+        return true
     }
 
     /// Settings › Vibration switches this off too.
@@ -365,71 +383,131 @@ struct PointingHand: View {
     }
 }
 
-/// Squares that only a sliding finger fills: everything up to the finger, so a fast swipe works too. A tap
-/// says to slide instead of filling (VoiceOver fills square by square). A hand shows the stroke.
-private struct DragFillRow: View {
-    let cells: [TutorialScreen.CellState]
-    let handStartCell: Int
-    let showsHand: Bool
-    let onReachNextCell: () -> Void
+private extension View {
+    /// VoiceOver reads a practice square as "Square 2, empty"; a double tap does what the lesson's gesture does.
+    func spoken(index: Int, state: TutorialScreen.CellState, action: @escaping () -> Void) -> some View {
+        accessibilityElement()
+            .accessibilityLabel(L10n.format("tutorial_square", index + 1))
+            .accessibilityValue(state.spokenName)
+            .accessibilityAddTraits(state == .empty ? .isButton : [])
+            .accessibilityAction(.default, action)
+    }
+}
 
-    private let cellPitch: CGFloat = 54
+/// A square and the gap after it, and how far outside the squares a stroke may start or stray.
+private let cellPitch: CGFloat = 54
+private let reach: CGFloat = 28
+
+/// Tells a tap from a slide, once per touch: `onTap` when the finger lifts where it went down, `onSlide` for
+/// every stretch it moves.
+private struct StrokeGesture: ViewModifier {
+    let onTap: (CGPoint) -> Void
+    let onSlide: (_ from: CGPoint, _ to: CGPoint, _ isNew: Bool) -> Void
+    @State private var last: CGPoint?
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard last != nil || hypot(value.translation.width, value.translation.height) > 8 else { return }
+                        onSlide(last ?? value.startLocation, value.location, last == nil)
+                        last = value.location
+                    }
+                    .onEnded { value in
+                        if last == nil { onTap(value.startLocation) }
+                        last = nil
+                    }
+            )
+    }
+}
+
+private struct GestureHint: View {
+    let key: String
+
+    var body: some View {
+        Text(L10n.string(key)).font(.app(13)).foregroundStyle(Color.neonCyan).fixedSize().accessibilityHidden(true)
+    }
+}
+
+/// Squares that only a sliding finger fills: each one the finger passes over, in any direction and at any
+/// speed. A tap says to slide instead (VoiceOver fills square by square). `onSlideOver` answers false for a
+/// square the tool in hand can't fill; `onWrong` then plays once per stroke.
+private struct SlideRow: View {
+    let cells: [TutorialScreen.CellState]
+    /// Where the hand shows the stroke; nil for no hand.
+    let handCell: Int?
+    var onWrong: () -> Void = {}
+    let onSlideOver: (Int) -> Bool
+
     @State private var handTravel: CGFloat = 0
-    @State private var tapped = false
+    @State private var isHintShown = false
+    @State private var isWrong = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 4) {
             ForEach(cells.indices, id: \.self) { index in
                 TutorialCell(state: cells[index])
-            }
-        }
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 8)
-                .onChanged { value in
-                    let reached = min(max(Int(value.location.x / cellPitch), 0), cells.count - 1)
-                    let filled = cells.filter { $0 != .empty }.count
-                    guard filled <= reached else { return }
-                    // The step ignores squares the tool in hand can't fill.
-                    for _ in filled...reached { onReachNextCell() }
-                    tapped = false
-                }
-        )
-        .onTapGesture { tapped = true }
-        .overlay(alignment: .bottomLeading) {
-            if tapped, showsHand {
-                Text(L10n.string("tutorial_slide_hint"))
-                    .font(.app(13))
-                    .foregroundStyle(Color.neonCyan)
-                    .fixedSize()
-                    .offset(y: 44)
-                    .accessibilityHidden(true)
+                    .spoken(index: index, state: cells[index]) { _ = onSlideOver(index) }
             }
         }
         .overlay(alignment: .topLeading) {
-            if showsHand {
-                PointingHand()
-                    .offset(x: CGFloat(handStartCell) * cellPitch + handTravel + 8, y: 18)
+            if let handCell {
+                PointingHand().offset(x: (CGFloat(handCell) + handTravel) * cellPitch + 8, y: 18)
             }
         }
-        .task(id: handStartCell) {
-            handTravel = 0
+        .padding(reach)
+        .modifier(StrokeGesture(onTap: { _ in isHintShown = true }, onSlide: slide))
+        .overlay(alignment: .bottom) { if isHintShown { GestureHint(key: "tutorial_slide_hint") } }
+        .task {
             // Reduce Motion: the hand rests at the start of the stroke instead of sweeping over and over.
             guard !reduceMotion else { return }
             while !Task.isCancelled {
-                withAnimation(.easeOut(duration: 0.9)) { handTravel = cellPitch }
+                withAnimation(.easeOut(duration: 0.9)) { handTravel = 1 }
                 try? await Task.sleep(for: .milliseconds(1300))
                 handTravel = 0
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
-        // VoiceOver: one adjustable-free button; a double tap fills the next cell, like dragging onto it.
-        .accessibilityElement()
-        .accessibilityLabel(L10n.string("tutorial_drag_row"))
-        .accessibilityValue(cells.map(\.spokenName).joined(separator: ", "))
-        .accessibilityHint(L10n.string("tutorial_drag_row_hint"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onReachNextCell() }
+    }
+
+    private func slide(from: CGPoint, to: CGPoint, isNew: Bool) {
+        isHintShown = false
+        if isNew { isWrong = false }
+        let first = max(Int(floor((min(from.x, to.x) - reach) / cellPitch)), 0)
+        let last = min(Int(floor((max(from.x, to.x) - reach) / cellPitch)), cells.count - 1)
+        guard first <= last else { return }
+        var isRight = true
+        for index in first...last where !onSlideOver(index) { isRight = false }
+        if !isRight, !isWrong {
+            isWrong = true
+            onWrong()
+        }
+    }
+}
+
+/// A board of squares that takes taps only; a slide says to tap instead.
+private struct TapBoard<Content: View>: View {
+    let columns: Int
+    let rows: Int
+    let onTap: (Int) -> Void
+    @ViewBuilder let content: Content
+
+    @State private var isHintShown = false
+
+    var body: some View {
+        content
+            .padding(reach)
+            .modifier(StrokeGesture(onTap: tap, onSlide: { _, _, _ in isHintShown = true }))
+            .overlay(alignment: .bottom) { if isHintShown { GestureHint(key: "tutorial_tap_hint") } }
+    }
+
+    private func tap(at point: CGPoint) {
+        isHintShown = false
+        let col = Int(floor((point.x - reach) / cellPitch)), row = Int(floor((point.y - reach) / cellPitch))
+        guard (0..<columns).contains(col), (0..<rows).contains(row) else { return }
+        onTap(row * columns + col)
     }
 }

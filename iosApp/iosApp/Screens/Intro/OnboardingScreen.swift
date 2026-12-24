@@ -194,29 +194,16 @@ private struct VisualSolve: View {
                             .foregroundColor(accent)
                             .frame(width: cell * 0.875, alignment: .trailing)
                         ForEach(pattern[row].indices, id: \.self) { col in
-                            let isHand = pattern[row][col] == 1 && fillOrder(row: row, col: col) == filledCount
                             let isFilled = pattern[row][col] == 1 && fillOrder(row: row, col: col) <= filledCount
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(isFilled ? accent : Color.surfaceVariantDark)
                                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.borderDark.opacity(isFilled ? 0 : 1), lineWidth: 0.5))
                                 .frame(width: cell, height: cell)
-                                .anchorPreference(key: HandAnchor.self, value: .bounds) { isHand ? $0 : nil }
                         }
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // A hand does the filling, so the picture reads as a demo and not as a board to tap.
-            .overlayPreferenceValue(HandAnchor.self) { anchor in
-                GeometryReader { inner in
-                    if let anchor, !reduceMotion {
-                        let rect = inner[anchor]
-                        PointingHand()
-                            .position(x: rect.midX + 14, y: rect.midY + 16)
-                            .animation(.linear(duration: 0.08), value: filledCount)
-                    }
-                }
-            }
             .accessibilityHidden(true)
         }
         .task {
@@ -242,54 +229,39 @@ private struct VisualSolve: View {
     }
 }
 
-/// The cell the demo hand is on.
-private struct HandAnchor: PreferenceKey {
-    static let defaultValue: Anchor<CGRect>? = nil
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
-}
-
-/// A small canvas to try: a tap paints with the chosen colour and a second one clears.
+/// Pixel-art sample whose colour follows the swatch the user picks.
 private struct VisualCraft: View {
     let colors: [Color]
     @Binding var selected: Int
 
-    /// Colour numbers, 0 = empty.
-    @State private var pixels = [
-        [0, 0, 4, 4, 4, 0, 0],
-        [0, 4, 4, 4, 4, 4, 0],
-        [4, 4, 1, 4, 1, 4, 4],
-        [4, 4, 4, 4, 4, 4, 4],
-        [4, 4, 4, 4, 4, 4, 4],
-        [4, 0, 4, 0, 4, 0, 4],
-        [0, 0, 0, 0, 0, 0, 0],
+    private let pixels = [
+        [0, 0, 1, 1, 1, 0, 0],
+        [0, 1, 1, 0, 1, 1, 0],
+        [1, 1, 1, 1, 1, 1, 1],
+        [1, 0, 1, 1, 1, 0, 1],
+        [0, 1, 1, 1, 1, 1, 0],
+        [0, 0, 1, 0, 1, 0, 0],
+        [0, 1, 0, 0, 0, 1, 0],
     ]
 
     var body: some View {
         GeometryReader { proxy in
-            let cell = min((proxy.size.width - 32) / 7.8, (proxy.size.height - 100) / 7.8)
-            VStack(spacing: 8) {
+            let cell = min((proxy.size.width - 32) / 7.8, (proxy.size.height - 96) / 7.8)
+            VStack(spacing: 24) {
                 VStack(spacing: 3) {
                     ForEach(pixels.indices, id: \.self) { row in
                         HStack(spacing: 3) {
                             ForEach(pixels[row].indices, id: \.self) { col in
-                                let pixel = pixels[row][col]
-                                Button { pixels[row][col] = pixel == selected + 1 ? 0 : selected + 1 } label: {
-                                    RoundedRectangle(cornerRadius: 3)
-                                        .fill(pixel > 0 ? colors[pixel - 1] : Color.surfaceVariantDark)
-                                        .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.borderDark.opacity(pixel > 0 ? 0 : 1), lineWidth: 0.5))
-                                        .frame(width: cell, height: cell)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(L10n.format("tutorial_square", row * 7 + col + 1))
-                                .accessibilityValue(pixel > 0 ? L10n.format("onboarding_color_n", pixel) : L10n.string("board_empty"))
+                                let isOn = pixels[row][col] == 1
+                                RoundedRectangle(cornerRadius: 3)
+                                    .fill(isOn ? colors[selected] : Color.surfaceVariantDark)
+                                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Color.borderDark.opacity(isOn ? 0 : 1), lineWidth: 0.5))
+                                    .frame(width: cell, height: cell)
                             }
                         }
                     }
                 }
-
-                Text(L10n.string("onboarding_2_try"))
-                    .font(.app(13))
-                    .foregroundColor(.textSecondary)
+                .accessibilityHidden(true)
 
                 HStack(spacing: 8) {
                     ForEach(colors.indices, id: \.self) { index in
@@ -337,14 +309,18 @@ private struct VisualPremium: View {
                 .padding(.bottom, 6)
                 .accessibilityHidden(true)
 
-            // A plain list: no boxes, or the lines look like buttons.
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(features.indices, id: \.self) { index in
-                    HStack(spacing: 10) {
-                        Text("✓").font(.system(size: 16, weight: .bold)).foregroundColor(accent).accessibilityHidden(true)
-                        Text(features[index]).font(.app(16)).foregroundColor(.textPrimary)
-                    }
+            ForEach(features.indices, id: \.self) { index in
+                let feature = features[index]
+                HStack(spacing: 0) {
+                    Text("✓ ").font(.system(size: 14, weight: .bold)).accessibilityHidden(true)
+                    Text(feature).font(.app(14))
+                    Spacer(minLength: 0)
                 }
+                .foregroundColor(accent)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(accent.opacity(0.15))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
         }
         .padding(.horizontal, 16)

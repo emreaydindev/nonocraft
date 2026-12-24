@@ -24,8 +24,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -36,6 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputScope
+import kotlin.math.floor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.composed
@@ -62,6 +67,13 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val STEPS = 5
 private const val COLOUR_PAGE = 3
 private const val LAST_PAGE = STEPS - 1
+/** The colour step: this many purple squares, then gold ones. */
+private const val PURPLE_COUNT = 3
+/** A square and the gap after it. */
+private val CELL = 50.dp
+private val PITCH = 54.dp
+/** Strokes that start or stray this far outside the squares still count. */
+private val REACH = 28.dp
 
 private enum class Tool { FILL, CROSS, PURPLE, GOLD }
 private enum class CellState { EMPTY, CYAN, PURPLE, GOLD, CROSS }
@@ -90,38 +102,24 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
     val gridColumns = remember { mutableStateListOf(*Array(9) { if (it in 3..5) CellState.CYAN else CellState.EMPTY }) }
     val grid3 = remember { mutableStateListOf(CellState.EMPTY, CellState.EMPTY, CellState.EMPTY, CellState.EMPTY, CellState.EMPTY) }
 
-    // Animation for hand
-    val handX = remember { Animatable(0f) }
+    /** How far the hand has slid, in squares. */
+    val handTravel = remember { Animatable(0f) }
     val page = pagerState.currentPage
-    /** The purple squares are done and gold isn't picked yet: the hand points at the gold button. */
-    val needsGold = grid3.count { it != CellState.EMPTY } == 3 && selectedTool != Tool.GOLD
+    /** The purple squares are done and gold isn't picked yet (or the other way round): the hand points at the button. */
+    val isPurpleDone = grid3.take(PURPLE_COUNT).none { it == CellState.EMPTY }
+    val isGoldDone = grid3.drop(PURPLE_COUNT).none { it == CellState.EMPTY }
+    val needsGold = isPurpleDone && !isGoldDone && selectedTool != Tool.GOLD
+    val needsPurple = isGoldDone && !isPurpleDone && selectedTool != Tool.PURPLE
     val reduceMotion = rememberReduceMotion()
+    val isSliding = page == 0 || page == COLOUR_PAGE
 
-    LaunchedEffect(page, grid3.count { it != CellState.EMPTY }) {
+    LaunchedEffect(isSliding, reduceMotion) {
+        handTravel.snapTo(0f)
         // Reduce Motion: the hand rests at the start of the stroke instead of sweeping over and over.
-        if (reduceMotion) {
-            handX.snapTo(if (page == COLOUR_PAGE) (grid3.count { it != CellState.EMPTY } * 150).toFloat() else 0f)
-            return@LaunchedEffect
-        }
-        if (page == 0) {
-            while (true) {
-                handX.animateTo(150f, tween(1200, easing = LinearOutSlowInEasing))
-                delay(400.milliseconds)
-                handX.snapTo(0f)
-            }
-        } else if (page == COLOUR_PAGE) {
-            val filledCount = grid3.count { it != CellState.EMPTY }
-            val startX = (filledCount * 150).toFloat()
-            val endX = startX + 150f
-            
-            handX.snapTo(startX)
-            if (filledCount < 5) {
-                while (true) {
-                    handX.animateTo(endX, tween(800, easing = LinearOutSlowInEasing))
-                    delay(300.milliseconds)
-                    handX.snapTo(startX)
-                }
-            }
+        while (isSliding && !reduceMotion) {
+            handTravel.animateTo(1f, tween(900, easing = LinearOutSlowInEasing))
+            delay(350.milliseconds)
+            handTravel.snapTo(0f)
         }
     }
 
@@ -223,21 +221,23 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     when (page) {
-                        0 -> Step1Content(grid1, handX.value) {
-                            val nextIdx = grid1.indexOfFirst { it == CellState.EMPTY }
-                            if (nextIdx != -1) {
-                                grid1[nextIdx] = CellState.CYAN
-                                if (grid1.all { it == CellState.CYAN }) {
+                        0 -> Step1Content(grid1, { handTravel.value }) { idx ->
+                            if (grid1[idx] == CellState.EMPTY) {
+                                grid1[idx] = CellState.CYAN
+                                if (grid1.none { it == CellState.EMPTY }) {
                                     scope.launch { delay(600.milliseconds); pagerState.animateScrollToPage(1) }
                                 }
                             }
+                            true
                         }
                         1 -> Step2Content(grid2, showsHand = selectedTool == Tool.CROSS && grid2[1] == CellState.EMPTY) { idx ->
-                            if (selectedTool != Tool.CROSS || idx != 1) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            } else {
-                                grid2[1] = CellState.CROSS
-                                scope.launch { delay(800.milliseconds); selectedTool = Tool.FILL; pagerState.animateScrollToPage(2) }
+                            if (grid2[idx] == CellState.EMPTY) {
+                                if (selectedTool != Tool.CROSS) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                } else {
+                                    grid2[idx] = CellState.CROSS
+                                    scope.launch { delay(800.milliseconds); selectedTool = Tool.FILL; pagerState.animateScrollToPage(2) }
+                                }
                             }
                         }
                         2 -> ColumnsContent(gridColumns) { idx ->
@@ -252,19 +252,18 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                                 }
                             }
                         }
-                        COLOUR_PAGE -> Step3Content(grid3, handX.value, showsHand = !needsGold && grid3.any { it == CellState.EMPTY }) {
-                            val nextEmptyIdx = grid3.indexOfFirst { it == CellState.EMPTY }
-                            if (nextEmptyIdx != -1) {
-                                val requiredTool = if (nextEmptyIdx < 3) Tool.PURPLE else Tool.GOLD
-                                if (selectedTool == requiredTool) {
-                                    grid3[nextEmptyIdx] = if (requiredTool == Tool.PURPLE) CellState.PURPLE else CellState.GOLD
-                                    if (grid3.all { it != CellState.EMPTY }) {
-                                        scope.launch { delay(600.milliseconds); pagerState.animateScrollToPage(LAST_PAGE) }
-                                    }
-                                } else {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        COLOUR_PAGE -> Step3Content(
+                            grid3, { handTravel.value }, handCell = grid3.indexOfFirst { it == CellState.EMPTY }.takeIf { !needsGold && !needsPurple } ?: -1,
+                            onWrong = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        ) { idx ->
+                            val right = selectedTool == if (idx < PURPLE_COUNT) Tool.PURPLE else Tool.GOLD
+                            if (right && grid3[idx] == CellState.EMPTY) {
+                                grid3[idx] = if (selectedTool == Tool.PURPLE) CellState.PURPLE else CellState.GOLD
+                                if (grid3.none { it == CellState.EMPTY }) {
+                                    scope.launch { delay(600.milliseconds); pagerState.animateScrollToPage(LAST_PAGE) }
                                 }
                             }
+                            right || grid3[idx] != CellState.EMPTY
                         }
                         LAST_PAGE -> GoodToKnow()
                     }
@@ -305,7 +304,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                         Spacer(Modifier.width(16.dp))
                         ToolButton(Tool.FILL, selectedTool == Tool.FILL, NeonCyan) { selectedTool = Tool.FILL }
                     } else if (page == COLOUR_PAGE) {
-                        ToolButton(Tool.PURPLE, selectedTool == Tool.PURPLE, PurpleAccent) { selectedTool = Tool.PURPLE }
+                        ToolButton(Tool.PURPLE, selectedTool == Tool.PURPLE, PurpleAccent, showsHand = needsPurple) { selectedTool = Tool.PURPLE }
                         Spacer(Modifier.width(16.dp))
                         ToolButton(Tool.GOLD, selectedTool == Tool.GOLD, GameGold, showsHand = needsGold) { selectedTool = Tool.GOLD }
                     }
@@ -316,18 +315,12 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
 }
 
 @Composable
-private fun Step1Content(grid: List<CellState>, handOffset: Float, onFill: () -> Unit) {
+private fun Step1Content(grid: List<CellState>, handTravel: () -> Float, onFill: (Int) -> Boolean) {
     val clueLabel = stringResource(R.string.tutorial_row_clue, "4")
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("4", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier
-            .padding(end = 16.dp)
             .clearAndSetSemantics { contentDescription = clueLabel })
-        Box {
-            if (grid.any { it == CellState.EMPTY }) PointingHand(Modifier
-                .offset { IntOffset((handOffset / 150f * 54.dp.toPx()).roundToInt() + 12.dp.roundToPx(), 20.dp.roundToPx()) }
-                .zIndex(2f))
-            SlideRow(grid, onFill)
-        }
+        SlideRow(grid, handCell = grid.indexOfFirst { it == CellState.EMPTY }, handTravel, onSlideOver = onFill)
     }
 }
 
@@ -336,12 +329,11 @@ private fun Step2Content(grid: List<CellState>, showsHand: Boolean, onCross: (In
     val clueLabel = stringResource(R.string.tutorial_row_clue, "1, 3")
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier
-            .padding(end = 16.dp)
             .clearAndSetSemantics { contentDescription = clueLabel }) {
             Text("1", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("3", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-        Box {
+        TapBoard(columns = grid.size, rows = 1, onTap = onCross) {
             if (showsHand) PointingHand(Modifier.offset(x = 74.dp, y = 22.dp).zIndex(2f))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 grid.forEachIndexed { i, state ->
@@ -353,7 +345,7 @@ private fun Step2Content(grid: List<CellState>, showsHand: Boolean, onCross: (In
 }
 
 @Composable
-private fun Step3Content(grid: List<CellState>, handOffset: Float, showsHand: Boolean, onFill: () -> Unit) {
+private fun Step3Content(grid: List<CellState>, handTravel: () -> Float, handCell: Int, onWrong: () -> Unit, onFill: (Int) -> Boolean) {
     val clueLabel = stringResource(
         R.string.tutorial_row_clue,
         stringResource(R.string.board_clue_part, 3, stringResource(R.string.color_purple)) + ", " +
@@ -361,58 +353,112 @@ private fun Step3Content(grid: List<CellState>, handOffset: Float, showsHand: Bo
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier
-            .padding(end = 16.dp)
             .clearAndSetSemantics { contentDescription = clueLabel }) {
             Text("3", color = PurpleAccent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("2", color = GameGold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-        Box {
-            if (showsHand) PointingHand(Modifier
-                .offset { IntOffset((handOffset / 150f * 54.dp.toPx()).roundToInt() + 12.dp.roundToPx(), 20.dp.roundToPx()) }
-                .zIndex(2f))
-            SlideRow(grid, onFill)
-        }
+        SlideRow(grid, handCell, handTravel, onWrong, onFill)
     }
 }
 
 /**
- * Squares that only a sliding finger fills: everything up to the finger, so a fast swipe works too. A tap
- * says to slide instead of filling (screen readers fill square by square).
+ * Squares that only a sliding finger fills: each one the finger passes over, in any direction and at any
+ * speed. A tap says to slide instead (screen readers fill square by square). [onSlideOver] answers false for
+ * a square the tool in hand can't fill; [onWrong] then plays once per stroke.
  */
 @Composable
-private fun SlideRow(grid: List<CellState>, onFill: () -> Unit) {
-    val currentFill by rememberUpdatedState(onFill)
-    var tapped by remember { mutableStateOf(false) }
-    val filled = grid.count { it != CellState.EMPTY }
-    LaunchedEffect(filled) { if (filled > 0) tapped = false }
-    Column {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        val reached = (change.position.x / 54.dp.toPx()).toInt().coerceIn(0, grid.lastIndex)
-                        // Stops at a square the tool in hand can't fill.
-                        while (true) {
-                            val before = grid.count { it != CellState.EMPTY }
-                            if (before > reached) break
-                            currentFill()
-                            if (grid.count { it != CellState.EMPTY } == before) break
-                        }
-                    }
-                }
-                .pointerInput(Unit) { detectTapGestures { tapped = true } },
+private fun SlideRow(grid: List<CellState>, handCell: Int, handTravel: () -> Float, onWrong: () -> Unit = {}, onSlideOver: (Int) -> Boolean) {
+    val currentSlide by rememberUpdatedState(onSlideOver)
+    val currentWrong by rememberUpdatedState(onWrong)
+    var isHintShown by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier
+                .strokes(
+                    key = grid.size,
+                    onTap = { isHintShown = true },
+                    onSlide = { from, to ->
+                        isHintShown = false
+                        val pitch = PITCH.toPx()
+                        val inset = REACH.toPx()
+                        val first = floor((minOf(from.x, to.x) - inset) / pitch).toInt().coerceAtLeast(0)
+                        val last = floor((maxOf(from.x, to.x) - inset) / pitch).toInt().coerceAtMost(grid.lastIndex)
+                        var isRight = true
+                        for (i in first..last) if (!currentSlide(i)) isRight = false
+                        isRight
+                    },
+                    onWrong = { currentWrong() },
+                )
+                .padding(REACH),
         ) {
-            grid.forEachIndexed { i, state ->
-                CellView(state, i, onClick = if (i == filled) onFill else null, tappable = false)
+            Row(horizontalArrangement = Arrangement.spacedBy(PITCH - CELL)) {
+                grid.forEachIndexed { i, state -> CellView(state, i, onClick = if (state == CellState.EMPTY) ({ onSlideOver(i) }) else null) }
+            }
+            if (handCell >= 0) PointingHand(Modifier.offset { IntOffset(((handCell + handTravel()) * PITCH.toPx()).roundToInt() + 12.dp.roundToPx(), 20.dp.roundToPx()) })
+        }
+        GestureHint(R.string.tutorial_slide_hint, isHintShown, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** A board of [columns] × [rows] squares that takes taps only; a slide says to tap instead. */
+@Composable
+private fun TapBoard(columns: Int, rows: Int, onTap: (Int) -> Unit, content: @Composable BoxScope.() -> Unit) {
+    val currentTap by rememberUpdatedState(onTap)
+    var isHintShown by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier
+                .strokes(
+                    key = columns to rows,
+                    onTap = { at ->
+                        isHintShown = false
+                        val col = floor((at.x - REACH.toPx()) / PITCH.toPx()).toInt()
+                        val row = floor((at.y - REACH.toPx()) / PITCH.toPx()).toInt()
+                        if (col in 0 until columns && row in 0 until rows) currentTap(row * columns + col)
+                    },
+                    onSlide = { _, _ -> isHintShown = true; true },
+                )
+                .padding(REACH),
+            content = content,
+        )
+        GestureHint(R.string.tutorial_tap_hint, isHintShown, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun GestureHint(text: Int, isShown: Boolean, modifier: Modifier) {
+    if (isShown) Text(stringResource(text), color = NeonCyan, fontSize = 13.sp, fontFamily = AppFont, softWrap = false, modifier = modifier.wrapContentWidth(unbounded = true))
+}
+
+/**
+ * Tells a tap from a slide, once per touch: [onTap] when the finger lifts where it went down, [onSlide] for
+ * every stretch it moves. [onSlide] answers false when the stretch was wrong; [onWrong] follows once per touch.
+ */
+private fun Modifier.strokes(
+    key: Any,
+    onTap: PointerInputScope.(Offset) -> Unit,
+    onSlide: PointerInputScope.(Offset, Offset) -> Boolean,
+    onWrong: () -> Unit = {},
+): Modifier = pointerInput(key) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        down.consume()
+        var last = down.position
+        var isSlide = false
+        var isWrong = false
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (!isSlide && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) isSlide = true
+            if (isSlide && change.position != last) {
+                if (!this@pointerInput.onSlide(last, change.position) && !isWrong) { isWrong = true; onWrong() }
+                last = change.position
+            }
+            change.consume()
+            if (!change.pressed) {
+                if (!isSlide) this@pointerInput.onTap(down.position)
+                break
             }
         }
-        Text(
-            stringResource(R.string.tutorial_slide_hint),
-            color = NeonCyan, fontSize = 13.sp, fontFamily = AppFont,
-            modifier = Modifier.padding(top = 30.dp).alpha(if (tapped) 1f else 0f).then(if (tapped) Modifier else Modifier.clearAndSetSemantics { }),
-        )
     }
 }
 
@@ -428,9 +474,16 @@ internal fun PointingHand(modifier: Modifier = Modifier) {
 @Composable
 private fun ColumnsContent(grid: List<CellState>, onFill: (Int) -> Unit) {
     val clues = listOf("1", "3", "1")
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Spacer(Modifier.width(24.dp))
+    // The clues sit in the board's own margin, so the squares start at [REACH].
+    TapBoard(columns = 3, rows = 3, onTap = onFill) {
+        clues.forEachIndexed { row, clue ->
+            val label = stringResource(R.string.tutorial_row_clue, clue)
+            Text(
+                clue, color = TextMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.offset(x = (-24).dp, y = PITCH * row + 12.dp).clearAndSetSemantics { contentDescription = label },
+            )
+        }
+        Row(Modifier.offset(y = (-28).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             clues.forEachIndexed { col, clue ->
                 val label = stringResource(R.string.tutorial_column_clue, clue)
                 Text(
@@ -439,18 +492,18 @@ private fun ColumnsContent(grid: List<CellState>, onFill: (Int) -> Unit) {
                 )
             }
         }
-        clues.forEachIndexed { row, clue ->
-            val label = stringResource(R.string.tutorial_row_clue, clue)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    clue, color = TextMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.width(24.dp).clearAndSetSemantics { contentDescription = label },
-                )
-                clues.indices.forEach { col ->
-                    val index = row * 3 + col
-                    CellView(grid[index], index, onClick = if (grid[index] == CellState.EMPTY) ({ onFill(index) }) else null)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            clues.indices.forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    clues.indices.forEach { col ->
+                        val index = row * 3 + col
+                        CellView(grid[index], index, onClick = if (grid[index] == CellState.EMPTY) ({ onFill(index) }) else null)
+                    }
                 }
             }
+        }
+        listOf(1, 7).firstOrNull { grid[it] == CellState.EMPTY }?.let { target ->
+            PointingHand(Modifier.offset(x = PITCH * (target % 3) + 20.dp, y = PITCH * (target / 3) + 22.dp))
         }
     }
 }
@@ -482,9 +535,9 @@ private fun Fact(icon: ImageVector, tint: Color, title: Int, body: Int) {
     }
 }
 
-/** A practice cell, read as "Square 2, empty". Not [tappable]: only screen readers get [onClick]. */
+/** A practice cell, read as "Square 2, empty". The row or board takes the touches; [onClick] is for screen readers. */
 @Composable
-private fun CellView(state: CellState, index: Int, onClick: (() -> Unit)? = null, tappable: Boolean = true) {
+private fun CellView(state: CellState, index: Int, onClick: (() -> Unit)? = null) {
     val stateLabel = stringResource(
         when (state) {
             CellState.EMPTY -> R.string.board_empty
@@ -509,7 +562,6 @@ private fun CellView(state: CellState, index: Int, onClick: (() -> Unit)? = null
                 }
             )
             .border(1.dp, BorderDark, RoundedCornerShape(8.dp))
-            .then(if (onClick != null && tappable) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = cellLabel
                 if (onClick != null) this.onClick { onClick(); true }

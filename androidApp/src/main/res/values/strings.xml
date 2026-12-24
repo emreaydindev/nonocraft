@@ -229,9 +229,9 @@
     <string name="tutorial_2_title">Mark the Gap</string>
     <string name="tutorial_3_title">More Colours</string>
     <string name="tutorial_4_title">That\'s It!</string>
-    <string name="tutorial_1_body">The 4 means four squares in a row are filled. Drag your finger across to fill them.</string>
-    <string name="tutorial_2_body">1 and 3 are two separate groups, so there\'s a gap between them. Pick the cross and tap it.</string>
-    <string name="tutorial_3_body">Here the numbers have colours. Fill three purple squares, then switch to gold for the last two.</string>
+    <string name="tutorial_1_body">The 4 means four squares in a row are filled. Slide your finger across all four.</string>
+    <string name="tutorial_2_body">1 and 3 are two separate groups, so there\'s a gap between them. Pick the cross, then tap the empty square.</string>
+    <string name="tutorial_3_body">Here the numbers have colours. Slide over three squares in purple, then pick gold and slide over the last two.</string>
     <string name="tutorial_4_body">Three things to know before you start:</string>
     <string name="tutorial_step">STEP %1$d / %2$d</string>
     <string name="premium_monthly">Monthly Plan</string>
@@ -244,7 +244,7 @@
     <string name="premium_s1_b1">No ads at all</string>
     <string name="premium_s1_b2">Crystals never run out</string>
     <string name="premium_s1_b3">5 hearts in a puzzle, not 3</string>
-    <string name="premium_s1_b4">50 levels saved for offline play</string>
+    <string name="premium_s1_b4">Levels, dailies and posts saved for offline play</string>
     <string name="premium_s2_title">Draw More</string>
     <string name="premium_s2_body">Let AI help with your drawings.</string>
     <string name="premium_s2_b1">20 AI puzzles a day</string>
@@ -354,7 +354,7 @@
     <string name="crafting_check_empty">Draw something to start</string>
     <string name="crafting_check_running">Checking…</string>
     <string name="crafting_check_ok">Solvable without guessing</string>
-    <string name="crafting_check_ambiguous">Cells that need guessing: %1$d</string>
+    <string name="crafting_check_ambiguous">Some cells need a guess</string>
     <string name="crafting_title_hint">Title</string>
     <string name="crafting_description_hint">Description (optional)</string>
     <string name="crafting_drafts_empty">No drafts yet. Saved boards stay on this device until you publish them.</string>
@@ -695,7 +695,7 @@
     <string name="download_failed">Couldn\'t download. Check your connection.</string>
     <string name="error_download_limit">Your downloads are full. Remove one in Library › Downloaded.</string>
     <string name="error_hints_offline">Hints need a connection.</string>
-    <string name="win_queued">Saved! Your stars count once you\'re back online.</string>
+    <string name="win_queued">Saved! Your ranking stars count once you\'re back online.</string>
     <string name="library_downloads_summary">%1$d of %2$d downloads</string>
     <plurals name="library_downloads_auto">
         <item quantity="one">%1$d campaign level ready offline</item>
@@ -705,7 +705,7 @@
         <item quantity="one">%1$d result waiting to sync</item>
         <item quantity="other">%1$d results waiting to sync</item>
     </plurals>
-    <string name="library_downloads_empty">Download puzzles from Explore to play them offline.</string>
+    <string name="library_downloads_empty">Save levels from the campaign map, dailies from the calendar, or any puzzle from Explore.</string>
     <!-- Crafting AI (D§5) -->
     <string name="error_ai_failed">Couldn\'t make a puzzle from that. It didn\'t use your daily quota.</string>
     <string name="error_ai_disabled">AI tools are switched off for now.</string>
@@ -746,7 +746,7 @@
     <string name="app_gate_maintenance_body">Nonocraft is being updated. Please try again in a little while.</string>
     <string name="push_channel_daily">Daily puzzle reminder</string>
     <string name="push_channel_daily_description">A nudge when today\'s puzzle is waiting and your streak is at risk.</string>
-    <string name="offline_banner">You\'re offline. Downloaded and random puzzles still work.</string>
+    <string name="offline_banner">You\'re offline. Random and saved puzzles still work.</string>
     <string name="session_expired_title">Signed out</string>
     <string name="error_user_banned">This account has been banned. Contact support if you think this is a mistake.</string>
     <string name="settings_blocked_users">Blocked Users</string>
@@ -841,7 +841,7 @@
     <string name="auth_reset_sent_to">We sent a 6-digit code to %1$s. Type it here and pick a new password.</string>
     <string name="auth_reset_resent">New code sent</string>
     <string name="tutorial_columns_title">Columns Count Too</string>
-    <string name="tutorial_columns_body">The numbers on top do the same for columns. The middle one says 3: fill the two missing squares.</string>
+    <string name="tutorial_columns_body">The numbers on top do the same for columns. The middle one says 3: tap the two missing squares.</string>
     <string name="tutorial_hearts_title">Hearts</string>
     <string name="tutorial_hearts_body">A wrong square costs one. You get 3 in every puzzle.</string>
     <string name="tutorial_hints_title">Hints</string>
@@ -893,7 +893,6 @@
     <string name="error_body_server">The problem is on our side, not yours. Give it a minute and try again.</string>
     <string name="common_go_back">Go Back</string>
     <string name="game_time_elapsed">Time elapsed: %1$s</string>
-    <string name="onboarding_2_try">Pick a colour and tap the squares</string>
     <string name="tutorial_slide_hint">Slide your finger across the squares</string>
     <string name="error_pro_pending">Your Pro is being activated. Try again in a moment.</string>
     <string name="error_maintenance">Nonocraft is under maintenance. We\'ll be back soon.</string>
@@ -906,4 +905,14 @@
     <string name="profile_create_title">Nothing here yet</string>
     <string name="profile_create_body">Draw anything you like, any time, and share it with everyone.</string>
     <string name="profile_create_action">Create a puzzle</string>
+    <string name="crafting_guess_show">Show them</string>
+    <string name="crafting_guess_hide">Hide them</string>
+    <string name="tutorial_tap_hint">Just tap the square</string>
+    <string name="win_solved_later">Saved! It counts as solved once you\'re back online.</string>
+    <string name="offline_save_levels">Save the next 50 levels offline</string>
+    <string name="offline_save_dailies">Save this month offline</string>
+    <string name="offline_saved_levels">%1$d levels ready offline</string>
+    <string name="offline_saved_dailies">%1$d dailies ready offline</string>
+    <string name="offline_saving">Saving…</string>
+    <string name="offline_saved_a11y">saved offline</string>
 </resources>

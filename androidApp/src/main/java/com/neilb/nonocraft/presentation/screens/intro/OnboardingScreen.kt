@@ -15,7 +15,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,9 +33,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -367,11 +362,6 @@ private fun VisualSolve(accentColor: Color) {
 
     var filledCount by remember { mutableIntStateOf(0) }
     val totalCells = pattern.sumOf { it.count { c -> c == 1 } }
-    // A hand does the filling, so the picture reads as a demo and not as a board to tap.
-    val cellsInOrder = remember { pattern.flatMapIndexed { r, row -> row.mapIndexedNotNull { c, v -> if (v == 1) r to c else null } } }
-    val handCell = cellsInOrder[(filledCount - 1).coerceIn(0, totalCells - 1)]
-    val handX by animateDpAsState(32.dp + 36.dp * handCell.second + 12.dp, tween(80), label = "handX")
-    val handY by animateDpAsState(16.dp + 36.dp * handCell.first + 14.dp, tween(80), label = "handY")
 
     val reduceMotion = rememberReduceMotion()
     LaunchedEffect(reduceMotion) {
@@ -393,16 +383,16 @@ private fun VisualSolve(accentColor: Color) {
 
     var cellsFilled = 0
 
-    // One phrase for the animated sample instead of its clue digits, as on iOS.
-    Box(Modifier.clearAndSetSemantics { contentDescription = heartSampleLabel }) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        // One phrase for the animated sample instead of its clue digits, as on iOS.
+        modifier = Modifier.clearAndSetSemantics { contentDescription = heartSampleLabel },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Spacer(modifier = Modifier.width(28.dp))
             listOf("2", "4", "4", "4", "4", "4", "2").forEach { clue ->
-                Box(modifier = Modifier.width(32.dp).height(12.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.width(32.dp), contentAlignment = Alignment.Center) {
                     Text(clue, fontSize = 9.sp, color = accentColor, fontWeight = FontWeight.Medium)
                 }
             }
@@ -450,8 +440,6 @@ private fun VisualSolve(accentColor: Color) {
             }
         }
     }
-    if (!reduceMotion && filledCount > 0) PointingHand(Modifier.offset { IntOffset(handX.roundToPx(), handY.roundToPx()) })
-    }
 }
 
 @Composable
@@ -461,47 +449,52 @@ private fun VisualCraft(selectedColor: Int, colors: List<Color>, setSelectedColo
     val surfaceVariantColor = MaterialTheme.colorScheme.surfaceVariant
     val borderColor = MaterialTheme.colorScheme.outline
 
-    // Colour numbers (0 = empty); a tap paints with the chosen colour and a second one clears.
-    val pixels = remember {
-        mutableStateListOf(
-            0, 0, 4, 4, 4, 0, 0,
-            0, 4, 4, 4, 4, 4, 0,
-            4, 4, 1, 4, 1, 4, 4,
-            4, 4, 4, 4, 4, 4, 4,
-            4, 4, 4, 4, 4, 4, 4,
-            4, 0, 4, 0, 4, 0, 4,
-            0, 0, 0, 0, 0, 0, 0,
+    val pixelGrid = remember {
+        listOf(
+            listOf(0, 0, 1, 1, 1, 0, 0),
+            listOf(0, 1, 1, 0, 1, 1, 0),
+            listOf(1, 1, 1, 1, 1, 1, 1),
+            listOf(1, 0, 1, 1, 1, 0, 1),
+            listOf(0, 1, 1, 1, 1, 1, 0),
+            listOf(0, 0, 1, 0, 1, 0, 0),
+            listOf(0, 1, 0, 0, 0, 1, 0)
         )
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(12.dp),
+        modifier = Modifier.padding(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            repeat(7) { row ->
+            pixelGrid.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    repeat(7) { col ->
-                        val index = row * 7 + col
-                        val pixel = pixels[index]
-                        val label = resources.getString(R.string.tutorial_square, index + 1)
-                        val state = if (pixel == 0) resources.getString(R.string.board_empty) else resources.getString(R.string.onboarding_color_n, pixel)
+                    row.forEach { cell ->
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(if (pixel > 0) colors[pixel - 1] else surfaceVariantColor)
-                                .border(0.5.dp, if (pixel > 0) Color.Transparent else borderColor, RoundedCornerShape(3.dp))
-                                .clickable(role = Role.Button) { pixels[index] = if (pixel == selectedColor + 1) 0 else selectedColor + 1 }
-                                .semantics { contentDescription = label; stateDescription = state }
+                                .background(
+                                    if (cell == 1) colors[selectedColor]
+                                    else surfaceVariantColor
+                                )
+                                .drawBehind {
+                                    if (cell == 0) {
+                                        drawRoundRect(
+                                            color = borderColor,
+                                            size = size,
+                                            cornerRadius = CornerRadius(3.dp.toPx()),
+                                            style = Stroke(width = 0.5.dp.toPx()),
+                                        )
+                                    }
+                                }
                         )
                     }
                 }
             }
         }
 
-        Text(stringResource(R.string.onboarding_2_try), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Spacer(modifier = Modifier.height(12.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             colors.forEachIndexed { i, color ->
@@ -568,13 +561,19 @@ private fun VisualPremium(accentColor: Color) {
             stringResource(R.string.onboarding_feature_boost)
         )
 
-        // A plain list: no boxes, or the lines look like buttons.
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            features.forEach { feature ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("✓", color = accentColor, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
-                    Text(feature, color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp)
-                }
+        features.forEach { feature ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accentColor.copy(alpha = 0.15f))
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("✓ ", color = accentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
+                Text(feature, color = accentColor, fontSize = 14.sp)
             }
         }
 

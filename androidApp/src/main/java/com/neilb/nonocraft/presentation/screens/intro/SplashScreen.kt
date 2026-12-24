@@ -32,6 +32,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.Modifier
 import android.os.SystemClock
 import androidx.compose.foundation.shape.CircleShape
@@ -223,27 +227,27 @@ fun SplashScreen(
     }
 }
 
-/** A rounded line with a soft light gliding through it, drawn every frame so it never steps. */
+/** Tiny nonogram pictures that fill in square by square; the first one, still, under Reduce Motion. */
 @Composable
 private fun SplashLoader(color: Color, modifier: Modifier = Modifier) {
-    val progress = if (rememberReduceMotion()) null else rememberInfiniteTransition(label = "loader").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1_100, easing = FastOutSlowInEasing)),
-        label = "loader",
-    )
-    Canvas(modifier.size(width = 120.dp, height = 4.dp).clip(CircleShape)) {
-        drawRect(color.copy(alpha = 0.16f))
-        if (progress == null) {
-            drawRect(color.copy(alpha = 0.6f), size = size.copy(width = size.width / 2f))
-        } else {
-            val glow = size.width * 0.55f
-            val left = -glow + (size.width + glow) * progress.value
-            drawRect(
-                Brush.horizontalGradient(listOf(Color.Transparent, color, Color.Transparent), startX = left, endX = left + glow),
-                topLeft = Offset(left, 0f),
-                size = size.copy(width = glow),
-            )
+    val reduceMotion = rememberReduceMotion()
+    val millis by produceState(0L, reduceMotion) {
+        if (reduceMotion) return@produceState
+        val start = withFrameMillis { it }
+        while (true) withFrameMillis { value = it - start }
+    }
+    Canvas(modifier.size(56.dp)) {
+        val pitch = size.width / SplashPictures.SIZE
+        val side = pitch * 0.8f
+        val corner = CornerRadius(side * 0.22f)
+        for (row in 0 until SplashPictures.SIZE) for (col in 0 until SplashPictures.SIZE) {
+            val centre = Offset((col + 0.5f) * pitch, (row + 0.5f) * pitch)
+            drawRoundRect(color.copy(alpha = 0.13f), centre - Offset(side / 2, side / 2), Size(side, side), corner)
+            val fill = if (reduceMotion) SplashPictures.still(row, col) else SplashPictures.fill(row, col, millis)
+            if (fill > 0f) {
+                val drawn = side * (0.45f + 0.55f * fill)
+                drawRoundRect(color.copy(alpha = fill), centre - Offset(drawn / 2, drawn / 2), Size(drawn, drawn), corner)
+            }
         }
     }
 }
