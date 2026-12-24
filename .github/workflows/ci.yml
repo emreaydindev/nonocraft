@@ -1,0 +1,19 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      # gradle.properties names the JDK of the owner's computer.
+      - run: ./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug -Dorg.gradle.java.home="$JAVA_HOME"
