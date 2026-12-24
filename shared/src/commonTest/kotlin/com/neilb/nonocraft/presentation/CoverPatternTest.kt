@@ -50,6 +50,8 @@ class CoverPatternTest {
         assertEquals(MadeWith.HAND_AI_COLORS, post.copy(origin = PuzzleOrigin.HAND, isAiColored = true).madeWith())
         assertEquals(MadeWith.PHOTO, post.copy(origin = PuzzleOrigin.PHOTO).madeWith())
         assertEquals(MadeWith.AI, post.copy(origin = PuzzleOrigin.AI, isAiColored = true).madeWith())
+        // Levels and dailies say nothing.
+        assertEquals(null, post.copy(origin = PuzzleOrigin.HAND, isOfficial = true).madeWith())
     }
 
     @Test

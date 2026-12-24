@@ -19,7 +19,7 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 ## Things to know before changing something
 - Filled cells are final and a finished line crosses its remaining cells (`BoardLines`, `GameViewModel`); the stick's pace lives in shared `StickPacer`.
 - Community posts always show the real drawing (D§10). Only levels and dailies (`PostItem.isOfficial`) hide it behind a `CoverPattern` until solved: `PostItem.showsPicture()`.
-- `PuzzleOrigin` + `isAiColored` say how a drawing was made. The editor keeps them in its undo `Snapshot`, in `CraftDraft` and sends them on publish; `madeWith()` gives the label (`MadeWithLabel`), null when unknown. Any new way to fill the board must set the origin.
+- `PuzzleOrigin` + `isAiColored` say how a drawing was made. The editor keeps them in its undo `Snapshot`, in `CraftDraft` and sends them on publish; `madeWith()` gives the label (`MadeWithLabel`), null when unknown and for levels and dailies. Any new way to fill the board must set the origin.
 - `ChapterTheme` holds the 100 chapters (EN/TR name, emoji, colours), copied from the backend's `chapters.ts`: change both together; `AppTheme` has a Pro Gold theme.
 - Levels and dailies never show what they are before they are solved (D§8). Show titles through `postTitle()` (Android) / `PostItem.displayTitle` (iOS), or `Puzzle.unnamedTitle()` while playing; never print `title` of an official puzzle directly.
 - `PictureNames` (shared) translates picture names for the win dialog and lists (EN/TR); the app never asks the player to guess. A name missing from it still works but only in the language it was written in. Hand-made drawings bring their Turkish name from the server (`titleTr` → `PictureName`) and need no entry here.

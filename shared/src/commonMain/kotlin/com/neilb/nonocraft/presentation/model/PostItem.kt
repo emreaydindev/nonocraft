@@ -74,7 +74,8 @@ fun PostItem.cover(rows: Int, cols: Int): List<List<Long?>> =
 /** The label under a drawing: how it was made. */
 enum class MadeWith { HAND, HAND_AI_COLORS, PHOTO, PHOTO_AI_COLORS, AI }
 
-fun PostItem.madeWith(): MadeWith? = madeWith(origin, isAiColored)
+/** Players' drawings only: our own levels and dailies make no claim (D§8). */
+fun PostItem.madeWith(): MadeWith? = if (isOfficial) null else madeWith(origin, isAiColored)
 
 /** Null when unknown; nothing is claimed then. */
 internal fun madeWith(origin: PuzzleOrigin?, isAiColored: Boolean): MadeWith? = when (origin) {
