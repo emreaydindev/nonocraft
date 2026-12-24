@@ -204,7 +204,6 @@
     <string name="game_fill">Doldur</string>
     <string name="game_time_remaining">Kalan süre: %1$s</string>
     <string name="game_life">Can</string>
-    <string name="game_reset_zoom">Yakınlaştırmayı sıfırla</string>
     <string name="game_board_overview">Tahta önizlemesi</string>
     <string name="onboarding_heart_sample">Kalp şeklinde dolan örnek bulmaca</string>
     <string name="onboarding_color_n">Renk %1$d</string>
@@ -466,9 +465,9 @@
     <string name="mode_classic">Klasik</string>
     <string name="mode_classic_desc">Hatalara kalp, takılınca ipucu</string>
     <string name="mode_hardcore">Hardcore</string>
-    <string name="mode_hardcore_desc">Kalp yok, ipucu yok, tek hatada biter. Yıldızlar iki kat!</string>
+    <string name="mode_hardcore_desc">Kalp yok, ipucu yok, tek hatada biter</string>
     <string name="mode_colored">Renkli</string>
-    <string name="mode_colored_desc">Her kare için doğru rengi seç</string>
+    <string name="mode_colored_desc">Her kare için doğru rengi seç. Kalpler ve ipuçları aynı</string>
     <string name="mode_play">Oyna</string>
     <string name="game_retry">Tekrar dene</string>
     <string name="game_hint_unlimited_a11y">İpucu, sınırsız</string>
@@ -892,4 +891,18 @@
     <string name="error_title_locked">Henüz değil</string>
     <string name="error_body_server">Sorun sende değil, bizde. Bir dakika bekleyip tekrar dene.</string>
     <string name="common_go_back">Geri Dön</string>
+    <string name="game_time_elapsed">Geçen süre: %1$s</string>
+    <string name="onboarding_2_try">Bir renk seç, karelere dokun</string>
+    <string name="tutorial_slide_hint">Parmağını karelerin üzerinde kaydır</string>
+    <string name="error_pro_pending">Pro üyeliğin etkinleştiriliyor. Birazdan tekrar dene.</string>
+    <string name="error_maintenance">Nonocraft bakımda. Kısa süre sonra döneceğiz.</string>
+    <string name="error_social_off">Topluluk kısa bir süreliğine kapalı. Yakında tekrar bak.</string>
+    <string name="crafting_add_color">Renk ekle</string>
+    <string name="crafting_add_color_confirm">Bu rengi ekle</string>
+    <string name="crafting_remove_color">Bu rengi kaldır</string>
+    <string name="crafting_color_hue">Renk tonu</string>
+    <string name="crafting_color_shade">Doygunluk ve parlaklık</string>
+    <string name="profile_create_title">Burada henüz bir şey yok</string>
+    <string name="profile_create_body">İstediğin zaman istediğini çiz ve herkesle paylaş.</string>
+    <string name="profile_create_action">Bulmaca oluştur</string>
 </resources>

@@ -13,7 +13,7 @@ enum class AppTheme(val id: String, val isPro: Boolean) {
     GOLD("gold", true);
 
     companion object {
-        val DEFAULT = DARK
+        val DEFAULT = SYSTEM
         fun fromId(id: String?): AppTheme = entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }

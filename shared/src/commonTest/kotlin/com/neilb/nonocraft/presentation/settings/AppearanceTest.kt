@@ -86,7 +86,7 @@ class AppearanceTest {
         // Held for a moment first, so a launch race doesn't flip the launcher icon.
         assertEquals(AppTheme.RETRO_WAVE, appearance.value.theme)
         testScheduler.advanceTimeBy(ObserveAppearance.FALLBACK_DELAY_MS + 1)
-        assertEquals(AppTheme.DARK, appearance.value.theme)
+        assertEquals(AppTheme.DEFAULT, appearance.value.theme)
         assertEquals(AppIconStyle.CLASSIC, appearance.value.icon)
         assertEquals(AppTheme.RETRO_WAVE, appearance.value.selectedTheme)
         assertTrue(appearance.value.isLocked(AppTheme.RETRO_WAVE))
@@ -117,7 +117,7 @@ class AppearanceTest {
         assertEquals(AppTheme.CYBERPUNK, unknown.theme)
         assertEquals(AppIconStyle.GOLD_NEON, unknown.icon)
         val known = unknown.copy(isProKnown = true)
-        assertEquals(AppTheme.DARK, known.theme)
+        assertEquals(AppTheme.DEFAULT, known.theme)
         assertEquals(AppIconStyle.CLASSIC, known.icon)
     }
 
@@ -125,7 +125,7 @@ class AppearanceTest {
     fun unknownSavedIdsFallBackToDefaults() {
         val settings = MapSettings().apply { putString("pref_theme", "neon_pink"); putString("pref_app_icon", "?") }
         val prefs = PreferencesStore(settings).preferences.value
-        assertEquals(AppTheme.DARK, prefs.theme)
+        assertEquals(AppTheme.DEFAULT, prefs.theme)
         assertEquals(AppIconStyle.CLASSIC, prefs.appIcon)
     }
 

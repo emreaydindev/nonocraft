@@ -3,6 +3,6 @@
 
     <!-- AppCompat parent: MainActivity is an AppCompatActivity so per-app languages work below API 33. -->
     <style name="Theme.Nonocraft" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/window_background</item>
     </style>
 </resources>

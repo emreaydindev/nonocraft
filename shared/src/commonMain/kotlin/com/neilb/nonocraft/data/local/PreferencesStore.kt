@@ -12,6 +12,16 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Keeps the on-device settings in the app's settings store, one key per switch. */
 class PreferencesStore(private val settings: Settings) : PreferencesRepository {
     private val defaults = AppPreferences()
+
+    init {
+        // Every switch used to be saved together, so the old defaults (dark, no music) look like choices. Once, forget them.
+        if (settings.getInt(DEFAULTS_VERSION, 1) < 2) {
+            if (settings.getStringOrNull(THEME) == AppTheme.DARK.id) settings.remove(THEME)
+            if (!settings.getBoolean(MUSIC, true)) settings.remove(MUSIC)
+            settings.putInt(DEFAULTS_VERSION, 2)
+        }
+    }
+
     private val _preferences = MutableStateFlow(read())
     override val preferences: StateFlow<AppPreferences> = _preferences.asStateFlow()
 
@@ -40,6 +50,7 @@ class PreferencesStore(private val settings: Settings) : PreferencesRepository {
     )
 
     private companion object {
+        const val DEFAULTS_VERSION = "pref_defaults_version"
         const val NEON = "pref_neon_effects"
         const val VIBRATION = "pref_vibration"
         const val SOUND = "pref_sound_effects"

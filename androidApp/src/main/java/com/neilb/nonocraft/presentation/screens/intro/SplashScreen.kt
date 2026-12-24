@@ -4,8 +4,6 @@ import com.neilb.nonocraft.presentation.theme.AppLogo
 import com.neilb.nonocraft.presentation.accessibility.rememberReduceMotion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -36,7 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.os.SystemClock
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,14 +53,11 @@ import com.neilb.nonocraft.presentation.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-private const val LOGO_START_MS    = 600L
-private const val LOGO_DURATION_MS = 1100
-private const val NAME_START_MS    = 1500L
-private const val NAME_DURATION_MS = 700
-private const val TAG_START_MS     = 1900L
-private const val TAG_DURATION_MS  = 600
-private const val GRID_START_MS    = 2200L
-private const val NAV_DELAY_MS     = 3200L
+/** The entrance plays at once; the app opens as soon as it is done and the session is ready. */
+private const val NAME_START_MS = 180L
+private const val TAG_START_MS = 320L
+private const val MIN_SHOWN_MS = 1_250L
+private const val ENTRANCE_MS = 520
 
 @Composable
 fun SplashScreen(
@@ -74,23 +72,19 @@ fun SplashScreen(
     var logoVisible  by remember { mutableStateOf(false) }
     var nameVisible  by remember { mutableStateOf(false) }
     var tagVisible   by remember { mutableStateOf(false) }
-    var gridVisible  by remember { mutableStateOf(false) }
+    val openedAt = remember { SystemClock.uptimeMillis() }
 
     LaunchedEffect(Unit) {
-        delay(LOGO_START_MS.milliseconds)
         logoVisible = true
-        delay((NAME_START_MS - LOGO_START_MS).milliseconds)
+        delay(NAME_START_MS.milliseconds)
         nameVisible = true
         delay((TAG_START_MS - NAME_START_MS).milliseconds)
         tagVisible = true
-        delay((GRID_START_MS - TAG_START_MS).milliseconds)
-        gridVisible = true
-        delay((NAV_DELAY_MS - GRID_START_MS).milliseconds)
     }
 
     LaunchedEffect(destination) {
         if (destination == SplashDestination.Loading) return@LaunchedEffect
-        delay(NAV_DELAY_MS.milliseconds)
+        delay((openedAt + MIN_SHOWN_MS - SystemClock.uptimeMillis()).coerceAtLeast(0).milliseconds)
 
         when (destination) {
             SplashDestination.Onboarding -> onNavigateToOnboarding()
@@ -102,51 +96,45 @@ fun SplashScreen(
     }
 
     val logoScale by animateFloatAsState(
-        targetValue  = if (logoVisible) 1f else 0.7f,
-        animationSpec = tween(durationMillis = LOGO_DURATION_MS, easing = FastOutSlowInEasing),
+        targetValue  = if (logoVisible) 1f else 0.88f,
+        animationSpec = tween(durationMillis = ENTRANCE_MS, easing = FastOutSlowInEasing),
         label = "logoScale"
     )
 
     val logoAlpha by animateFloatAsState(
         targetValue  = if (logoVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = LOGO_DURATION_MS, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = ENTRANCE_MS, easing = FastOutSlowInEasing),
         label = "logoAlpha"
     )
 
     val glowRadius by animateFloatAsState(
         targetValue  = if (logoVisible) 280f else 0f,
-        animationSpec = tween(durationMillis = LOGO_DURATION_MS + 400, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = ENTRANCE_MS + 200, easing = FastOutSlowInEasing),
         label = "glowRadius"
     )
 
     val nameAlpha by animateFloatAsState(
         targetValue  = if (nameVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = NAME_DURATION_MS, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = ENTRANCE_MS, easing = FastOutSlowInEasing),
         label = "nameAlpha"
     )
 
     val nameOffset by animateDpAsState(
         targetValue  = if (nameVisible) 0.dp else 14.dp,
-        animationSpec = tween(durationMillis = NAME_DURATION_MS, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = ENTRANCE_MS, easing = FastOutSlowInEasing),
         label = "nameOffset"
     )
 
     val tagAlpha by animateFloatAsState(
         targetValue  = if (tagVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = TAG_DURATION_MS, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = ENTRANCE_MS, easing = FastOutSlowInEasing),
         label = "tagAlpha"
     )
 
     val tagOffset by animateDpAsState(
         targetValue  = if (tagVisible) 0.dp else 8.dp,
-        animationSpec = tween(durationMillis = TAG_DURATION_MS, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = ENTRANCE_MS, easing = FastOutSlowInEasing),
         label = "tagOffset"
-    )
-
-    val gridAlpha by animateFloatAsState(
-        targetValue  = if (gridVisible) 1f else 0f,
-        animationSpec = tween(durationMillis = 1800, easing = LinearEasing),
-        label = "gridAlpha"
     )
 
     val backgroundColor = MaterialTheme.colorScheme.background
@@ -225,50 +213,37 @@ fun SplashScreen(
             )
         }
 
-        Row(
+        SplashLoader(
+            color = primaryColor,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 60.dp)
-                .alpha(gridAlpha),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            repeat(3) { idx ->
-                PulsingDot(delayMs = idx * 200, color = primaryColor)
-            }
-        }
+                .padding(bottom = 64.dp)
+                .alpha(tagAlpha),
+        )
     }
 }
 
+/** A rounded line with a soft light gliding through it, drawn every frame so it never steps. */
 @Composable
-private fun PulsingDot(delayMs: Int, color: Color) {
-    if (rememberReduceMotion()) {
-        Canvas(Modifier.size(6.dp)) { drawCircle(color = color.copy(alpha = 0.6f)) }
-        return
-    }
-    val infiniteTransition = rememberInfiniteTransition(label = "dot")
-    val alpha by infiniteTransition.animateFloat(
-        initialValue   = 0.25f,
-        targetValue    = 0.9f,
-        animationSpec  = infiniteRepeatable(
-            animation  = tween(700, delayMillis = delayMs, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dotAlpha"
+private fun SplashLoader(color: Color, modifier: Modifier = Modifier) {
+    val progress = if (rememberReduceMotion()) null else rememberInfiniteTransition(label = "loader").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1_100, easing = FastOutSlowInEasing)),
+        label = "loader",
     )
-    val scale by infiniteTransition.animateFloat(
-        initialValue   = 1f,
-        targetValue    = 1.3f,
-        animationSpec  = infiniteRepeatable(
-            animation  = tween(700, delayMillis = delayMs, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "dotScale"
-    )
-    Canvas(
-        modifier = Modifier
-            .size(6.dp)
-            .scale(scale)
-    ) {
-        drawCircle(color = color.copy(alpha = alpha))
+    Canvas(modifier.size(width = 120.dp, height = 4.dp).clip(CircleShape)) {
+        drawRect(color.copy(alpha = 0.16f))
+        if (progress == null) {
+            drawRect(color.copy(alpha = 0.6f), size = size.copy(width = size.width / 2f))
+        } else {
+            val glow = size.width * 0.55f
+            val left = -glow + (size.width + glow) * progress.value
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, color, Color.Transparent), startX = left, endX = left + glow),
+                topLeft = Offset(left, 0f),
+                size = size.copy(width = glow),
+            )
+        }
     }
 }

@@ -9,10 +9,9 @@ struct SplashScreen: View {
     @State private var logoVisible = false
     @State private var nameVisible = false
     @State private var tagVisible = false
-    @State private var dotsVisible = false
 
-    // Same timeline as the Android splash.
-    private let logoStart = 0.6, nameStart = 1.5, tagStart = 1.9, dotsStart = 2.2, navigationDelay = 3.2
+    /// The entrance plays at once; the app opens as soon as it is done and the session is ready (as on Android).
+    private let nameStart = 0.18, tagStart = 0.32, minimumShown = 1.25
 
     var body: some View {
         ScreenBackground {
@@ -28,7 +27,7 @@ struct SplashScreen: View {
                     AppLogo()
                         .frame(width: 140, height: 140)
                         // Reduce Motion: fades in without the zoom.
-                        .scaleEffect(logoVisible || reduceMotion ? 1 : 0.6)
+                        .scaleEffect(logoVisible || reduceMotion ? 1 : 0.88)
                         .opacity(logoVisible ? 1 : 0)
                 }
                 .frame(height: 140)
@@ -48,21 +47,16 @@ struct SplashScreen: View {
             }
         }
         .overlay(alignment: .bottom) {
-            HStack(spacing: 8) {
-                ForEach(0..<3, id: \.self) { index in
-                    PulsingDot(delay: Double(index) * 0.2)
-                }
-            }
-            .opacity(dotsVisible ? 1 : 0)
-            .padding(.bottom, 60)
+            SplashLoader()
+                .opacity(tagVisible ? 1 : 0)
+                .padding(.bottom, 64)
         }
         .task {
-            withAnimation(.easeInOut(duration: 1.1).delay(logoStart)) { logoVisible = true }
-            withAnimation(.easeInOut(duration: 0.7).delay(nameStart)) { nameVisible = true }
-            withAnimation(.easeInOut(duration: 0.6).delay(tagStart)) { tagVisible = true }
-            withAnimation(.easeInOut(duration: 0.4).delay(dotsStart)) { dotsVisible = true }
+            withAnimation(.easeOut(duration: 0.52)) { logoVisible = true }
+            withAnimation(.easeOut(duration: 0.52).delay(nameStart)) { nameVisible = true }
+            withAnimation(.easeOut(duration: 0.52).delay(tagStart)) { tagVisible = true }
 
-            async let minimumTime: Void = { try? await Task.sleep(for: .seconds(navigationDelay)) }()
+            async let minimumTime: Void = { try? await Task.sleep(for: .seconds(minimumShown)) }()
             let destination = await resolvedDestination()
             await minimumTime
             if let destination, !Task.isCancelled {
@@ -81,22 +75,30 @@ struct SplashScreen: View {
     }
 }
 
-private struct PulsingDot: View {
-    let delay: Double
-    @State private var dimmed = true
+/// A rounded line with a soft light gliding through it.
+private struct SplashLoader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let width: CGFloat = 120
+    private let glow: CGFloat = 66
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 1.5)
-            .fill(Color.neonCyan)
-            .frame(width: 6, height: 6)
-            // Reduce Motion: steady dots instead of a pulse.
-            .opacity(reduceMotion ? 0.6 : dimmed ? 0.25 : 1)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true).delay(delay)) {
-                    dimmed = false
+        Capsule()
+            .fill(Color.neonCyan.opacity(0.16))
+            .overlay(alignment: .leading) {
+                if reduceMotion {
+                    Color.neonCyan.opacity(0.6).frame(width: width / 2)
+                } else {
+                    // Read off the clock, so a busy launch never leaves it standing still or jumping back.
+                    TimelineView(.animation) { context in
+                        let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.1) / 1.1
+                        LinearGradient(colors: [.clear, .neonCyan, .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: glow)
+                            .offset(x: -glow + (width + glow) * (t * t * (3 - 2 * t)))
+                    }
                 }
             }
+            .frame(width: width, height: 4)
+            .clipShape(Capsule())
+            .accessibilityHidden(true)
     }
 }

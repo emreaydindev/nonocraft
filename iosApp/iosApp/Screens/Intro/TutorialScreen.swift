@@ -120,7 +120,7 @@ struct TutorialScreen: View {
             HStack(spacing: 16) {
                 Text("4").font(.app(24, .bold)).foregroundColor(.textPrimary)
                     .accessibilityLabel(L10n.format("tutorial_row_clue", "4"))
-                DragFillRow(cells: grid1, handStartCell: 0, showsHand: grid1.contains(.empty), onReachNextCell: fillStep1)
+                DragFillRow(cells: grid1, handStartCell: grid1.filter { $0 != .empty }.count, showsHand: grid1.contains(.empty), onReachNextCell: fillStep1)
             }
         case 1:
             HStack(spacing: 16) {
@@ -136,6 +136,12 @@ struct TutorialScreen: View {
                     ForEach(grid2.indices, id: \.self) { index in
                         Button { crossStep2(index) } label: { TutorialCell(state: grid2[index]) }
                             .buttonStyle(.plain)
+                            // Filled squares are only there to look at.
+                            .allowsHitTesting(grid2[index] == .empty)
+                            .overlay(alignment: .topLeading) {
+                                if index == 1, grid2[1] == .empty, selectedTool == .cross { PointingHand().offset(x: 18, y: 20) }
+                            }
+                            .zIndex(index == 1 ? 1 : 0)
                             .accessibilityLabel(L10n.format("tutorial_square", index + 1))
                             .accessibilityValue(grid2[index].spokenName)
                     }
@@ -157,7 +163,7 @@ struct TutorialScreen: View {
                     L10n.format("board_clue_part", 3, L10n.string("color_purple")) + ", "
                         + L10n.format("board_clue_part", 2, L10n.string("color_gold"))
                 ))
-                DragFillRow(cells: grid3, handStartCell: filled, showsHand: filled < 5, onReachNextCell: fillStep3)
+                DragFillRow(cells: grid3, handStartCell: filled, showsHand: filled < 5 && !needsGold, onReachNextCell: fillStep3)
             }
         default:
             goodToKnow
@@ -184,6 +190,7 @@ struct TutorialScreen: View {
                         let index = row * 3 + col
                         Button { fillColumn(index) } label: { TutorialCell(state: gridColumns[index]) }
                             .buttonStyle(.plain)
+                            .allowsHitTesting(gridColumns[index] == .empty)
                             .accessibilityLabel(L10n.format("tutorial_square", index + 1))
                             .accessibilityValue(gridColumns[index].spokenName)
                     }
@@ -222,27 +229,29 @@ struct TutorialScreen: View {
 
     private var toolRow: some View {
         HStack(spacing: 16) {
-            // Only the tools this step uses.
-            if page < 3 {
-                toolButton(.cross, tint: .textPrimary, label: L10n.string("game_cross_tool")) {
+            // Only the steps with a choice show tools; the others just fill.
+            if page == 1 {
+                toolButton(.cross, tint: .textPrimary, label: L10n.string("game_cross_tool"), showsHand: selectedTool != .cross) {
                     Text("✕").font(.system(size: 24, weight: .bold)).foregroundColor(.dangerRed)
                 }
-            }
-            if page < 3 {
                 toolButton(.fill, tint: .neonCyan, label: L10n.string("game_fill")) { swatch(.neonCyan) }
-            } else {
+            } else if page == 3 {
                 toolButton(.purple, tint: .purpleAccent, label: L10n.string("tutorial_tool_purple")) { swatch(.purpleAccent) }
-                toolButton(.gold, tint: .gameGold, label: L10n.string("tutorial_tool_gold")) { swatch(.gameGold) }
+                toolButton(.gold, tint: .gameGold, label: L10n.string("tutorial_tool_gold"), showsHand: needsGold) { swatch(.gameGold) }
             }
         }
+        .frame(minHeight: 54)
     }
+
+    /// The purple squares are done and gold isn't picked yet: the hand points at the gold button.
+    private var needsGold: Bool { grid3.filter { $0 != .empty }.count == 3 && selectedTool != .gold }
 
     private func swatch(_ color: Color) -> some View {
         RoundedRectangle(cornerRadius: 4).fill(color).frame(width: 24, height: 24)
     }
 
     private func toolButton<Content: View>(
-        _ tool: Tool, tint: Color, label: String, @ViewBuilder content: () -> Content
+        _ tool: Tool, tint: Color, label: String, showsHand: Bool = false, @ViewBuilder content: () -> Content
     ) -> some View {
         let isSelected = selectedTool == tool
         return Button {
@@ -255,6 +264,7 @@ struct TutorialScreen: View {
                 .overlay(Circle().stroke(isSelected ? tint : Color.borderDark, lineWidth: 2))
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .bottomTrailing) { if showsHand { PointingHand().offset(x: 12, y: 16) } }
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -262,7 +272,6 @@ struct TutorialScreen: View {
     // MARK: - Step logic (same rules as Android)
 
     private func fillStep1() {
-        guard selectedTool == .fill else { return wrongToolError() }
         guard let next = grid1.firstIndex(of: .empty) else { return }
         grid1[next] = .cyan
         if !grid1.contains(.empty) { advance(to: 1, after: 0.6) }
@@ -276,7 +285,7 @@ struct TutorialScreen: View {
 
     private func fillColumn(_ index: Int) {
         guard gridColumns[index] == .empty else { return }
-        guard selectedTool == .fill, index == 1 || index == 7 else { return wrongToolError() }
+        guard index == 1 || index == 7 else { return wrongToolError() }
         gridColumns[index] = .cyan
         if gridColumns[1] == .cyan && gridColumns[7] == .cyan { advance(to: 3, after: 0.6) }
     }
@@ -343,7 +352,21 @@ private struct TutorialCell: View {
     }
 }
 
-/// A row of cells filled by dragging across it, with a pointing hand hinting at the next cell.
+/// Drawn, not an emoji: white with a dark edge so it reads on every colour and theme.
+struct PointingHand: View {
+    var body: some View {
+        Image(systemName: "hand.point.up.left.fill")
+            .font(.system(size: 30))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.9), radius: 1)
+            .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Squares that only a sliding finger fills: everything up to the finger, so a fast swipe works too. A tap
+/// says to slide instead of filling (VoiceOver fills square by square). A hand shows the stroke.
 private struct DragFillRow: View {
     let cells: [TutorialScreen.CellState]
     let handStartCell: Int
@@ -352,6 +375,7 @@ private struct DragFillRow: View {
 
     private let cellPitch: CGFloat = 54
     @State private var handTravel: CGFloat = 0
+    @State private var tapped = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -362,23 +386,31 @@ private struct DragFillRow: View {
         }
         .contentShape(Rectangle())
         .gesture(
-            DragGesture(minimumDistance: 0)
+            DragGesture(minimumDistance: 8)
                 .onChanged { value in
-                    let index = min(max(Int(value.location.x / cellPitch), 0), cells.count - 1)
-                    if index == cells.filter({ $0 != .empty }).count { onReachNextCell() }
+                    let reached = min(max(Int(value.location.x / cellPitch), 0), cells.count - 1)
+                    let filled = cells.filter { $0 != .empty }.count
+                    guard filled <= reached else { return }
+                    // The step ignores squares the tool in hand can't fill.
+                    for _ in filled...reached { onReachNextCell() }
+                    tapped = false
                 }
         )
+        .onTapGesture { tapped = true }
+        .overlay(alignment: .bottomLeading) {
+            if tapped, showsHand {
+                Text(L10n.string("tutorial_slide_hint"))
+                    .font(.app(13))
+                    .foregroundStyle(Color.neonCyan)
+                    .fixedSize()
+                    .offset(y: 44)
+                    .accessibilityHidden(true)
+            }
+        }
         .overlay(alignment: .topLeading) {
             if showsHand {
-                // Drawn, not an emoji: white with a dark edge so it reads on every colour and theme.
-                Image(systemName: "hand.point.up.left.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.9), radius: 1)
-                    .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
+                PointingHand()
                     .offset(x: CGFloat(handStartCell) * cellPitch + handTravel + 8, y: 18)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
             }
         }
         .task(id: handStartCell) {

@@ -6183,23 +6183,6 @@
         }
       }
     },
-    "game_reset_zoom" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset zoom"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yakınlaştırmayı sıfırla"
-          }
-        }
-      }
-    },
     "game_retry" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7476,13 +7459,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick the right colour for every cell"
+            "value" : "Pick the right colour for every cell. Hearts and hints work as usual"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her kare için doğru rengi seç"
+            "value" : "Her kare için doğru rengi seç. Kalpler ve ipuçları aynı"
           }
         }
       }
@@ -7510,13 +7493,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hearts, no hints, one mistake and you're out. Pays double stars!"
+            "value" : "No hearts, no hints, one mistake and you're out"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kalp yok, ipucu yok, tek hatada biter. Yıldızlar iki kat!"
+            "value" : "Kalp yok, ipucu yok, tek hatada biter"
           }
         }
       }
@@ -14030,6 +14013,227 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Açık tema bu simgeyle aynı renklerde. Onu da ister misin?"
+          }
+        }
+      }
+    },
+    "onboarding_2_try" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a colour and tap the squares"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir renk seç, karelere dokun"
+          }
+        }
+      }
+    },
+    "tutorial_slide_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide your finger across the squares"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parmağını karelerin üzerinde kaydır"
+          }
+        }
+      }
+    },
+    "error_pro_pending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Pro is being activated. Try again in a moment."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro üyeliğin etkinleştiriliyor. Birazdan tekrar dene."
+          }
+        }
+      }
+    },
+    "error_maintenance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonocraft is under maintenance. We'll be back soon."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonocraft bakımda. Kısa süre sonra döneceğiz."
+          }
+        }
+      }
+    },
+    "error_social_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The community is closed for a short while. Come back soon."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Topluluk kısa bir süreliğine kapalı. Yakında tekrar bak."
+          }
+        }
+      }
+    },
+    "crafting_add_color" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a colour"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renk ekle"
+          }
+        }
+      }
+    },
+    "crafting_add_color_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add this colour"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu rengi ekle"
+          }
+        }
+      }
+    },
+    "crafting_remove_color" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove this colour"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu rengi kaldır"
+          }
+        }
+      }
+    },
+    "crafting_color_hue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hue"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renk tonu"
+          }
+        }
+      }
+    },
+    "crafting_color_shade" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturation and brightness"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doygunluk ve parlaklık"
+          }
+        }
+      }
+    },
+    "profile_create_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here yet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burada henüz bir şey yok"
+          }
+        }
+      }
+    },
+    "profile_create_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw anything you like, any time, and share it with everyone."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstediğin zaman istediğini çiz ve herkesle paylaş."
+          }
+        }
+      }
+    },
+    "profile_create_action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a puzzle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulmaca oluştur"
           }
         }
       }

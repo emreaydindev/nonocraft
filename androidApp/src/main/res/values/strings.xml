@@ -205,7 +205,6 @@
     <string name="game_fill">Fill</string>
     <string name="game_time_remaining">Time left: %1$s</string>
     <string name="game_life">Life</string>
-    <string name="game_reset_zoom">Reset zoom</string>
     <string name="game_board_overview">Board overview</string>
     <string name="onboarding_heart_sample">Sample puzzle filling in as a heart</string>
     <string name="onboarding_color_n">Colour %1$d</string>
@@ -467,9 +466,9 @@
     <string name="mode_classic">Classic</string>
     <string name="mode_classic_desc">Hearts for your mistakes, hints when you\'re stuck</string>
     <string name="mode_hardcore">Hardcore</string>
-    <string name="mode_hardcore_desc">No hearts, no hints, one mistake and you\'re out. Pays double stars!</string>
+    <string name="mode_hardcore_desc">No hearts, no hints, one mistake and you\'re out</string>
     <string name="mode_colored">Colored</string>
-    <string name="mode_colored_desc">Pick the right colour for every cell</string>
+    <string name="mode_colored_desc">Pick the right colour for every cell. Hearts and hints work as usual</string>
     <string name="mode_play">Play</string>
     <string name="game_retry">Retry</string>
     <string name="game_hint_unlimited_a11y">Hint, unlimited</string>
@@ -893,4 +892,18 @@
     <string name="error_title_locked">Not yet</string>
     <string name="error_body_server">The problem is on our side, not yours. Give it a minute and try again.</string>
     <string name="common_go_back">Go Back</string>
+    <string name="game_time_elapsed">Time elapsed: %1$s</string>
+    <string name="onboarding_2_try">Pick a colour and tap the squares</string>
+    <string name="tutorial_slide_hint">Slide your finger across the squares</string>
+    <string name="error_pro_pending">Your Pro is being activated. Try again in a moment.</string>
+    <string name="error_maintenance">Nonocraft is under maintenance. We\'ll be back soon.</string>
+    <string name="error_social_off">The community is closed for a short while. Come back soon.</string>
+    <string name="crafting_add_color">Add a colour</string>
+    <string name="crafting_add_color_confirm">Add this colour</string>
+    <string name="crafting_remove_color">Remove this colour</string>
+    <string name="crafting_color_hue">Hue</string>
+    <string name="crafting_color_shade">Saturation and brightness</string>
+    <string name="profile_create_title">Nothing here yet</string>
+    <string name="profile_create_body">Draw anything you like, any time, and share it with everyone.</string>
+    <string name="profile_create_action">Create a puzzle</string>
 </resources>
