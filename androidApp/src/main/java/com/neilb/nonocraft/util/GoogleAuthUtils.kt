@@ -4,15 +4,13 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 
+/** The button flow: unlike `GetGoogleIdOption` it also works without a Google account on the phone and after a dismissed sheet. */
 fun buildGoogleCredentialRequest(): GetCredentialRequest {
-    val googleIdOption = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(false)
-        .setServerClientId(Constants.GOOGLE_CLIENT_ID)
-        .build()
+    val googleIdOption = GetSignInWithGoogleOption.Builder(Constants.GOOGLE_CLIENT_ID).build()
 
     return GetCredentialRequest.Builder()
         .addCredentialOption(googleIdOption)

@@ -84,7 +84,7 @@ targets:
         RevenueCatAPIKey: $(REVENUECAT_API_KEY)
         # Backend per configuration (AppEnvironment): Debug → staging, Release → production.
         NonocraftEnvironment: $(NONOCRAFT_ENV)
-        # iOS OAuth client id for Google sign-in (Base.xcconfig / Secrets.xcconfig); empty = not set up.
+        # iOS OAuth client id for Google sign-in (per configuration, below); empty = not set up.
         GoogleIOSClientID: $(GOOGLE_IOS_CLIENT_ID)
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
@@ -104,10 +104,13 @@ targets:
         OTHER_LDFLAGS: [-framework, Shared, -ObjC]
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         NONOCRAFT_ENV: production
+        # Google sign-in: one iOS OAuth client per bundle id; both are in the backend's GOOGLE_CLIENT_IDS.
+        GOOGLE_IOS_CLIENT_ID: 1052046387290-gpb864tje37p343i9bdgm8jmv410tk5h.apps.googleusercontent.com
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: com.neilb.nonocraft.staging
           NONOCRAFT_ENV: staging
+          GOOGLE_IOS_CLIENT_ID: 1052046387290-ltnfq09ji9a632kor2qr5kqph5afj77q.apps.googleusercontent.com
     preBuildScripts:
       - name: Build shared Kotlin framework
         basedOnDependencyAnalysis: false

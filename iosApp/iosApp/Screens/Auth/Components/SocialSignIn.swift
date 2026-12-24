@@ -109,7 +109,7 @@ struct SocialSignInButtons: View {
 /// Google sign-in without the Google SDK: the OAuth authorization-code flow with PKCE in an
 /// `ASWebAuthenticationSession`, as Google documents for iOS clients, then the code is exchanged for
 /// an ID token that `/auth/google` verifies. The iOS client id comes from `GOOGLE_IOS_CLIENT_ID`
-/// (xcconfig → Info.plist `GoogleIOSClientID`); without one the button explains it isn't set up.
+/// (project.yml → Info.plist `GoogleIOSClientID`); without one the button explains it isn't set up.
 @MainActor
 final class GoogleOAuth: NSObject, ASWebAuthenticationPresentationContextProviding {
     enum Failure: Error { case cancelled, failed }

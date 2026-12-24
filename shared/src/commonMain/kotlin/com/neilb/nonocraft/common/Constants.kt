@@ -6,7 +6,8 @@ object Constants {
         internal set
 
     val API_URL: String get() = environment.apiUrl
-    const val GOOGLE_CLIENT_ID = "942802809735-rlkgqe41j2puq8v0gd838se60v5spiv5.apps.googleusercontent.com"
+    /** The web client of the Firebase project `nonocraft-a9e9b`: the audience of the ID tokens Android asks for. */
+    const val GOOGLE_CLIENT_ID = "1052046387290-u0spfaisrt0vdapjrjpn72ett8mqmmeo.apps.googleusercontent.com"
     /** The public web pages (store requirement: reachable without login), on this build's web host. */
     val PRIVACY_POLICY_URL: String get() = "https://${environment.webHost}/privacy"
     val TERMS_OF_SERVICE_URL: String get() = "https://${environment.webHost}/terms"
