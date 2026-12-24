@@ -1,6 +1,6 @@
 # Play Store page
 
-Copy each block into Play Console › Grow › Store presence › Main store listing. Limits: name 30, short 80, long 4000 characters. Images: `play/en`, `play/tr`, `play/icon-512.png`.
+Copy each block into Play Console › Grow › Store presence › Main store listing. Limits: name 30, short 80, long 4000 characters. The short text must not say "new": Play reads it as store status and stops promoting the app. Images: `play/en`, `play/tr`, `play/icon-512.png`.
 
 ## English
 
@@ -13,7 +13,7 @@ Nonocraft: Nonogram Puzzles
 **Short description**
 
 ```
-1,500+ nonograms, a new puzzle every day, and a studio for your own.
+1,500+ nonograms, a daily puzzle, and a studio for drawing your own.
 ```
 
 **Full description**
@@ -60,7 +60,7 @@ Nonocraft: Nonogram Bulmaca
 **Kısa açıklama**
 
 ```
-1.500’den fazla nonogram, her gün yeni bulmaca ve kendi çizimlerin.
+1.500’den fazla nonogram, her güne bir bulmaca ve kendi çizimlerin.
 ```
 
 **Uzun açıklama**
