@@ -12,7 +12,7 @@ class SplashPicturesTest {
     @Test
     fun aFastStartStillShowsEveryPictureOnce() {
         val leavesAt = (0L..10_000L).first { SplashPictures.canLeave(it) }
-        assertTrue(leavesAt in 2_000..3_000)
+        assertTrue(leavesAt in 1_000..1_300)
     }
 
     @Test
@@ -32,7 +32,7 @@ class SplashPicturesTest {
                 millis = SplashPictures.advance(millis, frame)
                 assertTrue(++frames < 1_000)
             }
-            assertTrue(millis < 3_000, "frames of $frame ms leave at $millis")
+            assertTrue(millis < 1_500, "frames of $frame ms leave at $millis")
         }
     }
 }

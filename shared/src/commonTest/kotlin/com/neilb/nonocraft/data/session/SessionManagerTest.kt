@@ -3,6 +3,7 @@ package com.neilb.nonocraft.data.session
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.FakeOfflineRepository
 import com.neilb.nonocraft.data.local.GameDraftStore
+import com.neilb.nonocraft.data.local.SessionCache
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.remote.createHttpClient
 import com.neilb.nonocraft.data.remote.createJson
@@ -12,6 +13,7 @@ import com.neilb.nonocraft.data.remote.service.UserApiService
 import com.neilb.nonocraft.data.repository.CampaignRepositoryImpl
 import com.neilb.nonocraft.data.repository.EconomyRepositoryImpl
 import com.neilb.nonocraft.data.repository.UserRepositoryImpl
+import com.neilb.nonocraft.domain.model.User
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import com.neilb.nonocraft.presentation.playlist.FakePlaylistRepository
 import com.neilb.nonocraft.presentation.playlist.NoGuestAuth
@@ -34,13 +36,13 @@ class SessionManagerTest {
 
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
-    private fun session(tokens: TokenManager, handler: MockRequestHandler): SessionManager {
+    private fun session(tokens: TokenManager, cache: SessionCache? = null, handler: MockRequestHandler): SessionManager {
         val client = createHttpClient(MockEngine(handler), createJson(), tokens)
         return SessionManager(
             tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
             EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
             CampaignRepositoryImpl(CampaignApiService(client)),
-            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(),
+            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(), cache,
         )
     }
 
@@ -104,6 +106,37 @@ class SessionManagerTest {
         // NoGuestAuth fails like an offline launch: the guest stays a guest and retries next launch.
         assertFalse(manager.sessionExpired.value)
         assertTrue(tokens.hasChosenGuestMode)
+        assertFalse(tokens.isLoggedIn)
+    }
+
+    private val player = User(
+        id = "me", email = "", username = "me", bio = null, avatarPuzzleId = null, isPremium = false, emailVerified = true, stars = 3,
+        streakCount = 0, solvedPuzzles = 0, solvedDailies = 0, followersCount = 0, followingCount = 0, postsCount = 0,
+    )
+
+    @Test
+    fun aLaunchOpensWithTheLastKnownProfileWithoutTheServer() = runTest {
+        val manager = session(signedIn(), SessionCache(MapSettings()).apply { user = player }) { error("no request expected") }
+
+        assertTrue(manager.restoreSession())
+        assertEquals("me", manager.userProfile.value?.username)
+    }
+
+    @Test
+    fun aLaunchWithoutAKnownProfileAsksTheServer() = runTest {
+        assertFalse(session(signedIn(), SessionCache(MapSettings())) { error("no request expected") }.restoreSession())
+    }
+
+    @Test
+    fun aSessionRefusedAfterARestoredLaunchAsksForSignIn() = runTest {
+        val tokens = signedIn()
+        val manager = session(tokens, SessionCache(MapSettings()).apply { user = player }) {
+            respond("""{"success":false}""", HttpStatusCode.Unauthorized, jsonHeaders)
+        }
+        manager.restoreSession()
+
+        assertFalse(manager.refreshSession())
+        assertTrue(manager.sessionExpired.value)
         assertFalse(tokens.isLoggedIn)
     }
 }

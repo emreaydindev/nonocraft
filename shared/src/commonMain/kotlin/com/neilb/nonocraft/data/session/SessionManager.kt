@@ -39,6 +39,13 @@ class SessionManager(
     /** A signed-in player's session was refused by the server: the native side says so and opens sign-in. */
     val sessionExpired: StateFlow<Boolean> = _sessionExpired.asStateFlow()
 
+    /** Shows the last known profile at once, so a launch needs no server; home then loads the current one. False without one. */
+    fun restoreSession(): Boolean {
+        if (!tokenManager.isLoggedIn) return false
+        _userProfile.value = _userProfile.value ?: cache?.user
+        return _userProfile.value != null
+    }
+
     /**
      * Loads the profile. True when it loaded. Only an auth failure signs the player out; offline,
      * a 5xx or a 429 keeps the tokens (the session is fine, the server just didn't answer).
@@ -60,6 +67,8 @@ class SessionManager(
             }
             is Resource.Error -> {
                 if (result.error.code in SESSION_ENDED) {
+                    // Already playing with the last known profile: say so and open sign-in.
+                    if (_userProfile.value != null && tokenManager.isRegistered) _sessionExpired.value = true
                     tokenManager.clear()
                     cache?.clear()
                     _userProfile.value = null

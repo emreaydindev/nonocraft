@@ -3,14 +3,14 @@ package com.neilb.nonocraft.presentation.screens.intro
 /** The loading animation: tiny 5×5 nonogram pictures that fill in square by square, one after another. */
 object SplashPictures {
     const val SIZE = 5
-    private const val PICTURE_MS = 900L
-    private const val STEP_MS = 45L
-    private const val POP_MS = 180L
-    private const val FADE_FROM_MS = 740L
+    private const val PICTURE_MS = 700L
+    private const val STEP_MS = 35L
+    private const val POP_MS = 150L
+    private const val FADE_FROM_MS = 590L
 
     /** When a picture has been complete for a moment: the only time the app may open. */
-    private const val LEAVE_MS = 650L
-    private const val STILL_MS = 1_250L
+    private const val LEAVE_MS = 480L
+    private const val STILL_MS = 900L
 
     /** Shorter than the time a picture stays complete, so that moment is never jumped over. */
     private const val MAX_FRAME_MS = 50L
@@ -18,7 +18,6 @@ object SplashPictures {
     private val pictures = listOf(
         ".#.#." + "#####" + "#####" + ".###." + "..#..",
         ".#.#." + ".#.#." + "....." + "#...#" + ".###.",
-        "..#.." + ".###." + "#####" + ".#.#." + ".###.",
     )
 
     /** How filled a square is (0–1), [millis] after the start. */
