@@ -63,7 +63,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "REVENUECAT_API_KEY", "\"${secrets.getProperty("REVENUECAT_API_KEY", "")}\"")
-        // Google's public test ids (D§11: test units only until the AdMob account is set up).
+        // Google's public test ids; only a store build shows real ads (release type below).
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
         buildConfigField("String", "ADMOB_REWARDED_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT", "\"ca-app-pub-3940256099942544/1033173712\"")
@@ -92,6 +92,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val localTest = providers.gradleProperty("nonocraft.localReleaseTest").orNull == "true"
+            // Real ads only in the build players get: clicking your own live ads can close the AdMob account.
+            if (releaseEnv == "production" && !localTest) {
+                manifestPlaceholders["admobAppId"] = "ca-app-pub-4471178955283665~2229929006"
+                buildConfigField("String", "ADMOB_REWARDED_UNIT", "\"ca-app-pub-4471178955283665/1627293771\"")
+                buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT", "\"ca-app-pub-4471178955283665/2253291373\"")
+                buildConfigField("String", "ADMOB_NATIVE_UNIT", "\"ca-app-pub-4471178955283665/4472948961\"")
+            }
             isDebuggable = localTest
             signingConfig = if (localTest) signingConfigs.getByName("debug") else signingConfigs.findByName("upload")
         }

@@ -125,7 +125,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Google Mobile Ads app id (test id until the AdMob account exists). -->
+        <!-- Google Mobile Ads app id (build.gradle.kts: the real one only in store builds). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}" />
