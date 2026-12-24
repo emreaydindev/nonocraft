@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.domain.model.EconomyRules
 import com.neilb.nonocraft.domain.model.GameMode
 import com.neilb.nonocraft.domain.model.StoreProduct
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -170,12 +171,8 @@ fun StarRating(rating: Int, modifier: Modifier = Modifier, starSize: Int = 40) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameModeSheet(colourCount: Int, onPlay: (GameMode) -> Unit, onDismiss: () -> Unit) {
-    val modes = buildList {
-        add(GameMode.CLASSIC)
-        add(GameMode.HARDCORE)
-        if (colourCount >= 2) add(GameMode.COLORED)
-    }
-    var selected by remember { mutableStateOf(GameMode.CLASSIC) }
+    val modes = remember(colourCount) { EconomyRules.modesFor(colourCount) }
+    var selected by remember(modes) { mutableStateOf(modes.first()) }
     val title = stringResource(R.string.mode_title)
     EconomySheet(title = title, onDismiss = onDismiss) {
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

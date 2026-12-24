@@ -10,7 +10,7 @@ struct GridClue {
 /// The nonogram board: clue strips on the top and left, the playing grid, and the stick cursor.
 /// Touching or dragging over cells reports them through `onCellTouched`.
 ///
-/// Boards from 11×11 zoom through the shared `BoardViewport`: they open at a tappable cell size, a pinch
+/// Boards from 11×11 zoom through the shared `BoardViewport`: they open whole, a pinch
 /// zooms around the fingers, two fingers (or a trackpad scroll) pan, and the clue strips stay pinned to the
 /// left and top edges while the grid scrolls under them. One finger always paints: its first cell waits a
 /// moment, so a pinch that starts with one finger never marks a cell. Boards from 16×16 get a minimap while
@@ -56,8 +56,7 @@ struct GameGridArea: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlOn
 
-    /// Smallest cell a finger hits reliably (a zoomable board opens at least this big) and the zoom limit.
-    private static let minTappableCell: Float = 22
+    /// The zoom limit.
     private static let maxZoomedCell: Float = 72
     private static let paintDelay: Duration = .milliseconds(90)
     private static let space = "board"
@@ -72,10 +71,7 @@ struct GameGridArea: View {
             width: Float(available.width),
             height: Float(available.height),
             requested: zoom,
-            minCellPx: Self.minTappableCell,
-            maxCellPx: Self.maxZoomedCell,
-            // With VoiceOver the board opens fitted, so every cell has an element on screen.
-            preferFit: voiceOverOn
+            maxCellPx: Self.maxZoomedCell
         )
     }
 
@@ -237,18 +233,6 @@ struct GameGridArea: View {
 
     private func zoomControls(_ v: BoardViewport, available: CGSize) -> some View {
         VStack(alignment: .trailing, spacing: 8) {
-            if !v.isAtDefault {
-                Button {
-                    zoom = BoardZoom.companion.DEFAULT
-                } label: {
-                    Image(systemName: "arrow.down.right.and.arrow.up.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Color.neonCyan)
-                        .frame(width: 44, height: 44)
-                        .background(Color.surfaceDark.opacity(0.85), in: Circle())
-                }
-                .accessibilityLabel(L10n.string("game_reset_zoom"))
-            }
             if v.isPannable, size >= Int(BoardViewport.companion.MINIMAP_FROM_SIZE) {
                 BoardMinimap(
                     userGrid: userGrid,

@@ -9,7 +9,7 @@ import kotlin.math.min
  * What the player chose to look at on a zoomable board, independent of the window: the zoom factor over
  * the fitted board and the cell (in cell units, fractional) at the centre of the visible grid. Saving this
  * instead of pixel offsets keeps the same part of the board in view across a resize, fold or rotation.
- * [scale] ≤ 0 means "the default zoom"; a negative centre means "the top left corner", where the player starts reading the clues.
+ * [scale] ≤ 0 means "the whole board"; a negative centre means "the top left corner", where the player starts reading the clues.
  */
 data class BoardZoom(
     val scale: Float = 0f,
@@ -35,8 +35,8 @@ data class BoardCell(val row: Int, val col: Int)
  * with the grid, the column clues only horizontally. A strip never takes more than [STRIP_SHARE] of the
  * window, so its clue slots get thinner than a cell on long clue lines at high zoom.
  *
- * All values are in the caller's pixels (Android px, iOS points). [minCellPx] is the cell size a player
- * can hit reliably (used for the default zoom), [maxCellPx] the largest useful cell (the zoom limit).
+ * Every board opens whole; the player zooms in. All values are in the caller's pixels (Android px, iOS
+ * points), [maxCellPx] is the largest useful cell (the zoom limit).
  */
 class BoardViewport(
     val size: Int,
@@ -45,10 +45,7 @@ class BoardViewport(
     val width: Float,
     val height: Float,
     requested: BoardZoom,
-    private val minCellPx: Float,
     private val maxCellPx: Float,
-    /** With a screen reader on the board starts fitted, so every cell has a node on screen. */
-    private val preferFit: Boolean = false,
 ) {
     val rowClueSlots: Int = max(maxRowClues, 1)
     val colClueSlots: Int = max(maxColClues, 1)
@@ -61,11 +58,7 @@ class BoardViewport(
 
     val maxScale: Float = if (!isZoomable || baseCell <= 0f) 1f else max(1f, maxCellPx / baseCell)
 
-    /** Zoomed to [minCellPx]; a zoom under [MIN_DEFAULT_ZOOM] isn't worth losing the overview, so it fits. */
-    val defaultScale: Float = if (!isZoomable || baseCell <= 0f || preferFit) 1f else
-        (minCellPx / baseCell).coerceIn(1f, maxScale).let { if (it < MIN_DEFAULT_ZOOM) 1f else it }
-
-    val scale: Float = if (requested.scale <= 0f) defaultScale else requested.scale.coerceIn(1f, maxScale)
+    val scale: Float = if (requested.scale <= 0f) 1f else requested.scale.coerceIn(1f, maxScale)
 
     val cell: Float = baseCell * scale
 
@@ -119,10 +112,6 @@ class BoardViewport(
         centerCol = if (cell > 0f) (scrollX + gridVisibleWidth / 2f) / cell else size / 2f,
         centerRow = if (cell > 0f) (scrollY + gridVisibleHeight / 2f) / cell else size / 2f,
     )
-
-    /** Whether the player moved away from the default view (shows "reset zoom"). */
-    val isAtDefault: Boolean = kotlin.math.abs(scale - defaultScale) < 0.01f &&
-        scrollX < 0.05f * cell && scrollY < 0.05f * cell
 
     /** The cell under a point, or null over the clues, outside the grid or outside its visible window. */
     fun cellAt(x: Float, y: Float): BoardCell? {
@@ -186,7 +175,7 @@ class BoardViewport(
     private fun copyWith(zoom: BoardZoom) = BoardViewport(
         size, maxRowClues, maxColClues, width, height,
         BoardZoom(zoom.scale, zoom.centerCol.coerceIn(0f, size.toFloat()), zoom.centerRow.coerceIn(0f, size.toFloat())),
-        minCellPx, maxCellPx, preferFit,
+        maxCellPx,
     )
 
     private fun scrollFor(center: Float, overflows: Boolean, visible: Float): Float {
@@ -210,9 +199,6 @@ class BoardViewport(
 
         /** Boards from this size get the minimap when zoomed in (D§4). */
         const val MINIMAP_FROM_SIZE = 16
-
-        /** Smallest default zoom worth opening at (below it the board opens fitted). */
-        const val MIN_DEFAULT_ZOOM = 1.25f
 
         private const val EPSILON = 0.001f
 

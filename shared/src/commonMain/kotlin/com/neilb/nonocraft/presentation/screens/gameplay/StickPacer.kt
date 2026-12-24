@@ -12,8 +12,8 @@ data class StickStep(val dRow: Int, val dCol: Int)
  *
  * The first step comes at once, then nothing for [FIRST_REPEAT_MS] (so a flick moves exactly one cell),
  * then one step every [REPEAT_MS]. The stick has to pass [ENGAGE] of its travel to start and fall under
- * [RELEASE] to stop, and it only changes axis when the other one is clearly stronger, so a trembling
- * finger near a diagonal doesn't zigzag.
+ * [RELEASE] to stop. It moves in eight directions: diagonally when both axes are pushed about equally, and
+ * it only switches between straight and diagonal on a clear change, so a trembling finger doesn't zigzag.
  */
 class StickPacer {
     private var direction: StickStep? = null
@@ -48,12 +48,10 @@ class StickPacer {
         val reach = max(abs(x), abs(y))
         val current = direction
         if (reach < (if (current == null) ENGAGE else RELEASE)) return null
-        val vertical = when {
-            current == null -> abs(y) > abs(x)
-            current.dRow != 0 -> abs(x) <= abs(y) * AXIS_BIAS
-            else -> abs(y) > abs(x) * AXIS_BIAS
-        }
-        return if (vertical) StickStep(if (y > 0) 1 else -1, 0) else StickStep(0, if (x > 0) 1 else -1)
+        // The weaker axis joins in from this share of the stronger one.
+        val share = if (current != null && current.dRow != 0 && current.dCol != 0) LEAVE_DIAGONAL else ENTER_DIAGONAL
+        fun step(value: Float) = if (abs(value) < reach * share) 0 else if (value > 0) 1 else -1
+        return StickStep(step(y), step(x))
     }
 
     companion object {
@@ -62,6 +60,7 @@ class StickPacer {
         const val MIN_GAP_MS = 140L
         private const val ENGAGE = 0.5f
         private const val RELEASE = 0.35f
-        private const val AXIS_BIAS = 1.35f
+        private const val ENTER_DIAGONAL = 0.55f
+        private const val LEAVE_DIAGONAL = 0.35f
     }
 }

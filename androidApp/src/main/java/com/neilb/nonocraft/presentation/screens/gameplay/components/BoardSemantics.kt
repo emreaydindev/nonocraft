@@ -36,7 +36,7 @@ interface BoardCellActions {
  * fill with any palette colour, cross an empty cell or clear a cross. They take no touches, so drawing on
  * the board is unchanged. TalkBack reads them top to bottom: column clues, then each row's clue and cells.
  * On a zoomed board only the lines and cells in view get nodes (TalkBack users start fitted, see
- * [BoardViewport]'s `preferFit`).
+ * zoomed in by hand).
  */
 @Composable
 internal fun BoardSemantics(

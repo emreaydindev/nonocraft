@@ -123,5 +123,8 @@ object EconomyRules {
     fun isOutOfHearts(mode: GameMode, heartsTotal: Int, mistakes: Int): Boolean =
         if (mode == GameMode.HARDCORE) mistakes > 0 else mistakes >= heartsTotal
 
+    /** What "Choose a mode" offers: a coloured puzzle is always played in its colours, so never Classic (D§2). */
+    fun modesFor(colourCount: Int): List<GameMode> = listOf(if (colourCount >= 2) GameMode.COLORED else GameMode.CLASSIC, GameMode.HARDCORE)
+
     fun colourCount(grid: List<List<Int>>): Int = grid.flatten().filter { it > 0 }.toSet().size
 }

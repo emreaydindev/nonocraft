@@ -88,6 +88,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -808,23 +809,23 @@ private fun GameTopBar(
             modifier = Modifier.widthIn(min = 48.dp),
             contentAlignment = Alignment.CenterEnd
         ) {
-            if (timeLimitSeconds != null) {
-                val remaining = max(0L, timeLimitSeconds - timeElapsed)
-                Text(
-                    text = formatTime(remaining),
-                    modifier = Modifier.clearAndSetSemantics {
-                        contentDescription = resources.getString(
-                            R.string.game_time_remaining,
-                            resources.getQuantityString(R.plurals.game_minutes, (remaining / 60).toInt(), (remaining / 60).toInt()) + " " +
-                                resources.getQuantityString(R.plurals.game_seconds, (remaining % 60).toInt(), (remaining % 60).toInt()),
-                        )
-                    },
-                    color = DangerRed,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = AppFont
-                )
-            }
+            // The countdown of a timed puzzle, otherwise the time played, as on iOS.
+            val seconds = if (timeLimitSeconds != null) max(0L, timeLimitSeconds - timeElapsed) else timeElapsed
+            Text(
+                text = formatTime(seconds),
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = resources.getString(
+                        if (timeLimitSeconds != null) R.string.game_time_remaining else R.string.game_time_elapsed,
+                        resources.getQuantityString(R.plurals.game_minutes, (seconds / 60).toInt(), (seconds / 60).toInt()) + " " +
+                            resources.getQuantityString(R.plurals.game_seconds, (seconds % 60).toInt(), (seconds % 60).toInt()),
+                    )
+                },
+                color = if (timeLimitSeconds != null) DangerRed else TextSecondary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = AppFont,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+            )
         }
     }
 }

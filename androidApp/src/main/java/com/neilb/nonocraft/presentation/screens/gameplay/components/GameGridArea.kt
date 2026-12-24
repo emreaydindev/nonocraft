@@ -52,7 +52,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.*
@@ -105,7 +104,7 @@ import kotlin.math.min
  * itself lives in the shared view model). Touching, clicking or dragging over cells reports each cell once
  * through [onCellClick].
  *
- * Boards from 11×11 zoom ([BoardViewport]): they open at a tappable cell size, pinch / Ctrl or plain mouse
+ * Boards from 11×11 zoom ([BoardViewport]): they open whole, pinch / Ctrl or plain mouse
  * wheel zoom around the fingers or pointer, two fingers pan, and the clue strips stay pinned to the left and
  * top edges while the grid scrolls under them. One finger always paints: its first cell waits a moment, so a
  * pinch that starts with one finger never marks a cell. Boards from 16×16 get a minimap while zoomed in.
@@ -159,7 +158,6 @@ fun GameGridArea(
         val density = LocalDensity.current
         val availableWidth = with(density) { maxWidth.toPx() }
         val availableHeight = with(density) { maxHeight.toPx() }
-        val minCellPx = with(density) { MinTappableCell.toPx() }
         val maxCellPx = with(density) { MaxZoomedCell.toPx() }
 
         val maxRowClueCount = remember(rowClues) { rowClues.maxOfOrNull { it.size } ?: 1 }
@@ -168,10 +166,10 @@ fun GameGridArea(
 
         fun viewportFor(z: BoardZoom) = BoardViewport(
             puzzle.size, maxRowClueCount, maxColClueCount, availableWidth, availableHeight, z,
-            minCellPx = minCellPx, maxCellPx = maxCellPx, preferFit = screenReaderOn,
+            maxCellPx = maxCellPx,
         )
         // Remembered, so the layers below are only drawn again when the view really changed.
-        val viewport = remember(zoom, puzzle.size, maxRowClueCount, maxColClueCount, availableWidth, availableHeight, minCellPx, maxCellPx, screenReaderOn) {
+        val viewport = remember(zoom, puzzle.size, maxRowClueCount, maxColClueCount, availableWidth, availableHeight, maxCellPx) {
             viewportFor(zoom)
         }
         val patterns = showColorPatterns && puzzle.paletteHex.size > 1 // shapes only tell colours apart
@@ -335,26 +333,14 @@ fun GameGridArea(
 
         if (viewport.isZoomable) {
             val minimapSide = (minOf(maxWidth, maxHeight) * 0.26f).coerceIn(72.dp, 120.dp)
-            Column(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (!viewport.isAtDefault) {
-                    IconButton(
-                        onClick = { zoom = BoardZoom.DEFAULT },
-                        modifier = Modifier.size(48.dp).background(SurfaceDark.copy(0.85f), CircleShape)
-                    ) { Icon(Icons.Rounded.ZoomOutMap, contentDescription = stringResource(R.string.game_reset_zoom), tint = NeonCyan) }
-                }
-                if (viewport.isPannable && puzzle.size >= BoardViewport.MINIMAP_FROM_SIZE) {
-                    BoardMinimap(
-                        userGrid = userGrid,
-                        colors = colors,
-                        visible = viewport.visibleFraction,
-                        onMoveTo = { colFraction, rowFraction -> zoom = viewportFor(zoom).centeredOn(colFraction, rowFraction) },
-                        modifier = Modifier.size(minimapSide),
-                    )
-                }
+            if (viewport.isPannable && puzzle.size >= BoardViewport.MINIMAP_FROM_SIZE) {
+                BoardMinimap(
+                    userGrid = userGrid,
+                    colors = colors,
+                    visible = viewport.visibleFraction,
+                    onMoveTo = { colFraction, rowFraction -> zoom = viewportFor(zoom).centeredOn(colFraction, rowFraction) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(minimapSide),
+                )
             }
         }
     }
@@ -500,7 +486,6 @@ private fun rememberTouchExplorationEnabled(): Boolean {
 }
 
 /** Smallest cell a finger hits reliably: a zoomable board opens at least this big. */
-private val MinTappableCell = 22.dp
 
 /** Zoom limit: cells never get bigger than this. */
 private val MaxZoomedCell = 72.dp

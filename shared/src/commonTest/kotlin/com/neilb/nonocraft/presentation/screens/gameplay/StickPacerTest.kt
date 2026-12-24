@@ -29,10 +29,19 @@ class StickPacerTest {
     @Test
     fun aTremblingFingerNeitherSpeedsUpNorZigzags() {
         val pacer = StickPacer()
-        // Alternates just around the diagonal on every poll.
-        val steps = (0..1_000L step 16).mapNotNull { t -> if ((t / 16) % 2 == 0L) pacer.update(0.72f, 0.68f, t) else pacer.update(0.68f, 0.72f, t) }
-        assertEquals(setOf(right), steps.toSet())
+        // Alternates around the border between right and diagonal on every poll.
+        val steps = (0..1_000L step 16).mapNotNull { t -> pacer.update(1f, if ((t / 16) % 2 == 0L) 0.6f else 0.45f, t) }
+        assertEquals(setOf(StickStep(1, 1)), steps.toSet())
         assertEquals(5, steps.size)
+    }
+
+    @Test
+    fun aDiagonalPushMovesDiagonally() {
+        assertEquals(setOf(StickStep(1, 1)), StickPacer().hold(0.7f, 0.68f, 0, 1_000).map { it.second }.toSet())
+        assertEquals(setOf(StickStep(-1, 1)), StickPacer().hold(0.65f, -0.7f, 0, 1_000).map { it.second }.toSet())
+        assertEquals(setOf(StickStep(-1, -1)), StickPacer().hold(-0.7f, -0.7f, 0, 1_000).map { it.second }.toSet())
+        // A slightly slanted push still goes straight.
+        assertEquals(setOf(right), StickPacer().hold(0.9f, 0.4f, 0, 1_000).map { it.second }.toSet())
     }
 
     @Test

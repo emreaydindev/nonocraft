@@ -166,15 +166,16 @@ private extension View {
     }
 }
 
-/// Picked before a feed, library or profile puzzle starts. Colored only for ≥ 2 colours (D§2).
+/// Picked before a feed, library or profile puzzle starts. A coloured puzzle offers Colored, a one-colour one Classic (D§2).
 struct GameModeSheet: View {
     let colourCount: Int
     let onPlay: (GameMode) -> Void
 
-    @State private var selected: GameMode = .classic
+    @State private var picked: GameMode?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var modes: [GameMode] { colourCount >= 2 ? [.classic, .hardcore, .colored] : [.classic, .hardcore] }
+    private var modes: [GameMode] { EconomyRules.shared.modesFor(colourCount: Int32(colourCount)) }
+    private var selected: GameMode { picked ?? modes[0] }
 
     var body: some View {
         ScrollView {
@@ -208,7 +209,7 @@ struct GameModeSheet: View {
         case .colored: ("mode_colored", "mode_colored_desc", .purpleAccent)
         }
         let isSelected = mode == selected
-        return Button { selected = mode } label: {
+        return Button { picked = mode } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.string(name))
                     .font(.headline)
