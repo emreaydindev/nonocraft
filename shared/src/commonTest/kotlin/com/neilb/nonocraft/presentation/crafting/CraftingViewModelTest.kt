@@ -1,6 +1,8 @@
 package com.neilb.nonocraft.presentation.crafting
 
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.data.RecordingAnalytics
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
 import com.neilb.nonocraft.domain.engine.PuzzleEditor
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.ErrorCode
@@ -122,18 +124,35 @@ class CraftingViewModelTest {
         try { body() } finally { created.forEach { it.viewModelScope.cancel() } }
     }
 
+    private val analytics = RecordingAnalytics()
+
     private fun TestScope.vm(pro: Boolean = false, signedIn: Boolean = true, handle: SavedStateHandle = SavedStateHandle()): CraftingViewModel {
         val tokens = TokenManager(MapSettings()).apply { if (signedIn) accessToken = "t" else setGuestMode() }
         return CraftingViewModel(
             CraftDraftStore(settings), ObserveEntitlement(FakeMonetization(pro)), TimeProvider { 42L }, PublishPuzzle(puzzles), tokens,
             GetAiQuota(ai), GenerateAiPuzzle(ai), PhotoToPuzzle(ai), ColorizeDrawing(ai), SuggestDrawingFix(ai),
-            ObserveRemoteConfig(config), handle,
+            ObserveRemoteConfig(config), handle, track = TrackEvent(analytics),
         ).also {
             it.checkDispatcher = dispatcher
             created += it
             it.onEvent(E.Open(null))
             advanceUntilIdle()
         }
+    }
+
+    @Test
+    fun aNewDrawingIsReportedOnceAndASavedOneNotAgain() = test {
+        val vm = vm()
+        vm.onEvent(E.SetSize(15))
+        assertTrue(analytics.events.isEmpty(), "an empty board isn't a drawing")
+        repeat(3) { vm.tap(0, it) }
+        assertEquals(listOf("drawing_started"), analytics.events.map { it.name })
+        vm.onEvent(E.Save)
+        val saved = vm.uiState.value.draftId
+        vm.onEvent(E.NewBoard)
+        vm.onEvent(E.OpenDraft(saved!!))
+        vm.tap(1, 1)
+        assertEquals(1, analytics.events.size)
     }
 
     @Test

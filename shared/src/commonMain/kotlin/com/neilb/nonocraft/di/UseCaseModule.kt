@@ -29,6 +29,8 @@ import com.neilb.nonocraft.domain.use_case.economy.RevivePlaySession
 import com.neilb.nonocraft.domain.use_case.economy.StartPlaySession
 import com.neilb.nonocraft.domain.use_case.economy.GetPlaySession
 import com.neilb.nonocraft.domain.use_case.economy.UseSessionHint
+import com.neilb.nonocraft.domain.use_case.analytics.AnalyticsChoice
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
 import com.neilb.nonocraft.domain.use_case.monetization.AfterWinDismissed
 import com.neilb.nonocraft.domain.use_case.notification.CompletePushPrompt
 import com.neilb.nonocraft.domain.use_case.notification.ObservePushPrompt
@@ -166,13 +168,15 @@ val useCaseModule = module {
     factoryOf(::ObservePushPrompt)
     factoryOf(::CompletePushPrompt)
     factoryOf(::StartAds)
-    factory { WatchRewardedAd(get(), get(), get()) }
+    factory { TrackEvent(get()) }
+    factoryOf(::AnalyticsChoice)
+    factory { WatchRewardedAd(get(), get(), get(), track = get()) }
     factoryOf(::UseSessionHint)
 
     factoryOf(::GetMyProfile)
     factoryOf(::UpdateProfile)
     factoryOf(::ChangePassword)
-    factoryOf(::DeleteAccount)
+    factory { DeleteAccount(get(), get()) }
     factoryOf(::SetAvatar)
     factoryOf(::DeletePuzzle)
     factoryOf(::ExportMyData)

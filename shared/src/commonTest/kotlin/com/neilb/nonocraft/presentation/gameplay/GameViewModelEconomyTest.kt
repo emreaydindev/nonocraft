@@ -40,6 +40,10 @@ import kotlinx.coroutines.launch
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.AppScope
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.data.RecordingAnalytics
+import com.neilb.nonocraft.domain.model.AnalyticsEvent
+import com.neilb.nonocraft.domain.model.AnalyticsGame
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
 import com.neilb.nonocraft.domain.model.DailyDay
 import com.neilb.nonocraft.domain.repository.DailyRepository
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
@@ -250,6 +254,7 @@ class GameViewModelEconomyTest {
         override val isUnmetered = MutableStateFlow(true)
     }
     private var serverReachable = true
+    private val analytics = RecordingAnalytics()
 
     /** Runs a test and then cancels every ViewModel's scope (the game timer loops while playing). */
     private fun test(body: suspend TestScope.() -> Unit): TestResult = runTest(dispatcher) {
@@ -298,7 +303,7 @@ class GameViewModelEconomyTest {
             sessionManager = sessionManager,
             time = TimeProvider { 1_000_000L },
             appScope = AppScope(this),
-            watchRewardedAd = WatchRewardedAd(adsRepo, economy, sessionManager),
+            watchRewardedAd = WatchRewardedAd(adsRepo, economy, sessionManager, track = TrackEvent(analytics)),
             afterWinDismissed = AfterWinDismissed(adsRepo, com.neilb.nonocraft.data.local.PushStateStore(com.russhwolf.settings.MapSettings())),
             observeEntitlement = ObserveEntitlement(monetization),
             getCampaignProgress = GetCampaignProgress(campaign),
@@ -311,6 +316,7 @@ class GameViewModelEconomyTest {
             recordOfflineWin = com.neilb.nonocraft.domain.use_case.offline.RecordOfflineWin(campaign),
             network = network,
             updatePreferences = com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences(prefs),
+            track = TrackEvent(analytics),
         )
         created += vm
         runCurrent()
@@ -331,6 +337,29 @@ class GameViewModelEconomyTest {
         assertEquals(listOf("2026-11-10"), daily.requested)
         assertEquals(GamePhase.ERROR, vm.state.value.phase)
         assertEquals(ErrorCode.PREMIUM_REQUIRED, vm.state.value.error)
+    }
+
+    @Test
+    fun aGameReportsItsKindAndHowItEndedButNeverWhichPuzzle() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1, 1)) + List(3) { listOf(0, 0, 0, 0) })
+        val game = AnalyticsGame(AnalyticsGame.COMMUNITY, 4, GameMode.CLASSIC)
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.PuzzleStarted(game, isResumed = false)), analytics.events)
+        analytics.events.clear()
+        vm.onCellClicked(0, 3)
+        repeat(3) { vm.mistake(it) }
+        vm.declineRevive()
+        runCurrent()
+        assertEquals(
+            listOf(AnalyticsEvent.AdRefused("revive"), AnalyticsEvent.PuzzleFailed(game, seconds = 0, progressPercent = 25)), analytics.events,
+        )
+        analytics.events.clear()
+
+        val random = vm("random-5")
+        val solution = random.state.value.puzzle!!.grid
+        for (r in solution.indices) for (c in solution.indices) if (solution[r][c] > 0) random.onCellClicked(r, c)
+        assertEquals(listOf("puzzle_started", "puzzle_won"), analytics.events.map { it.name })
+        assertEquals("random", analytics.events.last().params["type"])
+        assertTrue(analytics.events.none { e -> e.params.values.any { it == "p1" || it == "me" } })
     }
 
     @Test

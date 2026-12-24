@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.model.AiBoard
+import com.neilb.nonocraft.domain.model.AnalyticsEvent
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
 import com.neilb.nonocraft.domain.model.AiFeature
 import com.neilb.nonocraft.domain.model.AiGenerateProgress
 import com.neilb.nonocraft.domain.use_case.ai.ColorizeDrawing
@@ -65,6 +67,7 @@ class CraftingViewModel(
      */
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     reload: ReloadSignal = ReloadSignal(),
+    private val track: TrackEvent = TrackEvent(),
 ) : ViewModel() {
 
     /** The check runs off the main thread; tests replace it with their dispatcher. */
@@ -184,6 +187,9 @@ class CraftingViewModel(
 
     // ---- AI (D§5) ----
 
+    /** The first change on a new board was reported; continuing a saved draft isn't a new drawing. */
+    private var isStartReported = false
+
     private fun updateAi(change: (CraftingAiState) -> CraftingAiState) = _uiState.update { it.copy(ai = change(it.ai)) }
 
     private fun refreshAi() {
@@ -260,6 +266,7 @@ class CraftingViewModel(
                     is AiGenerateProgress.Retry -> updateAi { it.copy(step = AiStep.Retrying, attempt = p.attempt) }
                     AiGenerateProgress.Validating -> updateAi { it.copy(step = AiStep.Checking) }
                     is AiGenerateProgress.Done -> {
+                        track(AnalyticsEvent.AiUsed(AiFeature.Generate))
                         loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback }, newOrigin = PuzzleOrigin.AI)
                         updateAi { it.copy(notice = if (p.board.isFallback) AiNotice.TemplateUsed else AiNotice.Applied) }
                         refreshAi()
@@ -276,6 +283,7 @@ class CraftingViewModel(
         startAi(AiFeature.Photo, AiStep.Checking) {
             when (val r = photoToPuzzle(pixelsBase64, side, size, PHOTO_COLORS)) {
                 is Resource.Success -> {
+                    track(AnalyticsEvent.AiUsed(AiFeature.Photo))
                     loadBoard(r.data!!, title = null, newOrigin = PuzzleOrigin.PHOTO)
                     updateAi { it.copy(notice = AiNotice.Applied) }
                     refreshAi()
@@ -292,6 +300,7 @@ class CraftingViewModel(
         startAi(AiFeature.Colorize, AiStep.Generating) {
             when (val r = colorizeDrawing(s.cells, COLORIZE_COLORS, s.title.ifBlank { s.ai.prompt })) {
                 is Resource.Success -> {
+                    track(AnalyticsEvent.AiUsed(AiFeature.Colorize))
                     loadBoard(r.data!!, title = null)
                     updateAi { it.copy(notice = AiNotice.Applied) }
                     refreshAi()
@@ -309,6 +318,7 @@ class CraftingViewModel(
         startAi(AiFeature.Hint, AiStep.Checking) {
             when (val r = suggestDrawingFix(cells)) {
                 is Resource.Success -> {
+                    track(AnalyticsEvent.AiUsed(AiFeature.Hint))
                     val hint = r.data!!
                     if (hint.alreadySolvable || hint.changes.isEmpty()) {
                         updateAi { it.copy(notice = AiNotice.AlreadySolvable) }
@@ -368,6 +378,7 @@ class CraftingViewModel(
         viewModelScope.launch {
             when (val result = publishPuzzle(draft)) {
                 is Resource.Success -> {
+                    track(AnalyticsEvent.DrawingPublished(draft.origin ?: PuzzleOrigin.HAND, draft.size))
                     // The board lives on the server now; the local draft would only duplicate it.
                     s.draftId?.let(drafts::delete)
                     savedStateHandle[OPEN_DRAFT_KEY] = null
@@ -403,6 +414,7 @@ class CraftingViewModel(
         if (current.canSave) save()
         val draft = draftId?.let(drafts::get)
         savedStateHandle[OPEN_DRAFT_KEY] = draft?.id
+        isStartReported = draft != null
         undo.clear(); redo.clear(); strokeBase = null
         _uiState.update {
             CraftingUiState(
@@ -528,6 +540,11 @@ class CraftingViewModel(
     }
 
     private fun push(before: Snapshot) {
+        // Changing the size or the colours of an empty board isn't drawing yet.
+        if (!isStartReported && _uiState.value.filledCount > 0) {
+            isStartReported = true
+            track(AnalyticsEvent.DrawingStarted)
+        }
         undo.addLast(before)
         if (undo.size > HISTORY_MAX) undo.removeFirst()
         redo.clear()

@@ -11,6 +11,7 @@ data class RemoteConfigDto(
     val maintenance: MaintenanceDto = MaintenanceDto(),
     val storeUrl: StoreUrlsDto = StoreUrlsDto(),
     val legal: LegalLinksDto? = null,
+    val analyticsConsent: Boolean? = null,
 )
 
 @Serializable

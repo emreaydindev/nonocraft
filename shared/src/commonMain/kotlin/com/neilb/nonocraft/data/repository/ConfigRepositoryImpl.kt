@@ -74,5 +74,6 @@ internal fun RemoteConfigDto.toModel(platform: AppPlatform): RemoteConfig {
         maintenanceMessageEn = maintenance.message.en,
         maintenanceMessageTr = maintenance.message.tr,
         storeUrl = if (ios) storeUrl.ios else storeUrl.android,
+        analyticsConsentRequired = analyticsConsent,
     )
 }

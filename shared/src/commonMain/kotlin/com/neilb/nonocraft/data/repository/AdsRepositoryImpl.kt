@@ -2,6 +2,8 @@ package com.neilb.nonocraft.data.repository
 
 import com.neilb.nonocraft.domain.repository.ConfigRepository
 import com.neilb.nonocraft.common.TimeProvider
+import com.neilb.nonocraft.domain.model.AnalyticsEvent
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
 import com.neilb.nonocraft.domain.model.AdFrequency
 import com.neilb.nonocraft.domain.platform.AdService
 import com.neilb.nonocraft.domain.platform.InterstitialOutcome
@@ -19,6 +21,7 @@ class AdsRepositoryImpl(
     private val settings: Settings,
     private val time: TimeProvider,
     private val config: ConfigRepository? = null,
+    private val track: TrackEvent = TrackEvent(),
 ) : AdsRepository {
 
     private var started = false
@@ -61,7 +64,10 @@ class AdsRepositoryImpl(
         )
         if (due && isSwitchedOn && ads.canRequestAds()) {
             val outcome = suspendCancellableCoroutine { cont -> ads.showInterstitial { if (cont.isActive) cont.resume(it) } }
-            if (outcome == InterstitialOutcome.SHOWN) settings[KEY_LAST_INTERSTITIAL] = time.nowMillis()
+            if (outcome == InterstitialOutcome.SHOWN) {
+                settings[KEY_LAST_INTERSTITIAL] = time.nowMillis()
+                track(AnalyticsEvent.AdShown(AnalyticsEvent.AD_BETWEEN))
+            }
         }
         return wins
     }

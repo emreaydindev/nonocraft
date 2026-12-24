@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.use_case.analytics.AnalyticsChoice
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
 import com.neilb.nonocraft.domain.use_case.user.ExportMyData
@@ -38,6 +39,7 @@ class SettingsViewModel(
     private val selectAppearance: SelectAppearance,
     private val unregisterPushToken: UnregisterPushToken,
     private val exportMyData: ExportMyData,
+    private val analyticsChoice: AnalyticsChoice,
 ) : ViewModel() {
     /** Theme and icon choices with their Pro locks (Settings › App Theme / App Icon). */
     val appearance: StateFlow<Appearance> = observeAppearance(viewModelScope)
@@ -61,6 +63,11 @@ class SettingsViewModel(
     fun setSoundEffects(enabled: Boolean) = updatePreferences { it.copy(soundEffects = enabled) }
     fun setMusic(enabled: Boolean) = updatePreferences { it.copy(music = enabled) }
     fun setWrongMoveWarning(enabled: Boolean) = updatePreferences { it.copy(wrongMoveWarning = enabled) }
+
+    /** "Share usage statistics" (D§18). */
+    val sharesUsageData: StateFlow<Boolean> = analyticsChoice.isEnabled
+
+    fun setSharesUsageData(enabled: Boolean) = analyticsChoice(enabled)
 
     private val _uiEvent = MutableSharedFlow<SettingsUiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()

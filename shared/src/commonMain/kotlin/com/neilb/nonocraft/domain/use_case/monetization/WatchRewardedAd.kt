@@ -3,6 +3,8 @@ package com.neilb.nonocraft.domain.use_case.monetization
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.model.AnalyticsEvent
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
 import com.neilb.nonocraft.domain.model.AdReward
 import com.neilb.nonocraft.domain.model.AdRewardKind
 import com.neilb.nonocraft.domain.platform.RewardedAdOutcome
@@ -25,6 +27,7 @@ class WatchRewardedAd(
     private val sessionManager: SessionManager,
     private val claimAttempts: Int = 12,
     private val claimInterval: Duration = 1.seconds,
+    private val track: TrackEvent = TrackEvent(),
 ) {
     /** A rewarded ad can be offered now (not Pro, consent and SDK ready). */
     val isAvailable: Boolean get() = ads.rewardedAvailable
@@ -38,7 +41,10 @@ class WatchRewardedAd(
         if (economy.wallet.value?.rewardedAdsLeft == 0) return Resource.Error(ErrorCode.AD_DAILY_CAP)
 
         val ref = Uuid.random().toString()
-        when (ads.showRewarded(userId, "${kind.apiName}:$ref")) {
+        val outcome = ads.showRewarded(userId, "${kind.apiName}:$ref")
+        if (outcome == RewardedAdOutcome.EARNED || outcome == RewardedAdOutcome.DISMISSED) track(AnalyticsEvent.AdShown(kind.apiName))
+        if (outcome == RewardedAdOutcome.DISMISSED) track(AnalyticsEvent.AdRefused(kind.apiName))
+        when (outcome) {
             RewardedAdOutcome.EARNED -> Unit
             RewardedAdOutcome.DISMISSED -> return Resource.Error(ErrorCode.AD_NOT_COMPLETED)
             RewardedAdOutcome.NOT_READY, RewardedAdOutcome.FAILED -> return Resource.Error(ErrorCode.AD_NOT_READY)

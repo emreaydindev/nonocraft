@@ -38,6 +38,7 @@ import com.neilb.nonocraft.presentation.screens.profile.ProfileViewModel
 import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListViewModel
 import com.neilb.nonocraft.presentation.screens.leaderboard.LeaderboardViewModel
 import com.neilb.nonocraft.domain.platform.AdService
+import com.neilb.nonocraft.domain.platform.AnalyticsSender
 import com.neilb.nonocraft.domain.platform.StoreBilling
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
@@ -48,8 +49,8 @@ import kotlin.reflect.KClass
  * Google Mobile Ads implementations.
  */
 /** [environment] is Info.plist `NonocraftEnvironment` ("staging" / "production"). */
-fun doInitKoin(billing: StoreBilling, ads: AdService, environment: String?) {
-    initKoin(environment = AppEnvironment.from(environment), billing = billing, ads = ads)
+fun doInitKoin(billing: StoreBilling, ads: AdService, analytics: AnalyticsSender, environment: String?) {
+    initKoin(environment = AppEnvironment.from(environment), billing = billing, ads = ads, analytics = analytics)
 }
 
 /** The avatar drawn from [puzzleId] (cached), for rows whose ViewModel doesn't load avatars; null when it fails. */

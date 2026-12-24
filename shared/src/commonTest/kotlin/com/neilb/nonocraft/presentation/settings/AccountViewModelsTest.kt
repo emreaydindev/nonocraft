@@ -1,6 +1,8 @@
 package com.neilb.nonocraft.presentation.settings
 
 import com.neilb.nonocraft.common.ErrorCode
+import com.neilb.nonocraft.data.RecordingAnalytics
+import com.neilb.nonocraft.domain.use_case.analytics.AnalyticsChoice
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.local.PreferencesStore
 import com.neilb.nonocraft.data.local.PushStateStore
@@ -117,13 +119,16 @@ class AccountViewModelsTest {
         val vm = SettingsViewModel(
             session, DeleteAccount(users), StartAds(SilentAds), ObservePreferences(store), UpdatePreferences(store),
             ObserveAppearance(store, pro), SelectAppearance(store, pro),
-            UnregisterPushToken(SilentNotifications, PushStateStore(MapSettings())), ExportMyData(users),
+            UnregisterPushToken(SilentNotifications, PushStateStore(MapSettings())), ExportMyData(users), AnalyticsChoice(RecordingAnalytics()),
         )
         val events = record(vm.uiEvent)
         assertFalse(vm.isGuest.value, "a registered player manages an account")
         val before: AppPreferences = vm.preferences.value
         vm.setWrongMoveWarning(!before.wrongMoveWarning)
         assertEquals(!before.wrongMoveWarning, vm.preferences.value.wrongMoveWarning)
+
+        vm.setSharesUsageData(false)
+        assertFalse(vm.sharesUsageData.value)
 
         vm.exportData(); testScheduler.runCurrent()
         assertEquals(SettingsUiEvent.ShareExport("nonocraft-data.json", "{\"exportedAt\":1}"), events.last())

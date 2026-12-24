@@ -20,6 +20,8 @@ import com.neilb.nonocraft.data.repository.CampaignRepositoryImpl
 import com.neilb.nonocraft.data.local.CraftDraftStore
 import com.neilb.nonocraft.data.local.GameDraftStore
 import com.neilb.nonocraft.data.local.PreferencesStore
+import com.neilb.nonocraft.data.repository.AnalyticsRepositoryImpl
+import com.neilb.nonocraft.domain.repository.AnalyticsRepository
 import com.neilb.nonocraft.data.local.PushStateStore
 import com.neilb.nonocraft.data.local.SharedLinkStore
 import com.neilb.nonocraft.data.repository.NotificationRepositoryImpl
@@ -90,4 +92,5 @@ val repositoryModule = module {
     // StoreBilling and AdService come from the platform (see monetizationModule).
     single<MonetizationRepository> { MonetizationRepositoryImpl(get(), get(), get(), get()) }
     singleOf(::AdsRepositoryImpl) { bind<AdsRepository>() }
+    singleOf(::AnalyticsRepositoryImpl) { bind<AnalyticsRepository>() }
 }

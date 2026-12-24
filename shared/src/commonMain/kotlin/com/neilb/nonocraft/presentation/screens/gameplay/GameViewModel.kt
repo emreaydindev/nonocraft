@@ -52,6 +52,9 @@ import com.neilb.nonocraft.domain.use_case.campaign.GetCampaignProgress
 import com.neilb.nonocraft.domain.use_case.campaign.ObserveCampaignProgress
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
 import com.neilb.nonocraft.domain.use_case.settings.UpdatePreferences
+import com.neilb.nonocraft.domain.model.AnalyticsEvent
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
+import com.neilb.nonocraft.domain.model.AnalyticsGame
 import com.neilb.nonocraft.domain.model.OfflineOutcome
 import com.neilb.nonocraft.domain.model.OfflineResult
 import com.neilb.nonocraft.domain.platform.NetworkMonitor
@@ -250,6 +253,7 @@ class GameViewModel(
     private val recordOfflineWin: RecordOfflineWin,
     private val network: NetworkMonitor,
     private val updatePreferences: UpdatePreferences,
+    private val track: TrackEvent = TrackEvent(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GameUiState())
@@ -443,6 +447,7 @@ class GameViewModel(
                             adsAvailable = !isPro && watchRewardedAd.isAvailable && (observeWallet().value?.rewardedAdsLeft ?: 1) > 0,
                         )
                     }
+                    track(AnalyticsEvent.OutOfCrystals)
                     startCrystalCountdown()
                 } else {
                     _state.update { it.copy(phase = GamePhase.ERROR, error = result.error.code) }
@@ -591,6 +596,7 @@ class GameViewModel(
         locked.forEach { (r, c) -> if (board[r][c] < 0) board[r][c] = 0 }
         crossLeftovers(board, puzzle.grid, puzzle.grid.indices, puzzle.grid.indices)
         setBoard(board, puzzle.grid)
+        reported()?.let { track(AnalyticsEvent.PuzzleStarted(it, isResumed = draft != null)) }
         // A draft saved on the revive sheet (process death) comes back to it, or fails.
         val cs = _state.value
         if (EconomyRules.isOutOfHearts(cs.mode, cs.heartsTotal, cs.mistakes)) {
@@ -858,11 +864,15 @@ class GameViewModel(
 
     /** Revive sheet dismissed: the puzzle is lost. */
     fun declineRevive() {
-        if (_state.value.phase == GamePhase.OUT_OF_HEARTS) fail()
+        val cs = _state.value
+        if (cs.phase != GamePhase.OUT_OF_HEARTS) return
+        if (cs.reviveNeedsAd && cs.adsAvailable) track(AnalyticsEvent.AdRefused(AdRewardKind.REVIVE.apiName))
+        fail()
     }
 
     private fun fail() {
         timerJob?.cancel()
+        reportFailed()
         _state.update { it.copy(phase = GamePhase.FAILED, isReviveBusy = false) }
         gameId?.let(gameDrafts::clear)
         ownsDraft = false
@@ -900,6 +910,7 @@ class GameViewModel(
             return
         }
         if (!cs.unlimitedHints && cs.hintsLeft <= 0) {
+            track(AnalyticsEvent.OutOfHints)
             _state.update { it.copy(actionError = ErrorCode.NO_HINTS) }
             return
         }
@@ -914,6 +925,7 @@ class GameViewModel(
                 }
                 is Resource.Error -> {
                     val code = result.error.code
+                    if (code == ErrorCode.NO_HINTS) track(AnalyticsEvent.OutOfHints)
                     _state.update {
                         it.copy(isHintBusy = false, actionError = code, hintsLeft = if (code == ErrorCode.NO_HINTS) 0 else it.hintsLeft)
                     }
@@ -1009,6 +1021,8 @@ class GameViewModel(
         val cs = _state.value
         val solvedBefore = wasSolvedBefore(cs)
         val localRating = EconomyRules.rating(cs.mode, cs.mistakes, cs.hintsUsed)
+        reported()?.let { track(AnalyticsEvent.PuzzleWon(it, cs.timeElapsed, cs.mistakes, cs.hintsUsed)) }
+        if (cs.isDaily) track(AnalyticsEvent.DailySolved)
         _state.update { it.copy(phase = GamePhase.WON, result = GameResult(rating = localRating, isConfirmed = cs.isOffline)) }
         gameId?.let(gameDrafts::clear)
         ownsDraft = false
@@ -1076,6 +1090,8 @@ class GameViewModel(
     override fun onCleared() {
         val cs = _state.value
         if (cs.phase == GamePhase.OUT_OF_HEARTS) gameId?.let(gameDrafts::clear) else saveDraft()
+        if (cs.phase == GamePhase.OUT_OF_HEARTS) reportFailed()
+        if (cs.phase == GamePhase.PLAYING) reported()?.let { track(AnalyticsEvent.PuzzleLeft(it, cs.timeElapsed, progressPercent(cs))) }
         val s = session ?: return
         session = null
         if (cs.phase == GamePhase.PLAYING && ownsDraft) return
@@ -1110,15 +1126,11 @@ class GameViewModel(
         val id = gameId ?: return
         if (cs.phase != GamePhase.PLAYING && cs.phase != GamePhase.OUT_OF_HEARTS) return
         if (!ownsDraft && !hasMoved) return
-        val filled = puzzle.grid.sumOf { row -> row.count { it > 0 } }
-        val correct = puzzle.grid.indices.sumOf { r ->
-            puzzle.grid[r].indices.count { c -> puzzle.grid[r][c] > 0 && cs.userGrid[r][c] == puzzle.grid[r][c] }
-        }
         gameDrafts.save(
             GameDraft(
                 gameId = id,
                 size = puzzle.size,
-                progressPercent = if (filled == 0) 0 else correct * 100 / filled,
+                progressPercent = progressPercent(cs),
                 savedAtMillis = time.nowMillis(),
                 userGrid = cs.userGrid,
                 timeElapsed = cs.timeElapsed,
@@ -1135,6 +1147,30 @@ class GameViewModel(
         ownsDraft = true
         // After a process death Android rebuilds this game from its saved state: continue the draft.
         savedStateHandle[RESUME_KEY] = true
+    }
+
+    private fun progressPercent(cs: GameUiState): Int {
+        val grid = cs.puzzle?.grid ?: return 0
+        val filled = grid.sumOf { row -> row.count { it > 0 } }
+        val correct = grid.indices.sumOf { r -> grid[r].indices.count { c -> grid[r][c] > 0 && cs.userGrid[r][c] == grid[r][c] } }
+        return if (filled == 0) 0 else correct * 100 / filled
+    }
+
+    /** This game as the usage statistics see it: its kind, never which puzzle (D§18). */
+    private fun reported(): AnalyticsGame? {
+        val cs = _state.value
+        val type = when {
+            cs.isRandom -> AnalyticsGame.RANDOM
+            cs.isDaily -> AnalyticsGame.DAILY
+            cs.campaignLevel != null -> AnalyticsGame.LEVEL
+            else -> AnalyticsGame.COMMUNITY
+        }
+        return AnalyticsGame(type, cs.puzzle?.size ?: return null, cs.mode, cs.campaignLevel)
+    }
+
+    private fun reportFailed() {
+        val cs = _state.value
+        reported()?.let { track(AnalyticsEvent.PuzzleFailed(it, cs.timeElapsed, progressPercent(cs))) }
     }
 
     /** Haptics, sounds and the mistake flash go out only while their setting is on. */

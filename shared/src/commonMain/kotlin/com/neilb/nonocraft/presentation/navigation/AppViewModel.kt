@@ -10,6 +10,9 @@ import com.neilb.nonocraft.data.local.SharedLinkStore
 import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.domain.use_case.puzzle.GetPuzzle
 import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.model.AnalyticsEvent
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
+import com.neilb.nonocraft.domain.use_case.analytics.AnalyticsChoice
 import com.neilb.nonocraft.domain.use_case.monetization.StartAds
 import com.neilb.nonocraft.domain.model.AppPreferences
 import com.neilb.nonocraft.domain.use_case.settings.ObservePreferences
@@ -52,6 +55,8 @@ class AppViewModel(
     private val completePushPrompt: CompletePushPrompt,
     observeAppearance: ObserveAppearance,
     private val networkMonitor: NetworkMonitor,
+    private val track: TrackEvent,
+    private val analyticsChoice: AnalyticsChoice,
     private val reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
     /** No connection: the root shows a slim banner (downloaded and random puzzles still work). */
@@ -167,9 +172,23 @@ class AppViewModel(
 
     fun completeOnboarding() {
         tokenManager.hasCompletedOnboarding = true
+        track(AnalyticsEvent.IntroFinished)
     }
 
-    fun completeTutorial() {
+    /**
+     * The law here wants a yes before usage statistics (D§18): the root asks once the player is past the
+     * intro, but never over the tutorial or a game.
+     */
+    val analyticsQuestion: StateFlow<Boolean> = analyticsChoice.needsAnswer
+
+    fun answerAnalyticsQuestion(isAllowed: Boolean) = analyticsChoice(isAllowed)
+
+    /** The app was opened by tapping the daily reminder. */
+    fun onReminderOpened() = track(AnalyticsEvent.ReminderOpened)
+
+    fun completeTutorial(isSkipped: Boolean) {
+        // Watching it again from the app isn't a start.
+        if (!tokenManager.hasSeenTutorial) track(if (isSkipped) AnalyticsEvent.TutorialSkipped else AnalyticsEvent.TutorialFinished)
         tokenManager.hasSeenTutorial = true
     }
 

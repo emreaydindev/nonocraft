@@ -12,6 +12,8 @@ data class RemoteConfig(
     val maintenanceMessageTr: String = "",
     /** Store page for the update button; null = open the store's search for the app. */
     val storeUrl: String? = null,
+    /** The player's country wants a yes before usage statistics; null until the server said so. */
+    val analyticsConsentRequired: Boolean? = null,
 ) {
     /** Turkish when the device is Turkish and a Turkish text exists, else English (D§14). */
     fun maintenanceMessage(languageCode: String): String =

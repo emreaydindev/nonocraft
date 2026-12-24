@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.domain.model.AnalyticsEvent
+import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
+import com.neilb.nonocraft.domain.model.PaywallSource
 import com.neilb.nonocraft.domain.model.Entitlement
 import com.neilb.nonocraft.domain.model.ProductKind
 import com.neilb.nonocraft.domain.model.PurchaseOutcome
@@ -68,7 +71,17 @@ class PremiumViewModel(
     private val restorePurchases: RestorePurchases,
     private val observeEntitlement: ObserveEntitlement,
     private val sessionManager: SessionManager,
+    private val track: TrackEvent = TrackEvent(),
 ) : ViewModel() {
+
+    private var isOpenReported = false
+
+    /** The Pro page is on screen, opened from [source]; the hint pack sheet of a game doesn't count. */
+    fun onOpened(source: PaywallSource) {
+        if (isOpenReported) return
+        isOpenReported = true
+        track(AnalyticsEvent.ProOpened(source))
+    }
 
     private val _state = MutableStateFlow(PremiumUiState())
     val state = _state.asStateFlow()
@@ -128,6 +141,7 @@ class PremiumViewModel(
                     _uiEvent.emit(
                         when (r.outcome) {
                             PurchaseOutcome.PURCHASED -> {
+                                r.kind?.let { track(AnalyticsEvent.Bought(it)) }
                                 // D§12: a guest's Pro lives on a guest account; offer to link one afterwards.
                                 if (r.kind?.isPro == true) sessionManager.requestLinkAccountPrompt()
                                 PremiumUiEvent.PurchaseSuccess(r.kind, r.serverConfirmed)
