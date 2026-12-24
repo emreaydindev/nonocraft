@@ -124,6 +124,13 @@ data class CraftingUiState(
     val markedEmptyCols: Set<Int> get() = check?.emptyCols?.takeIf { check.emptyLineCount <= MAX_MARKED_LINES }.orEmpty()
     val hasTitle: Boolean get() = title.isNotBlank()
     val isColored: Boolean get() = palette.size > 2
+    val canAddColor: Boolean get() = isColored && palette.size <= PuzzleEditor.MAX_COLORS
+    /** Two colours always stay (one would be a mono drawing). */
+    val canRemoveColor: Boolean get() = palette.size > 3
+    /** Pro badge on an AI tool. Not for Pro players: right after a purchase the quota can still be the free one. */
+    fun isProOnly(feature: AiFeature): Boolean = !isPro && ai.isProOnly(feature)
+    /** Pro is bought but the server's quota is still the free one: show no number yet. */
+    val isQuotaPending: Boolean get() = isPro && ai.quota?.isPro == false
     val maxSize: Int get() = if (isPro) Constants.Economy.BOARD_MAX_PRO else Constants.Economy.BOARD_MAX_FREE
     /** Every size the picker offers; sizes above [maxSize] show a Pro lock. */
     val sizeOptions: List<Int> get() = (Constants.Economy.BOARD_MIN..Constants.Economy.BOARD_MAX_PRO step 5).toList()
@@ -153,6 +160,10 @@ sealed interface CraftingUiEvent {
     data class SetColored(val colored: Boolean) : CraftingUiEvent
     data class SelectTool(val tool: EditorTool) : CraftingUiEvent
     data class SelectColor(val index: Int) : CraftingUiEvent
+    /** A colour of the player's own (`#RRGGBB`), selected at once. */
+    data class AddColor(val hex: String) : CraftingUiEvent
+    /** Takes the selected colour out of the palette and off the board (undo brings it back). */
+    data object RemoveSelectedColor : CraftingUiEvent
     data class SetMirror(val mirror: MirrorMode) : CraftingUiEvent
     /** A touch lands on a cell: Pen toggles (paints, or erases a cell already in the colour), Eraser clears, Fill floods. */
     data class StrokeStart(val row: Int, val col: Int) : CraftingUiEvent

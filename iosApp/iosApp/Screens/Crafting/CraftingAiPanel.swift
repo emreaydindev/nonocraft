@@ -27,7 +27,7 @@ struct AiToolsCard: View {
                     // On the row itself, so the source menu opens next to it.
                     .modifier(AiPhotoFlow(state: state, onEvent: onEvent))
                 row("paintpalette", "crafting_ai_colorize", .colorize, enabled: state.canColorize) { onEvent(CraftingUiEventColorize.shared) }
-                if state.canColorize, !state.hasTitle, !state.ai.isProOnly(feature: .colorize) {
+                if state.canColorize, !state.hasTitle, !state.isProOnly(feature: .colorize) {
                     Text(L10n.string("crafting_ai_colorize_hint")).font(.caption).foregroundStyle(Color.textMuted)
                 }
             }
@@ -38,8 +38,8 @@ struct AiToolsCard: View {
 
     private func row(_ symbol: String, _ key: String, _ feature: AiFeature, enabled: Bool = true, highlight: Bool = false, action: @escaping () -> Void) -> some View {
         let ai = state.ai
-        let proOnly = ai.isProOnly(feature: feature)
-        let trailing = proOnly ? L10n.string("crafting_ai_pro") : L10n.format("crafting_ai_left", Int(ai.remaining(feature: feature)))
+        let proOnly = state.isProOnly(feature: feature)
+        let trailing = proOnly ? L10n.string("crafting_ai_pro") : state.isQuotaPending ? "" : L10n.format("crafting_ai_left", Int(ai.remaining(feature: feature)))
         let active = enabled && !ai.isRunning
         return Button(action: action) {
             HStack(spacing: 10) {

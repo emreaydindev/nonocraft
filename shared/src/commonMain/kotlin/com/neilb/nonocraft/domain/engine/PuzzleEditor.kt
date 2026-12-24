@@ -39,6 +39,16 @@ object PuzzleEditor {
         "#FFFFFF", "#111827", "#EF4444", "#F97316", "#FACC15", "#22C55E", "#06B6D4", "#3B82F6", "#A855F7",
     )
 
+    /** Colours a drawing may have, besides the background. */
+    const val MAX_COLORS = 12
+
+    /** "#3b82f6" → "#3B82F6"; null when it isn't a colour. */
+    fun normalizedColor(hex: String): String? = hex.trim().uppercase().takeIf { it.matches(Regex("#[0-9A-F]{6}")) }
+
+    /** The palette without colour [index]; its cells become empty and the later colours move up. */
+    fun removeColor(cells: List<List<Int>>, palette: List<String>, index: Int): Pair<List<List<Int>>, List<String>> =
+        cells.map { row -> row.map { v -> if (v == index) 0 else if (v > index) v - 1 else v } } to palette.filterIndexed { i, _ -> i != index }
+
     fun empty(size: Int): List<List<Int>> = List(size) { List(size) { 0 } }
 
     /** Keeps the top-left overlap; new cells are empty. */

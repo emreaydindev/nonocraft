@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.presentation.crafting
 
 import androidx.lifecycle.viewModelScope
+import com.neilb.nonocraft.domain.engine.PuzzleEditor
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
@@ -90,13 +91,14 @@ private class FakePuzzles : PuzzleRepository {
 private class FakeAi : AiRepository {
     var remaining = mutableMapOf(AiFeature.Generate to 3, AiFeature.Photo to 1, AiFeature.Colorize to 0, AiFeature.Hint to 1)
     var enabled = true
+    var quotaIsPro = false
     var generated: List<AiGenerateProgress> = emptyList()
     var hintResult: Resource<AiHint> = Resource.Success(AiHint(false, emptyList()))
     var photoResult: Resource<AiBoard> = Resource.Error(ErrorCode.AI_FAILED)
     var colorizeResult: Resource<AiBoard> = Resource.Error(ErrorCode.PREMIUM_REQUIRED)
     val calls = mutableListOf<String>()
     override suspend fun quota(): Resource<AiQuota> = Resource.Success(
-        AiQuota(enabled, false, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null)
+        AiQuota(enabled, quotaIsPro, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null)
     )
     override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flowOf(*generated.toTypedArray()) }
     override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> { calls += "photo"; return photoResult }
@@ -132,6 +134,61 @@ class CraftingViewModelTest {
             it.onEvent(E.Open(null))
             advanceUntilIdle()
         }
+    }
+
+    @Test
+    fun aPlayersOwnColourIsAddedOnceAndSelected() = test {
+        val vm = vm()
+        vm.onEvent(E.SetColored(true))
+        val before = vm.uiState.value.palette.size
+        vm.onEvent(E.AddColor("#12ab9f"))
+        assertEquals("#12AB9F", vm.uiState.value.palette.last())
+        assertEquals(before, vm.uiState.value.selectedColor)
+        vm.onEvent(E.SelectColor(1))
+        vm.onEvent(E.AddColor("#12AB9F"))
+        vm.onEvent(E.AddColor("teal"))
+        assertEquals(before + 1, vm.uiState.value.palette.size)
+        assertEquals(before, vm.uiState.value.selectedColor)
+        repeat(20) { vm.onEvent(E.AddColor("#0000" + (it + 16).toString(16))) }
+        assertEquals(PuzzleEditor.MAX_COLORS + 1, vm.uiState.value.palette.size)
+        assertFalse(vm.uiState.value.canAddColor)
+    }
+
+    @Test
+    fun aRemovedColourLeavesTheBoardAndUndoBringsItBack() = test {
+        val vm = vm()
+        vm.onEvent(E.SetColored(true))
+        val palette = vm.uiState.value.palette
+        for (color in 1..3) { vm.onEvent(E.SelectColor(color)); vm.onEvent(E.StrokeStart(0, color)); vm.onEvent(E.StrokeEnd) }
+        vm.onEvent(E.SelectColor(2))
+        vm.onEvent(E.RemoveSelectedColor)
+        assertEquals(palette.filterIndexed { i, _ -> i != 2 }, vm.uiState.value.palette)
+        assertEquals(listOf(1, 0, 2), vm.uiState.value.cells[0].subList(1, 4))
+        vm.onEvent(E.Undo)
+        assertEquals(palette, vm.uiState.value.palette)
+        assertEquals(listOf(1, 2, 3), vm.uiState.value.cells[0].subList(1, 4))
+        repeat(20) { vm.onEvent(E.RemoveSelectedColor) }
+        assertEquals(3, vm.uiState.value.palette.size)
+        assertTrue(vm.uiState.value.selectedColor in 1..2)
+    }
+
+    @Test
+    fun aFreshPurchaseUnlocksTheAiToolsWithoutReopeningThePage() = test {
+        val vm = vm(pro = true)
+        // The server hasn't heard of the purchase yet: no lock and no "daily limit".
+        assertTrue(vm.uiState.value.isQuotaPending)
+        assertFalse(vm.uiState.value.isProOnly(AiFeature.Colorize))
+        drawFrame(vm)
+        vm.onEvent(E.Colorize)
+        advanceUntilIdle()
+        assertEquals(ErrorCode.PRO_PENDING, vm.uiState.value.ai.error)
+        assertFalse(vm.uiState.value.showPaywall)
+        // It has now: the same tap works.
+        ai.quotaIsPro = true
+        ai.remaining[AiFeature.Colorize] = 20
+        vm.onEvent(E.Colorize)
+        advanceUntilIdle()
+        assertTrue(ai.calls.any { it.startsWith("colorize") })
     }
 
     @Test

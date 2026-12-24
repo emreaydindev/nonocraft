@@ -140,7 +140,7 @@ internal fun AiToolsCard(state: CraftingUiState, onEvent: (CraftingUiEvent) -> U
             AiRow(Icons.Rounded.Palette, stringResource(R.string.crafting_ai_colorize), state, AiFeature.Colorize, enabled = state.canColorize) {
                 onEvent(CraftingUiEvent.Colorize)
             }
-            if (state.canColorize && !state.hasTitle && !ai.isProOnly(AiFeature.Colorize)) {
+            if (state.canColorize && !state.hasTitle && !state.isProOnly(AiFeature.Colorize)) {
                 Text(stringResource(R.string.crafting_ai_colorize_hint), color = TextMuted, fontFamily = AppFont, fontSize = 12.sp)
             }
         }
@@ -158,8 +158,8 @@ private fun AiRow(
     onClick: () -> Unit,
 ) {
     val ai = state.ai
-    val proOnly = ai.isProOnly(feature)
-    val trailing = if (proOnly) stringResource(R.string.crafting_ai_pro) else stringResource(R.string.crafting_ai_left, ai.remaining(feature))
+    val proOnly = state.isProOnly(feature)
+    val trailing = if (proOnly) stringResource(R.string.crafting_ai_pro) else if (state.isQuotaPending) "" else stringResource(R.string.crafting_ai_left, ai.remaining(feature))
     val active = enabled && !ai.isRunning
     Row(
         Modifier

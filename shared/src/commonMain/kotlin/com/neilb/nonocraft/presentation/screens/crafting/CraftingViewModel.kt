@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import com.neilb.nonocraft.data.session.ReloadSignal
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -63,6 +64,7 @@ class CraftingViewModel(
      * Android restores this handle and the editor reopens that draft instead of an empty board.
      */
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     /** The check runs off the main thread; tests replace it with their dispatcher. */
@@ -90,6 +92,7 @@ class CraftingViewModel(
     val uiState: StateFlow<CraftingUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch { reload.events.collect { if (entered) refreshAi() } }
         viewModelScope.launch {
             observeEntitlement.isPro.collect { isPro ->
                 val changed = isPro != _uiState.value.isPro
@@ -125,6 +128,8 @@ class CraftingViewModel(
             is CraftingUiEvent.SelectColor -> _uiState.update {
                 if (event.index in 1 until it.palette.size) it.copy(selectedColor = event.index, tool = if (it.tool == EditorTool.Eraser) EditorTool.Pen else it.tool) else it
             }
+            is CraftingUiEvent.AddColor -> addColor(event.hex)
+            CraftingUiEvent.RemoveSelectedColor -> removeSelectedColor()
             is CraftingUiEvent.SetMirror -> _uiState.update { it.copy(mirror = event.mirror) }
             is CraftingUiEvent.StrokeStart -> strokeStart(event.row, event.col)
             is CraftingUiEvent.StrokeMove -> strokeTo(event.row, event.col)
@@ -158,11 +163,11 @@ class CraftingViewModel(
                 s.publish?.let { s.copy(publish = it.copy(needsEmailVerification = false)) } ?: s
             }
             CraftingUiEvent.RefreshAi -> refreshAi()
-            CraftingUiEvent.OpenAiPrompt -> if (gate(AiFeature.Generate)) updateAi { it.copy(isPromptOpen = true, error = null) }
+            CraftingUiEvent.OpenAiPrompt -> if (gate(AiFeature.Generate, event)) updateAi { it.copy(isPromptOpen = true, error = null) }
             CraftingUiEvent.DismissAiPrompt -> if (!_uiState.value.ai.isRunning) updateAi { it.copy(isPromptOpen = false, error = null) }
             is CraftingUiEvent.SetAiPrompt -> updateAi { it.copy(prompt = event.prompt.take(GenerateAiPuzzle.PROMPT_MAX)) }
             CraftingUiEvent.GenerateFromPrompt -> generate()
-            CraftingUiEvent.StartPhoto -> if (gate(AiFeature.Photo)) updateAi { it.copy(pickPhoto = true, error = null) }
+            CraftingUiEvent.StartPhoto -> if (gate(AiFeature.Photo, event)) updateAi { it.copy(pickPhoto = true, error = null) }
             CraftingUiEvent.PhotoPickerShown -> updateAi { it.copy(pickPhoto = false) }
             is CraftingUiEvent.PhotoReady -> photo(event.pixelsBase64, event.side)
             CraftingUiEvent.Colorize -> colorize()
@@ -181,21 +186,39 @@ class CraftingViewModel(
     private fun updateAi(change: (CraftingAiState) -> CraftingAiState) = _uiState.update { it.copy(ai = change(it.ai)) }
 
     private fun refreshAi() {
-        viewModelScope.launch {
-            val result = getAiQuota()
-            if (result is Resource.Success) updateAi { it.copy(quota = result.data) }
+        quotaJob?.cancel()
+        quotaJob = viewModelScope.launch {
+            // The store says Pro at once, our server only when its message arrives: ask until they agree.
+            for (wait in QUOTA_RETRIES_MS) {
+                if (loadQuota() || !_uiState.value.isPro) return@launch
+                delay(wait)
+            }
         }
+    }
+
+    private var quotaJob: Job? = null
+
+    /** True when the server knows this player as Pro. */
+    private suspend fun loadQuota(): Boolean {
+        val quota = (getAiQuota() as? Resource.Success)?.data ?: return false
+        updateAi { it.copy(quota = quota) }
+        return quota.isPro
     }
 
     /**
      * True when [feature] may run now. Out of it (or not in the plan): free players see the paywall,
-     * since Pro raises every AI limit; Pro players get the daily-limit message.
+     * since Pro raises every AI limit; Pro players get the daily-limit message. Pro on the phone but not on
+     * the server yet: asks the server once more and then runs [event] again.
      */
-    private fun gate(feature: AiFeature): Boolean {
+    private fun gate(feature: AiFeature, event: CraftingUiEvent): Boolean {
         val s = _uiState.value
         if (!s.ai.isAvailable || s.ai.isRunning) return false
         if (s.ai.remaining(feature) > 0) return true
         if (!s.isPro) _uiState.update { it.copy(showPaywall = true) }
+        else if (s.ai.quota?.isPro == false) viewModelScope.launch {
+            if (loadQuota() && _uiState.value.ai.remaining(feature) > 0) onEvent(event)
+            else updateAi { it.copy(error = ErrorCode.PRO_PENDING) }
+        }
         else updateAi { it.copy(error = ErrorCode.DAILY_LIMIT_REACHED) }
         return false
     }
@@ -225,7 +248,7 @@ class CraftingViewModel(
 
     private fun generate() {
         val s = _uiState.value
-        if (s.ai.prompt.trim().length < GenerateAiPuzzle.PROMPT_MIN || !gate(AiFeature.Generate)) return
+        if (s.ai.prompt.trim().length < GenerateAiPuzzle.PROMPT_MIN || !gate(AiFeature.Generate, CraftingUiEvent.GenerateFromPrompt)) return
         val size = s.size
         // The sheet closes at once: the board shows the progress, and the rest of the page stays usable.
         updateAi { it.copy(isPromptOpen = false) }
@@ -247,7 +270,7 @@ class CraftingViewModel(
     }
 
     private fun photo(pixelsBase64: String, side: Int) {
-        if (!gate(AiFeature.Photo)) return
+        if (!gate(AiFeature.Photo, CraftingUiEvent.PhotoReady(pixelsBase64, side))) return
         val size = _uiState.value.size
         val colors = if (_uiState.value.isColored) AI_COLORS else 2
         startAi(AiFeature.Photo, AiStep.Checking) {
@@ -265,9 +288,9 @@ class CraftingViewModel(
 
     private fun colorize() {
         val s = _uiState.value
-        if (!s.canColorize || !gate(AiFeature.Colorize)) return
+        if (!s.canColorize || !gate(AiFeature.Colorize, CraftingUiEvent.Colorize)) return
         startAi(AiFeature.Colorize, AiStep.Generating) {
-            when (val r = colorizeDrawing(s.cells, AI_COLORS, s.title.ifBlank { s.ai.prompt })) {
+            when (val r = colorizeDrawing(s.cells, COLORIZE_COLORS, s.title.ifBlank { s.ai.prompt })) {
                 is Resource.Success -> {
                     loadBoard(r.data!!, title = null)
                     updateAi { it.copy(notice = AiNotice.Applied) }
@@ -281,7 +304,7 @@ class CraftingViewModel(
 
     private fun hint() {
         val s = _uiState.value
-        if (!s.canAskAiHint || !gate(AiFeature.Hint)) return
+        if (!s.canAskAiHint || !gate(AiFeature.Hint, CraftingUiEvent.AskAiHint)) return
         val cells = s.cells
         startAi(AiFeature.Hint, AiStep.Checking) {
             when (val r = suggestDrawingFix(cells)) {
@@ -420,6 +443,26 @@ class CraftingViewModel(
             else s.copy(palette = PuzzleEditor.MONO_PALETTE, cells = PuzzleEditor.toMono(s.cells), isAiColored = false)
         }
         _uiState.update { it.copy(selectedColor = it.selectedColor.coerceIn(1, it.palette.size - 1)) }
+    }
+
+    private fun addColor(hex: String) {
+        val state = _uiState.value
+        val color = PuzzleEditor.normalizedColor(hex) ?: return
+        val existing = state.palette.indexOf(color)
+        if (existing < 1) {
+            if (!state.canAddColor) return
+            edit { s -> s.copy(palette = s.palette + color) }
+        }
+        onEvent(CraftingUiEvent.SelectColor(if (existing > 0) existing else _uiState.value.palette.lastIndex))
+    }
+
+    private fun removeSelectedColor() {
+        val state = _uiState.value
+        if (!state.canRemoveColor) return
+        edit { s ->
+            val (cells, palette) = PuzzleEditor.removeColor(s.cells, s.palette, state.selectedColor)
+            s.copy(cells = cells, palette = palette)
+        }
     }
 
     private fun strokeStart(r: Int, c: Int) {
@@ -581,6 +624,9 @@ class CraftingViewModel(
         const val CHECK_DEBOUNCE_MS = 200L
         /** Palette size (background + 4 colours) for AI boards in colour mode. */
         const val AI_COLORS = 5
+        /** Colorize gives every part of the drawing its own colour. */
+        const val COLORIZE_COLORS = 8
+        val QUOTA_RETRIES_MS = listOf(1_500L, 3_000L, 5_000L, 10_000L, 20_000L, 30_000L)
 
     }
 }

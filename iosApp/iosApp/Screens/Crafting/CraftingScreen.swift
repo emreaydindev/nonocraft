@@ -345,6 +345,7 @@ private struct ToolBar: View {
     /// The name of the button under a long press, shown for a moment.
     @State private var hint: String?
     @State private var isConfirmingClear = false
+    @State private var isPickingColor = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -374,30 +375,69 @@ private struct ToolBar: View {
                     }
             }
             if state.isColored {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(1..<state.paletteArgb.count, id: \.self) { index in
-                            let selected = index == Int(state.selectedColor) && state.tool != .eraser
-                            Button { onEvent(CraftingUiEventSelectColor(index: Int32(index))) } label: {
-                                Circle()
-                                    .fill(Color(argb: state.paletteArgb[index].int64Value))
-                                    .frame(width: 36, height: 36)
-                                    .overlay {
-                                        if patternSetting.isEnabled {
-                                            Canvas { ctx, canvas in
-                                                PaletteGlyph.draw(index, in: CGRect(origin: .zero, size: canvas), color: PaletteGlyph.contrast(on: Color(argb: state.paletteArgb[index].int64Value)), context: &ctx)
+                // The + stays in view beside the scrolling colours.
+                HStack(spacing: 6) {
+                    if state.canAddColor {
+                        Button { isPickingColor = true } label: {
+                            Image(systemName: "plus")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Color.neonCyan)
+                                .frame(width: 36, height: 36)
+                                .background(Color.surfaceVariantDark, in: Circle())
+                                .overlay(Circle().stroke(Color.neonCyan, lineWidth: 1))
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L10n.string("crafting_add_color"))
+                    }
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(1..<state.paletteArgb.count, id: \.self) { index in
+                                    let selected = index == Int(state.selectedColor) && state.tool != .eraser
+                                    Button { onEvent(CraftingUiEventSelectColor(index: Int32(index))) } label: {
+                                        Circle()
+                                            .fill(Color(argb: state.paletteArgb[index].int64Value))
+                                            .frame(width: 36, height: 36)
+                                            .overlay {
+                                                if patternSetting.isEnabled {
+                                                    Canvas { ctx, canvas in
+                                                        PaletteGlyph.draw(index, in: CGRect(origin: .zero, size: canvas), color: PaletteGlyph.contrast(on: Color(argb: state.paletteArgb[index].int64Value)), context: &ctx)
+                                                    }
+                                                    .frame(width: 16, height: 16)
+                                                }
                                             }
-                                            .frame(width: 16, height: 16)
-                                        }
+                                            .overlay(Circle().stroke(selected ? Color.neonCyan : Color.borderDark, lineWidth: selected ? 3 : 1))
+                                            .frame(minWidth: 44, minHeight: 44)
                                     }
-                                    .overlay(Circle().stroke(selected ? Color.neonCyan : Color.borderDark, lineWidth: selected ? 3 : 1))
-                                    .frame(minWidth: 44, minHeight: 44)
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(BoardSpeech.colorLabel(index, paletteHex: Array(state.palette.dropFirst())))
+                                    .accessibilityAddTraits(selected ? .isSelected : [])
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(BoardSpeech.colorLabel(index, paletteHex: Array(state.palette.dropFirst())))
-                            .accessibilityAddTraits(selected ? .isSelected : [])
+                        }
+                        // A colour just added sits at the end: show it.
+                        .onChange(of: state.paletteArgb.count) { old, new in
+                            if new > old { withAnimation { proxy.scrollTo(new - 1, anchor: .trailing) } }
                         }
                     }
+                }
+                .sheet(isPresented: $isPickingColor) {
+                    ColorPickerSheet(initial: state.paletteArgb[selectedIndex].int64Value) { hex in
+                        isPickingColor = false
+                        onEvent(CraftingUiEventAddColor(hex: hex))
+                    }
+                }
+                if state.canRemoveColor, state.tool != .eraser {
+                    Button { onEvent(CraftingUiEventRemoveSelectedColor.shared) } label: {
+                        HStack(spacing: 8) {
+                            Circle().fill(Color(argb: state.paletteArgb[selectedIndex].int64Value)).frame(width: 14, height: 14)
+                            Text(L10n.string("crafting_remove_color")).font(.app(13, .semibold)).foregroundStyle(Color.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -424,6 +464,8 @@ private struct ToolBar: View {
             hint = nil
         }
     }
+
+    private var selectedIndex: Int { min(max(Int(state.selectedColor), 1), state.paletteArgb.count - 1) }
 
     /// Tap runs [action]; a long press names the button instead.
     private func hintButton(_ key: String, isEnabled: Bool = true, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
@@ -477,6 +519,8 @@ private struct ToolBar: View {
                 .foregroundStyle(on ? Color.neonCyan : Color.textPrimary)
                 .background(on ? Color.neonCyan.opacity(0.18) : .clear, in: Circle())
         }
+        // Four states behind one button: every change says which one is on now.
+        .onChange(of: mirror) { hint = L10n.string(key) }
     }
 
     private func iconButton(_ symbol: String, _ key: String, enabled: Bool, tint: Color = .textPrimary, action: @escaping () -> Void) -> some View {

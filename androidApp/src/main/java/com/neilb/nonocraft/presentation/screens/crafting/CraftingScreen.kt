@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import androidx.compose.material3.TooltipState
 import androidx.compose.foundation.text.TextAutoSize
 import com.neilb.nonocraft.presentation.components.MadeWithLabel
 import com.neilb.nonocraft.presentation.theme.OnNeon
@@ -79,6 +80,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -455,29 +457,56 @@ private fun Controls(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit)
                 ) { onEvent(CraftingUiEvent.Clear) }
             }
             if (state.isColored) {
+                var pickingColor by rememberSaveable { mutableStateOf(false) }
                 val speech = rememberBoardSpeech()
                 val patterns = rememberColorPatternSetting().isEnabled
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    state.paletteArgb.drop(1).forEachIndexed { i, argb ->
-                        val index = i + 1
-                        val selected = index == state.selectedColor && state.tool != EditorTool.Eraser
-                        val label = speech.colorLabel(index, state.palette.drop(1))
-                        Box(
-                            Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color(argb))
-                                .border(if (selected) 3.dp else 1.dp, if (selected) NeonCyan else BorderDark, CircleShape)
-                                .rippleClickable(Role.RadioButton) { onEvent(CraftingUiEvent.SelectColor(index)) }
-                                .semantics { contentDescription = label; this.selected = selected },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (patterns) Canvas(Modifier.size(16.dp)) {
-                                drawPaletteGlyph(index, Rect(Offset.Zero, this.size), PaletteGlyph.contrastOn(Color(argb)))
+                val colorScroll = rememberScrollState()
+                var colorCount by remember { mutableStateOf(state.palette.size) }
+                LaunchedEffect(state.palette.size) {
+                    // A colour just added sits at the end: show it.
+                    if (state.palette.size > colorCount) {
+                        withFrameNanos { }
+                        colorScroll.animateScrollTo(colorScroll.maxValue)
+                    }
+                    colorCount = state.palette.size
+                }
+                // The + stays in view beside the scrolling colours.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.canAddColor) ColorAction(Icons.Rounded.Add, R.string.crafting_add_color) { pickingColor = true }
+                    Row(Modifier.weight(1f).horizontalScroll(colorScroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        state.paletteArgb.drop(1).forEachIndexed { i, argb ->
+                            val index = i + 1
+                            val selected = index == state.selectedColor && state.tool != EditorTool.Eraser
+                            val label = speech.colorLabel(index, state.palette.drop(1))
+                            Box(
+                                Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(argb))
+                                    .border(if (selected) 3.dp else 1.dp, if (selected) NeonCyan else BorderDark, CircleShape)
+                                    .rippleClickable(Role.RadioButton) { onEvent(CraftingUiEvent.SelectColor(index)) }
+                                    .semantics { contentDescription = label; this.selected = selected },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (patterns) Canvas(Modifier.size(16.dp)) {
+                                    drawPaletteGlyph(index, Rect(Offset.Zero, this.size), PaletteGlyph.contrastOn(Color(argb)))
+                                }
                             }
                         }
                     }
                 }
+                if (state.canRemoveColor && state.tool != EditorTool.Eraser) {
+                    TextButton(onClick = { onEvent(CraftingUiEvent.RemoveSelectedColor) }) {
+                        Box(Modifier.size(14.dp).clip(CircleShape).background(Color(state.paletteArgb[state.selectedColor.coerceIn(1, state.paletteArgb.lastIndex)])))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.crafting_remove_color), color = TextSecondary, fontFamily = AppFont, fontSize = 13.sp)
+                    }
+                }
+                if (pickingColor) ColorPickerDialog(
+                    initial = Color(state.paletteArgb[state.selectedColor.coerceIn(1, state.paletteArgb.lastIndex)]),
+                    onDismiss = { pickingColor = false },
+                    onPick = { pickingColor = false; onEvent(CraftingUiEvent.AddColor(it)) },
+                )
             }
         }
     }
@@ -526,6 +555,7 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 /** Tap to use; a long press names the button. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToolButton(icon: ImageVector, label: Int, selected: Boolean, enabled: Boolean = true, tint: Color = TextPrimary, onClick: () -> Unit) {
     ToolHint(stringResource(label)) {
@@ -544,13 +574,13 @@ private fun ToolButton(icon: ImageVector, label: Int, selected: Boolean, enabled
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ToolHint(text: String, content: @Composable () -> Unit) {
+private fun ToolHint(text: String, state: TooltipState = rememberTooltipState(), content: @Composable () -> Unit) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {
             PlainTooltip(containerColor = SurfaceVariantDark, contentColor = TextPrimary) { Text(text, fontFamily = AppFont, fontSize = 14.sp) }
         },
-        state = rememberTooltipState(),
+        state = state,
         content = content,
     )
 }
@@ -576,6 +606,19 @@ internal fun neonButtonColors() = ButtonDefaults.buttonColors(
     disabledContainerColor = SurfaceVariantDark, disabledContentColor = TextSecondary,
 )
 
+/** A round button at the end of the palette. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ColorAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
+    ToolHint(stringResource(label)) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).background(SurfaceVariantDark).border(1.dp, NeonCyan, CircleShape).rippleClickable(Role.Button, onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, stringResource(label), tint = NeonCyan, modifier = Modifier.size(20.dp)) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MirrorButton(mirror: MirrorMode, onChange: (MirrorMode) -> Unit) {
     val next = MirrorMode.entries[(mirror.ordinal + 1) % MirrorMode.entries.size]
@@ -588,7 +631,13 @@ private fun MirrorButton(mirror: MirrorMode, onChange: (MirrorMode) -> Unit) {
         }
     )
     val on = mirror != MirrorMode.Off
-    ToolHint(label) {
+    // Four states behind one button: every change says which one is on now.
+    val hint = rememberTooltipState()
+    var shown by remember { mutableStateOf(mirror) }
+    LaunchedEffect(mirror) {
+        if (shown != mirror) { shown = mirror; hint.show() }
+    }
+    ToolHint(label, hint) {
     IconButton(
         onClick = { onChange(next) },
         colors = IconButtonDefaults.iconButtonColors(
