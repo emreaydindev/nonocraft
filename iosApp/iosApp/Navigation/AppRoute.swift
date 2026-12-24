@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 
 enum AuthRoute: Hashable {
     case login, register, forgotPassword, resetPassword(email: String)
@@ -12,7 +13,7 @@ enum SettingsRoute: Hashable {
 enum AppRoute: Hashable {
     case settings
     case settingsSub(SettingsRoute)
-    case premium
+    case premium(PaywallSource)
     /// `draftId` opens that local crafting draft; nil starts a new board.
     case crafting(draftId: String? = nil)
     case campaignMap

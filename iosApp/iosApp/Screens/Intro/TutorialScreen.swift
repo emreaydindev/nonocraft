@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Five-step interactive tutorial: drag to fill, mark the gap, columns, coloured groups, then hearts, hints and crystals.
 struct TutorialScreen: View {
-    let onNavigateToDashboard: () -> Void
+    let onFinished: (_ isSkipped: Bool) -> Void
 
     private enum Tool { case fill, cross, purple, gold }
     fileprivate enum CellState { case empty, cyan, purple, gold, cross }
@@ -39,7 +39,7 @@ struct TutorialScreen: View {
                         .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
 
                     if page == Self.lastPage {
-                        Button(action: onNavigateToDashboard) {
+                        Button(action: { onFinished(false) }) {
                             Text(L10n.string("common_start"))
                                 .font(.app(15, .semibold))
                                 .foregroundColor(.onNeon)
@@ -72,7 +72,7 @@ struct TutorialScreen: View {
             }
             .accessibilityHidden(true)
             Spacer()
-            Button(action: onNavigateToDashboard) {
+            Button(action: { onFinished(true) }) {
                 Text(L10n.string("common_skip"))
                     .font(.app(12))
                     .foregroundColor(.textSecondary)

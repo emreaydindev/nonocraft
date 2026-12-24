@@ -145,6 +145,7 @@ dependencies {
     // Push (D§7)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.analytics)
     implementation(libs.kotlinx.coroutines.play.services)
 
     // Auth

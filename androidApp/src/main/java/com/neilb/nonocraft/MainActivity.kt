@@ -64,7 +64,10 @@ class MainActivity : AppCompatActivity() {
         // Requests carry the app's language (Accept-Language); a change recreates the activity.
         appLanguageOverride = resources.configuration.locales[0]?.toLanguageTag()
         // A share link (App Link or nonocraft://) waits in shared state until the player is in the app.
-        if (savedInstanceState == null) intent?.dataString?.let(appViewModel::openLink)
+        if (savedInstanceState == null) {
+            intent?.dataString?.let(appViewModel::openLink)
+            reportReminderTap(intent)
+        }
         applyOrientationPolicy(resources.configuration)
 
         // The saved theme applies before the first frame (no flash of the default theme).
@@ -130,6 +133,13 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         intent.dataString?.let(appViewModel::openLink)
+        reportReminderTap(intent)
+    }
+
+    /** The daily reminder's click action (`fcm.ts`, manifest). Opening the app from the recent apps list repeats the old intent. */
+    private fun reportReminderTap(intent: Intent?) {
+        if (intent?.action != "OPEN_DAILY" || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        appViewModel.onReminderOpened()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

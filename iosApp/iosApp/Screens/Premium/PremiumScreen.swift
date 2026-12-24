@@ -5,6 +5,7 @@ import SwiftUI
 /// Paywall, presented as a sheet (D§3): monthly / yearly (highlighted, with the trial) / lifetime from
 /// RevenueCat, every price as the App Store formats it. Restore, Terms and Privacy sit under the plans.
 struct PremiumScreen: View {
+    let source: PaywallSource
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @StateObject private var model = ObservedViewModel({ $0.premiumViewModel() }, state: \.state)
@@ -95,6 +96,10 @@ struct PremiumScreen: View {
     private var selectedPlan: Plan? { plans.first { $0.id == state.selectedProductId } ?? plans.first }
 
     var body: some View {
+        content.onAppear { model.viewModel.onOpened(source: source) }
+    }
+
+    private var content: some View {
         NavigationStack {
             Group {
                 if dynamicTypeSize.isAccessibilitySize {

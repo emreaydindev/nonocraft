@@ -5,6 +5,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.platform.LocalContext
 import com.neilb.nonocraft.BuildConfig
 import com.neilb.nonocraft.R
+import com.neilb.nonocraft.domain.model.PaywallSource
 import com.neilb.nonocraft.common.Constants
 import com.neilb.nonocraft.common.openInCustomTab
 import com.neilb.nonocraft.domain.model.Entitlement
@@ -122,6 +123,7 @@ private data class FeatureSlide(
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun PremiumScreen(
+    source: PaywallSource,
     onNavigateBack: () -> Unit,
     viewModel: PremiumViewModel = koinViewModel()
 ) {
@@ -131,6 +133,7 @@ fun PremiumScreen(
     var showSuccess by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(Unit) { viewModel.onOpened(source) }
     // Purchase results are shown and announced (TalkBack reads the live region).
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->

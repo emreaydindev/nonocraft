@@ -2,6 +2,7 @@ package com.neilb.nonocraft.presentation.screens.dashboard
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.res.stringResource
+import com.neilb.nonocraft.domain.model.PaywallSource
 import com.neilb.nonocraft.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -39,7 +40,7 @@ fun DashboardScreen(
     onNavigateToProfile: (String) -> Unit,
     onNavigateToFollowList: (userId: String, kind: com.neilb.nonocraft.domain.model.FollowListKind) -> Unit,
     onNavigateToTutorial: () -> Unit,
-    onNavigateToPremium: () -> Unit,
+    onNavigateToPremium: (PaywallSource) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToCrafting: () -> Unit,
     onNavigateToDraft: (draftId: String) -> Unit,
@@ -113,7 +114,7 @@ fun DashboardScreen(
                 when (currentTab) {
                     DashboardTab.PLAYGROUND -> PlaygroundScreen(
                         onNavigateToGame = onNavigateToGame,
-                        onNavigateToPremium = onNavigateToPremium,
+                        onNavigateToPremium = { onNavigateToPremium(PaywallSource.HOME) },
                         onNavigateToSettings = onNavigateToSettings,
                         onNavigateToTutorial = onNavigateToTutorial,
                         onNavigateToCampaignMap = onNavigateToCampaignMap,
@@ -130,7 +131,7 @@ fun DashboardScreen(
 
                     DashboardTab.LIBRARY -> LibraryScreen(
                         onNavigateToCrafting = onNavigateToCrafting,
-                        onNavigateToPremium = onNavigateToPremium,
+                        onNavigateToPremium = { onNavigateToPremium(PaywallSource.LIBRARY) },
                         onNavigateToCategory = onNavigateToCategory,
                         onNavigateToPlaylist = onNavigateToPlaylist,
                         onNavigateToGame = onNavigateToGame,
@@ -140,7 +141,7 @@ fun DashboardScreen(
                     )
 
                     DashboardTab.ACCOUNT -> AccountScreen(
-                        onNavigateToPremium = onNavigateToPremium,
+                        onNavigateToPremium = { onNavigateToPremium(PaywallSource.ACCOUNT) },
                         onNavigateToSettings = onNavigateToSettings,
                         onNavigateToCrafting = onNavigateToCrafting,
                         onNavigateToAuthGateway = onNavigateToAuthGateway,

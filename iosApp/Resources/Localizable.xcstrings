@@ -14356,6 +14356,108 @@
           }
         }
       }
+    },
+    "analytics_question_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help improve Nonocraft?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nonocraft'ı geliştirmeye yardım eder misin?"
+          }
+        }
+      }
+    },
+    "analytics_question_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May we collect usage statistics and crash reports? They show us things like which puzzle sizes get finished and where players stop. Google Firebase processes them for us, without your name, email or account. You can change this any time in Settings."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım istatistikleri ve hata raporları toplayabilir miyiz? Örneğin hangi boyuttaki bulmacaların bittiğini ve oyuncuların nerede bıraktığını gösterirler. Bunları bizim için Google Firebase işler; adın, e-postan ve hesabın içinde yer almaz. Kararını istediğin zaman Ayarlar'dan değiştirebilirsin."
+          }
+        }
+      }
+    },
+    "analytics_question_yes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin ver"
+          }
+        }
+      }
+    },
+    "analytics_question_no" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No thanks"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hayır"
+          }
+        }
+      }
+    },
+    "settings_usage_data" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share usage statistics"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım istatistiklerini paylaş"
+          }
+        }
+      }
+    },
+    "settings_usage_data_detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also crash reports. Never your name, email or account."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hata raporları da dahil. Adın, e-postan ve hesabın asla paylaşılmaz."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

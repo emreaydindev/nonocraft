@@ -10,7 +10,7 @@ struct DashboardScreen: View {
     @State private var currentTab: DashboardTab = .playground
     /// Each tab keeps its own navigation history, like every system app with a tab bar.
     @State private var paths: [DashboardTab: [AppRoute]] = [:]
-    @State private var isPremiumPresented = false
+    @State private var paywall: Paywall?
     /// The post waiting for a mode, and the tab whose stack will show its game.
     @State private var modeChoice: ModeChoice?
     /// A shared puzzle link that could not be opened (private, deleted, blocked, unknown or offline).
@@ -23,13 +23,19 @@ struct DashboardScreen: View {
         var id: String { gameId }
     }
 
+    /// The Pro page and what opened it.
+    private struct Paywall: Identifiable {
+        let source: PaywallSource
+        let id = UUID()
+    }
+
     var body: some View {
         TabView(selection: $currentTab) {
             Tab(DashboardTab.playground.label, systemImage: DashboardTab.playground.systemImage, value: .playground) {
                 stack(.playground) { push in
                     PlaygroundScreen(
                         onNavigateToGame: { push(.game(id: $0)) },
-                        onNavigateToPremium: { push(.premium) },
+                        onNavigateToPremium: { push(.premium(.home)) },
                         onNavigateToSettings: { push(.settings) },
                         onNavigateToTutorial: { push(.tutorial) },
                         onNavigateToCampaignMap: { push(.campaignMap) },
@@ -52,7 +58,7 @@ struct DashboardScreen: View {
                 stack(.library) { push in
                     LibraryScreen(
                         onNavigateToCrafting: { push(.crafting()) },
-                        onNavigateToPremium: { push(.premium) },
+                        onNavigateToPremium: { push(.premium(.library)) },
                         onNavigateToCategory: { push($0 == "dailies" ? .dailyCalendar : .libraryDetail(id: $0)) },
                         onNavigateToPlaylist: { push(.libraryDetail(id: $0)) },
                         onNavigateToGame: { push(.game(id: $0)) },
@@ -65,7 +71,7 @@ struct DashboardScreen: View {
             Tab(DashboardTab.account.label, systemImage: DashboardTab.account.systemImage, value: .account) {
                 stack(.account) { push in
                     AccountScreen(
-                        onNavigateToPremium: { push(.premium) },
+                        onNavigateToPremium: { push(.premium(.account)) },
                         onNavigateToSettings: { push(.settings) },
                         onNavigateToCrafting: { push(.crafting()) },
                         onNavigateToAuthGateway: onNavigateToAuthGateway,
@@ -79,8 +85,8 @@ struct DashboardScreen: View {
         .tabViewStyle(.sidebarAdaptable)
         .tint(.purpleAccent)
         // The paywall is modal, not part of any tab's history.
-        .sheet(isPresented: $isPremiumPresented) {
-            PremiumScreen()
+        .sheet(item: $paywall) { paywall in
+            PremiumScreen(source: paywall.source)
                 .presentationDragIndicator(.visible)
         }
         .sheet(item: $modeChoice) { choice in
@@ -92,7 +98,7 @@ struct DashboardScreen: View {
         .alert(
             L10n.string("link_account_title"),
             isPresented: Binding(
-                get: { showsLinkPrompt && !isPremiumPresented && modeChoice == nil },
+                get: { showsLinkPrompt && paywall == nil && modeChoice == nil },
                 set: { if !$0 { appViewModel.dismissLinkAccountPrompt() } }
             )
         ) {
@@ -147,8 +153,8 @@ struct DashboardScreen: View {
         @ViewBuilder root: (_ push: @escaping (AppRoute) -> Void) -> Root
     ) -> some View {
         let push: (AppRoute) -> Void = { route in
-            if route == .premium {
-                isPremiumPresented = true
+            if case .premium(let source) = route {
+                paywall = Paywall(source: source)
             } else {
                 paths[tab, default: []].append(route)
             }
@@ -168,7 +174,7 @@ struct DashboardScreen: View {
                 }
         }
         .environment(\.gameLauncher, launcher)
-        .environment(\.openPremium) { push(.premium) }
+        .environment(\.openPremium) { push(.premium(.download)) }
     }
 
     @ViewBuilder
@@ -177,8 +183,8 @@ struct DashboardScreen: View {
         switch route {
         case .settings:
             SettingsScreen(onLogoutSuccess: onNavigateToAuthGateway)
-        case .settingsSub(.theme): ThemeScreen(onNavigateToPremium: { push(.premium) })
-        case .settingsSub(.appIcon): AppIconScreen(onNavigateToPremium: { push(.premium) })
+        case .settingsSub(.theme): ThemeScreen(onNavigateToPremium: { push(.premium(.theme)) })
+        case .settingsSub(.appIcon): AppIconScreen(onNavigateToPremium: { push(.premium(.appIcon)) })
         case .settingsSub(.editProfile): EditProfileScreen()
         case .settingsSub(.changePassword): ChangePasswordScreen()
         case .settingsSub(.notifications): NotificationSettingsScreen()
@@ -203,7 +209,7 @@ struct DashboardScreen: View {
             // A game replaced at the same depth must get a fresh view model, not keep the old one.
             .id("\(id)|\(mode)")
         case .tutorial:
-            TutorialScreen(onNavigateToDashboard: back)
+            TutorialScreen(onFinished: { _ in back() })
         case .premium:
             // Presented as a sheet by `push`; kept for an exhaustive switch.
             EmptyView()
@@ -231,11 +237,11 @@ struct DashboardScreen: View {
                 onNavigateToSignIn: onNavigateToAuthGateway
             )
         case .crafting(let draftId):
-            CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium) }, onNavigateToSignIn: onNavigateToAuthGateway)
+            CraftingScreen(draftId: draftId, onNavigateToPremium: { push(.premium(.editor)) }, onNavigateToSignIn: onNavigateToAuthGateway)
         case .campaignMap:
             CampaignMapScreen(onNavigateToGame: { push(.game(id: $0)) })
         case .dailyCalendar:
-            DailyCalendarScreen(onNavigateToGame: { push(.game(id: $0)) }, onNavigateToPremium: { push(.premium) })
+            DailyCalendarScreen(onNavigateToGame: { push(.game(id: $0)) }, onNavigateToPremium: { push(.premium(.daily)) })
         case .leaderboard:
             LeaderboardScreen(onNavigateToProfile: { push(.profile(userId: $0)) }, onNavigateToSignIn: onNavigateToAuthGateway)
         }

@@ -15,6 +15,9 @@ packages:
   GoogleUserMessagingPlatform:
     url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
     exactVersion: 3.1.0
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    exactVersion: 13.3.0
 # Base.xcconfig optionally includes the gitignored Secrets.xcconfig (REVENUECAT_API_KEY).
 configFiles:
   Debug: Base.xcconfig
@@ -34,6 +37,9 @@ targets:
       - package: RevenueCat
       - package: GoogleMobileAds
       - package: GoogleUserMessagingPlatform
+      # Analytics without the advertising id (D§18).
+      - package: Firebase
+        product: FirebaseAnalyticsCore
     info:
       path: iosApp/Info.plist
       properties:
@@ -63,6 +69,13 @@ targets:
           - CFBundleURLName: com.neilb.nonocraft.share
             CFBundleURLSchemes: [nonocraft]
         GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        # Usage statistics (D§18): off until the shared layer turns them on, and never for ads.
+        FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
+        FirebaseAutomaticScreenReportingEnabled: false
+        FirebaseAppDelegateProxyEnabled: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA: false
+        GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS: false
         NSUserTrackingUsageDescription: Your data is used to show you more relevant ads. Pro has no ads.
         NSCameraUsageDescription: Take a photo to turn it into a puzzle. Only a small, pixelated copy leaves your phone.
         RevenueCatAPIKey: $(REVENUECAT_API_KEY)
@@ -85,7 +98,7 @@ targets:
         # Settings › App Icon (S23); icons/generate_icons.swift writes these sets.
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-ClueGrid AppIcon-Paper AppIcon-Prototype AppIcon-Synthwave AppIcon-GoldNeon
         FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
-        OTHER_LDFLAGS: [-framework, Shared]
+        OTHER_LDFLAGS: [-framework, Shared, -ObjC]
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         NONOCRAFT_ENV: production
       configs:
@@ -104,6 +117,15 @@ targets:
             done
           fi
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+    postCompileScripts:
+      # The Firebase file isn't committed (iosApp/Firebase/<configuration>); without it the app sends no usage statistics.
+      - name: Copy the Firebase file
+        basedOnDependencyAnalysis: false
+        script: |
+          FILE="$SRCROOT/Firebase/$CONFIGURATION/GoogleService-Info.plist"
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          rm -f "$DEST/GoogleService-Info.plist"
+          if [ -f "$FILE" ]; then mkdir -p "$DEST" && cp "$FILE" "$DEST/"; else echo "warning: no Firebase file for $CONFIGURATION: usage statistics are off in this build."; fi
     scheme:
       testTargets: [NonocraftTests, NonocraftUITests]
   # Unit tests hosted in the app (board VoiceOver elements and actions).

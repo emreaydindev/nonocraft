@@ -21,7 +21,7 @@ enum AppServices {
         self.billing = billing
         self.ads = ads
         KoinHelperKt.doInitKoin(
-            billing: billing, ads: ads,
+            billing: billing, ads: ads, analytics: FirebaseAnalyticsSender(),
             environment: Bundle.main.object(forInfoDictionaryKey: "NonocraftEnvironment") as? String
         )
     }

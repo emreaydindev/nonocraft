@@ -89,7 +89,7 @@ struct GameScreen: View {
                         action: code == .premiumRequired ? (L10n.string("game_get_pro"), { isPaywallShown = true }) : nil
                     )
                 }
-                .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
+                .sheet(isPresented: $isPaywallShown) { PremiumScreen(source: .game) }
             } else if let puzzle = state.puzzle, state.phase != .noCrystals {
                 content(puzzle)
             }
@@ -157,7 +157,7 @@ struct GameScreen: View {
                 onGoPro: { isPaywallShown = true },
                 onPlayRandom: { sheetExit = .playRandom }
             )
-            .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
+            .sheet(isPresented: $isPaywallShown) { PremiumScreen(source: .game) }
         }
         .sheet(isPresented: $isHintsSheetShown, onDismiss: { viewModel.dismissActionError() }) {
             OutOfHintsContainer(
@@ -173,7 +173,7 @@ struct GameScreen: View {
                 onGoPro: { isPaywallShown = true },
                 announce: announce
             )
-            .sheet(isPresented: $isPaywallShown) { PremiumScreen() }
+            .sheet(isPresented: $isPaywallShown) { PremiumScreen(source: .game) }
         }
         .onChange(of: state.actionError) { _, code in
             if code == .noHints { isHintsSheetShown = true }

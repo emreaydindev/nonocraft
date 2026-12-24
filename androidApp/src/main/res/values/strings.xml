@@ -915,4 +915,10 @@
     <string name="offline_saved_dailies">%1$d dailies ready offline</string>
     <string name="offline_saving">Saving…</string>
     <string name="offline_saved_a11y">saved offline</string>
+    <string name="analytics_question_title">Help improve Nonocraft?</string>
+    <string name="analytics_question_body">May we collect usage statistics and crash reports? They show us things like which puzzle sizes get finished and where players stop. Google Firebase processes them for us, without your name, email or account. You can change this any time in Settings.</string>
+    <string name="analytics_question_yes">Allow</string>
+    <string name="analytics_question_no">No thanks</string>
+    <string name="settings_usage_data">Share usage statistics</string>
+    <string name="settings_usage_data_detail">Also crash reports. Never your name, email or account.</string>
 </resources>

@@ -17,6 +17,7 @@ import com.neilb.nonocraft.R
 import androidx.compose.ui.res.stringResource
 import com.neilb.nonocraft.presentation.text.ErrorContext
 import com.neilb.nonocraft.presentation.text.toMessage
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -114,6 +115,7 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val sharesUsageData by viewModel.sharesUsageData.collectAsStateWithLifecycle()
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val isExporting by viewModel.isExporting.collectAsStateWithLifecycle()
     val isGuest by viewModel.isGuest.collectAsStateWithLifecycle()
@@ -349,6 +351,13 @@ fun SettingsScreen(
                         label = stringResource(R.string.common_terms),
                         isExternalLink = true,
                         onClick = { context.openInCustomTab(Constants.TERMS_OF_SERVICE_URL) }
+                    )
+                    SettingsSwitchRow(
+                        icon = Icons.Rounded.BarChart,
+                        label = stringResource(R.string.settings_usage_data),
+                        isChecked = sharesUsageData,
+                        detail = stringResource(R.string.settings_usage_data_detail),
+                        onCheckedChange = viewModel::setSharesUsageData
                     )
                     // UMP (GDPR/KVKK): players in consent regions can change their ad choices here.
                     if (viewModel.isAdPrivacyOptionsRequired) {

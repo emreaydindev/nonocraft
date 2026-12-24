@@ -80,6 +80,7 @@ import com.neilb.nonocraft.presentation.screens.gameplay.GameViewModel
 import com.neilb.nonocraft.presentation.screens.intro.OnboardingScreen
 import com.neilb.nonocraft.presentation.screens.intro.SplashScreen
 import com.neilb.nonocraft.presentation.screens.intro.TutorialScreen
+import com.neilb.nonocraft.domain.model.PaywallSource
 import com.neilb.nonocraft.presentation.screens.premium.PremiumScreen
 import com.neilb.nonocraft.presentation.screens.profile.ProfileScreen
 import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListScreen
@@ -96,6 +97,7 @@ fun NavigationView() {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
     val launchViewModel: AppViewModel = koinViewModel()
+    fun openPremium(from: PaywallSource) = rootNavController.navigate(Route.Premium(from.id))
     // Once per launch: UMP consent (first launch), then the ads SDK.
     LaunchedEffect(Unit) { launchViewModel.onAppStarted() }
     // Force update, maintenance and "update available" from /config, over every screen.
@@ -115,6 +117,12 @@ fun NavigationView() {
     val inApp = currentEntry?.destination?.hierarchy?.none {
         it.hasRoute<Route.Splash>() || it.hasRoute<Route.Onboarding>() || it.hasRoute<Route.AuthRoot>() || it.hasRoute<Route.Tutorial>()
     } ?: false
+    // Where the law wants it: one question about usage statistics, after the intro and never over the tutorial or a game (D§18).
+    val analyticsQuestion by launchViewModel.analyticsQuestion.collectAsStateWithLifecycle()
+    val canAsk = currentEntry?.destination?.hierarchy?.none {
+        it.hasRoute<Route.Splash>() || it.hasRoute<Route.Onboarding>() || it.hasRoute<Route.Tutorial>() || it.hasRoute<Route.Game>()
+    } ?: false
+    if (analyticsQuestion && canAsk) AnalyticsQuestionDialog(onAnswer = launchViewModel::answerAnalyticsQuestion)
     LaunchedEffect(sharedPuzzle.pendingId, inApp) {
         if (inApp && sharedPuzzle.pendingId != null) launchViewModel.resolveSharedPuzzle()
     }
@@ -186,7 +194,7 @@ fun NavigationView() {
             .weight(1f)
             .then(if (showOfflineBanner) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)
     ) {
-    CompositionLocalProvider(LocalGameLauncher provides gameLauncher, LocalOpenPremium provides { rootNavController.navigate(Route.Premium) }) {
+    CompositionLocalProvider(LocalGameLauncher provides gameLauncher, LocalOpenPremium provides { openPremium(PaywallSource.DOWNLOAD) }) {
     NavHost(rootNavController, startDestination = Route.Splash) {
         composable<Route.Splash> {
             SplashScreen(
@@ -297,7 +305,7 @@ fun NavigationView() {
                 onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) },
                 onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
                 onNavigateToFollowList = { userId, kind -> rootNavController.navigate(Route.FollowList(userId, kind.name)) },
-                onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
+                onNavigateToPremium = ::openPremium,
                 onNavigateToSettings = { rootNavController.navigate(Route.SettingsRoot) },
                 onNavigateToCrafting = { rootNavController.navigate(Route.Crafting()) },
                 onNavigateToDraft = { draftId -> rootNavController.navigate(Route.Crafting(draftId)) },
@@ -341,7 +349,7 @@ fun NavigationView() {
                 viewModel = viewModel,
                 // Ignored once the game is leaving, so a double tap can't pop the dashboard too.
                 onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
-                onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
+                onNavigateToPremium = { openPremium(PaywallSource.GAME) },
                 onPlayRandom = {
                     rootNavController.navigate(Route.Game("random-10")) {
                         popUpTo<Route.Game> { inclusive = true }
@@ -359,8 +367,8 @@ fun NavigationView() {
         composable<Route.Tutorial> {
             val appViewModel: AppViewModel = koinViewModel()
             TutorialScreen(
-                onNavigateToDashboard = {
-                    appViewModel.completeTutorial()
+                onFinished = { isSkipped ->
+                    appViewModel.completeTutorial(isSkipped)
                     if (!rootNavController.popBackStack(Route.DashboardRoot, inclusive = false)) {
                         rootNavController.navigate(Route.DashboardRoot) {
                             popUpTo(Route.Tutorial) { inclusive = true }
@@ -373,7 +381,7 @@ fun NavigationView() {
         composable<Route.Crafting> { entry ->
             CraftingScreen(
                 onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
-                onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
+                onNavigateToPremium = { openPremium(PaywallSource.EDITOR) },
                 onNavigateToSignIn = {
                     rootNavController.navigate(Route.AuthRoot) { popUpTo(Route.DashboardRoot) { inclusive = true } }
                 },
@@ -392,12 +400,13 @@ fun NavigationView() {
             DailyCalendarScreen(
                 onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
                 onNavigateToGame = { gameId -> rootNavController.navigate(Route.Game(gameId)) },
-                onNavigateToPremium = { rootNavController.navigate(Route.Premium) },
+                onNavigateToPremium = { openPremium(PaywallSource.DAILY) },
             )
         }
 
-        composable<Route.Premium> {
+        composable<Route.Premium> { entry ->
             PremiumScreen(
+                source = PaywallSource.fromId(entry.toRoute<Route.Premium>().from),
                 onNavigateBack = { rootNavController.popBackStack() }
             )
         }
@@ -423,14 +432,14 @@ fun NavigationView() {
             composable<Route.SettingsTheme> {
                 ThemeScreen(
                     onNavigateBack = { rootNavController.popBackStack() },
-                    onNavigateToPremium = { rootNavController.navigate(Route.Premium) }
+                    onNavigateToPremium = { openPremium(PaywallSource.THEME) }
                 )
             }
 
             composable<Route.SettingsAppIcon> {
                 AppIconScreen(
                     onNavigateBack = { rootNavController.popBackStack() },
-                    onNavigateToPremium = { rootNavController.navigate(Route.Premium) }
+                    onNavigateToPremium = { openPremium(PaywallSource.APP_ICON) }
                 )
             }
 

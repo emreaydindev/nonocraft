@@ -13,6 +13,7 @@ struct SettingsScreen: View {
     @StateObject private var export = ObservedViewModel({ $0.settingsViewModel() }, state: \.isExporting)
     @State private var sharing: ShareItems?
     @StateObject private var guest = ObservedViewModel({ $0.settingsViewModel() }, state: \.isGuest)
+    @StateObject private var usage = ObservedViewModel({ $0.settingsViewModel() }, state: \.sharesUsageData)
     @State private var showLogoutDialog = false
     @State private var copiedAddress = false
     @State private var showDeleteDialog = false
@@ -100,6 +101,10 @@ struct SettingsScreen: View {
                 externalLink(L10n.string("settings_contact"), systemImage: "envelope.fill", url: "mailto:\(Constants.shared.SUPPORT_EMAIL)")
                 externalLink(L10n.string("common_privacy_policy"), systemImage: "checkmark.shield.fill", url: Constants.shared.PRIVACY_POLICY_URL)
                 externalLink(L10n.string("common_terms"), systemImage: "doc.text.fill", url: Constants.shared.TERMS_OF_SERVICE_URL)
+                Toggle(isOn: Binding(get: { usage.state.boolValue }, set: { usage.viewModel.setSharesUsageData(enabled: $0) })) {
+                    SettingsLabel(title: L10n.string("settings_usage_data"), systemImage: "chart.bar.fill", tint: .textSecondary)
+                    Text(L10n.string("settings_usage_data_detail"))
+                }
                 // UMP privacy options, only where a consent form applies (D§11).
                 if model.viewModel.isAdPrivacyOptionsRequired {
                     Button {

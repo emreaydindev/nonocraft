@@ -18,6 +18,8 @@ struct RootView: View {
     @State private var showPasswordUpdated = false
     @State private var isOffline = false
     @State private var sessionExpired = false
+    /// The law here wants a yes before usage statistics (D§18): asked once, after the intro.
+    @State private var asksAboutAnalytics = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -33,8 +35,8 @@ struct RootView: View {
             case .auth:
                 authStack
             case .tutorial:
-                TutorialScreen {
-                    appViewModel.completeTutorial()
+                TutorialScreen { isSkipped in
+                    appViewModel.completeTutorial(isSkipped: isSkipped)
                     phase = .dashboard
                 }
             case .dashboard:
@@ -77,6 +79,12 @@ struct RootView: View {
         // A session the server refused (refresh token rejected): say so, then sign-in. Guests never see this.
         .task {
             for await expired in appViewModel.sessionExpired { sessionExpired = expired.boolValue }
+        }
+        .task {
+            for await asks in appViewModel.analyticsQuestion { asksAboutAnalytics = asks.boolValue }
+        }
+        .sheet(isPresented: Binding(get: { asksAboutAnalytics && (phase == .auth || phase == .dashboard) }, set: { _ in })) {
+            AnalyticsQuestionSheet { appViewModel.answerAnalyticsQuestion(isAllowed: $0) }
         }
         .alert(L10n.string("session_expired_title"), isPresented: $sessionExpired) {
             Button(L10n.string("common_ok"), role: .cancel) {

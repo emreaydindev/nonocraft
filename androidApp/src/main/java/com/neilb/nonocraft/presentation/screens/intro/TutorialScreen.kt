@@ -79,7 +79,7 @@ private enum class Tool { FILL, CROSS, PURPLE, GOLD }
 private enum class CellState { EMPTY, CYAN, PURPLE, GOLD, CROSS }
 
 @Composable
-fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
+fun TutorialScreen(onFinished: (isSkipped: Boolean) -> Unit) {
     val pagerState = rememberPagerState { STEPS }
     val scope = rememberCoroutineScope()
     val systemHaptic = LocalHapticFeedback.current
@@ -146,7 +146,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                         .clip(RoundedCornerShape(20.dp))
                         .background(SurfaceDark)
                         .border(1.dp, BorderDark, RoundedCornerShape(20.dp))
-                        .rippleClickable { onNavigateToDashboard() }
+                        .rippleClickable { onFinished(true) }
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                         .visible(page != LAST_PAGE)
                 ) {
@@ -279,7 +279,7 @@ fun TutorialScreen(onNavigateToDashboard: () -> Unit) {
                         .clip(RoundedCornerShape(16.dp))
                         .background(NeonCyan)
                         .rippleClickable(onClick = {
-                            onNavigateToDashboard()
+                            onFinished(false)
                         }),
                     contentAlignment = Alignment.Center,
                 ) {

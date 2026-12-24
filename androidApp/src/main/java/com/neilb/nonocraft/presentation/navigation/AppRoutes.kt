@@ -29,7 +29,8 @@ import kotlinx.serialization.Serializable
     @Serializable data class Crafting(val draftId: String? = null) : Route
     @Serializable data object CampaignMap : Route
     @Serializable data object DailyCalendar : Route
-    @Serializable data object Premium : Route
+    /** [from] is a `PaywallSource` id. */
+    @Serializable data class Premium(val from: String) : Route
 
     @Serializable data object SettingsRoot : Route
     @Serializable data object SettingsMain : Route

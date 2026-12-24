@@ -914,4 +914,10 @@
     <string name="offline_saved_dailies">%1$d günlük çevrimdışı hazır</string>
     <string name="offline_saving">Kaydediliyor…</string>
     <string name="offline_saved_a11y">çevrimdışı kayıtlı</string>
+    <string name="analytics_question_title">Nonocraft\'ı geliştirmeye yardım eder misin?</string>
+    <string name="analytics_question_body">Kullanım istatistikleri ve hata raporları toplayabilir miyiz? Örneğin hangi boyuttaki bulmacaların bittiğini ve oyuncuların nerede bıraktığını gösterirler. Bunları bizim için Google Firebase işler; adın, e-postan ve hesabın içinde yer almaz. Kararını istediğin zaman Ayarlar\'dan değiştirebilirsin.</string>
+    <string name="analytics_question_yes">İzin ver</string>
+    <string name="analytics_question_no">Hayır</string>
+    <string name="settings_usage_data">Kullanım istatistiklerini paylaş</string>
+    <string name="settings_usage_data_detail">Hata raporları da dahil. Adın, e-postan ve hesabın asla paylaşılmaz.</string>
 </resources>
