@@ -161,7 +161,8 @@ class LibraryViewModelsTest {
     @Test
     fun libraryTilesShowServerCountsAndLocalDrafts() = runTest(dispatcher) {
         drafts.save(CraftDraft("d1", "", "", 5, listOf("#FFFFFF", "#000000"), List(5) { List(5) { 0 } }, updatedAt = 1))
-        val vm = LibraryViewModel(GetPlaylists(playlists), CreatePlaylist(playlists), GetLibraryCounts(library), playlists, drafts, testSession(true), ObserveDownloads(offline))
+        val reload = com.neilb.nonocraft.data.session.ReloadSignal()
+        val vm = LibraryViewModel(GetPlaylists(playlists), CreatePlaylist(playlists), GetLibraryCounts(library), playlists, drafts, testSession(true), ObserveDownloads(offline), reload)
         advanceUntilIdle()
         val state = vm.uiState.value
         assertEquals(listOf(3, 1, 1, 7, 1, 0), listOf(state.likedArtsCount, state.completedLevelsCount, state.sharedArtsCount, state.completedDailiesCount, state.draftArtsCount, state.downloadedLevelsCount))
@@ -169,5 +170,10 @@ class LibraryViewModelsTest {
         library.counts = LibraryCounts(liked = 4, solved = 1, shared = 1, dailies = 7)
         vm.refresh(); advanceUntilIdle()
         assertEquals(4, vm.uiState.value.likedArtsCount)
+
+        // The connection came back: the open page reloads by itself.
+        library.counts = LibraryCounts(liked = 5, solved = 1, shared = 1, dailies = 7)
+        reload.fire(); advanceUntilIdle()
+        assertEquals(5, vm.uiState.value.likedArtsCount)
     }
 }

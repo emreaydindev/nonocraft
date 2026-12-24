@@ -1,6 +1,9 @@
 package com.neilb.nonocraft.domain.model
 
+import kotlinx.serialization.Serializable
+
 /** Library tile counts from the server; drafts and downloads are local. */
+@Serializable
 data class LibraryCounts(
     val liked: Int,
     val solved: Int,

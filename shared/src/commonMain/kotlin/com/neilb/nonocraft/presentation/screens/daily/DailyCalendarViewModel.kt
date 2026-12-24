@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.daily
 
+import kotlinx.coroutines.Job
+import com.neilb.nonocraft.data.session.ReloadSignal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.Resource
@@ -19,6 +21,7 @@ class DailyCalendarViewModel(
     private val getFirstDailyDate: GetFirstDailyDate,
     private val observeWallet: ObserveWallet,
     private val time: TimeProvider,
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -29,6 +32,7 @@ class DailyCalendarViewModel(
     private val loading = mutableSetOf<Pair<Int, Int>>()
 
     init {
+        viewModelScope.launch { reload.events.collect { refresh() } }
         viewModelScope.launch {
             observeWallet().collect { wallet -> _uiState.update { it.copy(isPro = wallet?.isPro == true) } }
         }
@@ -79,11 +83,19 @@ class DailyCalendarViewModel(
         if (_uiState.value.isLoading) load()
     }
 
+    /** Returns when the month on screen is there (pull to refresh). */
+    suspend fun reloadAll() {
+        refresh()
+        loadJob?.join()
+    }
+
+    private var loadJob: Job? = null
+
     private fun load() {
         val (year, month) = _uiState.value.let { it.year to it.month }
         if (!loading.add(year to month)) return
         _uiState.update { it.copy(error = null) }
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val result = getDailyMonth(year, month)
             loading -= year to month
             _uiState.update { state ->

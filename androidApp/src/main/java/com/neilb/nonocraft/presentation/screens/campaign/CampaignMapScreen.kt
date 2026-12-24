@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import com.neilb.nonocraft.presentation.components.PullToReload
 import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.domain.model.Avatar
 import com.neilb.nonocraft.presentation.components.PixelArt
@@ -127,7 +128,7 @@ fun CampaignMapScreen(
         viewModel.onEvent(CampaignMapUiEvent.Refresh)
         onPauseOrDispose { }
     }
-    CampaignMapContent(state, viewModel::onEvent, onNavigateBack, onNavigateToGame)
+    CampaignMapContent(state, viewModel::onEvent, onNavigateBack, onNavigateToGame, viewModel::reloadAll)
 }
 
 @Composable
@@ -136,6 +137,7 @@ fun CampaignMapContent(
     onEvent: (CampaignMapUiEvent) -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToGame: (String) -> Unit,
+    onReload: suspend () -> Unit = {},
 ) {
     val context = LocalContext.current
     Box(modifier = Modifier.fillMaxSize().background(BackgroundDark)) {
@@ -170,7 +172,7 @@ fun CampaignMapContent(
                 else -> state.chapter?.let { chapter ->
                     ChapterTabs(state, onEvent)
                     ChapterHeader(state, chapter, onEvent)
-                    LevelPath(
+                    PullToReload(onReload, Modifier.fillMaxSize()) { LevelPath(
                         chapter = chapter,
                         nodes = state.nodes,
                         artOf = state::artOf,
@@ -183,7 +185,7 @@ fun CampaignMapContent(
                                 onNavigateToGame(CampaignProgress.puzzleIdOf(node.level))
                             }
                         },
-                    )
+                    ) }
                 }
             }
         }

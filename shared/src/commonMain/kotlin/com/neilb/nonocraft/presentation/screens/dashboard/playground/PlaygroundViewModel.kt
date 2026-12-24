@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
+import kotlinx.coroutines.coroutineScope
+import com.neilb.nonocraft.data.session.ReloadSignal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
@@ -39,6 +41,7 @@ class PlaygroundViewModel(
     private val getCampaignProgress: GetCampaignProgress,
     private val observeCampaignProgress: ObserveCampaignProgress,
     private val gameDrafts: GameDraftRepository,
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaygroundUiState(today = time.localDate()))
@@ -51,6 +54,7 @@ class PlaygroundViewModel(
     private var accountId: String? = null
 
     init {
+        viewModelScope.launch { reload.events.collect { refresh() } }
         observeUser()
         observeWalletAndTick()
         loadWallet()
@@ -93,16 +97,22 @@ class PlaygroundViewModel(
     }
 
     private fun refresh() {
+        viewModelScope.launch { reloadAll() }
+    }
+
+    /** Everything on home again; returns when it is all there (pull to refresh). */
+    suspend fun reloadAll() = coroutineScope {
         startDay(time.localDate())
         loadDaily()
-        if (!tokenManager.isLoggedIn) return
-        loadWallet()
-        loadCampaign()
-        viewModelScope.launch {
-            if (!sessionManager.refreshSession()) {
+        if (tokenManager.isLoggedIn) {
+            launch { getWallet() }
+            launch { getCampaignProgress() }
+            // Offline the last known profile stays: the same one coming back later would not be news to the screen.
+            if (!sessionManager.refreshSession() && sessionManager.userProfile.value == null) {
                 _uiState.update { it.copy(userSection = SectionState.Error(ErrorCode.UNKNOWN)) }
             }
         }
+        dailyJob?.join()
     }
 
     /** Home left open past midnight: the card, the strip and the wallet (streak, freezes) move to the new day. */

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.leaderboard
 
+import com.neilb.nonocraft.data.session.ReloadSignal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
@@ -68,6 +69,7 @@ class LeaderboardViewModel(
     private val getAvatar: GetAvatar,
     private val time: TimeProvider,
     sessionManager: SessionManager,
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LeaderboardUiState(nowMs = time.nowMillis()))
@@ -77,6 +79,7 @@ class LeaderboardViewModel(
     private val requestedAvatars = mutableSetOf<String>()
 
     init {
+        viewModelScope.launch { reload.events.collect { load(_uiState.value.tab, refresh = _uiState.value.current.isLoaded) } }
         viewModelScope.launch {
             sessionManager.userProfile.collect { user ->
                 _uiState.update { it.copy(isGuest = user != null && user.registeredId() == null) }

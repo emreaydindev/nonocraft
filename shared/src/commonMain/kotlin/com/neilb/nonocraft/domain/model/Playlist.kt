@@ -1,6 +1,9 @@
 package com.neilb.nonocraft.domain.model
 
+import kotlinx.serialization.Serializable
+
 /** One of the player's own playlists (private to them). */
+@Serializable
 data class Playlist(
     val id: String,
     val name: String,

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.daily
 
+import com.neilb.nonocraft.presentation.components.PullToReload
 import com.neilb.nonocraft.presentation.components.ErrorState
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -121,6 +122,7 @@ fun DailyCalendarScreen(
                     fontFamily = AppFont, modifier = Modifier.semantics { heading() },
                 )
             }
+            PullToReload(viewModel::reloadAll, Modifier.fillMaxSize()) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -151,6 +153,7 @@ fun DailyCalendarScreen(
                         textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 16.dp),
                     )
                 }
+            }
             }
         }
     }

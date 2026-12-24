@@ -1,5 +1,12 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.feed
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.combine
+import com.neilb.nonocraft.domain.use_case.config.ObserveRemoteConfig
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.ViewModel
@@ -121,6 +128,8 @@ class FeedViewModel(
     private val downloadPuzzleUseCase: DownloadPuzzle,
     private val setAvatar: SetAvatar,
     private val deletePuzzle: DeletePuzzle,
+    reloadSignal: ReloadSignal = ReloadSignal(),
+    private val observeRemoteConfig: ObserveRemoteConfig? = null,
 ) : ViewModel() {
 
     // Start with the signed-in id so the profile collector's first value doesn't load the feed twice.
@@ -135,6 +144,7 @@ class FeedViewModel(
     private val pendingFollows = mutableSetOf<String>()
 
     init {
+        viewModelScope.launch { reloadSignal.events.collect { if (_uiState.value.posts.isEmpty()) reload(LoadKind.INITIAL) } }
         reload(LoadKind.INITIAL)
         viewModelScope.launch {
             // Solved from here: the card shows the picture at once.
@@ -143,9 +153,12 @@ class FeedViewModel(
             }
         }
         viewModelScope.launch {
-            observeEntitlement.isPro.collect { isPro ->
-                _uiState.update { it.copy(showsNativeAds = !isPro) }
-            }
+            combine(observeEntitlement.isPro, observeRemoteConfig?.invoke() ?: flowOf(null)) { isPro, config -> !isPro && config?.adsEnabled != false }
+                .collect { shows -> _uiState.update { it.copy(showsNativeAds = shows) } }
+        }
+        viewModelScope.launch {
+            // The community switch was flipped while the app is open.
+            observeRemoteConfig?.invoke()?.map { it.socialEnabled }?.distinctUntilChanged()?.drop(1)?.collect { reload(LoadKind.INITIAL) }
         }
         viewModelScope.launch {
             // A block (from the post menu or a comments sheet) drops that creator's posts at once.
@@ -174,6 +187,10 @@ class FeedViewModel(
     /** Loads the first page of the selected tab and range. */
     private fun reload(kind: LoadKind) {
         loadJob?.cancel()
+        if (observeRemoteConfig?.invoke()?.value?.socialEnabled == false) {
+            _uiState.update { it.copy(isLoading = false, isRefreshing = false, isLoadingMore = false, canLoadMore = false, posts = emptyList(), error = ErrorCode.SOCIAL_OFF) }
+            return
+        }
         _uiState.update {
             it.copy(
                 isLoading = kind == LoadKind.INITIAL,

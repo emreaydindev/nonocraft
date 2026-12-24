@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.di
 
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.data.repository.OfflineRepositoryImpl
 import com.neilb.nonocraft.data.repository.AiRepositoryImpl
 import com.neilb.nonocraft.domain.repository.AiRepository
@@ -62,6 +63,7 @@ val repositoryModule = module {
     singleOf(::TokenManager)
     singleOf(::SessionCache)
     singleOf(::SessionManager)
+    singleOf(::ReloadSignal)
 
     singleOf(::AuthRepositoryImpl) { bind<AuthRepository>() }
     singleOf(::UserRepositoryImpl) { bind<UserRepository>() }

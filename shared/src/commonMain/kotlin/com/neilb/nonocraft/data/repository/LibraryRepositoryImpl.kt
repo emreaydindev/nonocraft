@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.data.local.SessionCache
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
@@ -14,13 +15,14 @@ import com.neilb.nonocraft.domain.model.LibraryList
 import com.neilb.nonocraft.domain.model.LibraryPage
 import com.neilb.nonocraft.domain.repository.LibraryRepository
 
-class LibraryRepositoryImpl(private val api: LibraryApiService) : LibraryRepository {
+class LibraryRepositoryImpl(private val api: LibraryApiService, private val saved: SessionCache? = null) : LibraryRepository {
 
     override suspend fun getCounts(): Resource<LibraryCounts> =
         when (val result = safeApiCall { api.getCounts() }) {
-            is Resource.Success -> result.data?.let { Resource.Success(LibraryCounts(it.liked, it.solved, it.shared, it.dailies)) }
+            is Resource.Success -> result.data?.let { Resource.Success(LibraryCounts(it.liked, it.solved, it.shared, it.dailies).also { counts -> saved?.libraryCounts = counts }) }
                 ?: Resource.Error(ErrorCode.UNKNOWN)
-            is Resource.Error -> Resource.Error(result.error)
+            // Offline: the last known counts.
+            is Resource.Error -> saved?.libraryCounts?.takeIf { result.error.code == ErrorCode.NETWORK }?.let { Resource.Success(it) } ?: Resource.Error(result.error)
             is Resource.Loading -> Resource.Loading()
         }
 

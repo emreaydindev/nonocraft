@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.comments
 
+import com.neilb.nonocraft.domain.use_case.config.ObserveRemoteConfig
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -64,6 +66,8 @@ class CommentsViewModel(
     private val setBlocked: SetBlocked,
     socialRepository: SocialRepository,
     private val sessionManager: SessionManager,
+    reload: ReloadSignal = ReloadSignal(),
+    private val observeRemoteConfig: ObserveRemoteConfig? = null,
 ) : ViewModel() {
 
     private val puzzleId: String = savedStateHandle[PUZZLE_ID_KEY] ?: ""
@@ -75,6 +79,7 @@ class CommentsViewModel(
     private val pendingLikes = mutableSetOf<String>()
 
     init {
+        viewModelScope.launch { reload.events.collect { if (_uiState.value.error != null) refresh() } }
         refresh()
         viewModelScope.launch {
             sessionManager.userProfile.collect { user -> _uiState.update { it.copy(isSignedIn = user?.registeredId() != null) } }
@@ -90,6 +95,10 @@ class CommentsViewModel(
     /** First page again (sheet opened, retry, after posting). */
     fun refresh() {
         loadJob?.cancel()
+        if (observeRemoteConfig?.invoke()?.value?.socialEnabled == false) {
+            _uiState.update { it.copy(isLoading = false, comments = emptyList(), canLoadMore = false, error = ErrorCode.SOCIAL_OFF) }
+            return
+        }
         _uiState.update { it.copy(isLoading = it.comments.isEmpty(), isLoadingMore = false, error = null) }
         loadJob = viewModelScope.launch {
             val result = getComments(puzzleId, offset = 0)

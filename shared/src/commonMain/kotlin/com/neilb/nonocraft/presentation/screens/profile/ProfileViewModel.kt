@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
@@ -85,6 +86,7 @@ class ProfileViewModel(
     private val downloadPuzzleUseCase: DownloadPuzzle,
     private val setAvatar: SetAvatar,
     private val deletePuzzle: DeletePuzzle,
+    reloadSignal: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val userId: String = savedStateHandle.get<String>(USER_ID_KEY).orEmpty()
@@ -96,6 +98,7 @@ class ProfileViewModel(
     private val pendingLikes = mutableSetOf<String>()
 
     init {
+        viewModelScope.launch { reloadSignal.events.collect { if (userId.isNotEmpty()) reload(refresh = _uiState.value.profile != null) } }
         reload(refresh = false)
         viewModelScope.launch {
             // Solved from here: the card shows the picture at once.

@@ -67,6 +67,13 @@ enum class ErrorCode {
     AI_DISABLED,
     /** The global daily AI budget is used up for everyone; back after 00:00 UTC. */
     AI_CAPACITY_REACHED,
+    /** The store sold Pro but our server hasn't heard yet: AI limits are still the free ones. Raised by the app. */
+    PRO_PENDING,
+
+    /** The server is closed for maintenance; the app shows the maintenance screen. */
+    MAINTENANCE,
+    /** Community features are switched off by remote config. Raised by the app. */
+    SOCIAL_OFF,
 
     // Offline play (DECISIONS.md §6), raised by the app.
     /** The plan's manual download limit is reached (free 10, Pro 200). */

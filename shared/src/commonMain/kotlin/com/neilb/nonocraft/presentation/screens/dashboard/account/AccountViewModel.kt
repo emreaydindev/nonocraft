@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.account
 
+import kotlinx.coroutines.flow.takeWhile
+import com.neilb.nonocraft.data.session.ReloadSignal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.Resource
@@ -51,13 +53,22 @@ class AccountViewModel(
     private val sessionManager: SessionManager,
     observeEntitlement: ObserveEntitlement,
     getAvatar: GetAvatar,
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val avatar = sessionManager.userProfile
         .map { it?.avatarPuzzleId }
         .distinctUntilChanged()
         .flatMapLatest { puzzleId ->
-            if (puzzleId == null) flowOf<Avatar?>(null) else flow<Avatar?> { emit((getAvatar(puzzleId) as? Resource.Success)?.data) }
+            if (puzzleId == null) flowOf<Avatar?>(null) else flow<Avatar?> {
+                // Tried again after a failed load (offline launch) whenever the connection is back.
+                var loaded = (getAvatar(puzzleId) as? Resource.Success)?.data
+                emit(loaded)
+                if (loaded == null) reload.events.takeWhile { loaded == null }.collect {
+                    loaded = (getAvatar(puzzleId) as? Resource.Success)?.data
+                    emit(loaded)
+                }
+            }
         }
 
     val uiState: StateFlow<AccountUiState> = combine(sessionManager.userProfile, observeEntitlement.isPro, avatar) { profile, isPro, avatar ->
@@ -91,7 +102,11 @@ class AccountViewModel(
 
     /** The Account tab came on screen: fetch fresh stats (follows and likes elsewhere change them). */
     fun refresh() {
-        if (sessionManager.userProfile.value == null) return
-        viewModelScope.launch { sessionManager.refreshProfile() }
+        viewModelScope.launch { reloadAll() }
+    }
+
+    /** Returns when the stats are there (pull to refresh). */
+    suspend fun reloadAll() {
+        if (tokenManager.isLoggedIn) sessionManager.refreshProfile()
     }
 }

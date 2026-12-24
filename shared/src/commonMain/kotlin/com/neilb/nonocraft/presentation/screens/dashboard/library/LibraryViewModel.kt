@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library
 
+import kotlinx.coroutines.coroutineScope
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,6 +62,7 @@ class LibraryViewModel(
     craftDraftRepository: CraftDraftRepository,
     private val sessionManager: SessionManager,
     observeDownloads: ObserveDownloads,
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LibraryUiState(isSignedIn = sessionManager.userProfile.value?.registeredId() != null))
@@ -69,6 +72,7 @@ class LibraryViewModel(
     val uiEvent = _uiEvent.receiveAsFlow()
 
     init {
+        viewModelScope.launch { reload.events.collect { reloadAll() } }
         viewModelScope.launch {
             observeDownloads().collect { list -> _uiState.update { it.copy(downloadedLevelsCount = list.size) } }
         }
@@ -92,6 +96,12 @@ class LibraryViewModel(
     /** Server counts again (back on the screen after liking, solving or publishing elsewhere). */
     fun refresh() {
         viewModelScope.launch { loadCounts() }
+    }
+
+    /** Playlists and counts; returns when both are there (pull to refresh). */
+    suspend fun reloadAll() = coroutineScope {
+        if (_uiState.value.isSignedIn) launch { getPlaylists() }
+        loadCounts()
     }
 
     /** Liked, solved, shared and dailies from the server; guests have none. Downloads are local. */

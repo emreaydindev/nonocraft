@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.profile.follow
 
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.domain.model.registeredId
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -51,6 +52,7 @@ class FollowListViewModel(
     private val getAvatar: GetAvatar,
     private val setFollowing: SetFollowing,
     sessionManager: SessionManager,
+    reloadSignal: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val userId: String = savedStateHandle.get<String>(USER_ID_KEY).orEmpty()
@@ -63,6 +65,7 @@ class FollowListViewModel(
     private val requestedAvatars = mutableSetOf<String>()
 
     init {
+        viewModelScope.launch { reloadSignal.events.collect { if (_uiState.value.users.isEmpty()) reload(refresh = false) else onReturn() } }
         reload(refresh = false)
         viewModelScope.launch {
             sessionManager.userProfile.collect { user -> _uiState.update { it.copy(myUserId = user?.registeredId()) } }

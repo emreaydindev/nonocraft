@@ -69,6 +69,7 @@ struct DailyCalendarContent: View {
             .frame(maxWidth: 548)
             .frame(maxWidth: .infinity)
         }
+        .refreshable { try? await model.viewModel.reloadAll() }
         // Back from a game: a day may be solved now.
         .onAppear { send(DailyCalendarUiEventRefresh.shared) }
         .onChange(of: scenePhase) { _, phase in

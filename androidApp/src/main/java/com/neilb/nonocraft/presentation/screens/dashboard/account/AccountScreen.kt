@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.account
 
+import com.neilb.nonocraft.presentation.components.PullToReload
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,6 +94,7 @@ fun AccountScreen(
     ) {
         GridBackground()
 
+        PullToReload(viewModel::reloadAll, Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -147,6 +149,7 @@ fun AccountScreen(
                 label = stringResource(R.string.common_settings),
                 onClick = onNavigateToSettings,
             )
+        }
         }
     }
 }

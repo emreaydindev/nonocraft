@@ -10,7 +10,7 @@ struct CampaignMapScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        CampaignMapContent(state: model.state, onEvent: { model.viewModel.onEvent(event: $0) }, onNavigateToGame: onNavigateToGame)
+        CampaignMapContent(state: model.state, onEvent: { model.viewModel.onEvent(event: $0) }, onNavigateToGame: onNavigateToGame, onReload: { [viewModel = model.viewModel] in try? await viewModel.reloadAll() })
             // Back from a level: the progress may have moved on.
             .onAppear { model.viewModel.onEvent(event: CampaignMapUiEventRefresh.shared) }
             .onChange(of: scenePhase) { _, phase in
@@ -23,6 +23,7 @@ private struct CampaignMapContent: View {
     let state: CampaignMapUiState
     let onEvent: (CampaignMapUiEvent) -> Void
     let onNavigateToGame: (String) -> Void
+    let onReload: () async -> Void
     @State private var isLockedMessageShown = false
 
     var body: some View {
@@ -58,6 +59,7 @@ private struct CampaignMapContent: View {
                         .padding(.bottom, 24)
                         .frame(maxWidth: .infinity)
                     }
+                    .refreshable { await onReload() }
                     .onAppear { scrollToCurrent(proxy) }
                     .onChange(of: chapter.number) { _, _ in scrollToCurrent(proxy) }
                 }

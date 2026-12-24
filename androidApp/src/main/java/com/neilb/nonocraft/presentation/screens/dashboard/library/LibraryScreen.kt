@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library
 
+import com.neilb.nonocraft.presentation.components.PullToReload
 import com.neilb.nonocraft.presentation.screens.daily.DailyCalendarScreen
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
@@ -195,15 +196,15 @@ fun LibraryScreen(
 
         if (isTwoPane) {
             Row(modifier = Modifier.fillMaxSize()) {
-                LibraryRowList(
+                PullToReload(viewModel::reloadAll, Modifier.width(ListPaneWidth).fillMaxHeight()) { LibraryRowList(
                     sections = sections,
                     playlists = uiState.playlists,
                     selectedId = selectedId,
                     onCreatePlaylist = onCreatePlaylist,
                     onSignIn = onNavigateToSignIn,
                     onPlaylistClick = onPlaylistClick,
-                    modifier = Modifier.width(ListPaneWidth).fillMaxHeight()
-                )
+                    modifier = Modifier.fillMaxSize()
+                ) }
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -229,7 +230,7 @@ fun LibraryScreen(
             }
         } else if (LocalDensity.current.fontScale >= LargeFontScale) {
             // The square cards can't hold their text at the largest font scales; the rows can.
-            LibraryRowList(
+            PullToReload(viewModel::reloadAll, Modifier.fillMaxSize()) { LibraryRowList(
                 sections = sections,
                 playlists = uiState.playlists,
                 selectedId = null,
@@ -237,15 +238,15 @@ fun LibraryScreen(
                 onSignIn = onNavigateToSignIn,
                 onPlaylistClick = onPlaylistClick,
                 modifier = Modifier.fillMaxSize()
-            )
+            ) }
         } else {
-            LibraryCardGrid(
+            PullToReload(viewModel::reloadAll, Modifier.fillMaxSize()) { LibraryCardGrid(
                 sections = sections,
                 playlists = uiState.playlists,
                 onCreatePlaylist = onCreatePlaylist,
                 onSignIn = onNavigateToSignIn,
                 onPlaylistClick = onPlaylistClick
-            )
+            ) }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.data.local.SessionCache
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.mapper.toPlaylist
@@ -22,7 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 class PlaylistRepositoryImpl(
-    private val api: PlaylistApiService
+    private val api: PlaylistApiService,
+    private val saved: SessionCache? = null,
 ) : PlaylistRepository {
 
     private val cache = MutableStateFlow<List<Playlist>?>(null)
@@ -40,9 +42,14 @@ class PlaylistRepositoryImpl(
             is Resource.Success -> {
                 val list = result.data.orEmpty().map { it.toPlaylist() }
                 cache.value = list.map { it.copy(containsPuzzle = false) }
+                saved?.playlists = cache.value
                 Resource.Success(list)
             }
-            is Resource.Error -> Resource.Error(result.error)
+            is Resource.Error -> {
+                // Offline launch: the last known ones.
+                if (cache.value == null && result.error.code == ErrorCode.NETWORK) cache.value = saved?.playlists
+                Resource.Error(result.error)
+            }
             is Resource.Loading -> Resource.Loading()
         }
 
@@ -111,6 +118,7 @@ class PlaylistRepositoryImpl(
 
     override fun clear() {
         cache.value = null
+        saved?.playlists = null
     }
 
     private fun upsert(playlist: Playlist) {

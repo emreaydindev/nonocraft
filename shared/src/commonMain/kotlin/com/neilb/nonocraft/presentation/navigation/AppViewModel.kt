@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.navigation
 
+import com.neilb.nonocraft.data.remote.maintenanceAnswers
+import com.neilb.nonocraft.data.session.ReloadSignal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.Resource
@@ -49,7 +51,8 @@ class AppViewModel(
     observePushPrompt: ObservePushPrompt,
     private val completePushPrompt: CompletePushPrompt,
     observeAppearance: ObserveAppearance,
-    networkMonitor: NetworkMonitor,
+    private val networkMonitor: NetworkMonitor,
+    private val reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
     /** No connection: the root shows a slim banner (downloaded and random puzzles still work). */
     val isOffline: StateFlow<Boolean> = networkMonitor.isOnline
@@ -80,6 +83,8 @@ class AppViewModel(
      */
     fun checkRemoteConfig(force: Boolean = false) {
         val now = time.nowMillis()
+        // Back after a while: what is on screen is old.
+        if (offlineSyncStarted && !force && now - lastReloadMillis >= RELOAD_AFTER_MS) viewModelScope.launch { reloadEverything() }
         val current = _gateState.value
         if (current.isChecking) return
         if (!force && !current.gate.isBlocking && lastConfigCheckMillis != 0L && now - lastConfigCheckMillis < CONFIG_THROTTLE_MS) return
@@ -117,6 +122,14 @@ class AppViewModel(
         if (offlineSyncStarted) return
         offlineSyncStarted = true
         viewModelScope.launch { keepOfflineInSync() }
+        viewModelScope.launch { maintenanceAnswers.collect { if (!_gateState.value.gate.isBlocking) checkRemoteConfig(force = true) } }
+        viewModelScope.launch {
+            var wasOffline = !networkMonitor.isOnline.value
+            networkMonitor.isOnline.collect { online ->
+                if (online && wasOffline) reloadEverything()
+                wasOffline = !online
+            }
+        }
         // A 401 no refresh could fix, from any request: re-sign the guest or send the player to sign-in.
         viewModelScope.launch { tokenManager.sessionRejected.collect { sessionManager.onSessionRejected() } }
         // Every account this install signs into gets the device's push token (guests too).
@@ -138,6 +151,16 @@ class AppViewModel(
     fun syncPush() {
         viewModelScope.launch { syncPushToken(sessionManager.userProfile.value?.id) }
     }
+
+    /** The account first (a launch without internet may not have one yet), then every open screen. */
+    private suspend fun reloadEverything() {
+        lastReloadMillis = time.nowMillis()
+        if (tokenManager.isLoggedIn) sessionManager.refreshSession()
+        else if (tokenManager.hasChosenGuestMode) sessionManager.ensureGuestSession()
+        reload.fire()
+    }
+
+    private var lastReloadMillis = time.nowMillis()
 
     val hasSeenTutorial: Boolean
         get() = tokenManager.hasSeenTutorial
@@ -199,6 +222,7 @@ class AppViewModel(
     private companion object {
         /** Foreground checks at most this often while nothing blocks the app. */
         const val CONFIG_THROTTLE_MS = 5 * 60_000L
+        const val RELOAD_AFTER_MS = 2 * 60_000L
     }
 }
 

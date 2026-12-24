@@ -22,7 +22,8 @@ struct PlaygroundScreen: View {
             onNavigateToTutorial: onNavigateToTutorial,
             onNavigateToCampaignMap: onNavigateToCampaignMap,
             onNavigateToDailyCalendar: onNavigateToDailyCalendar,
-            onNavigateToLeaderboard: onNavigateToLeaderboard
+            onNavigateToLeaderboard: onNavigateToLeaderboard,
+            onReload: { [viewModel = model.viewModel] in try? await viewModel.reloadAll() }
         )
         // Back from a game (or the app): the daily strip and the wallet may have changed.
         .onAppear { model.viewModel.onEvent(event: PlaygroundUiEventRefresh.shared) }
@@ -43,6 +44,7 @@ private struct PlaygroundContent: View {
     let onNavigateToCampaignMap: () -> Void
     let onNavigateToDailyCalendar: () -> Void
     var onNavigateToLeaderboard: () -> Void = {}
+    var onReload: () async -> Void = {}
 
     /// Scroll view height between the navigation bar and the tab bar.
     @State private var visibleHeight: CGFloat = 0
@@ -106,6 +108,7 @@ private struct PlaygroundContent: View {
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity, minHeight: visibleHeight)
         }
+        .refreshable { await onReload() }
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.containerSize.height
         } action: { _, height in

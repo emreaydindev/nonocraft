@@ -46,6 +46,7 @@ struct AccountScreen: View {
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
+        .refreshable { try? await model.viewModel.reloadAll() }
         .background { ScreenBackground { EmptyView() } }
         // Follows and likes elsewhere change the numbers: fetch fresh ones each time the tab shows.
         .onAppear { model.viewModel.refresh() }

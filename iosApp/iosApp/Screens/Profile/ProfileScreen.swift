@@ -6,16 +6,18 @@ struct ProfileScreen: View {
     let userId: String
     let onNavigateToProfile: (String) -> Void
     let onNavigateToFollowList: (String, FollowListKind) -> Void
+    let onNavigateToCrafting: () -> Void
     var onNavigateToSignIn: () -> Void = {}
     @Environment(\.gameLauncher) private var gameLauncher
 
     @StateObject private var model: ObservedViewModel<ProfileViewModel, ProfileUiState>
     @State private var isConfirmingBlock = false
 
-    init(userId: String, onNavigateToProfile: @escaping (String) -> Void, onNavigateToFollowList: @escaping (String, FollowListKind) -> Void, onNavigateToSignIn: @escaping () -> Void = {}) {
+    init(userId: String, onNavigateToProfile: @escaping (String) -> Void, onNavigateToFollowList: @escaping (String, FollowListKind) -> Void, onNavigateToCrafting: @escaping () -> Void, onNavigateToSignIn: @escaping () -> Void = {}) {
         self.userId = userId
         self.onNavigateToProfile = onNavigateToProfile
         self.onNavigateToFollowList = onNavigateToFollowList
+        self.onNavigateToCrafting = onNavigateToCrafting
         self.onNavigateToSignIn = onNavigateToSignIn
         _model = StateObject(wrappedValue: ObservedViewModel({ $0.profileViewModel(userId: userId) }, state: \.uiState))
     }
@@ -54,6 +56,11 @@ struct ProfileScreen: View {
                     header
                     if uiState.isBlocked {
                         note(L10n.string("profile_blocked"))
+                    } else if uiState.posts.isEmpty, uiState.isOwnProfile {
+                        EmptyState(
+                            icon: "paintbrush.pointed.fill", title: L10n.string("profile_create_title"), message: L10n.string("profile_create_body"),
+                            action: L10n.string("profile_create_action"), onAction: onNavigateToCrafting
+                        )
                     } else if uiState.posts.isEmpty {
                         note(L10n.string("profile_empty_puzzles"))
                     }

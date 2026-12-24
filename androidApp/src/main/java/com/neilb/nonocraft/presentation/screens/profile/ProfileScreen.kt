@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.profile
 
+import com.neilb.nonocraft.presentation.components.EmptyState
+import androidx.compose.material.icons.rounded.Brush
 import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.presentation.components.DeletePostDialog
 import com.neilb.nonocraft.presentation.model.isOwn
@@ -98,6 +100,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun ProfileScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToCrafting: () -> Unit,
     onNavigateToFollowList: (userId: String, kind: FollowListKind) -> Unit,
     onNavigateToSignIn: () -> Unit,
     onNavigateToProfile: (String) -> Unit,
@@ -169,6 +172,16 @@ fun ProfileScreen(
                         }
                         if (uiState.isBlocked) {
                             item { CenteredNote(stringResource(R.string.profile_blocked)) }
+                        } else if (uiState.posts.isEmpty() && uiState.isOwnProfile) {
+                            item {
+                                EmptyState(
+                                    icon = Icons.Rounded.Brush,
+                                    title = stringResource(R.string.profile_create_title),
+                                    body = stringResource(R.string.profile_create_body),
+                                    action = stringResource(R.string.profile_create_action),
+                                    onAction = onNavigateToCrafting,
+                                )
+                            }
                         } else if (uiState.posts.isEmpty()) {
                             item { CenteredNote(stringResource(R.string.profile_empty_puzzles)) }
                         }

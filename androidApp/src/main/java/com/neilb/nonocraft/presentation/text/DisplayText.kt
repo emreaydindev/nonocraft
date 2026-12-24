@@ -82,6 +82,9 @@ private fun ErrorCode.messageRes(where: ErrorContext): Int = when {
     this == ErrorCode.AI_FAILED -> R.string.error_ai_failed
     this == ErrorCode.AI_DISABLED -> R.string.error_ai_disabled
     this == ErrorCode.AI_CAPACITY_REACHED -> R.string.error_ai_capacity
+    this == ErrorCode.PRO_PENDING -> R.string.error_pro_pending
+    this == ErrorCode.MAINTENANCE -> R.string.error_maintenance
+    this == ErrorCode.SOCIAL_OFF -> R.string.error_social_off
     this == ErrorCode.SERVER -> R.string.error_server
     this == ErrorCode.AD_NOT_READY -> R.string.error_ad_not_ready
     this == ErrorCode.AD_NOT_COMPLETED -> R.string.error_ad_not_completed

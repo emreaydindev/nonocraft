@@ -218,6 +218,7 @@ struct DashboardScreen: View {
                 userId: userId,
                 onNavigateToProfile: { if $0 != userId { push(.profile(userId: $0)) } },
                 onNavigateToFollowList: { push(.followList(userId: $0, kind: $1.name)) },
+                onNavigateToCrafting: { push(.crafting()) },
                 onNavigateToSignIn: onNavigateToAuthGateway
             )
             .id(userId)

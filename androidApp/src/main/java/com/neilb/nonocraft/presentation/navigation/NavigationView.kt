@@ -459,6 +459,7 @@ fun NavigationView() {
 
         composable<Route.Profile> {
             ProfileScreen(
+                onNavigateToCrafting = { rootNavController.navigate(Route.Crafting()) },
                 onNavigateBack = dropUnlessResumed { rootNavController.popBackStack() },
                 onNavigateToProfile = { userId -> rootNavController.navigate(Route.Profile(userId)) },
                 onNavigateToFollowList = { userId, kind -> rootNavController.navigate(Route.FollowList(userId, kind.name)) },

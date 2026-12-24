@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.playground
 
+import com.neilb.nonocraft.presentation.components.PullToReload
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.neilb.nonocraft.presentation.theme.AppLogo
@@ -132,6 +133,7 @@ fun PlaygroundScreen(
     PlaygroundContent(
         state = uiState,
         onEvent = viewModel::onEvent,
+        onReload = viewModel::reloadAll,
         onNavigateToGame = onNavigateToGame,
         onNavigateToPremium = onNavigateToPremium,
         onNavigateToSettings = onNavigateToSettings,
@@ -153,6 +155,7 @@ fun PlaygroundContent(
     onNavigateToCampaignMap: () -> Unit = {},
     onNavigateToDailyCalendar: () -> Unit = {},
     onNavigateToLeaderboard: () -> Unit = {},
+    onReload: suspend () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -227,7 +230,7 @@ fun PlaygroundContent(
 
         // The level cards sit at the bottom when everything fits; on short screens and at large font
         // scales the whole page scrolls instead of cutting the daily card.
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        PullToReload(onReload, Modifier.fillMaxSize()) { BoxWithConstraints(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -240,7 +243,7 @@ fun PlaygroundContent(
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { topCards() }
                 Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { bottomCards() }
             }
-        }
+        } }
     }
 }
 

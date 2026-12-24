@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.repository
 
+import com.neilb.nonocraft.domain.repository.ConfigRepository
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.domain.model.AdFrequency
 import com.neilb.nonocraft.domain.platform.AdService
@@ -17,9 +18,12 @@ class AdsRepositoryImpl(
     private val monetization: MonetizationRepository,
     private val settings: Settings,
     private val time: TimeProvider,
+    private val config: ConfigRepository? = null,
 ) : AdsRepository {
 
     private var started = false
+    /** The remote switch that turns every ad off. */
+    private val isSwitchedOn: Boolean get() = config?.config?.value?.adsEnabled != false
 
     override fun start() {
         if (started) return
@@ -28,7 +32,7 @@ class AdsRepositoryImpl(
         ads.start {}
     }
 
-    override val rewardedAvailable: Boolean get() = !monetization.isPro.value && ads.canRequestAds()
+    override val rewardedAvailable: Boolean get() = isSwitchedOn && !monetization.isPro.value && ads.canRequestAds()
 
     override val isPrivacyOptionsRequired: Boolean get() = ads.isPrivacyOptionsRequired()
 
@@ -55,7 +59,7 @@ class AdsRepositoryImpl(
             isDaily = isDaily,
             isPro = monetization.isPro.value,
         )
-        if (due && ads.canRequestAds()) {
+        if (due && isSwitchedOn && ads.canRequestAds()) {
             val outcome = suspendCancellableCoroutine { cont -> ads.showInterstitial { if (cont.isActive) cont.resume(it) } }
             if (outcome == InterstitialOutcome.SHOWN) settings[KEY_LAST_INTERSTITIAL] = time.nowMillis()
         }

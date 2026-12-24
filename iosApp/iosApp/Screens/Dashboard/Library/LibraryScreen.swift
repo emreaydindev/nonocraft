@@ -129,6 +129,7 @@ struct LibraryScreen: View {
                 cardGrids
             }
         }
+        .refreshable { try? await model.viewModel.reloadAll() }
     }
 
     private var cardGrids: some View {
@@ -165,6 +166,7 @@ struct LibraryScreen: View {
     private var twoPane: some View {
         HStack(spacing: 0) {
             ScrollView { rowList }
+            .refreshable { try? await model.viewModel.reloadAll() }
             .frame(width: 340)
 
             Rectangle()

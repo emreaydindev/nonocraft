@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.domain.model.LevelNodeState
 import com.neilb.nonocraft.domain.use_case.campaign.LoadSolvedArt
 import com.neilb.nonocraft.domain.use_case.campaign.ObserveSolvedArt
@@ -26,6 +27,7 @@ class CampaignMapViewModel(
     private val observeCampaignProgress: ObserveCampaignProgress,
     private val observeSolvedArt: ObserveSolvedArt,
     private val loadSolvedArt: LoadSolvedArt,
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CampaignMapUiState())
@@ -35,6 +37,7 @@ class CampaignMapViewModel(
     private val isGuest: Boolean get() = !tokenManager.isLoggedIn
 
     init {
+        viewModelScope.launch { reload.events.collect { onReload() } }
         if (isGuest) {
             _uiState.value = CampaignMapUiState(isLoading = false, progress = CampaignProgress.fresh(), selectedChapter = 1, isGuest = true)
         } else {
@@ -92,9 +95,25 @@ class CampaignMapViewModel(
         }
     }
 
+    /** The guest account may only exist now that there is a connection. */
+    private fun onReload() {
+        if (isGuest) return
+        if (_uiState.value.isGuest) {
+            _uiState.value = CampaignMapUiState()
+            observe()
+        }
+        refresh()
+    }
+
     private fun refresh() {
+        viewModelScope.launch { reloadAll() }
+    }
+
+    /** Returns when the progress is there (pull to refresh). */
+    suspend fun reloadAll() {
+        if (isGuest) return
         _uiState.update { it.copy(isLoading = it.progress == null, error = null) }
-        viewModelScope.launch {
+        run {
             val result = getCampaignProgress()
             loadArt()
             if (result is Resource.Error) {

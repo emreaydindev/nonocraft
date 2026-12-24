@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.data.remote
 
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.BufferOverflow
 import com.neilb.nonocraft.common.AppError
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
@@ -16,6 +20,11 @@ private data class ErrorBody(val error: String? = null, val code: String? = null
 
 private val errorJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
+private val _maintenanceAnswers = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+/** Any request was refused because the server is closed: AppViewModel fetches `/config` and shows the screen. */
+internal val maintenanceAnswers: SharedFlow<Unit> = _maintenanceAnswers.asSharedFlow()
+
 @PublishedApi
 internal suspend fun ResponseException.toAppError(): AppError {
     val status = response.status.value
@@ -27,7 +36,7 @@ internal suspend fun ResponseException.toAppError(): AppError {
         null
     }
     return AppError(
-        code = ErrorCode.fromBackendCode(body?.code) ?: ErrorCode.fromHttpStatus(status),
+        code = (ErrorCode.fromBackendCode(body?.code) ?: ErrorCode.fromHttpStatus(status)).also { if (it == ErrorCode.MAINTENANCE) _maintenanceAnswers.tryEmit(Unit) },
         httpStatus = status,
         detail = body?.error,
     )

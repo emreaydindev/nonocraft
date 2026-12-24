@@ -55,7 +55,7 @@ android {
         // Nonocraft ships as an update of "Nonogram: Gridverse", so it keeps that app's Play id (D§15).
         applicationId = playApplicationId
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

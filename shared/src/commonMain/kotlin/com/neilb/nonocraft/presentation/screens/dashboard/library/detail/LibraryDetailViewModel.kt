@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.library.detail
 
+import com.neilb.nonocraft.data.session.ReloadSignal
 import com.neilb.nonocraft.domain.use_case.social.ReportContent
 import com.neilb.nonocraft.domain.model.ReportTarget
 import com.neilb.nonocraft.domain.model.ReportReason
@@ -108,6 +109,7 @@ class LibraryDetailViewModel(
     private val deletePuzzle: DeletePuzzle,
     private val reportContent: ReportContent,
     socialRepository: SocialRepository,
+    reload: ReloadSignal = ReloadSignal(),
 ) : ViewModel() {
 
     // Same key as the `categoryId` property of the navigation route.
@@ -137,6 +139,7 @@ class LibraryDetailViewModel(
     private val pendingLikes = mutableSetOf<String>()
 
     init {
+        viewModelScope.launch { reload.events.collect { onReturn() } }
         when (category) {
             LibraryCategory.PLAYLIST -> startPlaylist()
             LibraryCategory.DRAFTS -> observeDrafts()
