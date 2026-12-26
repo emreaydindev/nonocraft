@@ -14,8 +14,13 @@ final class RevenueCatStoreBilling: NSObject, StoreBilling, PurchasesDelegate {
     private var products: [String: RevenueCat.StoreProduct] = [:]
 
     /// [apiKey] empty (no Secrets.xcconfig): the store stays off and every call reports UNAVAILABLE.
+    /// A Test Store key counts as empty in a release build: RevenueCat stops the app at launch over it.
     init(apiKey: String) {
+        #if DEBUG
         isConfigured = !apiKey.isEmpty
+        #else
+        isConfigured = !apiKey.isEmpty && !apiKey.hasPrefix("test_")
+        #endif
         super.init()
         guard isConfigured else { return }
         #if DEBUG

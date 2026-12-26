@@ -99,6 +99,11 @@ android {
                 buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT", "\"ca-app-pub-4471178955283665/2253291373\"")
                 buildConfigField("String", "ADMOB_NATIVE_UNIT", "\"ca-app-pub-4471178955283665/4472948961\"")
             }
+            // RevenueCat stops a store build at launch over a Test Store key, so there it means "no shop yet".
+            if (!localTest && secrets.getProperty("REVENUECAT_API_KEY", "").startsWith("test_")) {
+                logger.warn("Release build without a shop: REVENUECAT_API_KEY is a Test Store key")
+                buildConfigField("String", "REVENUECAT_API_KEY", "\"\"")
+            }
             isDebuggable = localTest
             signingConfig = if (localTest) signingConfigs.getByName("debug") else signingConfigs.findByName("upload")
         }
