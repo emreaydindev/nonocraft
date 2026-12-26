@@ -38,7 +38,10 @@ struct LibraryScreen: View {
         let action: () -> Void
     }
 
-    private var sections: [Section] {
+    /// Downloads are part of Pro (D§6), so their card goes while the shop is closed.
+    private var sections: [Section] { allSections.filter { $0.id != "downloaded" || Shop.showsPro } }
+
+    private var allSections: [Section] {
         [
             Section(
                 id: "liked", count: Int(uiState.likedArtsCount), title: L10n.string("library_liked"), subtitle: L10n.format("library_pixelart_count", uiState.likedArtsCount),

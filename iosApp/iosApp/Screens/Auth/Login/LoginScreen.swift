@@ -100,7 +100,7 @@ struct LoginScreen: View {
             Button(L10n.string("auth_guest_merge_confirm")) { model.viewModel.confirmMerge() }
             Button(L10n.string("common_cancel"), role: .cancel) { model.viewModel.cancelMerge() }
         } message: {
-            Text(L10n.string("auth_guest_merge_message"))
+            Text(L10n.string(Shop.showsPro ? "auth_guest_merge_message" : "auth_guest_merge_message_free"))
         }
     }
 

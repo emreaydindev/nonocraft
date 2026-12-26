@@ -18,7 +18,7 @@ struct AiToolsCard: View {
                     .font(.app(15, .bold))
                     .foregroundStyle(Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                if state.canAskAiHint {
+                if state.canAskAiHint, Shop.isOpen || !state.isProOnly(feature: .hint) {
                     row("wand.and.stars", "crafting_ai_hint", .hint, highlight: true) { onEvent(CraftingUiEventAskAiHint.shared) }
                     Text(L10n.string("crafting_ai_hint_info")).font(.caption).foregroundStyle(Color.textMuted)
                 }
@@ -36,7 +36,15 @@ struct AiToolsCard: View {
         }
     }
 
+    /// Nothing for an AI feature the shop could unlock while the shop is closed.
+    @ViewBuilder
     private func row(_ symbol: String, _ key: String, _ feature: AiFeature, enabled: Bool = true, highlight: Bool = false, action: @escaping () -> Void) -> some View {
+        if Shop.isOpen || !state.isProOnly(feature: feature) {
+            rowButton(symbol, key, feature, enabled: enabled, highlight: highlight, action: action)
+        }
+    }
+
+    private func rowButton(_ symbol: String, _ key: String, _ feature: AiFeature, enabled: Bool, highlight: Bool, action: @escaping () -> Void) -> some View {
         let ai = state.ai
         let proOnly = state.isProOnly(feature: feature)
         let trailing = proOnly ? L10n.string("crafting_ai_pro") : state.isQuotaPending ? "" : L10n.format("crafting_ai_left", Int(ai.remaining(feature: feature)))

@@ -41,6 +41,7 @@ import com.neilb.nonocraft.domain.platform.AdService
 import com.neilb.nonocraft.domain.platform.AnalyticsSender
 import com.neilb.nonocraft.domain.platform.PushMessaging
 import com.neilb.nonocraft.domain.platform.StoreBilling
+import com.neilb.nonocraft.domain.repository.MonetizationRepository
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 import kotlin.reflect.KClass
@@ -53,6 +54,9 @@ import kotlin.reflect.KClass
 fun doInitKoin(billing: StoreBilling, ads: AdService, push: PushMessaging, analytics: AnalyticsSender, environment: String?) {
     initKoin(environment = AppEnvironment.from(environment), billing = billing, ads = ads, push = push, analytics = analytics)
 }
+
+/** Whether this account has Pro (store or server); the shop itself may be closed on iPhone (D§3). */
+fun hasPro(): Boolean = KoinPlatform.getKoin().get<MonetizationRepository>().isPro.value
 
 /** The avatar drawn from [puzzleId] (cached), for rows whose ViewModel doesn't load avatars; null when it fails. */
 suspend fun loadAvatar(puzzleId: String): Avatar? = KoinPlatform.getKoin().get<GetAvatar>()(puzzleId).data

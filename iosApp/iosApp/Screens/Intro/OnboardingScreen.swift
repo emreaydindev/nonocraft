@@ -15,7 +15,10 @@ struct OnboardingScreen: View {
         let accentColor: Color
     }
 
-    private var slides: [Slide] {
+    /// The last slide is about Pro, so it goes while the shop is closed.
+    private var slides: [Slide] { Shop.isOpen ? allSlides : Array(allSlides.dropLast()) }
+
+    private var allSlides: [Slide] {
         [
             Slide(
                 tag: L10n.string("onboarding_1_tag"), title: L10n.string("onboarding_1_title"), titleAccent: L10n.string("onboarding_1_accent"),

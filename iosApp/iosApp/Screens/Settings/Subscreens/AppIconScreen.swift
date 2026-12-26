@@ -13,8 +13,10 @@ struct AppIconScreen: View {
             SettingsSection {
                 ForEach(AppIconStyle.allCases.filter { !$0.isPro }, id: \.self) { row($0) }
             }
-            SettingsSection(L10n.string("common_premium")) {
-                ForEach(AppIconStyle.allCases.filter(\.isPro), id: \.self) { row($0) }
+            if Shop.showsPro {
+                SettingsSection(L10n.string("common_premium")) {
+                    ForEach(AppIconStyle.allCases.filter(\.isPro), id: \.self) { row($0) }
+                }
             }
         }
         // The theme in the same colours is offered before the icon switches.

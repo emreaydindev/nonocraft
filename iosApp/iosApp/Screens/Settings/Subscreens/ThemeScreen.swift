@@ -11,11 +11,13 @@ struct ThemeScreen: View {
 
     var body: some View {
         SettingsForm(title: L10n.string("settings_theme")) {
-            SettingsSection(L10n.string("theme_standard")) {
+            SettingsSection(Shop.showsPro ? L10n.string("theme_standard") : nil) {
                 ForEach(AppTheme.allCases.filter { !$0.isPro }, id: \.self) { row($0) }
             }
-            SettingsSection(L10n.string("theme_exclusive")) {
-                ForEach(AppTheme.allCases.filter(\.isPro), id: \.self) { row($0) }
+            if Shop.showsPro {
+                SettingsSection(L10n.string("theme_exclusive")) {
+                    ForEach(AppTheme.allCases.filter(\.isPro), id: \.self) { row($0) }
+                }
             }
         }
         // The icon in the same colours is offered before the theme switches.

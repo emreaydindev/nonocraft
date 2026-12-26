@@ -79,9 +79,15 @@ private struct PlaygroundContent: View {
                     streakFreezeCap: Int(state.streakFreezeCap),
                     onOpenCalendar: onNavigateToDailyCalendar,
                     onPlayToday: { onNavigateToGame("daily-today") },
-                    // Past days are the Pro archive (D§7): everyone else gets the paywall.
+                    // Past days are the Pro archive (D§7): everyone else gets the paywall, or the calendar while the shop is closed.
                     onPlayPast: { date in
-                        if state.canPlayDaily(date: date) { onNavigateToGame("daily-\(date)") } else { onNavigateToPremium() }
+                        if state.canPlayDaily(date: date) {
+                            onNavigateToGame("daily-\(date)")
+                        } else if Shop.isOpen {
+                            onNavigateToPremium()
+                        } else {
+                            onNavigateToDailyCalendar()
+                        }
                     }
                 )
                 // On a tall screen the level card and the random row sit at the bottom.
@@ -401,7 +407,7 @@ private struct DailyCard: View {
         let base = solved ? L10n.format("playground_day_solved_a11y", day.fullDate)
             : missed ? L10n.format("playground_day_missed_a11y", day.fullDate)
             : L10n.format("playground_day_puzzle_a11y", day.fullDate)
-        return solved || canPlay(day.id) ? base : L10n.format("playground_day_pro_a11y", base)
+        return solved || canPlay(day.id) ? base : L10n.format(Shop.isOpen ? "playground_day_pro_a11y" : "playground_day_closed_a11y", Shop.isOpen ? base : day.fullDate)
     }
 
     private var days: some View {

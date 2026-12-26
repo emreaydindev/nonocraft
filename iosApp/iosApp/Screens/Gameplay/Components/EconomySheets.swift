@@ -93,6 +93,12 @@ private struct EconomySheetContent<Actions: View>: View {
     let title: String
     let message: String
     @ViewBuilder let actions: () -> Actions
+    @State private var contentHeight: CGFloat = 0
+
+    /// Without the shop's buttons the content is short, so the sheet is only as tall as it is.
+    private var detents: Set<PresentationDetent> {
+        Shop.isOpen || contentHeight == 0 ? [.medium, .large] : [.height(contentHeight), .large]
+    }
 
     var body: some View {
         ScrollView {
@@ -110,9 +116,10 @@ private struct EconomySheetContent<Actions: View>: View {
             .padding(24)
             .frame(maxWidth: 560, alignment: .leading)
             .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.medium, .large])
+        .presentationDetents(detents)
         .presentationDragIndicator(.visible)
     }
 }
@@ -341,8 +348,10 @@ struct NoCrystalsSheet: View {
                 .sheetButton(.neonCyan)
                 .disabled(!adsAvailable || isAdRunning)
             AdStatusNote(adsAvailable: adsAvailable, isAdRunning: isAdRunning, errorText: errorText)
-            Button(action: onGoPro) { Text(L10n.string("crystals_go_pro")).bold() }
-                .sheetButton(.gameGold)
+            if Shop.isOpen {
+                Button(action: onGoPro) { Text(L10n.string("crystals_go_pro")).bold() }
+                    .sheetButton(.gameGold)
+            }
             Button(action: onPlayRandom) { Text(L10n.string("crystals_play_random")).bold() }
                 .sheetSecondaryButton()
         }
@@ -366,7 +375,7 @@ struct OutOfHintsSheet: View {
                 .sheetButton(.neonCyan)
                 .disabled(!adsAvailable || isAdRunning)
             AdStatusNote(adsAvailable: adsAvailable, isAdRunning: isAdRunning, errorText: errorText)
-            if !hintPacks.isEmpty {
+            if Shop.isOpen, !hintPacks.isEmpty {
                 Text(L10n.string("hints_packs"))
                     .font(.headline)
                     .foregroundStyle(Color.textPrimary)
@@ -381,8 +390,10 @@ struct OutOfHintsSheet: View {
                     .disabled(isPurchasing)
                 }
             }
-            Button(action: onGoPro) { Text(L10n.string("hints_go_pro")).bold() }
-                .sheetButton(.gameGold)
+            if Shop.isOpen {
+                Button(action: onGoPro) { Text(L10n.string("hints_go_pro")).bold() }
+                    .sheetButton(.gameGold)
+            }
         }
     }
 }

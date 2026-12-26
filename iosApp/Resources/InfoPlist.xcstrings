@@ -25,13 +25,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your data is used to show you more relevant ads. Pro has no ads."
+            "value" : "Your data is used to show you more relevant ads."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verilerin sana daha alakalı reklamlar göstermek için kullanılır. Pro'da reklam yok."
+            "value" : "Verilerin sana daha alakalı reklamlar göstermek için kullanılır."
           }
         }
       }

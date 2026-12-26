@@ -10,7 +10,7 @@ struct OfflineSaveButton: View {
     @Environment(\.openPremium) private var openPremium
 
     var body: some View {
-        if state.isVisible {
+        if state.isVisible, Shop.isOpen || !state.isLocked {
             Button { if state.isLocked { openPremium() } else { onSave() } } label: {
                 HStack(spacing: 8) {
                     if state.isSaving {

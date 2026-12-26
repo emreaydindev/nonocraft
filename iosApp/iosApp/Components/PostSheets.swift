@@ -82,7 +82,7 @@ private struct PostMenuSheetContent: View {
                 }
                 if model.isDownloaded {
                     row(L10n.string("post_menu_remove_download"), systemImage: "trash", action: model.onDownload)
-                } else {
+                } else if Shop.showsPro {
                     row(L10n.string("post_menu_download"), systemImage: "arrow.down.to.line", action: model.onDownload)
                 }
                 if let useAsAvatar = model.onUseAsAvatar {

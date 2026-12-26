@@ -98,7 +98,7 @@ struct DashboardScreen: View {
         .alert(
             L10n.string("link_account_title"),
             isPresented: Binding(
-                get: { showsLinkPrompt && paywall == nil && modeChoice == nil },
+                get: { Shop.isOpen && showsLinkPrompt && paywall == nil && modeChoice == nil },
                 set: { if !$0 { appViewModel.dismissLinkAccountPrompt() } }
             )
         ) {
@@ -154,7 +154,7 @@ struct DashboardScreen: View {
     ) -> some View {
         let push: (AppRoute) -> Void = { route in
             if case .premium(let source) = route {
-                paywall = Paywall(source: source)
+                if Shop.isOpen { paywall = Paywall(source: source) }
             } else {
                 paths[tab, default: []].append(route)
             }

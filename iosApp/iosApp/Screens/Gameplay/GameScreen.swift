@@ -86,7 +86,7 @@ struct GameScreen: View {
                         code: code, context: .game,
                         onRetry: { viewModel.retry() },
                         // A past daily (D§7): the paywall, then Try again once Pro is active.
-                        action: code == .premiumRequired ? (L10n.string("game_get_pro"), { isPaywallShown = true }) : nil
+                        action: Shop.isOpen && code == .premiumRequired ? (L10n.string("game_get_pro"), { isPaywallShown = true }) : nil
                     )
                 }
                 .sheet(isPresented: $isPaywallShown) { PremiumScreen(source: .game) }

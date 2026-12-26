@@ -14458,6 +14458,74 @@
           }
         }
       }
+    },
+    "calendar_free_note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can play the last 5 days."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son 5 günü oynayabilirsin."
+          }
+        }
+      }
+    },
+    "error_daily_too_old" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can only play the last 5 days."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca son 5 günün bulmacaları oynanabilir."
+          }
+        }
+      }
+    },
+    "playground_day_closed_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, can't be played any more"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, artık oynanamaz"
+          }
+        }
+      }
+    },
+    "auth_guest_merge_message_free" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your levels, stars and hints move into this account. Your guest profile is then removed."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölümlerin, yıldızların ve ipuçların bu hesaba taşınır. Ardından misafir profilin silinir."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

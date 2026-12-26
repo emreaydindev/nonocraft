@@ -5,11 +5,6 @@ import Shared
 /// The native store, ad and push services, created once at launch and handed to the shared layer.
 @MainActor
 enum AppServices {
-    // Google's sample ad units (test ads only); the real ones come with the production setup.
-    private static let rewardedUnit = "ca-app-pub-3940256099942544/1712485313"
-    private static let interstitialUnit = "ca-app-pub-3940256099942544/4411468910"
-    private static let nativeUnit = "ca-app-pub-3940256099942544/3986624511"
-
     private(set) static var ads: GoogleAdService?
     private(set) static var billing: RevenueCatStoreBilling?
     private(set) static var push: ApplePushMessaging?
@@ -17,8 +12,12 @@ enum AppServices {
     /// Starts Koin with the RevenueCat, Google Mobile Ads and Firebase implementations.
     static func start() {
         let key = (Bundle.main.object(forInfoDictionaryKey: "RevenueCatAPIKey") as? String) ?? ""
-        let billing = RevenueCatStoreBilling(apiKey: key.trimmingCharacters(in: .whitespaces))
-        let ads = GoogleAdService(rewardedUnitId: rewardedUnit, interstitialUnitId: interstitialUnit, nativeUnitId: nativeUnit)
+        let billing = RevenueCatStoreBilling(apiKey: Shop.isOpen ? key.trimmingCharacters(in: .whitespaces) : "")
+        let ads = GoogleAdService(
+            rewardedUnitId: adUnit("AdMobRewardedUnit"),
+            interstitialUnitId: adUnit("AdMobInterstitialUnit"),
+            nativeUnitId: adUnit("AdMobNativeUnit")
+        )
         self.billing = billing
         self.ads = ads
         // Configures Firebase, which push needs.
@@ -29,6 +28,11 @@ enum AppServices {
             billing: billing, ads: ads, push: push, analytics: analytics,
             environment: Bundle.main.object(forInfoDictionaryKey: "NonocraftEnvironment") as? String
         )
+    }
+
+    /// project.yml picks the ids: real ads only in a store build, Google's test ads everywhere else.
+    private static func adUnit(_ key: String) -> String {
+        Bundle.main.object(forInfoDictionaryKey: key) as? String ?? ""
     }
 }
 

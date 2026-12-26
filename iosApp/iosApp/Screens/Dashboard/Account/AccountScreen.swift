@@ -38,7 +38,7 @@ struct AccountScreen: View {
                     .buttonStyle(.plain)
                     .appGlass(.regular.interactive(), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
-                PremiumBanner(isPro: model.state.isPro, action: onNavigateToPremium)
+                if Shop.isOpen { PremiumBanner(isPro: model.state.isPro, action: onNavigateToPremium) }
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)

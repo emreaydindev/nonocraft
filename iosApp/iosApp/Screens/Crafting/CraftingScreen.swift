@@ -568,7 +568,7 @@ private struct OptionsCard: View {
             Text(L10n.string("crafting_size")).font(.footnote).foregroundStyle(Color.textSecondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(state.sizeOptions.map(\.intValue), id: \.self) { n in
+                    ForEach(state.sizeOptions.map(\.intValue).filter { Shop.isOpen || !state.isLocked(size: Int32($0)) }, id: \.self) { n in
                         let selected = n == Int(state.size)
                         let locked = state.isLocked(size: Int32(n))
                         Button { onEvent(CraftingUiEventSetSize(size: Int32(n))) } label: {

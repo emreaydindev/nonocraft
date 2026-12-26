@@ -67,12 +67,15 @@ targets:
           - ChakraPetch-Regular.ttf
           - ChakraPetch-Medium.ttf
           - ChakraPetch-Bold.ttf
-        # Google's sample AdMob app id (test ads only); the real one comes with the production setup.
         # Share links (D§13): nonocraft://p/{id}; https links come through Associated Domains.
         CFBundleURLTypes:
           - CFBundleURLName: com.neilb.nonocraft.share
             CFBundleURLSchemes: [nonocraft]
-        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        # Test ads or real ones, per build (ADMOB_* below).
+        GADApplicationIdentifier: $(ADMOB_APP_ID)
+        AdMobRewardedUnit: $(ADMOB_REWARDED_UNIT)
+        AdMobInterstitialUnit: $(ADMOB_INTERSTITIAL_UNIT)
+        AdMobNativeUnit: $(ADMOB_NATIVE_UNIT)
         # Usage statistics and crash reports (D§18): off until the shared layer turns them on, and never for ads.
         FIREBASE_ANALYTICS_COLLECTION_ENABLED: false
         FirebaseCrashlyticsCollectionEnabled: false
@@ -83,15 +86,65 @@ targets:
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE: false
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA: false
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS: false
-        NSUserTrackingUsageDescription: Your data is used to show you more relevant ads. Pro has no ads.
+        NSUserTrackingUsageDescription: Your data is used to show you more relevant ads.
         NSCameraUsageDescription: Take a photo to turn it into a puzzle. Only a small, pixelated copy leaves your phone.
         RevenueCatAPIKey: $(REVENUECAT_API_KEY)
         # Backend per configuration (AppEnvironment): Debug → staging, Release → production.
         NonocraftEnvironment: $(NONOCRAFT_ENV)
         # iOS OAuth client id for Google sign-in (per configuration, below); empty = not set up.
         GoogleIOSClientID: $(GOOGLE_IOS_CLIENT_ID)
+        # Google's list of ad buyers (developers.google.com/admob/ios/privacy/strategies, 2026-12-26).
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
+          - SKAdNetworkIdentifier: 4fzdc2evr5.skadnetwork
+          - SKAdNetworkIdentifier: 2fnua5tdw4.skadnetwork
+          - SKAdNetworkIdentifier: ydx93a7ass.skadnetwork
+          - SKAdNetworkIdentifier: p78axxw29g.skadnetwork
+          - SKAdNetworkIdentifier: v72qych5uu.skadnetwork
+          - SKAdNetworkIdentifier: ludvb6z3bs.skadnetwork
+          - SKAdNetworkIdentifier: cp8zw746q7.skadnetwork
+          - SKAdNetworkIdentifier: 3sh42y64q3.skadnetwork
+          - SKAdNetworkIdentifier: c6k4g5qg8m.skadnetwork
+          - SKAdNetworkIdentifier: s39g8k73mm.skadnetwork
+          - SKAdNetworkIdentifier: wg4vff78zm.skadnetwork
+          - SKAdNetworkIdentifier: 3qy4746246.skadnetwork
+          - SKAdNetworkIdentifier: f38h382jlk.skadnetwork
+          - SKAdNetworkIdentifier: hs6bdukanm.skadnetwork
+          - SKAdNetworkIdentifier: mlmmfzh3r3.skadnetwork
+          - SKAdNetworkIdentifier: v4nxqhlyqp.skadnetwork
+          - SKAdNetworkIdentifier: wzmmz9fp6w.skadnetwork
+          - SKAdNetworkIdentifier: su67r6k2v3.skadnetwork
+          - SKAdNetworkIdentifier: yclnxrl5pm.skadnetwork
+          - SKAdNetworkIdentifier: t38b2kh725.skadnetwork
+          - SKAdNetworkIdentifier: 7ug5zh24hu.skadnetwork
+          - SKAdNetworkIdentifier: gta9lk7p23.skadnetwork
+          - SKAdNetworkIdentifier: vutu7akeur.skadnetwork
+          - SKAdNetworkIdentifier: y5ghdn5j9k.skadnetwork
+          - SKAdNetworkIdentifier: v9wttpbfk9.skadnetwork
+          - SKAdNetworkIdentifier: n38lu8286q.skadnetwork
+          - SKAdNetworkIdentifier: 47vhws6wlr.skadnetwork
+          - SKAdNetworkIdentifier: kbd757ywx3.skadnetwork
+          - SKAdNetworkIdentifier: 9t245vhmpl.skadnetwork
+          - SKAdNetworkIdentifier: a2p9lx4jpn.skadnetwork
+          - SKAdNetworkIdentifier: 22mmun2rn5.skadnetwork
+          - SKAdNetworkIdentifier: 44jx6755aq.skadnetwork
+          - SKAdNetworkIdentifier: k674qkevps.skadnetwork
+          - SKAdNetworkIdentifier: 4468km3ulz.skadnetwork
+          - SKAdNetworkIdentifier: 2u9pt9hc89.skadnetwork
+          - SKAdNetworkIdentifier: 8s468mfl3y.skadnetwork
+          - SKAdNetworkIdentifier: klf5c3l5u5.skadnetwork
+          - SKAdNetworkIdentifier: ppxm28t8ap.skadnetwork
+          - SKAdNetworkIdentifier: kbmxgpxpgc.skadnetwork
+          - SKAdNetworkIdentifier: uw77j35x4d.skadnetwork
+          - SKAdNetworkIdentifier: 578prtvx9j.skadnetwork
+          - SKAdNetworkIdentifier: 4dzt52r2t5.skadnetwork
+          - SKAdNetworkIdentifier: tl55sbb4fm.skadnetwork
+          - SKAdNetworkIdentifier: c3frkrj4fj.skadnetwork
+          - SKAdNetworkIdentifier: e5fvkxwrpn.skadnetwork
+          - SKAdNetworkIdentifier: 8c4e2ghe7u.skadnetwork
+          - SKAdNetworkIdentifier: 3rd42ekr43.skadnetwork
+          - SKAdNetworkIdentifier: 97r2b46745.skadnetwork
+          - SKAdNetworkIdentifier: 3qcr597p9d.skadnetwork
     entitlements:
       path: iosApp/Nonocraft.entitlements
       properties:
@@ -110,6 +163,11 @@ targets:
         OTHER_LDFLAGS: [-framework, Shared, -ObjC]
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
         NONOCRAFT_ENV: production
+        # Google's public test ids; only a store build shows real ads (Release on a device, below).
+        ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511
+        ADMOB_REWARDED_UNIT: ca-app-pub-3940256099942544/1712485313
+        ADMOB_INTERSTITIAL_UNIT: ca-app-pub-3940256099942544/4411468910
+        ADMOB_NATIVE_UNIT: ca-app-pub-3940256099942544/3986624511
         # Google sign-in: one iOS OAuth client per bundle id; both are in the backend's GOOGLE_CLIENT_IDS.
         GOOGLE_IOS_CLIENT_ID: 1052046387290-gpb864tje37p343i9bdgm8jmv410tk5h.apps.googleusercontent.com
       configs:
@@ -117,6 +175,12 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: com.neilb.nonocraft.staging
           NONOCRAFT_ENV: staging
           GOOGLE_IOS_CLIENT_ID: 1052046387290-ltnfq09ji9a632kor2qr5kqph5afj77q.apps.googleusercontent.com
+        Release:
+          # Real ads. Tapping your own live ads can close the AdMob account, so simulator builds keep the test ids.
+          "ADMOB_APP_ID[sdk=iphoneos*]": ca-app-pub-4471178955283665~4177594597
+          "ADMOB_REWARDED_UNIT[sdk=iphoneos*]": ca-app-pub-4471178955283665/3363206374
+          "ADMOB_INTERSTITIAL_UNIT[sdk=iphoneos*]": ca-app-pub-4471178955283665/2837784738
+          "ADMOB_NATIVE_UNIT[sdk=iphoneos*]": ca-app-pub-4471178955283665/6585458056
     preBuildScripts:
       - name: Build shared Kotlin framework
         basedOnDependencyAnalysis: false

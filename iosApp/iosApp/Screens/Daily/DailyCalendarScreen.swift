@@ -62,7 +62,7 @@ struct DailyCalendarContent: View {
                     doneText: L10n.format("offline_saved_dailies", Int(state.offline.saved))
                 ) { send(DailyCalendarUiEventSaveOffline.shared) }
                 if !state.isPro {
-                    Text(L10n.string("calendar_pro_note"))
+                    Text(L10n.string(Shop.isOpen ? "calendar_pro_note" : "calendar_free_note"))
                         .font(.footnote)
                         .foregroundStyle(Color.textMuted)
                         .multilineTextAlignment(.center)
@@ -205,6 +205,8 @@ private struct DayCell: View {
 
     private var isToday: Bool { state.isToday(date: date) }
     private var tapAction: DailyDayAction { state.actionOf(date: date) }
+    /// Nothing to open: no puzzle, or an old day while the shop is closed.
+    private var isInert: Bool { tapAction == .none || (tapAction == .goPro && !Shop.isOpen) }
     private var number: String { String(Int(date.suffix(2)) ?? 0) }
 
     private var label: String {
@@ -212,6 +214,7 @@ private struct DayCell: View {
         if state.statusOf(date: date) == .solved { return L10n.format("playground_day_solved_a11y", full) }
         if isToday { return L10n.string("playground_today_puzzle_a11y") }
         switch tapAction {
+        case .goPro where !Shop.isOpen: return L10n.format("playground_day_closed_a11y", full)
         case .goPro: return L10n.format("playground_day_pro_a11y", L10n.format("playground_day_missed_a11y", full))
         case .play: return L10n.format("playground_day_missed_a11y", full)
         default: return L10n.format("calendar_no_daily_a11y", full)
@@ -240,10 +243,10 @@ private struct DayCell: View {
                     } else {
                         Text(number)
                             .font(.app(15, .bold))
-                            .foregroundStyle(isToday ? Color.onNeon : Color.textMuted.opacity(tapAction == .none ? 0.5 : 1))
+                            .foregroundStyle(isToday ? Color.onNeon : Color.textMuted.opacity(isInert ? 0.5 : 1))
                             .minimumScaleFactor(0.5)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(isToday ? Color.neonCyan : tapAction == .none ? Color.clear : Color.surfaceVariantDark, in: shape)
+                            .background(isToday ? Color.neonCyan : isInert ? Color.clear : Color.surfaceVariantDark, in: shape)
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
@@ -257,7 +260,7 @@ private struct DayCell: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(tapAction == .none)
+        .disabled(isInert)
         .accessibilityLabel(state.isSaved(date: date) ? label + ", " + L10n.string("offline_saved_a11y") : label)
     }
 }
