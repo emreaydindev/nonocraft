@@ -111,7 +111,7 @@ Gridverse artık Nonocraft: 1.500’den fazla bulmaca, günlük bulmaca, çizim 
 
 # Data safety answers
 
-App content › Data safety. Written from what the app does on 2026-12-24, usage statistics (Firebase Analytics) and crash reports (Crashlytics) included. Compare with the Google Mobile Ads, Firebase and RevenueCat disclosure pages when you fill it in, because SDKs change.
+App content › Data safety. Filled in on Play on 2026-12-26 with exactly these answers. Written from what the app does on 2026-12-24, usage statistics (Firebase Analytics) and crash reports (Crashlytics) included. Compare with the Google Mobile Ads, Firebase and RevenueCat disclosure pages when you fill it in, because SDKs change.
 
 **First questions**
 - Collects or shares user data: **yes**
@@ -119,21 +119,21 @@ App content › Data safety. Written from what the app does on 2026-12-24, usage
 - Ways to create an account: username and password, OAuth
 - Delete account link: `https://nonocraft.emreaydin.dev/delete-account`
 
-"Shared" below means given to AdMob for ads. Our hosting, email, purchase and notification providers work for us, which Google doesn't count as sharing.
+"Shared" below means given to AdMob, which Google says is for advertising, analytics and fraud prevention ([source](https://developers.google.com/admob/android/privacy/play-data-disclosure)). Our hosting, email, purchase and notification providers work for us, which Google doesn't count as sharing.
 
 | Data | Collected | Shared | Optional? | Why |
 |---|---|---|---|---|
 | Name (only from Google sign-in, to suggest a username) | yes | no | optional | Account management |
 | Email address | yes | no | optional | Account management, app functionality |
 | User IDs | yes | no | required | App functionality, account management |
-| Approximate location (AdMob, from the IP address) | yes | yes | required | Advertising |
+| Approximate location (AdMob, from the IP address) | yes | yes | required | Advertising, analytics, fraud prevention |
 | Purchase history | yes | no | optional | App functionality |
 | Photos (made into a puzzle and thrown away at once: tick "processed ephemerally") | yes | no | optional | App functionality |
-| App interactions (the usage statistics can be turned off, the game results and ads can't) | yes | yes | required | App functionality, advertising, analytics |
+| App interactions (the usage statistics can be turned off, the game results and ads can't) | yes | yes | required | App functionality, advertising, analytics, fraud prevention |
 | Other user-generated content (puzzles, comments, lists, bio) | yes | no | optional | App functionality |
-| Crash logs (same switch as the usage statistics) | yes | no | optional | Analytics |
-| Diagnostics (AdMob) | yes | yes | required | Advertising, analytics |
-| Device or other IDs (advertising ID, push token, Firebase's random installation ID) | yes | yes | required | Advertising, app functionality, analytics |
+| Crash logs (ours can be turned off, AdMob's can't) | yes | yes | required | Advertising, analytics, fraud prevention |
+| Diagnostics (AdMob) | yes | yes | required | Advertising, analytics, fraud prevention |
+| Device or other IDs (advertising ID, push token, Firebase's random installation ID) | yes | yes | required | Advertising, app functionality, analytics, fraud prevention |
 
 Not collected: phone number, address, card details, precise location, contacts, calendar, messages, files, audio, health, web history.
 
