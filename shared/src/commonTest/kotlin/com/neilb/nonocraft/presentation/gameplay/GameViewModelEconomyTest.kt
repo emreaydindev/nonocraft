@@ -763,13 +763,26 @@ class GameViewModelEconomyTest {
         assertEquals(listOf(1, 0, 0), vm.state.value.userGrid[0])
         vm.onCellClicked(0, 2)
         assertEquals(listOf(1, -1, 1), vm.state.value.userGrid[0])
-        assertEquals(listOf(true, false, false), vm.state.value.rowsDone)
+        assertEquals(listOf(listOf(true, true), listOf(false), listOf(false)), vm.state.value.rowCluesDone)
         // Neither the cross tool nor a fill changes it, and it never costs a heart.
         vm.onCellClicked(0, 1)
         vm.toggleCrossMode(true)
         vm.onCellClicked(0, 1)
         assertEquals(-1, vm.state.value.userGrid[0][1])
         assertEquals(0, vm.state.value.mistakes)
+    }
+
+    @Test
+    fun aCrossCanSettleWhichNumberIsDone() = test {
+        val row = listOf(0, 0, 1, 0, 1)
+        val vm = vm("p1", grid = List(5) { row })
+        vm.onCellClicked(0, 2)
+        assertEquals(listOf(false, false), vm.state.value.rowCluesDone[0])
+        vm.toggleCrossMode(true)
+        vm.onCellClicked(0, 0)
+        assertEquals(listOf(true, false), vm.state.value.rowCluesDone[0])
+        vm.onCellClicked(0, 0)
+        assertEquals(listOf(false, false), vm.state.value.rowCluesDone[0])
     }
 
     @Test

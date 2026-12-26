@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.gameplay
 
+import com.neilb.nonocraft.domain.engine.LineSolver
+import com.neilb.nonocraft.domain.model.Clue
+
 /** Finished rows and columns: every cell the solution fills in that line holds the right colour. */
 object BoardLines {
     fun isRowDone(board: List<List<Int>>, solution: List<List<Int>>, row: Int): Boolean =
@@ -7,6 +10,30 @@ object BoardLines {
 
     fun isColDone(board: List<List<Int>>, solution: List<List<Int>>, col: Int): Boolean =
         solution.indices.all { r -> solution[r][col] <= 0 || board[r][col] == solution[r][col] }
+
+    /** Which of a row's [clues] are finished; they are drawn dimmed. */
+    fun rowCluesDone(board: List<List<Int>>, solution: List<List<Int>>, row: Int, clues: List<Clue>): List<Boolean> =
+        cluesDone(board[row], solution[row], clues)
+
+    fun colCluesDone(board: List<List<Int>>, solution: List<List<Int>>, col: Int, clues: List<Clue>): List<Boolean> =
+        cluesDone(board.map { it[col] }, solution.map { it[col] }, clues)
+
+    /**
+     * All clues of a finished line, else those the player's own marks prove finished. Crosses are only the
+     * player's guesses, so a clue they place somewhere wrong stays bright.
+     */
+    private fun cluesDone(line: List<Int>, solution: List<Int>, clues: List<Clue>): List<Boolean> {
+        if (solution.indices.all { solution[it] <= 0 || line[it] == solution[it] }) return clues.map { true }
+        val none = clues.map { false }
+        if (line.none { it > 0 }) return none
+        val known = IntArray(line.size) { if (line[it] == 0) LineSolver.UNKNOWN else line[it].coerceAtLeast(0) }
+        val proven = LineSolver.finishedClues(known, clues) ?: return none
+        // Compared with the same line without its wrong crosses, where the real answer always fits.
+        val honest = IntArray(line.size) { if (line[it] < 0 && solution[it] > 0) LineSolver.UNKNOWN else known[it] }
+        if (honest.contentEquals(known)) return proven
+        val sure = LineSolver.finishedClues(honest, clues) ?: return none
+        return proven.indices.map { proven[it] && sure[it] }
+    }
 
     /**
      * The cells left in the finished lines among [rows] and [cols]: nothing goes there any more, so the

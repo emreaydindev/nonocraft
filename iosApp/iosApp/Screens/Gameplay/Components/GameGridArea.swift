@@ -28,8 +28,8 @@ struct GameGridArea: View {
     var onStrokeStart: () -> Void = {}
     var onStrokeEnd: () -> Void = {}
     /// Finished rows and columns: their clues are dimmed.
-    var rowsDone: [Bool] = []
-    var colsDone: [Bool] = []
+    var rowCluesDone: [[Bool]] = []
+    var colCluesDone: [[Bool]] = []
     /// First big board on this device: an animated pinch, until it is tapped away or used.
     var showsZoomHint = false
     var onZoomHintDone: () -> Void = {}
@@ -433,7 +433,7 @@ struct GameGridArea: View {
             guard let clues = rowClues[safe: row] else { continue }
             for (index, clue) in clues.enumerated() {
                 let slotsFromGrid = CGFloat(clues.count - index)
-                drawClue(clue, in: CGRect(x: gridRect.minX - slotsFromGrid * rowSlot, y: origin.y + CGFloat(row) * cell, width: rowSlot, height: cell), isDone: rowsDone[safe: row] ?? false, context: &rowStripContext)
+                drawClue(clue, in: CGRect(x: gridRect.minX - slotsFromGrid * rowSlot, y: origin.y + CGFloat(row) * cell, width: rowSlot, height: cell), isDone: rowCluesDone[safe: row]?[safe: index] ?? false, context: &rowStripContext)
             }
         }
 
@@ -444,7 +444,7 @@ struct GameGridArea: View {
             guard let clues = colClues[safe: col] else { continue }
             for (index, clue) in clues.enumerated() {
                 let slotsFromGrid = CGFloat(clues.count - index)
-                drawClue(clue, in: CGRect(x: origin.x + CGFloat(col) * cell, y: gridRect.minY - slotsFromGrid * colSlot, width: cell, height: colSlot), isDone: colsDone[safe: col] ?? false, context: &colStripContext)
+                drawClue(clue, in: CGRect(x: origin.x + CGFloat(col) * cell, y: gridRect.minY - slotsFromGrid * colSlot, width: cell, height: colSlot), isDone: colCluesDone[safe: col]?[safe: index] ?? false, context: &colStripContext)
             }
         }
 

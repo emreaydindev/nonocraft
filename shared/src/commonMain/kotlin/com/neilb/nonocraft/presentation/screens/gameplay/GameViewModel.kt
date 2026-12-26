@@ -139,9 +139,9 @@ data class GameUiState(
     val rowClues: List<List<Clue>> = emptyList(),
     val colClues: List<List<Clue>> = emptyList(),
     val userGrid: List<List<Int>> = emptyList(),
-    /** Finished rows and columns, by index; their clues are drawn dimmed. */
-    val rowsDone: List<Boolean> = emptyList(),
-    val colsDone: List<Boolean> = emptyList(),
+    /** Which clues of each row and column are finished, in the order of [rowClues] and [colClues]; drawn dimmed. */
+    val rowCluesDone: List<List<Boolean>> = emptyList(),
+    val colCluesDone: List<List<Boolean>> = emptyList(),
     val mode: GameMode = GameMode.CLASSIC,
     /** Random generator or guest: no server, no crystals, no ranking stars, free hints, no revive. */
     val isOffline: Boolean = false,
@@ -629,8 +629,10 @@ class GameViewModel(
             cs.copy(
                 userGrid = board,
                 // The same list while nothing changed, so the clues aren't drawn again for every cell.
-                rowsDone = solution.indices.map { BoardLines.isRowDone(board, solution, it) }.let { if (it == cs.rowsDone) cs.rowsDone else it },
-                colsDone = solution.indices.map { BoardLines.isColDone(board, solution, it) }.let { if (it == cs.colsDone) cs.colsDone else it },
+                rowCluesDone = cs.rowClues.mapIndexed { r, clues -> BoardLines.rowCluesDone(board, solution, r, clues) }
+                    .let { if (it == cs.rowCluesDone) cs.rowCluesDone else it },
+                colCluesDone = cs.colClues.mapIndexed { c, clues -> BoardLines.colCluesDone(board, solution, c, clues) }
+                    .let { if (it == cs.colCluesDone) cs.colCluesDone else it },
             )
         }
     }
@@ -777,7 +779,7 @@ class GameViewModel(
             if (clears != (currentValue == -1)) return
             currentGrid[row][col] = if (clears) 0 else -1
             hasMoved = true
-            _state.update { it.copy(userGrid = currentGrid) }
+            setBoard(currentGrid, puzzle.grid) // a cross can settle which number a run belongs to
             emit(GameEvent.TriggerTickHaptic)
             emit(GameEvent.PlaySound(SoundEffect.CROSS))
             saveDraftSoon()
@@ -805,7 +807,8 @@ class GameViewModel(
         currentGrid[row][col] = if (targetValue == 0) -1 else 0
         if (targetValue == 0) settledEmpty += row to col
         val mistakes = cs.mistakes + 1
-        _state.update { it.copy(userGrid = currentGrid, mistakes = mistakes) }
+        setBoard(currentGrid, puzzle.grid)
+        _state.update { it.copy(mistakes = mistakes) }
         emit(GameEvent.MistakeFlash(row, col))
         emit(GameEvent.TriggerErrorHaptic)
         emit(GameEvent.PlaySound(SoundEffect.MISTAKE))

@@ -124,8 +124,8 @@ fun GameGridArea(
     onStrokeStart: () -> Unit = {},
     onStrokeEnd: () -> Unit = {},
     /** Finished rows and columns: their clues are dimmed. */
-    rowsDone: List<Boolean> = emptyList(),
-    colsDone: List<Boolean> = emptyList(),
+    rowCluesDone: List<List<Boolean>> = emptyList(),
+    colCluesDone: List<List<Boolean>> = emptyList(),
     /** First big board on this device: an animated pinch, until it is tapped away or used. */
     showsZoomHint: Boolean = false,
     onZoomHintDone: () -> Unit = {},
@@ -292,7 +292,7 @@ fun GameGridArea(
         }
 
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-            drawClues(rowClues, colClues, colors, viewport, textMeasurer, clueDensity, patterns, rowsDone, colsDone)
+            drawClues(rowClues, colClues, colors, viewport, textMeasurer, clueDensity, patterns, rowCluesDone, colCluesDone)
         }
 
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
@@ -501,8 +501,8 @@ private fun DrawScope.drawClues(
     textMeasurer: TextMeasurer,
     clueDensity: Density,
     showPatterns: Boolean,
-    rowsDone: List<Boolean>,
-    colsDone: List<Boolean>,
+    rowCluesDone: List<List<Boolean>>,
+    colCluesDone: List<List<Boolean>>,
 ) {
     val cellSize = v.cell
     // With colour patterns on, each clue number moves up and its colour's shape sits under it. A slot is a
@@ -547,7 +547,7 @@ private fun DrawScope.drawClues(
             val y = v.originY + rowIndex * cellSize
             clues.forEachIndexed { clueIndex, clue ->
                 if (clue.count == 0) return@forEachIndexed
-                drawClue(clue, v.gridLeft - (clues.size - clueIndex) * rowSlot, y, rowSlot, cellSize, rowsDone.getOrNull(rowIndex) == true)
+                drawClue(clue, v.gridLeft - (clues.size - clueIndex) * rowSlot, y, rowSlot, cellSize, rowCluesDone.getOrNull(rowIndex)?.getOrNull(clueIndex) == true)
             }
         }
     }
@@ -559,7 +559,7 @@ private fun DrawScope.drawClues(
             val x = v.originX + colIndex * cellSize
             clues.forEachIndexed { clueIndex, clue ->
                 if (clue.count == 0) return@forEachIndexed
-                drawClue(clue, x, v.gridTop - (clues.size - clueIndex) * colSlot, cellSize, colSlot, colsDone.getOrNull(colIndex) == true)
+                drawClue(clue, x, v.gridTop - (clues.size - clueIndex) * colSlot, cellSize, colSlot, colCluesDone.getOrNull(colIndex)?.getOrNull(clueIndex) == true)
             }
         }
     }

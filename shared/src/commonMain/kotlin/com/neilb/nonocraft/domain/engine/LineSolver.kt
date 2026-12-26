@@ -21,10 +21,26 @@ object LineSolver {
     }
 
     /**
+     * Which clues are surely finished: every arrangement that still fits [line] puts the clue on the same
+     * cells, and all of them are filled. Null when the line is contradictory.
+     */
+    fun finishedClues(line: IntArray, clues: List<Clue>): List<Boolean>? {
+        val starts = IntArray(clues.size) { NO_START }
+        solveMasks(line, clues, starts) ?: return null
+        return clues.mapIndexed { j, clue ->
+            starts[j] >= 0 && (starts[j] until starts[j] + clue.count).all { line[it] == clue.colorIndex }
+        }
+    }
+
+    private const val NO_START = -1
+    private const val MANY_STARTS = -2
+
+    /**
      * [solve] with the values of a cell as bits (bit 0 empty, bit n colour n). Plain arrays and no boxing:
      * a 30×30 board solves hundreds of lines per check, on the player's phone.
+     * [starts], when given, receives the only cell where each clue can start, or [MANY_STARTS].
      */
-    private fun solveMasks(line: IntArray, clues: List<Clue>): LongArray? {
+    private fun solveMasks(line: IntArray, clues: List<Clue>, starts: IntArray? = null): LongArray? {
         val n = line.size
         val k = clues.size
         val counts = IntArray(k) { clues[it].count }
@@ -68,6 +84,7 @@ object LineSolver {
             if (j == k) continue
             val next = after(p, j)
             if (next < 0 || !feasible[next * width + j + 1]) continue
+            if (starts != null) starts[j] = if (starts[j] == NO_START) p else MANY_STARTS
             val end = p + counts[j]
             for (i in p until end) possible[i] = possible[i] or (1L shl colors[j])
             if (next > end) possible[end] = possible[end] or 1L

@@ -25,7 +25,7 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: 64Y9XZC8HG
 targets:
   Nonocraft:
     type: application
