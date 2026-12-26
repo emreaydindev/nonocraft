@@ -42,6 +42,8 @@ Needs Xcode 27 and XcodeGen (`brew install xcodegen`).
 cd iosApp && xcodegen generate && open Nonocraft.xcodeproj
 ```
 
+App Store build: raise `APP_BUILD_NUMBER` in `version.xcconfig`, then `iosApp/release.sh` builds, signs and uploads it to App Store Connect. The iPhone app sells nothing for now: `iosApp/iosApp/Monetization/Shop.swift` switches Pro and the hint packs.
+
 ## Tests
 
 ```bash
