@@ -2,7 +2,7 @@ import AppTrackingTransparency
 import Foundation
 import Shared
 
-/// The native store and ad services, created once at launch and handed to the shared layer.
+/// The native store, ad and push services, created once at launch and handed to the shared layer.
 @MainActor
 enum AppServices {
     // Google's sample ad units (test ads only); the real ones come with the production setup.
@@ -12,16 +12,21 @@ enum AppServices {
 
     private(set) static var ads: GoogleAdService?
     private(set) static var billing: RevenueCatStoreBilling?
+    private(set) static var push: ApplePushMessaging?
 
-    /// Starts Koin with the RevenueCat and Google Mobile Ads implementations.
+    /// Starts Koin with the RevenueCat, Google Mobile Ads and Firebase implementations.
     static func start() {
         let key = (Bundle.main.object(forInfoDictionaryKey: "RevenueCatAPIKey") as? String) ?? ""
         let billing = RevenueCatStoreBilling(apiKey: key.trimmingCharacters(in: .whitespaces))
         let ads = GoogleAdService(rewardedUnitId: rewardedUnit, interstitialUnitId: interstitialUnit, nativeUnitId: nativeUnit)
         self.billing = billing
         self.ads = ads
+        // Configures Firebase, which push needs.
+        let analytics = FirebaseAnalyticsSender()
+        let push = ApplePushMessaging()
+        self.push = push
         KoinHelperKt.doInitKoin(
-            billing: billing, ads: ads, analytics: FirebaseAnalyticsSender(),
+            billing: billing, ads: ads, push: push, analytics: analytics,
             environment: Bundle.main.object(forInfoDictionaryKey: "NonocraftEnvironment") as? String
         )
     }

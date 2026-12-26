@@ -39,18 +39,19 @@ import com.neilb.nonocraft.presentation.screens.profile.follow.FollowListViewMod
 import com.neilb.nonocraft.presentation.screens.leaderboard.LeaderboardViewModel
 import com.neilb.nonocraft.domain.platform.AdService
 import com.neilb.nonocraft.domain.platform.AnalyticsSender
+import com.neilb.nonocraft.domain.platform.PushMessaging
 import com.neilb.nonocraft.domain.platform.StoreBilling
 import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 import kotlin.reflect.KClass
 
 /**
- * Starts Koin for the iOS app; call once from `NonocraftApp.init` with the Swift RevenueCat and
- * Google Mobile Ads implementations.
+ * Starts Koin for the iOS app; call once from `NonocraftApp.init` with the Swift RevenueCat,
+ * Google Mobile Ads and Firebase implementations.
  */
 /** [environment] is Info.plist `NonocraftEnvironment` ("staging" / "production"). */
-fun doInitKoin(billing: StoreBilling, ads: AdService, analytics: AnalyticsSender, environment: String?) {
-    initKoin(environment = AppEnvironment.from(environment), billing = billing, ads = ads, analytics = analytics)
+fun doInitKoin(billing: StoreBilling, ads: AdService, push: PushMessaging, analytics: AnalyticsSender, environment: String?) {
+    initKoin(environment = AppEnvironment.from(environment), billing = billing, ads = ads, push = push, analytics = analytics)
 }
 
 /** The avatar drawn from [puzzleId] (cached), for rows whose ViewModel doesn't load avatars; null when it fails. */

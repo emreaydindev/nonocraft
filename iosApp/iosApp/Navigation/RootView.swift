@@ -67,6 +67,24 @@ struct RootView: View {
         .alert(L10n.string("auth_password_updated"), isPresented: $showPasswordUpdated) {
             Button(L10n.string("common_ok"), role: .cancel) {}
         }
+        // Push (D§7): the permission question after the first solved daily, the device's token, and reminder taps.
+        .task {
+            guard let push = AppServices.push else { return }
+            push.onTokenChanged = { appViewModel.syncPush() }
+            push.onOpened = { link in openNotification(link) }
+            for await isDue in appViewModel.pushPrompt where isDue.boolValue {
+                await push.requestPermission()
+                appViewModel.onPushPromptHandled()
+            }
+        }
+        // Notifications may have been allowed in the iPhone's Settings meanwhile.
+        .onChange(of: scenePhase, initial: true) {
+            guard scenePhase == .active, let push = AppServices.push else { return }
+            Task {
+                await push.refresh()
+                appViewModel.syncPush()
+            }
+        }
         // No connection: a slim strip over the dashboard (the game, a full-screen cover, has its own badge).
         .safeAreaInset(edge: .top, spacing: 0) {
             if isOffline && phase == .dashboard { OfflineBanner() }
@@ -94,6 +112,15 @@ struct RootView: View {
             }
         } message: {
             Text(L10n.string("error_session_expired"))
+        }
+    }
+
+    /// The daily reminder opens the app where today's puzzle is; a share link opens its puzzle.
+    private func openNotification(_ link: String?) {
+        if link == "nonocraft://daily" {
+            appViewModel.onReminderOpened()
+        } else if let link {
+            _ = appViewModel.openLink(url: link)
         }
     }
 

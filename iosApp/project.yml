@@ -42,6 +42,8 @@ targets:
         product: FirebaseAnalyticsCore
       - package: Firebase
         product: FirebaseCrashlytics
+      - package: Firebase
+        product: FirebaseMessaging
     info:
       path: iosApp/Info.plist
       properties:
@@ -76,6 +78,8 @@ targets:
         FirebaseCrashlyticsCollectionEnabled: false
         FirebaseAutomaticScreenReportingEnabled: false
         FirebaseAppDelegateProxyEnabled: false
+        # No push token before the player allows notifications (D§7).
+        FirebaseMessagingAutoInitEnabled: false
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE: false
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA: false
         GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS: false
@@ -91,6 +95,8 @@ targets:
     entitlements:
       path: iosApp/Nonocraft.entitlements
       properties:
+        # Xcode turns this into "production" when it signs for TestFlight and the App Store.
+        aps-environment: development
         com.apple.developer.applesignin: [Default]
         com.apple.developer.associated-domains: ["applinks:nonocraft.emreaydin.dev", "applinks:staging.nonocraft.emreaydin.dev"]
     settings:

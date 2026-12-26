@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct NonocraftApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
         AppServices.start()

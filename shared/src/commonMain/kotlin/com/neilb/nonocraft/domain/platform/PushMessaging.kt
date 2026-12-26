@@ -1,7 +1,7 @@
 package com.neilb.nonocraft.domain.platform
 
 /**
- * The platform's push service (FCM on Android; on iOS once APNs is set up). Shared code asks it for the
+ * The platform's push service (Firebase Cloud Messaging on both). Shared code asks it for the
  * device token and whether the system lets the app show notifications; the native side asks for the
  * permission itself.
  */
@@ -12,7 +12,7 @@ interface PushMessaging {
     /** The current device token, or null when push isn't available (no Firebase config, no Play services). */
     suspend fun token(): String?
 
-    /** True when notifications can be shown (Android 13+ permission granted, channel not blocked). */
+    /** True when notifications can be shown (permission granted, channel not blocked). */
     fun notificationsAllowed(): Boolean
 }
 
