@@ -7,7 +7,7 @@ Copy each block into Play Console › Grow › Store presence › Main store lis
 **Name**
 
 ```
-Nonocraft: Nonogram Puzzles
+Nonocraft: Solve and Design
 ```
 
 **Short description**
@@ -54,7 +54,7 @@ New to nonograms? A short tutorial shows you everything in a minute.
 **Ad**
 
 ```
-Nonocraft: Nonogram Bulmaca
+Nonocraft: Çöz ve Tasarla
 ```
 
 **Kısa açıklama**
