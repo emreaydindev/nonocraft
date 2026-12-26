@@ -11,7 +11,7 @@ object Constants {
     /** The public web pages (store requirement: reachable without login), on this build's web host. */
     val PRIVACY_POLICY_URL: String get() = "https://${environment.webHost}/privacy"
     val TERMS_OF_SERVICE_URL: String get() = "https://${environment.webHost}/terms"
-    const val SUPPORT_EMAIL = "emreaydn+nonocraft-help@proton.me"
+    const val SUPPORT_EMAIL = "support@nonocraft.emreaydin.dev"
 
     /**
      * Economy numbers from DECISIONS.md §1, §3, §4 and §7, mirrored for display and offline play.
