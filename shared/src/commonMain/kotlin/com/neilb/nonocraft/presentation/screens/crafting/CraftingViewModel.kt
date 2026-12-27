@@ -153,9 +153,7 @@ class CraftingViewModel(
             is CraftingUiEvent.DeleteDraft -> delete(event.id)
             CraftingUiEvent.Leave -> if (_uiState.value.canSave) save()
             CraftingUiEvent.PaywallShown -> _uiState.update { it.copy(showPaywall = false) }
-            CraftingUiEvent.OpenPublish -> _uiState.update {
-                if (it.canPublish && it.publish == null) it.copy(publish = PublishSheet(), isSignedIn = signedIn()) else it
-            }
+            CraftingUiEvent.OpenPublish -> openPublish()
             CraftingUiEvent.DismissPublish -> dismissPublish()
             CraftingUiEvent.Publish -> publish()
             CraftingUiEvent.EmailVerified -> {
@@ -561,7 +559,7 @@ class CraftingViewModel(
 
     private fun apply(cells: List<List<Int>>) {
         if (cells == _uiState.value.cells) return
-        _uiState.update { it.copy(cells = cells, isDirty = true, check = null) }
+        _uiState.update { it.copy(cells = cells, isDirty = true) }
         scheduleCheck()
     }
 
@@ -577,7 +575,7 @@ class CraftingViewModel(
                 isAiColored = s.isAiColored,
                 selectedColor = it.selectedColor.coerceIn(1, s.palette.size - 1),
                 isDirty = true,
-                check = null,
+                check = it.check.takeIf { _ -> s.size == it.size }, // its cells belong to the old size
             )
         }
         scheduleCheck()
@@ -585,14 +583,30 @@ class CraftingViewModel(
 
     private fun snapshot(): Snapshot = _uiState.value.let { Snapshot(it.size, it.palette, it.cells, it.origin, it.isAiColored) }
 
-    /** Debounced so a drag over a 30×30 colour board checks once it settles. */
+    private fun openPublish() {
+        if (_uiState.value.isChecking) {
+            // Tapped right after a change: the board as it is now decides.
+            scheduleCheck(immediate = true)
+            viewModelScope.launch {
+                checkJob?.join()
+                if (!_uiState.value.isChecking) openPublish()
+            }
+            return
+        }
+        _uiState.update {
+            if (it.canPublish && it.publish == null) it.copy(publish = PublishSheet(), isSignedIn = signedIn()) else it
+        }
+    }
+
+    /** Waits for a pause in the drawing, so the message doesn't change with every cell. */
     private fun scheduleCheck(immediate: Boolean = false) {
         checkJob?.cancel()
         val cells = _uiState.value.cells
+        _uiState.update { it.copy(isChecking = true) }
         checkJob = viewModelScope.launch {
-            if (!immediate) delay(CHECK_DEBOUNCE_MS)
+            if (!immediate && cells.any { row -> row.any { it > 0 } }) delay(CHECK_DEBOUNCE_MS)
             val result = withContext(checkDispatcher) { PuzzleEditor.check(cells) }
-            _uiState.update { if (it.cells == cells) it.copy(check = result) else it }
+            _uiState.update { if (it.cells == cells) it.copy(check = result, isChecking = false) else it }
         }
     }
 
@@ -638,7 +652,7 @@ class CraftingViewModel(
         const val TITLE_MAX = 60
         const val DESCRIPTION_MAX = 280
         const val HISTORY_MAX = 100
-        const val CHECK_DEBOUNCE_MS = 200L
+        const val CHECK_DEBOUNCE_MS = 1_000L
         /** Palette size (background + 4 colours) for AI boards in colour mode. */
         const val AI_COLORS = 5
         /** A photo becomes its five main colours on the colour behind the subject. */

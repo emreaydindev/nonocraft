@@ -42,8 +42,7 @@ private struct CraftingContent: View {
                 if wide {
                     HStack(alignment: .top, spacing: 20) {
                         VStack(spacing: 10) {
-                            CheckLine(state: state, onEvent: onEvent)
-                            if !state.ai.isRunning { AiStatusView(state: state, onEvent: onEvent) }
+                            MessageLine(state: state, onEvent: onEvent)
                             EditorBoard(state: state, onEvent: onEvent)
                                 .aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -56,8 +55,7 @@ private struct CraftingContent: View {
                     ScrollViewReader { page in
                         ScrollView {
                             VStack(spacing: 14) {
-                                CheckLine(state: state, onEvent: onEvent).id("top")
-                                if !state.ai.isRunning { AiStatusView(state: state, onEvent: onEvent) }
+                                MessageLine(state: state, onEvent: onEvent).id("top")
                                 EditorBoard(state: state, onEvent: onEvent)
                                     .aspectRatio(1, contentMode: .fit)
                                     .frame(maxWidth: 560)
@@ -162,15 +160,37 @@ private struct CraftingContent: View {
     }
 }
 
+/// The line above the board. Its height never changes, so the board stays where it is while drawing.
+private struct MessageLine: View {
+    let state: CraftingUiState
+    let onEvent: (CraftingUiEvent) -> Void
+    @ScaledMetric private var twoLines: CGFloat = 40
+
+    var body: some View {
+        Group {
+            if !state.ai.isRunning, state.ai.error != nil || state.ai.notice != nil {
+                AiStatusView(state: state, onEvent: onEvent)
+            } else {
+                CheckLine(state: state, onEvent: onEvent)
+            }
+        }
+        .lineLimit(2)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: 560, alignment: .leading)
+        .frame(height: max(48, twoLines))
+    }
+}
+
 private struct CheckLine: View {
     let state: CraftingUiState
     let onEvent: (CraftingUiEvent) -> Void
     private var check: EditorCheck? { state.check }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { status; fixButton; guessButton }
-            VStack(spacing: 4) { status; HStack(spacing: 14) { fixButton; guessButton } }
+        HStack(spacing: 10) {
+            status.frame(maxWidth: .infinity, alignment: .leading)
+            fixButton.lineLimit(1).fixedSize()
+            guessButton
         }
     }
 
@@ -198,7 +218,9 @@ private struct CheckLine: View {
                 L10n.string(state.showsGuessCells ? "crafting_guess_hide" : "crafting_guess_show"),
                 systemImage: state.showsGuessCells ? "eye.slash" : "eye"
             ) { onEvent(CraftingUiEventToggleGuessCells.shared) }
-                .font(.app(13, .bold))
+                .labelStyle(.iconOnly)
+                .font(.app(17, .bold))
+                .frame(minWidth: 44, minHeight: 44)
                 .tint(.gameGold)
                 .disabled(state.ai.isRunning)
         }

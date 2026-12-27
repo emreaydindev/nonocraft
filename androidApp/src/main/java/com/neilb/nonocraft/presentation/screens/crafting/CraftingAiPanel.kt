@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import androidx.compose.foundation.text.TextAutoSize
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
@@ -202,7 +203,8 @@ internal fun AiStatus(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit
     ) {
         if (ai.isRunning) CircularProgressIndicator(Modifier.size(16.dp), color = NeonCyan, strokeWidth = 2.dp)
         Text(
-            text, modifier = Modifier.weight(1f), fontFamily = AppFont, fontSize = 13.sp,
+            text, modifier = Modifier.weight(1f), fontFamily = AppFont, lineHeight = 18.sp,
+            maxLines = 2, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.sp),
             color = when {
                 ai.error != null -> GameGold
                 ai.notice != null -> BrightGreen

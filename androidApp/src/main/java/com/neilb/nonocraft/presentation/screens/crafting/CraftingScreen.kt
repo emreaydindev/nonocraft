@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.TableRows
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import android.text.format.DateUtils
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberColorPatternSetting
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberBoardSpeech
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -226,8 +226,7 @@ fun CraftingContent(
                 if (wide) {
                     Row(Modifier.fillMaxSize().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column(Modifier.weight(1f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            CheckLine(state, onEvent)
-                            if (!state.ai.isRunning) AiStatus(state, onEvent)
+                            MessageLine(state, onEvent)
                             Spacer(Modifier.height(8.dp))
                             EditorBoard(state, onEvent, Modifier.weight(1f).aspectRatio(1f, matchHeightConstraintsFirst = true))
                         }
@@ -246,8 +245,7 @@ fun CraftingContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CheckLine(state, onEvent)
-                        if (!state.ai.isRunning) AiStatus(state, onEvent)
+                        MessageLine(state, onEvent)
                         EditorBoard(state, onEvent, Modifier.widthIn(max = 560.dp).fillMaxWidth().aspectRatio(1f))
                         Column(Modifier.widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Controls(state, onEvent)
@@ -289,35 +287,41 @@ fun CraftingContent(
     }
 }
 
+/** The line above the board. Its height never changes, so the board stays where it is while drawing. */
+@Composable
+private fun MessageLine(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit) {
+    val twoLines = with(LocalDensity.current) { 40.sp.toDp() }
+    Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(maxOf(48.dp, twoLines)), contentAlignment = Alignment.CenterStart) {
+        val showsAi = !state.ai.isRunning && (state.ai.error != null || state.ai.notice != null)
+        if (showsAi) AiStatus(state, onEvent) else CheckLine(state, onEvent)
+    }
+}
+
 @Composable
 private fun CheckLine(state: CraftingUiState, onEvent: (CraftingUiEvent) -> Unit) {
-    FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-        CheckStatus(state.check)
-        // Both buttons move to the next line together.
-        if (state.canAskAiHint || state.canShowGuessCells) Row {
-            if (state.canAskAiHint) {
-                TextButton(onClick = { onEvent(CraftingUiEvent.AskAiHint) }, enabled = !state.ai.isRunning) {
-                    Icon(Icons.Rounded.AutoFixHigh, null, tint = NeonCyan, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.crafting_ai_hint), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        CheckStatus(state.check, Modifier.weight(1f))
+        if (state.canAskAiHint) {
+            TextButton(onClick = { onEvent(CraftingUiEvent.AskAiHint) }, enabled = !state.ai.isRunning, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Icon(Icons.Rounded.AutoFixHigh, null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.crafting_ai_hint), color = NeonCyan, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
             }
-            if (state.canShowGuessCells) {
-                TextButton(onClick = { onEvent(CraftingUiEvent.ToggleGuessCells) }, enabled = !state.ai.isRunning) {
-                    Icon(if (state.showsGuessCells) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, null, tint = GameGold, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        stringResource(if (state.showsGuessCells) R.string.crafting_guess_hide else R.string.crafting_guess_show),
-                        color = GameGold, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                    )
-                }
+        }
+        if (state.canShowGuessCells) {
+            IconButton(onClick = { onEvent(CraftingUiEvent.ToggleGuessCells) }, enabled = !state.ai.isRunning) {
+                Icon(
+                    if (state.showsGuessCells) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    stringResource(if (state.showsGuessCells) R.string.crafting_guess_hide else R.string.crafting_guess_show),
+                    tint = GameGold, modifier = Modifier.size(20.dp),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun CheckStatus(check: EditorCheck?) {
+private fun CheckStatus(check: EditorCheck?, modifier: Modifier = Modifier) {
     val (icon, color, text) = when (check?.status) {
         null -> Triple(null, TextMuted, stringResource(R.string.crafting_check_running))
         EditorCheck.Status.Empty -> Triple(null, TextMuted, stringResource(R.string.crafting_check_empty))
@@ -326,12 +330,15 @@ private fun CheckStatus(check: EditorCheck?) {
         EditorCheck.Status.Ambiguous -> Triple(Icons.Rounded.WarningAmber, GameGold, stringResource(R.string.crafting_check_ambiguous))
     }
     Row(
-        Modifier.semantics(mergeDescendants = true) {},
+        modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icon != null) Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text, color = color, fontFamily = AppFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            text, color = color, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp,
+            maxLines = 2, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
+        )
     }
 }
 

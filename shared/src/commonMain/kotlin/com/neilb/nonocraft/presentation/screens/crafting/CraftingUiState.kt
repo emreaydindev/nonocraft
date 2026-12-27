@@ -95,8 +95,10 @@ data class CraftingUiState(
     val selectedColor: Int = 1,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
-    /** Null while the check runs after an edit. */
+    /** After an edit the last result stays until the new one is in, so nothing blinks while drawing. Null on a board just opened. */
     val check: EditorCheck? = EditorCheck(EditorCheck.Status.Empty),
+    /** [check] is still the one from before the last edit. */
+    val isChecking: Boolean = false,
     /** The player asked to see the cells that need guessing; off at first, a board full of dots looks scary. */
     val showsGuessCells: Boolean = false,
     val isPro: Boolean = false,
@@ -126,7 +128,9 @@ data class CraftingUiState(
     val canPublish: Boolean get() = check?.isSolvable == true && filledCount > 0
     /** Empty rows and columns to point at on the board: only the last few, not on a drawing just started. */
     val markedEmptyRows: Set<Int> get() = check?.emptyRows?.takeIf { check.emptyLineCount <= MAX_MARKED_LINES }.orEmpty()
+        .filterTo(mutableSetOf()) { r -> cells[r].all { it == 0 } }
     val markedEmptyCols: Set<Int> get() = check?.emptyCols?.takeIf { check.emptyLineCount <= MAX_MARKED_LINES }.orEmpty()
+        .filterTo(mutableSetOf()) { c -> cells.all { it[c] == 0 } }
     val hasTitle: Boolean get() = title.isNotBlank()
     val isColored: Boolean get() = palette.size > 2
     val canAddColor: Boolean get() = isColored && palette.size <= PuzzleEditor.MAX_COLORS

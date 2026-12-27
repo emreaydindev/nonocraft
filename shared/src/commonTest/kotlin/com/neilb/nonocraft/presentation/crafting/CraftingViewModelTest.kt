@@ -55,6 +55,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -297,9 +298,19 @@ class CraftingViewModelTest {
         val vm = vm()
         vm.onEvent(E.SetSize(5))
         for (i in 0 until 5) vm.tap(i, i)
-        assertNull(vm.uiState.value.check, "pending while the debounce runs")
+        assertTrue(vm.uiState.value.isChecking, "pending while the debounce runs")
         advanceUntilIdle()
         assertEquals(EditorCheck.Status.Ambiguous, vm.uiState.value.check?.status)
+        // The next cell doesn't take the message away; only a new result after a pause changes it.
+        vm.tap(0, 1)
+        advanceTimeBy(900)
+        vm.tap(0, 1)
+        advanceTimeBy(900)
+        assertTrue(vm.uiState.value.isChecking)
+        assertEquals(EditorCheck.Status.Ambiguous, vm.uiState.value.check?.status)
+        assertTrue(vm.uiState.value.canShowGuessCells)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isChecking)
         vm.onEvent(E.SelectTool(EditorTool.Fill))
         vm.tap(4, 0)
         advanceUntilIdle()
@@ -605,6 +616,20 @@ class CraftingViewModelTest {
         vm.tap(0, 0)
         advanceUntilIdle()
         assertTrue(vm.uiState.value.canPublish)
+        // Publish right after a change checks the board as it is now, not the last result.
+        vm.onEvent(E.SelectTool(EditorTool.Eraser))
+        vm.tap(1, 4); vm.tap(1, 3)
+        assertTrue(vm.uiState.value.canPublish)
+        vm.onEvent(E.OpenPublish)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.publish)
+        assertFalse(vm.uiState.value.canPublish)
+        vm.onEvent(E.Undo); vm.onEvent(E.Undo)
+        vm.onEvent(E.OpenPublish)
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.publish)
+        vm.onEvent(E.DismissPublish)
+        vm.onEvent(E.SelectTool(EditorTool.Column))
         vm.tap(4, 0) // the same column again clears it
         assertEquals(4, vm.uiState.value.filledCount)
     }
