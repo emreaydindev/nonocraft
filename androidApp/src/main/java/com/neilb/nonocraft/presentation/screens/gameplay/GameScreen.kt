@@ -743,10 +743,6 @@ private fun handleGameKey(event: KeyEvent, state: GameUiState, viewModel: GameVi
             true
         }
         Key.X -> { if (isDown) viewModel.toggleCrossMode(true); true }
-        Key.Backspace, Key.Delete -> {
-            if (isDown) ViewModelCellActions(viewModel).clear(state.cursorRow, state.cursorCol)
-            true
-        }
         Key.H -> { if (isDown && event.nativeKeyEvent.repeatCount == 0) viewModel.useHint(); true }
         else -> {
             val digit = event.nativeKeyEvent.unicodeChar.toChar().digitToIntOrNull()
@@ -833,7 +829,7 @@ private fun GameTopBar(
 
 /**
  * Single-cell moves for TalkBack and the keyboard, made from the view model's own moves (pick a tool, touch
- * the cell); the player's tool is put back afterwards. Crossing a crossed cell clears it.
+ * the cell); the player's tool is put back afterwards.
  */
 private class ViewModelCellActions(private val viewModel: GameViewModel) : BoardCellActions {
     override fun fill(row: Int, col: Int, colorIndex: Int) {
@@ -846,10 +842,6 @@ private class ViewModelCellActions(private val viewModel: GameViewModel) : Board
 
     override fun cross(row: Int, col: Int) {
         if (cellValue(row, col) == 0) withCrossTool { viewModel.onCellClicked(row, col) }
-    }
-
-    override fun clear(row: Int, col: Int) {
-        if (cellValue(row, col) == -1) withCrossTool { viewModel.onCellClicked(row, col) }
     }
 
     private fun cellValue(row: Int, col: Int): Int? = viewModel.state.value.userGrid.getOrNull(row)?.getOrNull(col)

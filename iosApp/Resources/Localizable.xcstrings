@@ -1640,23 +1640,6 @@
         }
       }
     },
-    "board_clear" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temizle"
-          }
-        }
-      }
-    },
     "board_clue_column" : {
       "extractionState" : "manual",
       "localizations" : {

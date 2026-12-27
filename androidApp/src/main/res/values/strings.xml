@@ -375,7 +375,6 @@
     <string name="board_mark_with_tool">Mark with the selected tool</string>
     <string name="board_fill_color">Fill: %1$s</string>
     <string name="board_cross">Place cross</string>
-    <string name="board_clear">Clear</string>
     <string name="color_black">black</string>
     <string name="color_white">white</string>
     <string name="color_grey">grey</string>

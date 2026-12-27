@@ -527,9 +527,6 @@ struct GameScreen: View {
         case "x":
             if isDown { viewModel.toggleCrossMode(isCross: true) }
             return .handled
-        case .delete, .deleteForward:
-            if isDown { cellActions.clear(Int(state.cursorRow), Int(state.cursorCol)) }
-            return .handled
         case "h":
             if isDown { viewModel.useHint() }
             return .handled
@@ -570,9 +567,6 @@ struct GameScreen: View {
             },
             cross: { row, col in
                 if value(row, col) == 0 { withCrossTool { viewModel.onCellClicked(row: Int32(row), col: Int32(col)) } }
-            },
-            clear: { row, col in
-                if value(row, col) == -1 { withCrossTool { viewModel.onCellClicked(row: Int32(row), col: Int32(col)) } }
             }
         )
     }

@@ -31,7 +31,6 @@ class BoardSemanticsTest {
     private val actions = object : BoardCellActions {
         override fun fill(row: Int, col: Int, colorIndex: Int) { moves += "fill $row $col $colorIndex" }
         override fun cross(row: Int, col: Int) { moves += "cross $row $col" }
-        override fun clear(row: Int, col: Int) { moves += "clear $row $col" }
     }
 
     private fun setBoard(palette: List<String>, userGrid: List<List<Int>>) {
@@ -91,14 +90,13 @@ class BoardSemanticsTest {
             listOf("Fill: colour 1, red", "Fill: colour 2, blue", "Place cross"),
             customActionLabels("Row 1, column 1")
         )
-        assertEquals(listOf("Fill: colour 1, red", "Fill: colour 2, blue", "Clear"), customActionLabels("Row 1, column 2"))
+        assertEquals(emptyList<String>(), customActionLabels("Row 1, column 2"))
         assertEquals(emptyList<String>(), customActionLabels("Row 1, column 3"))
 
         runCustomAction("Row 1, column 1", "Fill: colour 2, blue")
         runCustomAction("Row 1, column 1", "Place cross")
-        runCustomAction("Row 1, column 2", "Clear")
         composeRule.onNodeWithContentDescription("Row 2, column 3").performClick()
-        assertEquals(listOf("fill 0 0 2", "cross 0 0", "clear 0 1", "tap 1 2"), moves)
+        assertEquals(listOf("fill 0 0 2", "cross 0 0", "tap 1 2"), moves)
     }
 
     @Test

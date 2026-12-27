@@ -38,8 +38,7 @@ final class BoardAccessibilityTests: XCTestCase {
             onCellTouched: { [unowned self] row, col in moves.append("tap \(row) \(col)") },
             cellActions: BoardCellActions(
                 fill: { [unowned self] row, col, color in moves.append("fill \(row) \(col) \(color)") },
-                cross: { [unowned self] row, col in moves.append("cross \(row) \(col)") },
-                clear: { [unowned self] row, col in moves.append("clear \(row) \(col)") }
+                cross: { [unowned self] row, col in moves.append("cross \(row) \(col)") }
             ),
             exposesCells: true
         )
@@ -100,14 +99,13 @@ final class BoardAccessibilityTests: XCTestCase {
     func testEmptyCellOffersFillPerColourAndCross() throws {
         render(paletteHex: ["#FF0000", "#0000FF"], userGrid: [[0, -1, 2], [0, 0, 0], [0, 0, 0]])
         XCTAssertEqual(try actionNames("Row 1, column 1"), ["Fill: colour 1, red", "Fill: colour 2, blue", "Place cross"])
-        XCTAssertEqual(try actionNames("Row 1, column 2"), ["Fill: colour 1, red", "Fill: colour 2, blue", "Clear"])
+        XCTAssertEqual(try actionNames("Row 1, column 2"), [])
         XCTAssertEqual(try actionNames("Row 1, column 3"), [])
 
         try perform("Fill: colour 2, blue", on: "Row 1, column 1")
         try perform("Place cross", on: "Row 1, column 1")
-        try perform("Clear", on: "Row 1, column 2")
         XCTAssertTrue(try element("Row 2, column 3").accessibilityActivate())
-        XCTAssertEqual(moves, ["fill 0 0 2", "cross 0 0", "clear 0 1", "tap 1 2"])
+        XCTAssertEqual(moves, ["fill 0 0 2", "cross 0 0", "tap 1 2"])
     }
 
     func testSingleColourPuzzleSaysFillAndDoesNotNameTheColour() throws {

@@ -17,7 +17,7 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 - **Design Studio (crafting):** pen, eraser, fill, row / column fill, mirror (its state is named on every change), undo, up to 12 custom colours, sizes, local drafts, AI tools, publishing. Works offline except AI and publishing.
 
 ## Things to know before changing something
-- Filled cells are final and a finished line crosses its remaining cells (`BoardLines`, `GameViewModel`); the stick's pace lives in shared `StickPacer`.
+- Filled and crossed cells are final (a wrong cross costs a heart like a wrong fill) and a finished line crosses its remaining cells (`BoardLines`, `GameViewModel`); the stick's pace lives in shared `StickPacer`.
 - Community posts always show the real drawing (D§10). Only levels and dailies (`PostItem.isOfficial`) hide it behind a `CoverPattern` until solved: `PostItem.showsPicture()`.
 - `PuzzleOrigin` + `isAiColored` say how a drawing was made. The editor keeps them in its undo `Snapshot`, in `CraftDraft` and sends them on publish; `madeWith()` gives the label (`MadeWithLabel`), null when unknown and for levels and dailies. Any new way to fill the board must set the origin.
 - `ChapterTheme` holds the 100 chapters (EN/TR name, emoji, colours), copied from the backend's `chapters.ts`: change both together; `AppTheme` has a Pro Gold theme.

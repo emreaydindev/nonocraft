@@ -374,7 +374,6 @@
     <string name="board_mark_with_tool">Seçili araçla işaretle</string>
     <string name="board_fill_color">Doldur: %1$s</string>
     <string name="board_cross">Çarpı koy</string>
-    <string name="board_clear">Temizle</string>
     <string name="color_black">siyah</string>
     <string name="color_white">beyaz</string>
     <string name="color_grey">gri</string>

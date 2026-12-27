@@ -23,17 +23,16 @@ import com.neilb.nonocraft.domain.model.Puzzle
 import com.neilb.nonocraft.presentation.screens.gameplay.BoardViewport
 import kotlin.math.roundToInt
 
-/** Fill, cross and clear one cell without drawing (TalkBack custom actions), built on the view model's moves. */
+/** Fill and cross one cell without drawing (TalkBack custom actions), built on the view model's moves. */
 interface BoardCellActions {
     fun fill(row: Int, col: Int, colorIndex: Int)
     fun cross(row: Int, col: Int)
-    fun clear(row: Int, col: Int)
 }
 
 /**
  * Invisible TalkBack nodes over the drawn board: one per clue line ("Row 3: 1, 1, 1") and one per cell
  * ("Row 3, column 2" with its state). A double tap uses the current tool like a touch; the custom actions
- * fill with any palette colour, cross an empty cell or clear a cross. They take no touches, so drawing on
+ * fill with any palette colour, or cross an empty cell. They take no touches, so drawing on
  * the board is unchanged. TalkBack reads them top to bottom: column clues, then each row's clue and cells.
  * On a zoomed board only the lines and cells in view get nodes (TalkBack users start fitted, see
  * zoomed in by hand).
@@ -114,10 +113,10 @@ private fun BoardCellNode(
             .semantics {
                 contentDescription = position
                 stateDescription = state
-                // Filled cells are final; empty and crossed ones take moves.
-                if (value <= 0) {
+                // Filled and crossed cells are final.
+                if (value == 0) {
                     onClick(label = res.getString(R.string.board_mark_with_tool)) { onCellClick(row, col); true }
-                    if (cellActions != null) customActions = cellActionsFor(row, col, value, palette, cellActions, speech, res)
+                    if (cellActions != null) customActions = cellActionsFor(row, col, palette, cellActions, speech, res)
                 }
             }
     )
@@ -126,7 +125,6 @@ private fun BoardCellNode(
 private fun cellActionsFor(
     row: Int,
     col: Int,
-    value: Int,
     palette: List<String>,
     actions: BoardCellActions,
     speech: BoardSpeech,
@@ -137,6 +135,5 @@ private fun cellActionsFor(
         val label = if (colorCount > 1) res.getString(R.string.board_fill_color, speech.colorLabel(colorIndex, palette)) else res.getString(R.string.game_fill)
         add(CustomAccessibilityAction(label) { actions.fill(row, col, colorIndex); true })
     }
-    if (value == 0) add(CustomAccessibilityAction(res.getString(R.string.board_cross)) { actions.cross(row, col); true })
-    if (value < 0) add(CustomAccessibilityAction(res.getString(R.string.board_clear)) { actions.clear(row, col); true })
+    add(CustomAccessibilityAction(res.getString(R.string.board_cross)) { actions.cross(row, col); true })
 }

@@ -269,11 +269,8 @@ class GameViewModel(
     private var cursorHideJob: Job? = null
     private var countdownJob: Job? = null
     private var draftJob: Job? = null
-    /** One press or drag. Its first cell decides what the whole stroke does. */
+    /** One press or drag. */
     private class Stroke {
-        var visited = 0
-        /** Cross tool: true clears crosses, false places them; null until the first cell. */
-        var clears: Boolean? = null
         /** A mistake ends the stroke, so sliding on can't cost more hearts. */
         var isBlocked = false
     }
@@ -284,8 +281,6 @@ class GameViewModel(
     /** The player made a move here (crosses the game placed itself don't count). */
     private var hasMoved = false
     private var winDismissHandled = false
-    /** Cells marked by a mistake (or revealed empty by a hint): tapping them again never costs another heart. */
-    private val settledEmpty = mutableSetOf<Pair<Int, Int>>()
 
     private val gameId: String? = savedStateHandle["gameId"]
     private val requestedMode: GameMode = GameMode.fromApi(savedStateHandle.get<String>("mode"))
@@ -562,10 +557,6 @@ class GameViewModel(
 
     /** Starts the board, from [draft] when it continues one. */
     private fun begin(puzzle: Puzzle, base: GameUiState, draft: GameDraft? = null) {
-        settledEmpty.clear()
-        // Drafts of older versions also locked cells that only had the wrong colour: those open again.
-        val (settled, locked) = draft?.settledCells.orEmpty().map { (it / puzzle.size) to (it % puzzle.size) }.partition { (r, c) -> puzzle.grid[r][c] == 0 }
-        settledEmpty += settled
         ownsDraft = draft != null
         hasMoved = false
         touchStroke = null
@@ -593,7 +584,8 @@ class GameViewModel(
             showsZoomHint = BoardViewport.isZoomable(puzzle.size) && !observePreferences().value.zoomHintSeen,
         )
         val board = (draft?.userGrid ?: List(puzzle.size) { List(puzzle.size) { 0 } }).map { it.toMutableList() }
-        locked.forEach { (r, c) -> if (board[r][c] < 0) board[r][c] = 0 }
+        // Older versions let a cross stand on a cell of the picture; crosses are final now, so those open again.
+        for (r in board.indices) for (c in board[r].indices) if (board[r][c] < 0 && puzzle.grid[r][c] > 0) board[r][c] = 0
         crossLeftovers(board, puzzle.grid, puzzle.grid.indices, puzzle.grid.indices)
         setBoard(board, puzzle.grid)
         reported()?.let { track(AnalyticsEvent.PuzzleStarted(it, isResumed = draft != null)) }
@@ -637,11 +629,10 @@ class GameViewModel(
         }
     }
 
-    /** Crosses what is left in lines that are finished. Those cells are settled: they can't be changed any more. */
+    /** Crosses what is left in lines that are finished. */
     private fun crossLeftovers(board: List<MutableList<Int>>, solution: List<List<Int>>, rows: Iterable<Int>, cols: Iterable<Int>) {
         for ((r, c) in BoardLines.leftovers(board, solution, rows, cols)) {
             board[r][c] = -1
-            settledEmpty += r to c
         }
     }
 
@@ -755,9 +746,8 @@ class GameViewModel(
     }
 
     /**
-     * A move on one cell. Filled cells are final: a fill is checked at once, so there is nothing to undo.
-     * Inside a [stroke] the cross tool only does what its first cell did (place or clear), and the fill
-     * tool passes over crosses; a single tap may still fill a crossed cell.
+     * A move on one cell. Every mark is checked at once and final, a cross like a fill, so there is nothing
+     * to undo; a [stroke] passes over cells that already have a mark.
      */
     private fun handleCellInteraction(row: Int, col: Int, stroke: Stroke?) {
         val cs = _state.value
@@ -765,30 +755,18 @@ class GameViewModel(
         if (cs.phase != GamePhase.PLAYING) return
         val currentGrid = cs.userGrid.map { it.toMutableList() }
         val targetValue = puzzle.grid[row][col]
-        val currentValue = currentGrid[row][col]
-        val isFirstOfStroke = stroke == null || stroke.visited == 0
-        if (stroke != null) {
-            if (stroke.isBlocked) return
-            stroke.visited++
-            if (stroke.clears == null) stroke.clears = currentValue == -1 && row to col !in settledEmpty
-        }
-        if (currentValue != 0 && currentValue != -1) return
-        if (row to col in settledEmpty) return
-        if (cs.isCrossMode) {
-            val clears = stroke?.clears ?: (currentValue == -1)
-            if (clears != (currentValue == -1)) return
-            currentGrid[row][col] = if (clears) 0 else -1
-            hasMoved = true
+        if (stroke?.isBlocked == true || currentGrid[row][col] != 0) return
+        hasMoved = true
+        if (cs.isCrossMode && targetValue == 0) {
+            currentGrid[row][col] = -1
             setBoard(currentGrid, puzzle.grid) // a cross can settle which number a run belongs to
             emit(GameEvent.TriggerTickHaptic)
             emit(GameEvent.PlaySound(SoundEffect.CROSS))
             saveDraftSoon()
             return
         }
-        if (currentValue == -1 && !isFirstOfStroke) return
-        hasMoved = true
         val selectedColor = cs.selectedColorIndex
-        if (targetValue == selectedColor) {
+        if (!cs.isCrossMode && targetValue == selectedColor) {
             currentGrid[row][col] = selectedColor
             crossLeftovers(currentGrid, puzzle.grid, listOf(row), listOf(col))
             setBoard(currentGrid, puzzle.grid)
@@ -801,11 +779,10 @@ class GameViewModel(
             saveDraftSoon()
             return
         }
-        // A mistake costs a heart. An empty cell is crossed for good, so it can't cost another; a cell of
-        // another colour stays open, or the picture could never be finished.
+        // A mistake costs a heart. A filled empty cell is crossed for good, so it can't cost another; a cell of
+        // the picture (wrongly crossed, or another colour) stays open, or the picture could never be finished.
         stroke?.isBlocked = true
         currentGrid[row][col] = if (targetValue == 0) -1 else 0
-        if (targetValue == 0) settledEmpty += row to col
         val mistakes = cs.mistakes + 1
         setBoard(currentGrid, puzzle.grid)
         _state.update { it.copy(mistakes = mistakes) }
@@ -942,7 +919,6 @@ class GameViewModel(
         val puzzle = _state.value.puzzle ?: return
         val grid = _state.value.userGrid.map { it.toMutableList() }
         grid[row][col] = if (value > 0) value else -1
-        if (value <= 0) settledEmpty += row to col
         hasMoved = true
         crossLeftovers(grid, puzzle.grid, listOf(row), listOf(col))
         setBoard(grid, puzzle.grid)
@@ -1143,7 +1119,6 @@ class GameViewModel(
                 puzzleId = puzzle.id,
                 sessionId = session?.id,
                 puzzleGrid = puzzle.grid.takeIf { RANDOM_ID.matches(id) },
-                settledCells = settledEmpty.map { (r, c) -> r * puzzle.size + c }.sorted(),
                 offlineSessionId = offlineSessionId,
             )
         )

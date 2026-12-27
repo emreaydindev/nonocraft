@@ -781,23 +781,39 @@ class GameViewModelEconomyTest {
         vm.toggleCrossMode(true)
         vm.onCellClicked(0, 0)
         assertEquals(listOf(true, false), vm.state.value.rowCluesDone[0])
-        vm.onCellClicked(0, 0)
-        assertEquals(listOf(false, false), vm.state.value.rowCluesDone[0])
     }
 
     @Test
-    fun aCrossStrokeOnlyPlacesOrOnlyClears() = test {
+    fun aRightCrossIsFinal() = test {
         val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 1), listOf(1, 1, 1)))
         vm.toggleCrossMode(true)
         vm.onCellClicked(1, 1)
+        vm.onCellClicked(1, 1)
+        vm.selectColor(1)
+        vm.onCellClicked(1, 1)
+        assertEquals(listOf(0, -1, 0), vm.state.value.userGrid[1])
+        assertEquals(0, vm.state.value.mistakes)
+    }
+
+    @Test
+    fun aWrongCrossCostsAHeartAndIsNotPlaced() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 1), listOf(1, 1, 1)))
+        vm.toggleCrossMode(true)
         vm.onStrokeStart()
-        vm.onCellClicked(1, 0); vm.onCellClicked(1, 1)
+        vm.onCellClicked(1, 0); vm.onCellClicked(1, 1); vm.onCellClicked(1, 2); vm.onCellClicked(2, 2)
         vm.onStrokeEnd()
         assertEquals(listOf(-1, -1, 0), vm.state.value.userGrid[1])
-        vm.onStrokeStart()
-        vm.onCellClicked(1, 1); vm.onCellClicked(1, 0); vm.onCellClicked(1, 2)
-        vm.onStrokeEnd()
-        assertEquals(listOf(0, 0, 0), vm.state.value.userGrid[1])
+        assertEquals(1, vm.state.value.mistakes, "the stroke ends at its first mistake")
+        vm.selectColor(1)
+        vm.onCellClicked(1, 2)
+        assertEquals(1, vm.state.value.userGrid[1][2])
+    }
+
+    @Test
+    fun aWrongCrossFromAnOlderVersionOpensAgain() = test {
+        drafts.save(GameDraft(gameId = "p1", size = 3, progressPercent = 0, savedAtMillis = 1, userGrid = listOf(listOf(-1, 0, 0), listOf(-1, 0, 0), listOf(0, 0, 0)), sessionId = "s1", mode = "classic", puzzleId = "p1"))
+        val vm = vm("p1", grid = big)
+        assertEquals(listOf(0, -1), vm.state.value.userGrid.take(2).map { it[0] })
     }
 
     @Test
@@ -1088,7 +1104,6 @@ class GameViewModelEconomyTest {
         assertEquals(33, draft.progressPercent)
         // The wrong cell, plus the rest of the column the fill finished.
         assertEquals(listOf(listOf(1, 0, 0), listOf(-1, -1, 0), listOf(-1, 0, 0)), draft.userGrid)
-        assertEquals(listOf(3, 4, 6), draft.settledCells.sorted())
         leave(vm)
         runCurrent()
         assertEquals(false, "abandon" in economy.calls)
@@ -1213,7 +1228,7 @@ class GameViewModelEconomyTest {
 
     @Test
     fun aDraftSavedOnTheReviveSheetComesBackToIt() = test {
-        drafts.save(GameDraft(gameId = "p1", size = 3, progressPercent = 0, savedAtMillis = 1, userGrid = listOf(listOf(0, 0, 0), listOf(-1, -1, -1), listOf(0, 0, 0)), mistakes = 3, sessionId = "s1", mode = "classic", puzzleId = "p1", settledCells = listOf(3, 4, 5)))
+        drafts.save(GameDraft(gameId = "p1", size = 3, progressPercent = 0, savedAtMillis = 1, userGrid = listOf(listOf(0, 0, 0), listOf(-1, -1, -1), listOf(0, 0, 0)), mistakes = 3, sessionId = "s1", mode = "classic", puzzleId = "p1"))
         val vm = vm("p1", grid = big)
         assertEquals(GamePhase.OUT_OF_HEARTS, vm.state.value.phase)
     }

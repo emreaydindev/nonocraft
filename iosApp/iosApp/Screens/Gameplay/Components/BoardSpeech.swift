@@ -60,9 +60,8 @@ enum BoardSpeech {
     }
 }
 
-/// Fill, cross and clear one cell without drawing (VoiceOver custom actions and the keyboard).
+/// Fill and cross one cell without drawing (VoiceOver custom actions and the keyboard).
 struct BoardCellActions {
     let fill: (_ row: Int, _ col: Int, _ colorIndex: Int) -> Void
     let cross: (_ row: Int, _ col: Int) -> Void
-    let clear: (_ row: Int, _ col: Int) -> Void
 }

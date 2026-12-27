@@ -291,25 +291,21 @@ struct GameGridArea: View {
     }
 
     private func cellNode(row: Int, col: Int, value: Int, rect: CGRect) -> some View {
-        let isOpen = value <= 0
+        let isOpen = value == 0
         let colorCount = max(paletteHex.count, 1)
         return node
         .accessibilityLabel(BoardSpeech.cellPosition(row: row, col: col))
         .accessibilityValue(BoardSpeech.cellState(value, paletteHex: paletteHex))
-        // Filled cells are final; empty and crossed ones take moves.
+        // Filled and crossed cells are final.
         .accessibilityAddTraits(isOpen ? .isButton : [])
         .accessibilityAction {
             if isOpen { onCellTouched(row, col) }
         }
         // SwiftUI hands these to VoiceOver last-declared first, so they are declared in reverse to read
-        // "Fill" (each colour in palette order), then "Place cross" or "Clear", as on Android.
+        // "Fill" (each colour in palette order), then "Place cross", as on Android.
         .accessibilityActions {
             if isOpen, let cellActions {
-                if value == 0 {
-                    Button(L10n.string("board_cross")) { cellActions.cross(row, col) }
-                } else {
-                    Button(L10n.string("board_clear")) { cellActions.clear(row, col) }
-                }
+                Button(L10n.string("board_cross")) { cellActions.cross(row, col) }
                 ForEach(Array((1...colorCount).reversed()), id: \.self) { colorIndex in
                     Button(colorCount > 1 ? L10n.format("board_fill_color", BoardSpeech.colorLabel(colorIndex, paletteHex: paletteHex)) : L10n.string("game_fill")) {
                         cellActions.fill(row, col, colorIndex)
