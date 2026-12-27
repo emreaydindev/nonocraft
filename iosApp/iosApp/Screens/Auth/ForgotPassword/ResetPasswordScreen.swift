@@ -113,6 +113,6 @@ struct ResetPasswordScreen: View {
 
     private func submit() {
         guard canSubmit else { return }
-        model.viewModel.resetPassword(code: code, password: password)
+        model.viewModel.resetPassword(email: email, code: code, password: password)
     }
 }

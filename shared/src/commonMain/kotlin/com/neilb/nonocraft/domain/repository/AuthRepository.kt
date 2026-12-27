@@ -13,7 +13,7 @@ interface AuthRepository {
     suspend fun refreshToken(): Resource<AuthResult>
     suspend fun logout()
     suspend fun forgotPassword(email: String): Resource<Unit>
-    suspend fun resetPassword(token: String, password: String): Resource<Unit>
+    suspend fun resetPassword(email: String, code: String, password: String): Resource<Unit>
     suspend fun verifyEmail(token: String): Resource<Unit>
     suspend fun googleLogin(idToken: String): Resource<AuthResult>
     suspend fun appleLogin(identityToken: String, fullName: String?): Resource<AuthResult>

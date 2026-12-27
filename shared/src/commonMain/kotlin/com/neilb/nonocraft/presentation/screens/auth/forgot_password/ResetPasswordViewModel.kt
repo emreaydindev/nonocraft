@@ -64,10 +64,10 @@ class ResetPasswordViewModel(
         const val RESEND_SECONDS = 60
     }
 
-    fun resetPassword(code: String, password: String) {
+    fun resetPassword(email: String, code: String, password: String) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            when (val result = resetPasswordUseCase(code, password)) {
+            when (val result = resetPasswordUseCase(email, code, password)) {
                 is Resource.Success -> {
                     _state.update { it.copy(isLoading = false, isSuccess = true) }
                 }

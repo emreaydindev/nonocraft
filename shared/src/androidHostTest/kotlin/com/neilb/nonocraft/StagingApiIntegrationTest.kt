@@ -73,6 +73,17 @@ class StagingApiIntegrationTest {
     private fun <T> Resource<T>.describe(): String =
         if (this is Resource.Success) "Success" else "Error(${error})"
 
+    /**
+     * The reset request reaches the code check. A wrong code must answer INVALID_CODE; VALIDATION means
+     * the request itself is incomplete and no code would ever work.
+     */
+    @Test
+    fun resetPasswordRequest() = runBlocking {
+        if (!enabled) return@runBlocking
+        val reset = auth.resetPassword("nobody@example.com", "000000", "Password456")
+        assertEquals(ErrorCode.INVALID_CODE, (reset as? Resource.Error)?.error?.code, reset.describe())
+    }
+
     /** D§12: a silent guest plays on the server, signing up keeps the same account, logging in merges it. */
     @Test
     fun guestAccounts() = runBlocking {

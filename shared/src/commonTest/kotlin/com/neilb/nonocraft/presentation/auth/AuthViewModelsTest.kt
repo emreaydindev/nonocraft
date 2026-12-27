@@ -51,7 +51,7 @@ private class ScriptedAuth(var error: ErrorCode? = null, val outcome: GuestOutco
     override suspend fun googleLogin(idToken: String) = answer("google $idToken", signedIn)
     override suspend fun appleLogin(identityToken: String, fullName: String?) = answer("apple $identityToken $fullName", signedIn)
     override suspend fun forgotPassword(email: String) = answer("forgot $email", Unit)
-    override suspend fun resetPassword(token: String, password: String) = answer("reset $token", Unit)
+    override suspend fun resetPassword(email: String, code: String, password: String) = answer("reset $email $code", Unit)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -140,11 +140,12 @@ class AuthViewModelsTest {
 
         val reset = ResetPasswordViewModel(ResetPassword(auth), ForgotPassword(auth))
         auth.error = ErrorCode.INVALID_CODE
-        reset.resetPassword("123456", "new"); advanceUntilIdle()
+        reset.resetPassword("a@x", "123456", "new"); advanceUntilIdle()
         assertEquals(ErrorCode.INVALID_CODE, reset.state.value.error)
         auth.error = null
-        reset.resetPassword("654321", "new"); advanceUntilIdle()
+        reset.resetPassword("a@x", "654321", "new"); advanceUntilIdle()
         assertTrue(reset.state.value.isSuccess)
+        assertEquals("reset a@x 654321", auth.calls.last())
         assertNull(reset.state.value.error)
     }
 

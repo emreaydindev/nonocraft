@@ -68,6 +68,8 @@ data class ForgotPasswordRequest(
 
 @Serializable
 data class ResetPasswordRequest(
+    val email: String,
+    /** The 6-digit code from the mail. */
     val token: String,
     val password: String
 )

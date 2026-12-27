@@ -85,7 +85,7 @@ fun ResetPasswordScreen(
                     text = stringResource(R.string.auth_update_password),
                     enabled = canSubmit,
                     isLoading = state.isLoading,
-                    onClick = { viewModel.resetPassword(code, password) },
+                    onClick = { viewModel.resetPassword(email, code, password) },
                 )
             }) {
                 Text(

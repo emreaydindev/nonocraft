@@ -15,7 +15,7 @@ object NoGuestAuth : AuthRepository {
     override suspend fun refreshToken(): Resource<AuthResult> = Resource.Error(ErrorCode.NETWORK)
     override suspend fun logout() = Unit
     override suspend fun forgotPassword(email: String): Resource<Unit> = Resource.Error(ErrorCode.NETWORK)
-    override suspend fun resetPassword(token: String, password: String): Resource<Unit> = Resource.Error(ErrorCode.NETWORK)
+    override suspend fun resetPassword(email: String, code: String, password: String): Resource<Unit> = Resource.Error(ErrorCode.NETWORK)
     override suspend fun verifyEmail(token: String): Resource<Unit> = Resource.Error(ErrorCode.NETWORK)
     override suspend fun googleLogin(idToken: String): Resource<AuthResult> = Resource.Error(ErrorCode.NETWORK)
     override suspend fun appleLogin(identityToken: String, fullName: String?): Resource<AuthResult> = Resource.Error(ErrorCode.NETWORK)

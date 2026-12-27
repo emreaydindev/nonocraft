@@ -6,7 +6,7 @@ import com.neilb.nonocraft.domain.repository.AuthRepository
 class ResetPassword(
     private val repository: AuthRepository
 ) {
-    suspend operator fun invoke(token: String, password: String): Resource<Unit> {
-        return repository.resetPassword(token, password)
+    suspend operator fun invoke(email: String, code: String, password: String): Resource<Unit> {
+        return repository.resetPassword(email, code, password)
     }
 }

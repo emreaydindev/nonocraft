@@ -90,8 +90,8 @@ class AuthRepositoryImpl(
     override suspend fun forgotPassword(email: String): Resource<Unit> =
         safeApiCall { api.forgotPassword(ForgotPasswordRequest(email)) }
 
-    override suspend fun resetPassword(token: String, password: String): Resource<Unit> =
-        safeApiCall { api.resetPassword(ResetPasswordRequest(token, password)) }
+    override suspend fun resetPassword(email: String, code: String, password: String): Resource<Unit> =
+        safeApiCall { api.resetPassword(ResetPasswordRequest(email, code, password)) }
 
     override suspend fun verifyEmail(token: String): Resource<Unit> =
         safeApiCall { api.verifyEmail(VerifyEmailRequest(token)) }
