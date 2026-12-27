@@ -22,6 +22,8 @@ data class AiQuota(
     val features: Map<AiFeature, AiFeatureQuota>,
     /** Epoch ms of the next reset (00:00 UTC), when known. */
     val resetsAtMillis: Long?,
+    /** Rewarded ads that can each add one drawing now; 0 while the player still has drawings. */
+    val adDrawingsLeft: Int = 0,
 ) {
     operator fun get(feature: AiFeature): AiFeatureQuota = features[feature] ?: AiFeatureQuota(0, 0, 0)
 }

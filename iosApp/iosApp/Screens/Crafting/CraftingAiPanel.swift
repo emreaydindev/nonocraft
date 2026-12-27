@@ -47,7 +47,9 @@ struct AiToolsCard: View {
     private func rowButton(_ symbol: String, _ key: String, _ feature: AiFeature, enabled: Bool, highlight: Bool, action: @escaping () -> Void) -> some View {
         let ai = state.ai
         let proOnly = state.isProOnly(feature: feature)
-        let trailing = proOnly ? L10n.string("crafting_ai_pro") : state.isQuotaPending ? "" : L10n.format("crafting_ai_left", Int(ai.remaining(feature: feature)))
+        let trailing = proOnly ? L10n.string("crafting_ai_pro") : state.isQuotaPending ? ""
+            : feature == .generate && ai.canWatchAdToDraw ? L10n.string("crafting_ai_ad_more")
+            : L10n.format("crafting_ai_left", Int(ai.remaining(feature: feature)))
         let active = enabled && !ai.isRunning
         return Button(action: action) {
             HStack(spacing: 10) {
@@ -171,15 +173,22 @@ struct AiPromptSheet: View {
                     onEvent(CraftingUiEventSetAiPrompt(prompt: $0))
                 }
                 .fieldBox()
-                .disabled(ai.isRunning)
+                .disabled(ai.isRunning || ai.isWatchingAd)
                 Text(L10n.format("crafting_ai_prompt_note", Int(state.size), Int(state.size)))
                     .font(.caption).foregroundStyle(Color.textMuted)
+                // An ad that couldn't be shown or wasn't finished; the page behind the sheet can't say it.
+                if let error = ai.error {
+                    Text(error.message()).font(.footnote).foregroundStyle(Color.gameGold)
+                }
                 HStack {
                     Text(L10n.format("crafting_ai_left", Int(ai.remaining(feature: .generate))))
                         .font(.caption).foregroundStyle(Color.textSecondary)
                     Spacer()
-                    Button(L10n.string("crafting_ai_generate")) { onEvent(CraftingUiEventGenerateFromPrompt.shared) }
-                        .neonProminent(isEnabled: !ai.isRunning && ai.prompt.trimmingCharacters(in: .whitespaces).count >= 2)
+                    if ai.isWatchingAd { ProgressView().controlSize(.small).tint(.neonCyan) }
+                    Button(L10n.string(ai.canWatchAdToDraw || ai.isWatchingAd ? "crafting_ai_ad_generate" : "crafting_ai_generate")) {
+                        onEvent(CraftingUiEventGenerateFromPrompt.shared)
+                    }
+                    .neonProminent(isEnabled: ai.canGenerate)
                 }
                 Spacer(minLength: 0)
             }

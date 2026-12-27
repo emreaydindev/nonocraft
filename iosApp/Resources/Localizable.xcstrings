@@ -3143,6 +3143,40 @@
         }
       }
     },
+    "crafting_ai_ad_generate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch an ad and draw"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklam izle ve çiz"
+          }
+        }
+      }
+    },
+    "crafting_ai_ad_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+1 with an ad"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reklamla +1"
+          }
+        }
+      }
+    },
     "crafting_ai_cancel" : {
       "extractionState" : "manual",
       "localizations" : {

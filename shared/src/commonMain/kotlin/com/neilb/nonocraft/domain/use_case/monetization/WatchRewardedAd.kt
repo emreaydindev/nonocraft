@@ -17,7 +17,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * A rewarded ad for a revive, +1 crystal or +1 hint (D§11). The ad's SSV callback carries our user
+ * A rewarded ad for a revive, +1 crystal, +1 hint or +1 AI drawing (D§11). The ad's SSV callback carries our user
  * id and "<kind>:<ref>"; after the reward we ask the server for that ref until it has verified it.
  * A granted revive is then used with `RevivePlaySession(sessionId, reward.ref)`.
  */

@@ -2,7 +2,7 @@ import GoogleMobileAds
 import SwiftUI
 import UIKit
 
-/// A native ad between Explore posts (D§11: one every 8 posts, free players only), labelled
+/// A native ad between Explore posts (D§11: one every 6 posts, free players only), labelled
 /// "Sponsored / Sponsorlu". Takes no space until an ad has loaded; nothing shows on no fill.
 struct NativeAdCard: View {
     let slot: Int

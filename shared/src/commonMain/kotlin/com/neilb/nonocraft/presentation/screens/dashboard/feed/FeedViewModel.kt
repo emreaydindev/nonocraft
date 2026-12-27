@@ -72,7 +72,7 @@ data class FeedUiState(
     fun showsFollow(post: PostItem): Boolean =
         selectedTab != FeedTab.FOLLOWING && post.authorId != null && post.authorId != myUserId
 
-    /** Posts with a native ad slot after every 8th post (none for Pro); the lists render these. */
+    /** Posts with a native ad slot after every 6th post (none for Pro); the lists render these. */
     val entries: List<FeedEntry>
         get() {
             if (!showsNativeAds) return posts.map { FeedEntry.Post(it) }

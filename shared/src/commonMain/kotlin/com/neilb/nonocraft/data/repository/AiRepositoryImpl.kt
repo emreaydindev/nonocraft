@@ -93,4 +93,5 @@ internal fun AiQuotaDto.toDomain() = AiQuota(
         features[f.key]?.let { AiFeatureQuota(it.used, it.limit, it.remaining) } ?: AiFeatureQuota(0, 0, 0)
     },
     resetsAtMillis = resetsAt?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() },
+    adDrawingsLeft = adDrawingsLeft,
 )

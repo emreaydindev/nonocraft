@@ -18,27 +18,28 @@ class MonetizationTest {
     private val min = 60_000L
 
     @Test
-    fun interstitialEveryThirdWinFourMinutesApartNeverFirstSessionDailyOrPro() {
+    fun interstitialThreeWinsAndThreeMinutesApartNeverFirstSessionDailyOrPro() {
         fun due(win: Int, launches: Int = 2, last: Long? = null, now: Long = 100 * min, daily: Boolean = false, pro: Boolean = false) =
             AdFrequency.interstitialDue(win, launches, last, now, daily, pro)
-        assertFalse(due(1)); assertFalse(due(2)); assertTrue(due(3)); assertFalse(due(4)); assertTrue(due(6))
+        assertFalse(due(1)); assertFalse(due(2)); assertTrue(due(3))
+        assertTrue(due(4), "a missed chance stays due")
         assertFalse(due(3, launches = 1))
         assertFalse(due(3, daily = true))
         assertFalse(due(3, pro = true))
-        assertFalse(due(3, last = 97 * min))
-        assertTrue(due(3, last = 96 * min))
+        assertFalse(due(3, last = 98 * min))
+        assertTrue(due(3, last = 97 * min))
     }
 
     @Test
-    fun nativeAdAfterEveryEighthPostForFreePlayersOnly() {
-        val posts = (1..17).map { post("p$it") }
+    fun nativeAdAfterEverySixthPostForFreePlayersOnly() {
+        val posts = (1..13).map { post("p$it") }
         val free = FeedUiState(posts = posts, showsNativeAds = true).entries
-        assertEquals(19, free.size)
-        assertEquals(FeedEntry.NativeAd(1), free[8])
-        assertEquals(FeedEntry.NativeAd(2), free[17])
+        assertEquals(15, free.size)
+        assertEquals(FeedEntry.NativeAd(1), free[6])
+        assertEquals(FeedEntry.NativeAd(2), free[13])
         assertEquals(free.map { it.key }.toSet().size, free.size)
         assertTrue(FeedUiState(posts = posts, showsNativeAds = false).entries.none { it is FeedEntry.NativeAd })
-        assertEquals(listOf(8, 16), AdFrequency.nativeAdSlots(17))
+        assertEquals(listOf(6, 12), AdFrequency.nativeAdSlots(13))
     }
 
     @Test

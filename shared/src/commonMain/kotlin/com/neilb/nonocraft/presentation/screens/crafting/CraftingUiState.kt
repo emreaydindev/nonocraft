@@ -11,6 +11,7 @@ import com.neilb.nonocraft.domain.engine.MirrorMode
 import com.neilb.nonocraft.domain.engine.PuzzleEditor
 import com.neilb.nonocraft.domain.model.AiFeature
 import com.neilb.nonocraft.domain.model.AiQuota
+import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
 
 /** One saved draft in the editor's drafts list. */
 data class CraftDraftItem(
@@ -68,11 +69,19 @@ data class CraftingAiState(
     val pickPhoto: Boolean = false,
     /** `/config` turned AI off (kill switch, D§5); hides every AI entry point before the quota says so. */
     val isDisabledByConfig: Boolean = false,
+    /** A rewarded ad can be shown on this phone now (free player, consent given). */
+    val isAdReady: Boolean = false,
+    /** From tapping "Watch an ad and draw" until the server confirmed the ad. */
+    val isWatchingAd: Boolean = false,
 ) {
     /** False when the server's kill switch is on or the quota couldn't load. */
     val isAvailable: Boolean get() = !isDisabledByConfig && quota?.enabled == true
     val isRunning: Boolean get() = running != null
     fun remaining(feature: AiFeature): Int = quota?.get(feature)?.remaining ?: 0
+    /** Out of drawings, and an ad gives one more: Generate shows the ad first. */
+    val canWatchAdToDraw: Boolean get() = isAdReady && remaining(AiFeature.Generate) == 0 && (quota?.adDrawingsLeft ?: 0) > 0
+    /** Generate can be tapped: there is something to draw and nothing is running. */
+    val canGenerate: Boolean get() = !isRunning && !isWatchingAd && prompt.trim().length >= GenerateAiPuzzle.PROMPT_MIN
     fun limit(feature: AiFeature): Int = quota?.get(feature)?.limit ?: 0
     /** Shown with a Pro badge: the plan doesn't include it (colorize for free players). */
     fun isProOnly(feature: AiFeature): Boolean = quota?.get(feature)?.isProOnly == true
@@ -206,7 +215,7 @@ sealed interface CraftingUiEvent {
     data object OpenAiPrompt : CraftingUiEvent
     data object DismissAiPrompt : CraftingUiEvent
     data class SetAiPrompt(val prompt: String) : CraftingUiEvent
-    /** Generates a board of the current size and mode from the prompt. */
+    /** Generates a board of the current size and mode from the prompt; after an ad when [CraftingAiState.canWatchAdToDraw]. */
     data object GenerateFromPrompt : CraftingUiEvent
     /** Asks before the photo picker opens; a free player out of photos gets the paywall instead. */
     data object StartPhoto : CraftingUiEvent

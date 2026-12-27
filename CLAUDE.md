@@ -8,7 +8,7 @@ This file used to be a diary of finished work; read `git log -p CLAUDE.md` if yo
 The Android screens are the feature reference. **iOS no longer copies the Android layout**: same features and colours, but native SwiftUI with Liquid Glass (D§15).
 - **Playground (home):** greeting, crystal counter with refill timer below cap, "Günün Bulmacası" card with past-days strip, current campaign level card, "Yarım kalan bölüm" resume card (size + % progress), offline random generator.
 - **Random puzzle dialog:** sizes 5×5…15×15 free / up to 30×30 Pro (D§4), modes Classic / Hardcore / Colored (D§2).
-- **Explore (Feed):** tabs Featured / Following / Newest / Most liked (D§10), create entry, post cards with like/comment/share/download, native ad every 8 posts (D§11).
+- **Explore (Feed):** tabs Featured / Following / Newest / Most liked (D§10), create entry, post cards with like/comment/share/download, native ad every 6 posts (D§11).
 - **Library:** Liked, Daily Adventure, Playlists (+ new list), Shared, Drafts, Solved, Downloaded.
 - **Account / Profile:** avatar, stats row, Pro gold highlight, weekly top-3 badge, guest prompt to link an account.
 - **Game:** timer (always shown), hearts (3 / 5 Pro), Place / Cross / Hint, revive sheet, game over and win dialogs with 1–3 star rating.

@@ -2,16 +2,17 @@ package com.neilb.nonocraft.domain.model
 
 /** Interstitial frequency rules from DECISIONS.md §11. */
 object AdFrequency {
-    const val INTERSTITIAL_EVERY_NTH_WIN = 3
-    const val INTERSTITIAL_MIN_GAP_MILLIS = 4 * 60_000L
-    const val NATIVE_AD_EVERY_N_POSTS = 8
+    const val INTERSTITIAL_EVERY_N_WINS = 3
+    const val INTERSTITIAL_MIN_GAP_MILLIS = 3 * 60_000L
+    const val NATIVE_AD_EVERY_N_POSTS = 6
 
     /**
-     * Only after dismissing a win, at most every 3rd win and ≥ 4 minutes apart; never in the first
-     * session, on daily puzzles or for Pro. [winCount] includes the win just dismissed.
+     * Only after dismissing a win, once there were 3 wins and 3 minutes since the last one; never in
+     * the first session, on daily puzzles or for Pro. [winsSinceLast] includes the win just dismissed.
+     * An ad that couldn't be shown (too soon, a daily, none loaded) stays due for the next win.
      */
     fun interstitialDue(
-        winCount: Int,
+        winsSinceLast: Int,
         launchCount: Int,
         lastShownMillis: Long?,
         nowMillis: Long,
@@ -19,11 +20,11 @@ object AdFrequency {
         isPro: Boolean,
     ): Boolean {
         if (isPro || isDaily || launchCount <= 1) return false
-        if (winCount <= 0 || winCount % INTERSTITIAL_EVERY_NTH_WIN != 0) return false
+        if (winsSinceLast < INTERSTITIAL_EVERY_N_WINS) return false
         return lastShownMillis == null || nowMillis - lastShownMillis >= INTERSTITIAL_MIN_GAP_MILLIS
     }
 
-    /** Feed positions (after how many posts) where a native ad goes: after the 8th, 16th, … post. */
+    /** Feed positions (after how many posts) where a native ad goes: after the 6th, 12th, … post. */
     fun nativeAdSlots(postCount: Int): List<Int> =
         (NATIVE_AD_EVERY_N_POSTS..postCount step NATIVE_AD_EVERY_N_POSTS).toList()
 }

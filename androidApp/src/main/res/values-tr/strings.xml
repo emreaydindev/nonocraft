@@ -720,6 +720,8 @@
     <string name="crafting_ai_prompt_hint">örn. kedi, roket, ağaç</string>
     <string name="crafting_ai_prompt_note">Yeni bir %1$d×%2$d tahta yapar. Kayıtlı taslakların olduğu gibi kalır.</string>
     <string name="crafting_ai_generate">Oluştur</string>
+    <string name="crafting_ai_ad_more">Reklamla +1</string>
+    <string name="crafting_ai_ad_generate">Reklam izle ve çiz</string>
     <string name="crafting_ai_cancel">Vazgeç</string>
     <string name="crafting_ai_step_sending">Gönderiliyor…</string>
     <string name="crafting_ai_step_generating">Çiziliyor… (%1$d. deneme)</string>

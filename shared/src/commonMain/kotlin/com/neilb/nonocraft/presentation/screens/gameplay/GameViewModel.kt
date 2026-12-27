@@ -964,7 +964,7 @@ class GameViewModel(
     }
 
     /**
-     * The win dialog was closed. May show an interstitial (D§11: every 3rd win, ≥ 4 min apart,
+     * The win dialog was closed. May show an interstitial (D§11: 3 wins and 3 min since the last,
      * never first session, dailies or Pro), then tells iOS about the first win (ATT prompt).
      */
     fun onWinDismissed() {

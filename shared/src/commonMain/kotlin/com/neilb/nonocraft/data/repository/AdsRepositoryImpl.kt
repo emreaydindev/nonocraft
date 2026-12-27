@@ -52,10 +52,12 @@ class AdsRepositoryImpl(
     override suspend fun afterWinDismissed(isDaily: Boolean): Int {
         val wins = settings.getInt(KEY_WINS, 0) + 1
         settings[KEY_WINS] = wins
+        val winsSinceLast = settings.getInt(KEY_WINS_SINCE_INTERSTITIAL, 0) + 1
+        settings[KEY_WINS_SINCE_INTERSTITIAL] = winsSinceLast
         val now = time.nowMillis()
         val last = settings.getLongOrNull(KEY_LAST_INTERSTITIAL)
         val due = AdFrequency.interstitialDue(
-            winCount = wins,
+            winsSinceLast = winsSinceLast,
             launchCount = settings.getInt(KEY_LAUNCHES, 0),
             lastShownMillis = last,
             nowMillis = now,
@@ -66,6 +68,7 @@ class AdsRepositoryImpl(
             val outcome = suspendCancellableCoroutine { cont -> ads.showInterstitial { if (cont.isActive) cont.resume(it) } }
             if (outcome == InterstitialOutcome.SHOWN) {
                 settings[KEY_LAST_INTERSTITIAL] = time.nowMillis()
+                settings[KEY_WINS_SINCE_INTERSTITIAL] = 0
                 track(AnalyticsEvent.AdShown(AnalyticsEvent.AD_BETWEEN))
             }
         }
@@ -75,6 +78,7 @@ class AdsRepositoryImpl(
     private companion object {
         const val KEY_LAUNCHES = "ads_launch_count"
         const val KEY_WINS = "ads_win_count"
+        const val KEY_WINS_SINCE_INTERSTITIAL = "ads_wins_since_interstitial"
         const val KEY_LAST_INTERSTITIAL = "ads_last_interstitial_at"
     }
 }

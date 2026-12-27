@@ -23,6 +23,8 @@ import com.neilb.nonocraft.domain.use_case.puzzle.PublishPuzzle
 import com.neilb.nonocraft.domain.model.AiBoard
 import com.neilb.nonocraft.domain.model.AnalyticsEvent
 import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
+import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.domain.model.AdRewardStatus
 import com.neilb.nonocraft.domain.model.AiFeature
 import com.neilb.nonocraft.domain.model.AiGenerateProgress
 import com.neilb.nonocraft.domain.use_case.ai.ColorizeDrawing
@@ -30,6 +32,7 @@ import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
 import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
 import com.neilb.nonocraft.domain.use_case.ai.PhotoToPuzzle
 import com.neilb.nonocraft.domain.use_case.ai.SuggestDrawingFix
+import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
 import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +63,7 @@ class CraftingViewModel(
     private val colorizeDrawing: ColorizeDrawing,
     private val suggestDrawingFix: SuggestDrawingFix,
     private val observeRemoteConfig: ObserveRemoteConfig,
+    private val watchRewardedAd: WatchRewardedAd,
     /**
      * Remembers the draft on the editor ([OPEN_DRAFT_KEY]). The board is saved whenever the app
      * leaves the foreground; after process death (often while the camera or photo picker is open)
@@ -164,7 +168,7 @@ class CraftingViewModel(
                 s.publish?.let { s.copy(publish = it.copy(needsEmailVerification = false)) } ?: s
             }
             CraftingUiEvent.RefreshAi -> refreshAi()
-            CraftingUiEvent.OpenAiPrompt -> if (gate(AiFeature.Generate, event)) updateAi { it.copy(isPromptOpen = true, error = null) }
+            CraftingUiEvent.OpenAiPrompt -> if (_uiState.value.ai.canWatchAdToDraw || gate(AiFeature.Generate, event)) updateAi { it.copy(isPromptOpen = true, error = null) }
             CraftingUiEvent.DismissAiPrompt -> if (!_uiState.value.ai.isRunning) updateAi { it.copy(isPromptOpen = false, error = null) }
             is CraftingUiEvent.SetAiPrompt -> updateAi { it.copy(prompt = event.prompt.take(GenerateAiPuzzle.PROMPT_MAX)) }
             CraftingUiEvent.GenerateFromPrompt -> generate()
@@ -206,7 +210,7 @@ class CraftingViewModel(
     /** True when the server knows this player as Pro. */
     private suspend fun loadQuota(): Boolean {
         val quota = (getAiQuota() as? Resource.Success)?.data ?: return false
-        updateAi { it.copy(quota = quota) }
+        updateAi { it.copy(quota = quota, isAdReady = watchRewardedAd.isAvailable) }
         return quota.isPro
     }
 
@@ -217,7 +221,7 @@ class CraftingViewModel(
      */
     private fun gate(feature: AiFeature, event: CraftingUiEvent): Boolean {
         val s = _uiState.value
-        if (!s.ai.isAvailable || s.ai.isRunning) return false
+        if (!s.ai.isAvailable || s.ai.isRunning || s.ai.isWatchingAd) return false
         if (s.ai.remaining(feature) > 0) return true
         if (!s.isPro) _uiState.update { it.copy(showPaywall = true) }
         else if (s.ai.quota?.isPro == false) viewModelScope.launch {
@@ -253,7 +257,9 @@ class CraftingViewModel(
 
     private fun generate() {
         val s = _uiState.value
-        if (s.ai.prompt.trim().length < GenerateAiPuzzle.PROMPT_MIN || !gate(AiFeature.Generate, CraftingUiEvent.GenerateFromPrompt)) return
+        if (!s.ai.canGenerate) return
+        if (s.ai.canWatchAdToDraw) return watchAdToDraw()
+        if (!gate(AiFeature.Generate, CraftingUiEvent.GenerateFromPrompt)) return
         val size = s.size
         // The sheet closes at once: the board shows the progress, and the rest of the page stays usable.
         updateAi { it.copy(isPromptOpen = false) }
@@ -271,6 +277,23 @@ class CraftingViewModel(
                     }
                     is AiGenerateProgress.Failed -> aiFailed(p.error.code)
                 }
+            }
+        }
+    }
+
+    /** An ad for one more drawing (D§11), then the drawing itself, so the prompt isn't sent twice by hand. */
+    private fun watchAdToDraw() {
+        updateAi { it.copy(isWatchingAd = true, error = null) }
+        viewModelScope.launch {
+            val ad = watchRewardedAd(AdRewardKind.DRAWING)
+            loadQuota()
+            updateAi { it.copy(isWatchingAd = false) }
+            when {
+                ad is Resource.Error -> updateAi { it.copy(error = ad.error.code) }
+                _uiState.value.ai.remaining(AiFeature.Generate) > 0 -> generate()
+                (ad as? Resource.Success)?.data?.status == AdRewardStatus.AT_CAP -> updateAi { it.copy(error = ErrorCode.DAILY_LIMIT_REACHED) }
+                // The drawing is there, only the new number couldn't load.
+                else -> updateAi { it.copy(error = ErrorCode.NETWORK) }
             }
         }
     }

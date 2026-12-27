@@ -160,7 +160,7 @@ private fun AiRow(
 ) {
     val ai = state.ai
     val proOnly = state.isProOnly(feature)
-    val trailing = if (proOnly) stringResource(R.string.crafting_ai_pro) else if (state.isQuotaPending) "" else stringResource(R.string.crafting_ai_left, ai.remaining(feature))
+    val trailing = if (proOnly) stringResource(R.string.crafting_ai_pro) else if (state.isQuotaPending) "" else if (feature == AiFeature.Generate && ai.canWatchAdToDraw) stringResource(R.string.crafting_ai_ad_more) else stringResource(R.string.crafting_ai_left, ai.remaining(feature))
     val active = enabled && !ai.isRunning
     Row(
         Modifier
@@ -289,7 +289,7 @@ internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) ->
                 onValueChange = { onEvent(CraftingUiEvent.SetAiPrompt(it)) },
                 placeholder = { Text(stringResource(R.string.crafting_ai_prompt_hint)) },
                 singleLine = true,
-                enabled = !ai.isRunning,
+                enabled = !ai.isRunning && !ai.isWatchingAd,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary, disabledTextColor = TextSecondary,
                     focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderDark, cursorColor = NeonCyan,
@@ -297,6 +297,8 @@ internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) ->
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(stringResource(R.string.crafting_ai_prompt_note, state.size, state.size), color = TextMuted, fontFamily = AppFont, fontSize = 12.sp)
+            // An ad that couldn't be shown or wasn't finished; the page behind the sheet can't say it.
+            ai.error?.let { Text(it.message(), color = GameGold, fontFamily = AppFont, fontSize = 13.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.crafting_ai_left, ai.remaining(AiFeature.Generate)),
@@ -304,10 +306,12 @@ internal fun AiPromptSheet(state: CraftingUiState, onEvent: (CraftingUiEvent) ->
                 )
                 Button(
                     onClick = { onEvent(CraftingUiEvent.GenerateFromPrompt) },
-                    enabled = !ai.isRunning && ai.prompt.trim().length >= 2,
+                    enabled = ai.canGenerate,
                     colors = neonButtonColors(),
                 ) {
-                    Text(stringResource(R.string.crafting_ai_generate), fontFamily = AppFont, fontWeight = FontWeight.Bold)
+                    if (ai.isWatchingAd) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(16.dp), color = NeonCyan, strokeWidth = 2.dp)
+                    val needsAd = ai.canWatchAdToDraw || ai.isWatchingAd
+                    Text(stringResource(if (needsAd) R.string.crafting_ai_ad_generate else R.string.crafting_ai_generate), fontFamily = AppFont, fontWeight = FontWeight.Bold)
                 }
             }
         }

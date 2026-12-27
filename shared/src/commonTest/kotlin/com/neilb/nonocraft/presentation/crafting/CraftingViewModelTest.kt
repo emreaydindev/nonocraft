@@ -26,6 +26,17 @@ import com.neilb.nonocraft.domain.model.PurchaseResult
 import com.neilb.nonocraft.domain.model.StoreProduct
 import com.neilb.nonocraft.domain.repository.MonetizationRepository
 import com.neilb.nonocraft.domain.use_case.monetization.ObserveEntitlement
+import com.neilb.nonocraft.domain.use_case.monetization.WatchRewardedAd
+import com.neilb.nonocraft.data.session.SessionManager
+import com.neilb.nonocraft.domain.model.AdReward
+import com.neilb.nonocraft.domain.model.AdRewardKind
+import com.neilb.nonocraft.domain.model.AdRewardStatus
+import com.neilb.nonocraft.domain.model.GameMode
+import com.neilb.nonocraft.domain.model.Wallet
+import com.neilb.nonocraft.domain.platform.RewardedAdOutcome
+import com.neilb.nonocraft.domain.repository.AdsRepository
+import com.neilb.nonocraft.domain.repository.EconomyRepository
+import com.neilb.nonocraft.presentation.library.testSession
 import com.neilb.nonocraft.domain.model.AiBoard
 import com.neilb.nonocraft.domain.model.AiFeature
 import com.neilb.nonocraft.domain.model.AiFeatureQuota
@@ -91,17 +102,47 @@ private class FakePuzzles : PuzzleRepository {
     override suspend fun playPuzzle(id: String): Resource<Unit> = error("unused")
 }
 
+private class FakeAds : AdsRepository {
+    var outcome = RewardedAdOutcome.EARNED
+    val shown = mutableListOf<String>()
+    override var rewardedAvailable = true
+    override val isPrivacyOptionsRequired = false
+    override fun start() = Unit
+    override suspend fun showPrivacyOptions() = Unit
+    override suspend fun showRewarded(userId: String, customData: String): RewardedAdOutcome { shown += customData; return outcome }
+    override suspend fun afterWinDismissed(isDaily: Boolean) = 0
+}
+
+/** Confirms every ad and adds the drawing to [ai]'s quota. */
+private class AdEconomy(private val ai: FakeAi) : EconomyRepository {
+    override val wallet = MutableStateFlow<Wallet?>(null)
+    override suspend fun claimAd(ref: String, kind: AdRewardKind): Resource<AdReward?> {
+        ai.remaining[AiFeature.Generate] = 1
+        return Resource.Success(AdReward(kind, ref, AdRewardStatus.GRANTED, null))
+    }
+    override suspend fun refreshWallet() = error("unused")
+    override suspend fun startSession(puzzleId: String, mode: GameMode) = error("unused")
+    override suspend fun getSession(sessionId: String) = error("unused")
+    override suspend fun complete(sessionId: String, timeSeconds: Long, mistakes: Int) = error("unused")
+    override suspend fun fail(sessionId: String, timeSeconds: Long, mistakes: Int) = error("unused")
+    override suspend fun abandon(sessionId: String) = error("unused")
+    override suspend fun revive(sessionId: String, adRef: String?) = error("unused")
+    override suspend fun hint(sessionId: String, board: List<List<Int>>) = error("unused")
+    override fun clear() = Unit
+}
+
 private class FakeAi : AiRepository {
     var remaining = mutableMapOf(AiFeature.Generate to 3, AiFeature.Photo to 1, AiFeature.Colorize to 0, AiFeature.Hint to 1)
     var enabled = true
     var quotaIsPro = false
+    var adDrawingsLeft = 0
     var generated: List<AiGenerateProgress> = emptyList()
     var hintResult: Resource<AiHint> = Resource.Success(AiHint(false, emptyList()))
     var photoResult: Resource<AiBoard> = Resource.Error(ErrorCode.AI_FAILED)
     var colorizeResult: Resource<AiBoard> = Resource.Error(ErrorCode.PREMIUM_REQUIRED)
     val calls = mutableListOf<String>()
     override suspend fun quota(): Resource<AiQuota> = Resource.Success(
-        AiQuota(enabled, quotaIsPro, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null)
+        AiQuota(enabled, quotaIsPro, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null, adDrawingsLeft)
     )
     override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flowOf(*generated.toTypedArray()) }
     override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> { calls += "photo"; return photoResult }
@@ -113,6 +154,8 @@ private class FakeAi : AiRepository {
 class CraftingViewModelTest {
     private val puzzles = FakePuzzles()
     private val ai = FakeAi()
+    private val ads = FakeAds()
+    private lateinit var session: SessionManager
     private val config = FakeConfigRepository()
     private val dispatcher = StandardTestDispatcher()
     private val settings = MapSettings()
@@ -122,6 +165,7 @@ class CraftingViewModelTest {
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
+        session = testSession(loggedIn = true)
         try { body() } finally { created.forEach { it.viewModelScope.cancel() } }
     }
 
@@ -132,7 +176,7 @@ class CraftingViewModelTest {
         return CraftingViewModel(
             CraftDraftStore(settings), ObserveEntitlement(FakeMonetization(pro)), TimeProvider { 42L }, PublishPuzzle(puzzles), tokens,
             GetAiQuota(ai), GenerateAiPuzzle(ai), PhotoToPuzzle(ai), ColorizeDrawing(ai), SuggestDrawingFix(ai),
-            ObserveRemoteConfig(config), handle, track = TrackEvent(analytics),
+            ObserveRemoteConfig(config), WatchRewardedAd(ads, AdEconomy(ai), session), handle, track = TrackEvent(analytics),
         ).also {
             it.checkDispatcher = dispatcher
             created += it
@@ -531,6 +575,48 @@ class CraftingViewModelTest {
         vm.onEvent(E.Colorize) // not in the free plan
         assertTrue(vm.uiState.value.showPaywall)
         assertTrue(ai.calls.isEmpty())
+    }
+
+    @Test
+    fun outOfDrawingsAnAdGivesOneMoreAndDrawsIt() = test {
+        ai.remaining[AiFeature.Generate] = 0
+        ai.adDrawingsLeft = 3
+        ai.generated = listOf(AiGenerateProgress.Attempt(1, 1))
+        val vm = vm()
+        vm.onEvent(E.OpenAiPrompt)
+        assertTrue(vm.uiState.value.ai.isPromptOpen)
+        assertFalse(vm.uiState.value.showPaywall)
+        vm.onEvent(E.SetAiPrompt("a cat"))
+        vm.onEvent(E.GenerateFromPrompt)
+        advanceUntilIdle()
+        assertTrue(ads.shown.single().startsWith("drawing:"))
+        assertEquals(listOf("generate:10:2"), ai.calls)
+        assertFalse(vm.uiState.value.ai.isWatchingAd)
+    }
+
+    @Test
+    fun anAdClosedEarlyDrawsNothingAndSaysWhy() = test {
+        ai.remaining[AiFeature.Generate] = 0
+        ai.adDrawingsLeft = 3
+        ads.outcome = RewardedAdOutcome.DISMISSED
+        val vm = vm()
+        vm.onEvent(E.OpenAiPrompt)
+        vm.onEvent(E.SetAiPrompt("a cat"))
+        vm.onEvent(E.GenerateFromPrompt)
+        advanceUntilIdle()
+        assertTrue(ai.calls.isEmpty())
+        assertEquals(ErrorCode.AD_NOT_COMPLETED, vm.uiState.value.ai.error)
+        assertTrue(vm.uiState.value.ai.isPromptOpen)
+    }
+
+    @Test
+    fun withoutAnAdToOfferTheEmptyQuotaOpensThePaywall() = test {
+        ai.remaining[AiFeature.Generate] = 0
+        ai.adDrawingsLeft = 3
+        ads.rewardedAvailable = false
+        val vm = vm()
+        vm.onEvent(E.OpenAiPrompt)
+        assertTrue(vm.uiState.value.showPaywall)
     }
 
     @Test

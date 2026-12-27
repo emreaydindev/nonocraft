@@ -721,6 +721,8 @@
     <string name="crafting_ai_prompt_hint">e.g. a cat, a rocket, a tree</string>
     <string name="crafting_ai_prompt_note">Makes a new %1$d×%2$d board. Your saved drafts stay as they are.</string>
     <string name="crafting_ai_generate">Generate</string>
+    <string name="crafting_ai_ad_more">+1 with an ad</string>
+    <string name="crafting_ai_ad_generate">Watch an ad and draw</string>
     <string name="crafting_ai_cancel">Cancel</string>
     <string name="crafting_ai_step_sending">Sending…</string>
     <string name="crafting_ai_step_generating">Drawing… (try %1$d)</string>

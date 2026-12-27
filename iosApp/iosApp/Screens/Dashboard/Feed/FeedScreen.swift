@@ -79,7 +79,7 @@ struct FeedScreen: View {
                 filterRow
                     .padding(.horizontal, -18)
                 feedState {
-                    // Posts with a native ad after every 8th for free players (D§11).
+                    // Posts with a native ad after every 6th for free players (D§11).
                     ForEach(uiState.entries, id: \.key) { entry in
                         switch onEnum(of: entry) {
                         case .post(let item): card(item.post)

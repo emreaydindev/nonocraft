@@ -74,7 +74,9 @@ data class PurchaseResult(
 
 /** What a rewarded ad is for (D§11); same names as the backend's custom_data kinds. */
 enum class AdRewardKind {
-    REVIVE, CRYSTAL, HINT;
+    REVIVE, CRYSTAL, HINT,
+    /** One more AI drawing today. */
+    DRAWING;
 
     val apiName: String get() = name.lowercase()
 }

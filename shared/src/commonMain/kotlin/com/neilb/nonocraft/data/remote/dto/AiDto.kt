@@ -9,6 +9,7 @@ data class AiQuotaDto(
     val isPremium: Boolean = false,
     val resetsAt: String? = null,
     val features: Map<String, AiFeatureQuotaDto> = emptyMap(),
+    val adDrawingsLeft: Int = 0,
 )
 
 @Serializable
