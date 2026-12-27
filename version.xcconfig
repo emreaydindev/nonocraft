@@ -2,4 +2,4 @@
 // APP_VERSION_NAME is x.y.z (the backend's /config minVersion compares it). Raise APP_BUILD_NUMBER on
 // every store upload; Android's versionCode is x*1_000_000 + y*10_000 + z*100 + build % 100.
 APP_VERSION_NAME = 2.0.0
-APP_BUILD_NUMBER = 1
+APP_BUILD_NUMBER = 2
