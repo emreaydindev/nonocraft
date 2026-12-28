@@ -9,7 +9,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = true
-        app.launchArguments += ["-AppleLanguages", isTurkish ? "(tr)" : "(en)", "-AppleLocale", isTurkish ? "tr_TR" : "en_US"]
+        app.launchArguments += ["-AppleLanguages", isTurkish ? "(tr)" : "(en)", "-AppleLocale", isTurkish ? "tr_TR" : "en_US", "-a11yCells", "YES"]
         app.launch()
     }
 

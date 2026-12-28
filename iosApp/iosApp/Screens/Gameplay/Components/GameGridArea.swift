@@ -45,6 +45,12 @@ struct GameGridArea: View {
     var hintOpacity: Double = 0
     /// Builds the invisible per-cell elements; nil: only while VoiceOver or Switch Control runs (a 30×30 board has 900).
     var exposesCells: Bool? = nil
+    /// UI tests run without VoiceOver and ask for the cells with `-a11yCells YES`.
+    #if DEBUG
+    private static let uiTestCells = UserDefaults.standard.bool(forKey: "a11yCells")
+    #else
+    private static let uiTestCells = false
+    #endif
 
     @State private var zoom = BoardZoom.companion.DEFAULT
     @State private var lastTouched: (Int, Int)?
@@ -105,7 +111,7 @@ struct GameGridArea: View {
                     zoom = viewport(available, zoom).pannedBy(dx: Float(delta.width), dy: Float(delta.height))
                 })
                 .accessibilityHidden(true)
-                .overlay { if exposesCells ?? (voiceOverOn || switchControlOn) { accessibilityNodes(v) } }
+                .overlay { if exposesCells ?? (voiceOverOn || switchControlOn || Self.uiTestCells) { accessibilityNodes(v) } }
 
                 if v.isZoomable {
                     zoomControls(v, available: available)

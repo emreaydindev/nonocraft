@@ -235,15 +235,16 @@ struct ToolPaletteBar: View {
     let onCrossSelected: () -> Void
 
     var body: some View {
-        // Centred when it fits, scrolls sideways for large palettes.
+        // Centred when it fits (closer together if needed), scrolls sideways for large palettes.
         ViewThatFits(in: .horizontal) {
-            items
-            ScrollView(.horizontal, showsIndicators: false) { items }
+            items(spacing: 12)
+            items(spacing: 6)
+            ScrollView(.horizontal, showsIndicators: false) { items(spacing: 12) }
         }
     }
 
-    private var items: some View {
-        HStack(spacing: 12) {
+    private func items(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
             ToolItem(tint: .dangerRed, isSelected: isCrossMode, label: L10n.string("game_cross_tool"), action: onCrossSelected) {
                 Image(systemName: "xmark")
                     .font(.system(size: 22, weight: .bold))
@@ -279,7 +280,8 @@ struct ToolPaletteBar: View {
                 }
             }
         }
-        .padding(.horizontal, 2)
+        // Room for the ring, which a scroll view would cut off.
+        .padding(2)
     }
 }
 
