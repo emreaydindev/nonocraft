@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.data.session
 
+import com.neilb.nonocraft.domain.repository.AuthRepository
+import com.neilb.nonocraft.domain.model.GameDraft
+import com.neilb.nonocraft.domain.model.AuthResult
+import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.common.TimeProvider
 import com.neilb.nonocraft.data.FakeOfflineRepository
 import com.neilb.nonocraft.data.local.GameDraftStore
@@ -36,13 +40,15 @@ class SessionManagerTest {
 
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
-    private fun session(tokens: TokenManager, cache: SessionCache? = null, handler: MockRequestHandler): SessionManager {
+    private val drafts = GameDraftStore(MapSettings())
+
+    private fun session(tokens: TokenManager, cache: SessionCache? = null, auth: AuthRepository = NoGuestAuth, handler: MockRequestHandler): SessionManager {
         val client = createHttpClient(MockEngine(handler), createJson(), tokens)
         return SessionManager(
             tokens, GetMyProfile(UserRepositoryImpl(UserApiService(client))),
             EconomyRepositoryImpl(EconomyApiService(client), TimeProvider { 0L }),
             CampaignRepositoryImpl(CampaignApiService(client)),
-            GameDraftStore(MapSettings()), FakePlaylistRepository(), NoGuestAuth, FakeOfflineRepository(), cache,
+            drafts, FakePlaylistRepository(), auth, FakeOfflineRepository(), cache,
         )
     }
 
@@ -109,6 +115,51 @@ class SessionManagerTest {
         assertFalse(tokens.isLoggedIn)
     }
 
+    /** The server gives this install's guest a new session. */
+    private class GuestIsBack(private val tokens: TokenManager) : AuthRepository by NoGuestAuth {
+        var signIns = 0
+        override suspend fun signInAsGuest(): Resource<AuthResult> {
+            signIns++
+            tokens.accessToken = "new"
+            tokens.refreshToken = "new-refresh"
+            tokens.isAnonymous = true
+            return Resource.Success(AuthResult("new", "new-refresh", null))
+        }
+    }
+
+    private suspend fun guestAfterAMonth(previousId: String, check: suspend (SessionManager, TokenManager, GuestIsBack) -> Unit) {
+        val tokens = signedIn().apply { isAnonymous = true; setGuestMode() }
+        val auth = GuestIsBack(tokens)
+        drafts.save(GameDraft(gameId = "p1", size = 1, progressPercent = 0, savedAtMillis = 0, userGrid = listOf(listOf(0))))
+        val cache = SessionCache(MapSettings()).apply { user = player.copy(id = previousId, isAnonymous = true) }
+        val manager = session(tokens, cache, auth) { request ->
+            if (request.headers[HttpHeaders.Authorization] == "Bearer new") respond(PROFILE, headers = jsonHeaders)
+            else respond("""{"success":false}""", HttpStatusCode.Unauthorized, jsonHeaders)
+        }
+        manager.restoreSession()
+        assertTrue(manager.refreshSession())
+        check(manager, tokens, auth)
+    }
+
+    @Test
+    fun aGuestBackAfterAMonthKeepsAccountAndDraft() = runTest {
+        guestAfterAMonth("me") { manager, tokens, auth ->
+            assertEquals("me", manager.userProfile.value?.id)
+            assertTrue(tokens.hasChosenGuestMode)
+            assertFalse(manager.sessionExpired.value)
+            assertEquals("p1", drafts.draft.value?.gameId)
+            assertEquals(1, auth.signIns)
+        }
+    }
+
+    @Test
+    fun aGuestTheServerNoLongerKnowsStartsClean() = runTest {
+        guestAfterAMonth("somebody-else") { manager, _, _ ->
+            assertEquals("me", manager.userProfile.value?.id)
+            assertNull(drafts.draft.value)
+        }
+    }
+
     private val player = User(
         id = "me", email = "", username = "me", bio = null, avatarPuzzleId = null, isPremium = false, emailVerified = true, stars = 3,
         streakCount = 0, solvedPuzzles = 0, solvedDailies = 0, followersCount = 0, followingCount = 0, postsCount = 0,
@@ -140,3 +191,6 @@ class SessionManagerTest {
         assertFalse(tokens.isLoggedIn)
     }
 }
+
+private const val PROFILE =
+    """{"success":true,"data":{"id":"me","username":"guest_1","email":"","isPremium":false,"emailVerified":false,"stars":0,"streakCount":0,"isAnonymous":true}}"""

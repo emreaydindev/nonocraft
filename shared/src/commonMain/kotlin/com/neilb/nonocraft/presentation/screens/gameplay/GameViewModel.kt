@@ -281,6 +281,12 @@ class GameViewModel(
     /** The player made a move here (crosses the game placed itself don't count). */
     private var hasMoved = false
     private var winDismissHandled = false
+    /** The last game's result on its way to the server. The next game waits for it: starting the same puzzle again would close its session. */
+    private var resultJob: Job? = null
+    /** Counts the games of this screen, so an answer that comes late doesn't change the next one. */
+    private var gameNumber = 0
+    /** An ad watched for a revive that didn't reach the server; the next try uses it instead of a second ad. */
+    private var unusedReviveAd: String? = null
 
     private val gameId: String? = savedStateHandle["gameId"]
     private val requestedMode: GameMode = GameMode.fromApi(savedStateHandle.get<String>("mode"))
@@ -358,6 +364,7 @@ class GameViewModel(
             }
         }
         viewModelScope.launch {
+            resultJob?.join()
             // A result still waiting comes first: it may open this level, and starting the same puzzle again
             // would close the session it belongs to.
             if (tokenManager.isLoggedIn) syncOfflineResults()
@@ -528,11 +535,10 @@ class GameViewModel(
         val id = offlineSessionId ?: return
         offlineSessionId = null
         queueResult(id, outcome)
-        if (outcome == OfflineOutcome.WON) moveOnOffline()
+        if (outcome == OfflineOutcome.WON) _state.value.let { moveOnOffline(it.campaignLevel, it.result?.rating, gameNumber) }
     }
 
-    private fun queueResult(sessionId: String, outcome: OfflineOutcome) {
-        val cs = _state.value
+    private fun queueResult(sessionId: String, outcome: OfflineOutcome, cs: GameUiState = _state.value) {
         val puzzle = cs.puzzle ?: return
         queueOfflineResult(
             OfflineResult(
@@ -544,11 +550,10 @@ class GameViewModel(
     }
 
     /** A level won without the server: the campaign moves on here, and the next level is offered when it can open. */
-    private fun moveOnOffline() {
-        val cs = _state.value
-        val next = recordOfflineWin(cs.campaignLevel ?: return, cs.result?.rating ?: return) ?: return
+    private fun moveOnOffline(level: Int?, rating: Int?, game: Int) {
+        val next = recordOfflineWin(level ?: return, rating ?: return) ?: return
         val id = CampaignProgress.puzzleIdOf(next)
-        if (downloadedCopy(id, daily = null) != null) _state.update { it.copy(nextLevelId = id) }
+        if (game == gameNumber && downloadedCopy(id, daily = null) != null) _state.update { it.copy(nextLevelId = id) }
     }
 
     /** Colored needs ≥ 2 colours; otherwise the puzzle plays as Classic. */
@@ -557,6 +562,8 @@ class GameViewModel(
 
     /** Starts the board, from [draft] when it continues one. */
     private fun begin(puzzle: Puzzle, base: GameUiState, draft: GameDraft? = null) {
+        gameNumber++
+        unusedReviveAd = null
         ownsDraft = draft != null
         hasMoved = false
         touchStroke = null
@@ -808,8 +815,8 @@ class GameViewModel(
         if (cs.phase != GamePhase.OUT_OF_HEARTS || cs.isReviveBusy) return
         _state.update { it.copy(isReviveBusy = true) }
         viewModelScope.launch {
-            var adRef: String? = null
-            if (cs.reviveNeedsAd && !cs.isPro) {
+            var adRef = unusedReviveAd
+            if (adRef == null && cs.reviveNeedsAd && !cs.isPro) {
                 _state.update { it.copy(adInProgress = AdRewardKind.REVIVE) }
                 val ad = watchRewardedAd(AdRewardKind.REVIVE)
                 _state.update { it.copy(adInProgress = null) }
@@ -819,7 +826,9 @@ class GameViewModel(
                 }
                 adRef = ad.data!!.ref
             }
-            when (val result = revivePlaySession(s.id, adRef)) {
+            val result = revivePlaySession(s.id, adRef)
+            unusedReviveAd = adRef.takeIf { result is Resource.Error && result.error.code == ErrorCode.NETWORK }
+            when (result) {
                 is Resource.Success -> {
                     val revived = result.data!!
                     session = revived
@@ -860,14 +869,15 @@ class GameViewModel(
         val s = session ?: return
         session = null
         val cs = _state.value
-        appScope.scope.launch {
+        val game = gameNumber
+        resultJob = appScope.scope.launch {
             val result = failPlaySession(s.id, cs.timeElapsed, cs.mistakes)
             if (result is Resource.Success) {
                 val failed = result.data!!
                 val left = failed.wallet?.takeIf { !it.unlimitedCrystals }?.crystals
-                _state.update { it.copy(crystalsLost = failed.crystalsLost, crystalsLeft = left) }
+                if (game == gameNumber) _state.update { it.copy(crystalsLost = failed.crystalsLost, crystalsLeft = left) }
             } else if (result is Resource.Error && result.error.code == ErrorCode.NETWORK) {
-                queueResult(s.id, OfflineOutcome.FAILED)
+                queueResult(s.id, OfflineOutcome.FAILED, cs)
             }
         }
     }
@@ -1015,12 +1025,13 @@ class GameViewModel(
             return true
         }
         session = null
+        val game = gameNumber
         // Not the screen's scope: closing the dialog early must not lose the win.
-        appScope.scope.launch {
+        resultJob = appScope.scope.launch {
             when (val result = completePlaySession(s.id, cs.timeElapsed, cs.mistakes)) {
                 is Resource.Success -> {
                     val r = result.data!!
-                    _state.update {
+                    if (game == gameNumber) _state.update {
                         it.copy(
                             result = GameResult(
                                 r.rating, r.starsEarned, r.isNewBest && solvedBefore, r.totalStars, isConfirmed = true,
@@ -1034,18 +1045,18 @@ class GameViewModel(
                     // The chapter bonus hint lands in the wallet on the server; reload it for home and the HUD.
                     if ((r.campaign?.chapterBonusHints ?: 0) > 0) getWallet()
                     if (r.campaign?.isChapterCompleted == true) emit(GameEvent.PlaySound(SoundEffect.CHAPTER_UNLOCK))
-                    emit(GameEvent.Rated(r.rating))
-                    offerNextLevel()
+                    if (game == gameNumber) emit(GameEvent.Rated(r.rating))
+                    offerNextLevel(game, cs.campaignLevel)
                 }
                 is Resource.Error -> {
                     // The connection went during the game: the win waits in the queue. Anything else (a
                     // refused time) stands on screen, but the server didn't count it.
                     if (result.error.code == ErrorCode.NETWORK) {
-                        _state.update { it.copy(isResultWaiting = true) }
-                        queueResult(s.id, OfflineOutcome.WON)
-                        moveOnOffline()
+                        if (game == gameNumber) _state.update { it.copy(isResultWaiting = true) }
+                        queueResult(s.id, OfflineOutcome.WON, cs)
+                        moveOnOffline(cs.campaignLevel, localRating, game)
                     }
-                    emit(GameEvent.Rated(localRating))
+                    if (game == gameNumber) emit(GameEvent.Rated(localRating))
                 }
                 is Resource.Loading -> Unit
             }
@@ -1054,10 +1065,9 @@ class GameViewModel(
     }
 
     /** A campaign win: reload the progress (home follows it) and offer the next open level. */
-    private suspend fun offerNextLevel() {
-        val level = _state.value.campaignLevel ?: return
-        val next = getCampaignProgress().data?.nextLevelAfter(level) ?: return
-        _state.update { it.copy(nextLevelId = CampaignProgress.puzzleIdOf(next)) }
+    private suspend fun offerNextLevel(game: Int, level: Int?) {
+        val next = getCampaignProgress().data?.nextLevelAfter(level ?: return) ?: return
+        if (game == gameNumber) _state.update { it.copy(nextLevelId = CampaignProgress.puzzleIdOf(next)) }
     }
 
     // endregion

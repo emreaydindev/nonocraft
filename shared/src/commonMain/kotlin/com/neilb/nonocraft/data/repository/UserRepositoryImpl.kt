@@ -1,6 +1,7 @@
 package com.neilb.nonocraft.data.repository
 
 import com.neilb.nonocraft.common.Resource
+import com.neilb.nonocraft.data.local.TokenManager
 import com.neilb.nonocraft.data.mapper.toUser
 import com.neilb.nonocraft.data.remote.safeApiCall
 import com.neilb.nonocraft.data.remote.safeApiCallRaw
@@ -9,7 +10,8 @@ import com.neilb.nonocraft.domain.model.User
 import com.neilb.nonocraft.domain.repository.UserRepository
 
 class UserRepositoryImpl(
-    private val api: UserApiService
+    private val api: UserApiService,
+    private val tokens: TokenManager? = null,
 ) : UserRepository {
 
     override suspend fun getMyProfile(): Resource<User> =
@@ -25,7 +27,12 @@ class UserRepositoryImpl(
         safeApiCall { api.updateProfile(mapOf("username" to username, "bio" to bio)) }
 
     override suspend fun changePassword(currentPassword: String, newPassword: String) =
-        safeApiCall { api.changePassword(mapOf("oldPassword" to currentPassword, "newPassword" to newPassword)) }
+        safeApiCall { api.changePassword(buildMap {
+            put("oldPassword", currentPassword)
+            put("newPassword", newPassword)
+            // This session stays; the server ends the ones on other devices.
+            tokens?.refreshToken?.let { put("refreshToken", it) }
+        }) }
 
     override suspend fun changeEmail(newEmail: String) =
         safeApiCall { api.changeEmail(mapOf("email" to newEmail)) }

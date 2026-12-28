@@ -271,6 +271,7 @@ class CraftingViewModel(
         val size = s.size
         // The sheet closes at once: the board shows the progress, and the rest of the page stays usable.
         updateAi { it.copy(isPromptOpen = false) }
+        val startedOn = drawingNumber
         startAi(AiFeature.Generate, AiStep.Sending) {
             generateAiPuzzle(s.ai.prompt, size, aiColors()).collect { p ->
                 when (p) {
@@ -279,7 +280,7 @@ class CraftingViewModel(
                     AiGenerateProgress.Validating -> updateAi { it.copy(step = AiStep.Checking) }
                     is AiGenerateProgress.Done -> {
                         track(AnalyticsEvent.AiUsed(AiFeature.Generate))
-                        loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback }, newOrigin = PuzzleOrigin.AI)
+                        loadBoard(p.board, title = p.board.title.takeUnless { p.board.isFallback }, newOrigin = PuzzleOrigin.AI, startedOn = startedOn)
                         updateAi { it.copy(notice = if (p.board.isFallback) AiNotice.TemplateUsed else AiNotice.Applied) }
                         refreshAi()
                     }
@@ -309,11 +310,12 @@ class CraftingViewModel(
     private fun photo(pixelsBase64: String, side: Int) {
         if (!gate(AiFeature.Photo, CraftingUiEvent.PhotoReady(pixelsBase64, side))) return
         val size = _uiState.value.size
+        val startedOn = drawingNumber
         startAi(AiFeature.Photo, AiStep.Checking) {
             when (val r = photoToPuzzle(pixelsBase64, side, size, PHOTO_COLORS)) {
                 is Resource.Success -> {
                     track(AnalyticsEvent.AiUsed(AiFeature.Photo))
-                    loadBoard(r.data!!, title = null, newOrigin = PuzzleOrigin.PHOTO)
+                    loadBoard(r.data!!, title = null, newOrigin = PuzzleOrigin.PHOTO, startedOn = startedOn)
                     updateAi { it.copy(notice = AiNotice.Applied) }
                     refreshAi()
                 }
@@ -326,12 +328,16 @@ class CraftingViewModel(
     private fun colorize() {
         val s = _uiState.value
         if (!s.canColorize || !gate(AiFeature.Colorize, CraftingUiEvent.Colorize)) return
+        val startedOn = drawingNumber
         startAi(AiFeature.Colorize, AiStep.Generating) {
             when (val r = colorizeDrawing(s.cells, COLORIZE_COLORS, s.title.ifBlank { s.ai.prompt })) {
                 is Resource.Success -> {
                     track(AnalyticsEvent.AiUsed(AiFeature.Colorize))
-                    loadBoard(r.data!!, title = null)
-                    updateAi { it.copy(notice = AiNotice.Applied) }
+                    // New colours for a drawing that is no longer open have nowhere to go.
+                    if (startedOn == drawingNumber) {
+                        loadBoard(r.data!!, title = null, startedOn = startedOn)
+                        updateAi { it.copy(notice = AiNotice.Applied) }
+                    }
                     refreshAi()
                 }
                 is Resource.Error -> aiFailed(r.error.code)
@@ -370,7 +376,12 @@ class CraftingViewModel(
      * Puts an AI board on the editor as one undoable step; a generated title fills an empty title.
      * [newOrigin] is set for a new picture; null means the same drawing in AI colours.
      */
-    private fun loadBoard(board: AiBoard, title: String?, newOrigin: PuzzleOrigin? = null) {
+    /**
+     * Shows [board]. When another drawing was opened since [startedOn], that one is saved and the new
+     * picture opens as its own.
+     */
+    private fun loadBoard(board: AiBoard, title: String?, newOrigin: PuzzleOrigin? = null, startedOn: Int) {
+        if (startedOn != drawingNumber) open(null)
         val isNewPicture = newOrigin != null
         val size = board.cells.size
         if (size == 0 || board.cells.any { it.size != size }) {
@@ -437,8 +448,12 @@ class CraftingViewModel(
         }
     }
 
+    /** Counts the drawings opened, so an AI answer finds out that its drawing is no longer on the board. */
+    private var drawingNumber = 0
+
     private fun open(draftId: String?) {
         if (draftId != null && draftId == _uiState.value.draftId) return
+        drawingNumber++
         val current = _uiState.value
         if (current.canSave) save()
         val draft = draftId?.let(drafts::get)
@@ -461,7 +476,8 @@ class CraftingViewModel(
                 isAiColored = draft?.isAiColored ?: false,
                 drafts = it.drafts,
                 check = null,
-                ai = CraftingAiState(quota = it.ai.quota, isDisabledByConfig = it.ai.isDisabledByConfig),
+                // A running request keeps its progress and Cancel button; what it draws becomes its own draft.
+                ai = it.ai.copy(prompt = "", isPromptOpen = false, pickPhoto = false, error = null, notice = null, changedCells = emptySet()),
             )
         }
         scheduleCheck(immediate = true)

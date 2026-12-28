@@ -45,6 +45,13 @@ class GoogleAdService(
     private var loadingRewarded = false
     private var loadingInterstitial = false
     private val main = Handler(Looper.getMainLooper())
+    /** Failed loads in a row; the next try waits longer each time. */
+    private var failedRewarded = 0
+    private var failedInterstitial = 0
+
+    private fun retryLater(failures: Int, load: () -> Unit) {
+        if (failures <= RETRY_SECONDS.size) main.postDelayed(load, RETRY_SECONDS[failures - 1] * 1000L)
+    }
 
     private fun onMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
@@ -110,7 +117,10 @@ class GoogleAdService(
 
     override fun showPrivacyOptions(onDone: () -> Unit) {
         currentActivity.withActivity { activity ->
-            UserMessagingPlatform.showPrivacyOptionsForm(activity) { onDone() }
+            UserMessagingPlatform.showPrivacyOptionsForm(activity) {
+                if (consent.canRequestAds()) startSdk()
+                onDone()
+            }
         }
     }
 
@@ -120,12 +130,14 @@ class GoogleAdService(
         RewardedAd.load(app, rewardedUnitId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) {
                 loadingRewarded = false
+                failedRewarded = 0
                 rewarded = ad
             }
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 loadingRewarded = false
                 Log.w(TAG, "rewarded load: ${error.message}")
+                retryLater(++failedRewarded, ::loadRewarded)
             }
         })
     }
@@ -136,12 +148,14 @@ class GoogleAdService(
         InterstitialAd.load(app, interstitialUnitId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
             override fun onAdLoaded(ad: InterstitialAd) {
                 loadingInterstitial = false
+                failedInterstitial = 0
                 interstitial = ad
             }
 
             override fun onAdFailedToLoad(error: LoadAdError) {
                 loadingInterstitial = false
                 Log.w(TAG, "interstitial load: ${error.message}")
+                retryLater(++failedInterstitial, ::loadInterstitial)
             }
         })
     }
@@ -202,5 +216,6 @@ class GoogleAdService(
 
     private companion object {
         const val TAG = "GoogleAdService"
+        val RETRY_SECONDS = listOf(15, 60, 240)
     }
 }

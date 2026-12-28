@@ -38,7 +38,7 @@ fun ChangePasswordScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val canSubmit = currentPassword.isNotEmpty() && newPassword.isNotEmpty() && newPassword == confirmPassword && !isLoading
+    val canSubmit = currentPassword.isNotEmpty() && newPassword.length >= 8 && newPassword == confirmPassword && !isLoading
 
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
@@ -86,6 +86,8 @@ fun ChangePasswordScreen(
 
                 if (confirmPassword.isNotEmpty() && newPassword != confirmPassword) {
                     Text(stringResource(R.string.auth_passwords_dont_match), color = DangerRed, fontSize = 13.sp, fontFamily = AppFont)
+                } else if (newPassword.isNotEmpty() && newPassword.length < 8) {
+                    Text(stringResource(R.string.auth_req_min_length), color = TextMuted, fontSize = 13.sp, fontFamily = AppFont)
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))

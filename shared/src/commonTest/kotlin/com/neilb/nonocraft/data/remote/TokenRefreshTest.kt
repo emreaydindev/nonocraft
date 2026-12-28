@@ -107,6 +107,23 @@ class TokenRefreshTest {
     }
 
     @Test
+    fun aRateLimitedRefreshKeepsTheSession() = runTest {
+        val tokens = tokenManager(access = "expired", refresh = "refresh-1")
+        var rejections = 0
+        tokens.sessionRejected.onEach { rejections++ }.launchIn(backgroundScope)
+        runCurrent()
+        val engine = MockEngine { request ->
+            val status = if (request.url.encodedPath.endsWith("auth/refresh")) HttpStatusCode.TooManyRequests else HttpStatusCode.Unauthorized
+            respond("""{"success":false,"error":"no"}""", status, jsonHeaders)
+        }
+        UserRepositoryImpl(UserApiService(createHttpClient(engine, createJson(), tokens))).getMyProfile()
+        runCurrent()
+
+        assertEquals(0, rejections)
+        assertEquals("refresh-1", tokens.refreshToken)
+    }
+
+    @Test
     fun refreshThatFailsOnTheNetworkKeepsTheSession() = runTest {
         val tokens = tokenManager(access = "expired", refresh = "refresh-1")
         var rejections = 0

@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 class SessionManager(
     private val tokenManager: TokenManager,
@@ -50,11 +54,14 @@ class SessionManager(
      * Loads the profile. True when it loaded. Only an auth failure signs the player out; offline,
      * a 5xx or a 429 keeps the tokens (the session is fine, the server just didn't answer).
      */
-    suspend fun refreshSession(): Boolean {
+    suspend fun refreshSession(): Boolean = refreshSession(mayReturnGuest = true)
+
+    private suspend fun refreshSession(mayReturnGuest: Boolean): Boolean {
         if (!tokenManager.isLoggedIn) {
             _userProfile.value = null
             return false
         }
+        val usedToken = tokenManager.accessToken
         return when (val result = getCurrentUser()) {
             is Resource.Success -> {
                 _userProfile.value = result.data
@@ -67,6 +74,8 @@ class SessionManager(
             }
             is Resource.Error -> {
                 if (result.error.code in SESSION_ENDED) {
+                    // A guest away for longer than a session lasts: their account is still there (D§12).
+                    if (mayReturnGuest && !tokenManager.isRegistered && result.error.code != ErrorCode.USER_BANNED) return returnGuest(usedToken)
                     // Already playing with the last known profile: say so and open sign-in.
                     if (_userProfile.value != null && tokenManager.isRegistered) _sessionExpired.value = true
                     tokenManager.clear()
@@ -104,11 +113,40 @@ class SessionManager(
         _linkAccountPrompt.value = false
     }
 
+    private val guestReturn = Mutex()
+
+    /**
+     * This install's guest account again, after the server refused [refusedToken]. The draft and unsent
+     * results stay: they are the same player's, unless the server had to make a new guest.
+     */
+    private suspend fun returnGuest(refusedToken: String?): Boolean = guestReturn.withLock {
+        // The refused request and the refused refresh both report it; the first one has settled it.
+        if (tokenManager.isLoggedIn && tokenManager.accessToken != refusedToken) return@withLock true
+        val previousId = (_userProfile.value ?: cache?.user)?.id
+        val choseGuestMode = tokenManager.hasChosenGuestMode
+        tokenManager.clear()
+        if (choseGuestMode) tokenManager.setGuestMode()
+        if (authRepository.signInAsGuest() !is Resource.Success) return@withLock false
+        val isBack = refreshSession(mayReturnGuest = false)
+        if (isBack && previousId != null && _userProfile.value?.id != previousId) forgetAccountData()
+        isBack
+    }
+
+    /** Settings › Sign out: ends the session on the server too, without waiting long for it. */
+    suspend fun signOut() {
+        withTimeoutOrNull(SIGN_OUT_MILLIS.milliseconds) { authRepository.logout() }
+        clearSession()
+    }
+
     fun clearSession() {
         tokenManager.clear()
         tokenManager.clearGuestMode()
         cache?.clear()
         _userProfile.value = null
+        forgetAccountData()
+    }
+
+    private fun forgetAccountData() {
         _solvedPuzzleIds.value = emptySet()
         economyRepository.clear()
         campaignRepository.clear()
@@ -146,13 +184,10 @@ class SessionManager(
      */
     suspend fun onSessionRejected() {
         if (!tokenManager.isLoggedIn) return
-        val wasGuest = !tokenManager.isRegistered
-        val choseGuestMode = tokenManager.hasChosenGuestMode
-        clearSession()
-        if (wasGuest) {
-            if (choseGuestMode) tokenManager.setGuestMode()
-            ensureGuestSession()
+        if (!tokenManager.isRegistered) {
+            returnGuest(tokenManager.accessToken)
         } else {
+            clearSession()
             _sessionExpired.value = true
         }
     }
@@ -162,6 +197,7 @@ class SessionManager(
     }
 
     private companion object {
+        const val SIGN_OUT_MILLIS = 5_000
         val SESSION_ENDED = setOf(ErrorCode.UNAUTHORIZED, ErrorCode.SESSION_EXPIRED, ErrorCode.USER_BANNED)
     }
 }

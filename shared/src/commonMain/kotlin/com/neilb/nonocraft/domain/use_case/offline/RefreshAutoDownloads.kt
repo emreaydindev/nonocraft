@@ -24,8 +24,9 @@ class RefreshAutoDownloads(
     suspend operator fun invoke(force: Boolean = false): Resource<Int> {
         if (!tokenManager.isLoggedIn) return Resource.Success(autoCount())
         if (!allowance.isPro) {
-            offline.clearAuto()
-            return if (force) Resource.Error(ErrorCode.PREMIUM_REQUIRED) else Resource.Success(0)
+            // Not Pro yet isn't the same as Pro lost: a launch must not delete the levels saved for offline.
+            if (allowance.isKnown) offline.clearAuto()
+            return if (force) Resource.Error(ErrorCode.PREMIUM_REQUIRED) else Resource.Success(autoCount())
         }
         if (!force && (!network.isOnline.value || !network.isUnmetered.value)) return Resource.Success(autoCount())
         val today = time.localDate()

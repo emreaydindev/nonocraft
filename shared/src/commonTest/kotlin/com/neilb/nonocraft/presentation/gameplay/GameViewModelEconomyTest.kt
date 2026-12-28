@@ -1,4 +1,5 @@
 package com.neilb.nonocraft.presentation.gameplay
+import kotlinx.coroutines.delay
 import com.neilb.nonocraft.presentation.screens.gameplay.WinNote
 import com.neilb.nonocraft.data.FixedProMonetization
 import com.neilb.nonocraft.domain.use_case.offline.*
@@ -177,6 +178,8 @@ private class FakeEconomy : EconomyRepository {
     val calls = mutableListOf<String>()
     var startResult: Resource<PlaySession>? = null
     var completeError: ErrorCode? = null
+    var completeDelay: Long? = null
+    var reviveError: ErrorCode? = null
     var hearts = 3
     var isPro = false
     var hintsLeft = 2
@@ -196,6 +199,7 @@ private class FakeEconomy : EconomyRepository {
     }
     override suspend fun complete(sessionId: String, timeSeconds: Long, mistakes: Int): Resource<SessionResult> {
         calls += "complete:$mistakes"
+        completeDelay?.let { delay(it) }
         completeError?.let { return Resource.Error(it) }
         return Resource.Success(SessionResult(rating = if (mistakes == 0) 3 else 2, bestRating = 3, isNewBest = true, starsEarned = 3, totalStars = 10))
     }
@@ -217,6 +221,7 @@ private class FakeEconomy : EconomyRepository {
 
     override suspend fun revive(sessionId: String, adRef: String?): Resource<PlaySession> {
         calls += "revive:${adRef != null}"
+        reviveError?.let { return Resource.Error(it) }
         return if (isPro || (adRef != null && adRef in verifiedRefs)) Resource.Success(session(GameMode.CLASSIC, revivesUsed = 1))
         else Resource.Error(AppError(ErrorCode.AD_REQUIRED))
     }
@@ -377,6 +382,39 @@ class GameViewModelEconomyTest {
         assertEquals("me", user)
         assertTrue(custom.startsWith("revive:"))
         assertEquals(custom.removePrefix("revive:"), economy.verifiedRefs.single())
+    }
+
+    @Test
+    fun playAgainWaitsUntilTheWinReachedTheServer() = test {
+        economy.completeDelay = 5_000
+        val vm = vm("p1")
+        vm.onCellClicked(0, 0)
+        vm.onCellClicked(0, 1)
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+        vm.playAgain()
+        runCurrent()
+        assertEquals(1, economy.calls.count { it.startsWith("start") }, "the next game must not close the won session")
+        advanceTimeBy(5_001)
+        runCurrent()
+        assertEquals(listOf("start:classic", "complete:0", "start:classic"), economy.calls.filter { it.startsWith("start") || it.startsWith("complete") })
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertEquals(null, vm.state.value.result)
+    }
+
+    @Test
+    fun aReviveThatDidNotReachTheServerDoesNotNeedASecondAd() = test {
+        economy.reviveError = ErrorCode.NETWORK
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
+        repeat(3) { vm.mistake(it) }
+        vm.revive()
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(ErrorCode.NETWORK, vm.state.value.actionError)
+        economy.reviveError = null
+        vm.revive()
+        runCurrent()
+        assertEquals(GamePhase.PLAYING, vm.state.value.phase)
+        assertEquals(1, adService.shown.size)
     }
 
     @Test

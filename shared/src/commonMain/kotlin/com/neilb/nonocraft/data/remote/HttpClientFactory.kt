@@ -98,6 +98,9 @@ fun createHttpClient(engine: HttpClientEngine, json: Json, tokenManager: TokenMa
 
 private const val REFRESH_PATH = "auth/refresh"
 
+/** Only these end a session. A rate limit or a timeout on a busy network says nothing about it. */
+private val SESSION_REFUSED = setOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden)
+
 /**
  * When a request comes back 401 and a refresh token is stored, exchanges it for a new token pair
  * and repeats the request once. Concurrent 401s share a single refresh. When the server refuses
@@ -125,7 +128,7 @@ private fun HttpClient.installTokenRefresh(tokenManager: TokenManager, refreshCl
             try {
                 val response = refreshClient.post(REFRESH_PATH) { setBody(RefreshTokenRequest(refreshToken)) }
                 if (!response.status.isSuccess()) {
-                    if (response.status.value in 400..499) tokenManager.notifySessionRejected()
+                    if (response.status in SESSION_REFUSED) tokenManager.notifySessionRejected()
                     return@withLock false
                 }
                 val tokens = response.body<ApiResponse<LoginResponse>>().data ?: return@withLock false

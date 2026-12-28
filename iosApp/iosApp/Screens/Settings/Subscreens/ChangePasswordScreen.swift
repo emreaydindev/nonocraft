@@ -12,7 +12,7 @@ struct ChangePasswordScreen: View {
     @State private var isDone = false
 
     private var passwordsMatch: Bool { newPassword == confirmPassword }
-    private var canSubmit: Bool { !currentPassword.isEmpty && !newPassword.isEmpty && passwordsMatch }
+    private var canSubmit: Bool { !currentPassword.isEmpty && newPassword.count >= 8 && passwordsMatch }
 
     var body: some View {
         SettingsForm(title: L10n.string("settings_change_password")) {
@@ -29,6 +29,8 @@ struct ChangePasswordScreen: View {
                 if !confirmPassword.isEmpty && !passwordsMatch {
                     Label(L10n.string("auth_passwords_dont_match"), systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(Color.dangerRed)
+                } else if !newPassword.isEmpty && newPassword.count < 8 {
+                    Text(L10n.string("auth_req_min_length"))
                 } else if let errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(Color.dangerRed)

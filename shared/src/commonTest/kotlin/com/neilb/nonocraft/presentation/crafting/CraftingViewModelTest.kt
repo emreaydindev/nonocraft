@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.crafting
 
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runCurrent
 import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.data.RecordingAnalytics
 import com.neilb.nonocraft.domain.use_case.analytics.TrackEvent
@@ -136,6 +139,7 @@ private class FakeAi : AiRepository {
     var enabled = true
     var quotaIsPro = false
     var adDrawingsLeft = 0
+    var generateDelay = 0L
     var generated: List<AiGenerateProgress> = emptyList()
     var hintResult: Resource<AiHint> = Resource.Success(AiHint(false, emptyList()))
     var photoResult: Resource<AiBoard> = Resource.Error(ErrorCode.AI_FAILED)
@@ -146,7 +150,7 @@ private class FakeAi : AiRepository {
     override suspend fun quota(): Resource<AiQuota> = if (quotaRefusals-- > 0) Resource.Error(ErrorCode.RATE_LIMITED) else Resource.Success(
         AiQuota(enabled, quotaIsPro, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null, adDrawingsLeft)
     )
-    override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flowOf(*generated.toTypedArray()) }
+    override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flow { delay(generateDelay); generated.forEach { emit(it) } } }
     override suspend fun photo(pixelsBase64: String, width: Int, height: Int, size: Int, colors: Int): Resource<AiBoard> { calls += "photo"; return photoResult }
     override suspend fun colorize(cells: List<List<Int>>, colors: Int, title: String?): Resource<AiBoard> { calls += "colorize:$title"; return colorizeResult }
     override suspend fun hint(cells: List<List<Int>>): Resource<AiHint> { calls += "hint"; return hintResult }
@@ -200,6 +204,30 @@ class CraftingViewModelTest {
         vm.onEvent(E.OpenDraft(saved!!))
         vm.tap(1, 1)
         assertEquals(1, analytics.events.size)
+    }
+
+    @Test
+    fun openingAnotherDrawingWhileTheAiDrawsKeepsBoth() = test {
+        val vm = vm()
+        vm.tap(0, 0)
+        vm.onEvent(E.Save)
+        val saved = vm.uiState.value.draftId!!
+        vm.onEvent(E.NewBoard)
+        ai.generateDelay = 5_000
+        val picture = List(10) { List(10) { 1 } }
+        ai.generated = listOf(AiGenerateProgress.Done(AiBoard("Cat", listOf("#FFFFFF", "#000000"), picture)))
+        vm.onEvent(E.SetAiPrompt("cat"))
+        vm.onEvent(E.GenerateFromPrompt)
+        runCurrent()
+        vm.onEvent(E.OpenDraft(saved))
+        assertTrue(vm.uiState.value.ai.isRunning, "progress and Cancel stay on screen")
+        assertTrue(vm.uiState.value.ai.isAdReady)
+        advanceUntilIdle()
+        assertEquals(picture, vm.uiState.value.cells)
+        assertEquals(null, vm.uiState.value.draftId)
+        assertEquals(1, vm.uiState.value.drafts.size)
+        vm.onEvent(E.OpenDraft(saved))
+        assertEquals(1, vm.uiState.value.filledCount)
     }
 
     @Test

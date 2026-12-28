@@ -22,8 +22,19 @@ final class GoogleAdService: NSObject, AdService {
     private var interstitial: InterstitialAd?
     private var isLoadingRewarded = false
     private var isLoadingInterstitial = false
-    /// The pending full-screen ad's completion; called once when it closes or fails to show.
-    private var onFullScreenClosed: (() -> Void)?
+    /// The pending full-screen ad's completion; called once when it closes (true) or fails to show (false).
+    private var onFullScreenClosed: ((Bool) -> Void)?
+    /// Failed loads in a row; the next try waits longer each time.
+    private var failedRewarded = 0
+    private var failedInterstitial = 0
+    private static let retrySeconds: [Double] = [15, 60, 240]
+
+    private func retryLater(_ failures: Int, _ load: @escaping @MainActor (GoogleAdService) -> Void) {
+        guard failures <= Self.retrySeconds.count else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.retrySeconds[failures - 1]) { [weak self] in
+            MainActor.assumeIsolated { if let self { load(self) } }
+        }
+    }
 
     init(rewardedUnitId: String, interstitialUnitId: String, nativeUnitId: String) {
         self.rewardedUnitId = rewardedUnitId
@@ -72,8 +83,8 @@ final class GoogleAdService: NSObject, AdService {
 
             var earned = false
             ad.fullScreenContentDelegate = service
-            service.onFullScreenClosed = { [weak service] in
-                onResult(earned ? .earned : .dismissed)
+            service.onFullScreenClosed = { [weak service] wasShown in
+                onResult(earned ? .earned : wasShown ? .dismissed : .failed)
                 service?.loadRewarded()
             }
             ad.present(from: root) { earned = true }
@@ -89,8 +100,8 @@ final class GoogleAdService: NSObject, AdService {
             }
             service.interstitial = nil
             ad.fullScreenContentDelegate = service
-            service.onFullScreenClosed = { [weak service] in
-                onClosed(.shown)
+            service.onFullScreenClosed = { [weak service] wasShown in
+                onClosed(wasShown ? .shown : .notReady)
                 service?.loadInterstitial()
             }
             ad.present(from: root)
@@ -159,8 +170,11 @@ final class GoogleAdService: NSObject, AdService {
         isLoadingRewarded = true
         RewardedAd.load(with: rewardedUnitId, request: Request()) { [weak self] ad, _ in
             runOnMain {
-                self?.isLoadingRewarded = false
-                self?.rewarded = ad
+                guard let self else { return }
+                self.isLoadingRewarded = false
+                self.rewarded = ad
+                self.failedRewarded = ad == nil ? self.failedRewarded + 1 : 0
+                if ad == nil { self.retryLater(self.failedRewarded) { $0.loadRewarded() } }
             }
         }
     }
@@ -170,26 +184,29 @@ final class GoogleAdService: NSObject, AdService {
         isLoadingInterstitial = true
         InterstitialAd.load(with: interstitialUnitId, request: Request()) { [weak self] ad, _ in
             runOnMain {
-                self?.isLoadingInterstitial = false
-                self?.interstitial = ad
+                guard let self else { return }
+                self.isLoadingInterstitial = false
+                self.interstitial = ad
+                self.failedInterstitial = ad == nil ? self.failedInterstitial + 1 : 0
+                if ad == nil { self.retryLater(self.failedInterstitial) { $0.loadInterstitial() } }
             }
         }
     }
 
-    private func finishFullScreen() {
+    private func finishFullScreen(wasShown: Bool) {
         let done = onFullScreenClosed
         onFullScreenClosed = nil
-        done?()
+        done?(wasShown)
     }
 }
 
 extension GoogleAdService: FullScreenContentDelegate {
     nonisolated func adDidDismissFullScreenContent(_ ad: any FullScreenPresentingAd) {
-        runOnMain { self.finishFullScreen() }
+        runOnMain { self.finishFullScreen(wasShown: true) }
     }
 
     nonisolated func ad(_ ad: any FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: any Error) {
-        runOnMain { self.finishFullScreen() }
+        runOnMain { self.finishFullScreen(wasShown: false) }
     }
 }
 

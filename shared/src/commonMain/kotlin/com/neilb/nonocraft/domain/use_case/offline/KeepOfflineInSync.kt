@@ -17,9 +17,9 @@ class KeepOfflineInSync(
     private val refreshAutoDownloads: RefreshAutoDownloads,
 ) {
     suspend operator fun invoke() {
-        combine(network.isOnline, network.isUnmetered, monetization.isPro) { online, unmetered, pro -> Triple(online, unmetered, pro) }
+        combine(network.isOnline, network.isUnmetered, monetization.isPro, monetization.isProKnown) { online, unmetered, pro, known -> listOf(online, unmetered, pro, known) }
             .distinctUntilChanged()
-            .collectLatest { (online, _, _) ->
+            .collectLatest { (online) ->
                 if (!online) return@collectLatest
                 syncOfflineResults()
                 refreshAutoDownloads()

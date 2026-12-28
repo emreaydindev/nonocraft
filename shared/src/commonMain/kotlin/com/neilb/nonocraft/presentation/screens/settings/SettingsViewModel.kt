@@ -83,7 +83,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             // While still signed in: stop this account's pushes on this device.
             unregisterPushToken()
-            sessionManager.clearSession()
+            sessionManager.signOut()
             _uiEvent.emit(SettingsUiEvent.NavigateToAuth)
         }
     }
