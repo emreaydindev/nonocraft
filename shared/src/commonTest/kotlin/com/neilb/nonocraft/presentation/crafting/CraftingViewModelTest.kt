@@ -141,7 +141,9 @@ private class FakeAi : AiRepository {
     var photoResult: Resource<AiBoard> = Resource.Error(ErrorCode.AI_FAILED)
     var colorizeResult: Resource<AiBoard> = Resource.Error(ErrorCode.PREMIUM_REQUIRED)
     val calls = mutableListOf<String>()
-    override suspend fun quota(): Resource<AiQuota> = Resource.Success(
+    /** So many quota checks are refused before one gets through. */
+    var quotaRefusals = 0
+    override suspend fun quota(): Resource<AiQuota> = if (quotaRefusals-- > 0) Resource.Error(ErrorCode.RATE_LIMITED) else Resource.Success(
         AiQuota(enabled, quotaIsPro, remaining.mapValues { (_, n) -> AiFeatureQuota(0, n, n) }, null, adDrawingsLeft)
     )
     override fun generate(prompt: String, size: Int, colors: Int): Flow<AiGenerateProgress> { calls += "generate:$size:$colors"; return flowOf(*generated.toTypedArray()) }
@@ -592,6 +594,17 @@ class CraftingViewModelTest {
         assertTrue(ads.shown.single().startsWith("drawing:"))
         assertEquals(listOf("generate:10:2"), ai.calls)
         assertFalse(vm.uiState.value.ai.isWatchingAd)
+    }
+
+    @Test
+    fun aRefusedQuotaCheckIsRepeatedUntilTheNumberIsRight() = test {
+        val vm = vm()
+        advanceUntilIdle()
+        ai.remaining[AiFeature.Generate] = 0
+        ai.quotaRefusals = 2
+        vm.onEvent(E.RefreshAi)
+        advanceUntilIdle()
+        assertEquals(0, vm.uiState.value.ai.remaining(AiFeature.Generate))
     }
 
     @Test

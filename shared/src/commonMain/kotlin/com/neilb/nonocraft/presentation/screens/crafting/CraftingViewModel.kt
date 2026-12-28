@@ -29,6 +29,7 @@ import com.neilb.nonocraft.domain.model.AiFeature
 import com.neilb.nonocraft.domain.model.AiGenerateProgress
 import com.neilb.nonocraft.domain.use_case.ai.ColorizeDrawing
 import com.neilb.nonocraft.domain.use_case.ai.GenerateAiPuzzle
+import com.neilb.nonocraft.domain.model.AiQuota
 import com.neilb.nonocraft.domain.use_case.ai.GetAiQuota
 import com.neilb.nonocraft.domain.use_case.ai.PhotoToPuzzle
 import com.neilb.nonocraft.domain.use_case.ai.SuggestDrawingFix
@@ -198,8 +199,12 @@ class CraftingViewModel(
         quotaJob?.cancel()
         quotaJob = viewModelScope.launch {
             // The store says Pro at once, our server only when its message arrives: ask until they agree.
+            // A check that didn't get through is repeated too, or the old number would stay on screen.
             for (wait in QUOTA_RETRIES_MS) {
-                if (loadQuota() || !_uiState.value.isPro) return@launch
+                when (val r = fetchQuota()) {
+                    is Resource.Error -> if (r.error.code !in QUOTA_RETRY_ERRORS) return@launch
+                    else -> if (r.data?.isPro == true || !_uiState.value.isPro) return@launch
+                }
                 delay(wait)
             }
         }
@@ -208,10 +213,13 @@ class CraftingViewModel(
     private var quotaJob: Job? = null
 
     /** True when the server knows this player as Pro. */
-    private suspend fun loadQuota(): Boolean {
-        val quota = (getAiQuota() as? Resource.Success)?.data ?: return false
-        updateAi { it.copy(quota = quota, isAdReady = watchRewardedAd.isAvailable) }
-        return quota.isPro
+    private suspend fun loadQuota(): Boolean = (fetchQuota() as? Resource.Success)?.data?.isPro == true
+
+    private suspend fun fetchQuota(): Resource<AiQuota> {
+        val result = getAiQuota()
+        val quota = (result as? Resource.Success)?.data
+        if (quota != null) updateAi { it.copy(quota = quota, isAdReady = watchRewardedAd.isAvailable) }
+        return result
     }
 
     /**
@@ -682,6 +690,7 @@ class CraftingViewModel(
         const val PHOTO_COLORS = 6
         /** Colorize gives every part of the drawing its own colour (6 is the most the server takes). */
         const val COLORIZE_COLORS = 6
+        val QUOTA_RETRY_ERRORS = setOf(ErrorCode.NETWORK, ErrorCode.RATE_LIMITED, ErrorCode.SERVER)
         val QUOTA_RETRIES_MS = listOf(1_500L, 3_000L, 5_000L, 10_000L, 20_000L, 30_000L)
 
     }
