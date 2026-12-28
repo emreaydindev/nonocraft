@@ -100,10 +100,10 @@ Nonogram nedir bilmiyor musun? Kısa anlatım bir dakikada her şeyi gösterir.
 
 ```
 <en-US>
-Gridverse is now Nonocraft: a completely new game with 1,500+ puzzles, a daily puzzle, a drawing studio and a community.
+Meet Nonocraft: a completely new game with 1,500+ puzzles, a daily puzzle, a drawing studio and a community.
 </en-US>
 <tr-TR>
-Gridverse artık Nonocraft: 1.500’den fazla bulmaca, günlük bulmaca, çizim stüdyosu ve toplulukla yepyeni bir oyun.
+Karşınızda Nonocraft: 1.500’den fazla bulmaca, günlük bulmaca, çizim stüdyosu ve toplulukla yepyeni bir oyun.
 </tr-TR>
 ```
 
