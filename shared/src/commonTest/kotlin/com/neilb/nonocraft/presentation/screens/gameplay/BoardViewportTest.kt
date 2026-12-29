@@ -141,4 +141,20 @@ class BoardViewportTest {
             assertTrue(abs(a.row - b.row) <= 1 && abs(a.col - b.col) <= 1)
         }
     }
+
+    @Test
+    fun aDragStaysOnTheRowOrColumnItStartedAlong() {
+        val v = BoardViewport(size = 10, maxRowClues = 2, maxColClues = 2, width = 1200f, height = 1200f, requested = BoardZoom.DEFAULT, maxCellPx = 200f)
+        fun x(col: Float) = v.originX + col * v.cell
+        fun y(row: Float) = v.originY + row * v.cell
+        // Starts near the top edge of row 4 and slips over it at once: nothing until the direction is clear.
+        val row = StrokeLine(x(2.5f), y(4.05f))
+        assertEquals(BoardCell(4, 2), row.cellAt(v, x(2.6f), y(3.9f)))
+        assertEquals(BoardCell(4, 3), row.cellAt(v, x(3.2f), y(3.8f)))
+        assertEquals(BoardCell(4, 6), row.cellAt(v, x(6.5f), y(7.5f)), "turning down later changes nothing")
+        assertEquals(BoardCell(4, 1), row.cellAt(v, x(1.5f), y(4.5f)), "going back is fine")
+        val column = StrokeLine(x(2.9f), y(4.5f))
+        assertEquals(BoardCell(6, 2), column.cellAt(v, x(3.3f), y(6.5f)))
+        assertEquals(BoardCell(8, 2), column.cellAt(v, x(9.5f), y(8.5f)))
+    }
 }

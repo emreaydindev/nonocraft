@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.gameplay
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -25,6 +26,28 @@ data class BoardZoom(
 
 /** A cell of the board (row and column from 0). */
 data class BoardCell(val row: Int, val col: Int)
+
+/**
+ * One drag over the board, kept on a single row or column so a finger that slips sideways can't mark the
+ * line next to it. It stays on its first cell until it has moved half a cell, then follows the direction it
+ * moved most until it lifts. Shared by the Compose and SwiftUI boards.
+ */
+class StrokeLine(private val startX: Float, private val startY: Float) {
+    /** Null until the direction is clear. */
+    private var isRow: Boolean? = null
+
+    /** The cell of the stroke's line next to the pointer, or null when the line has left the board there. */
+    fun cellAt(viewport: BoardViewport, x: Float, y: Float): BoardCell? {
+        val dx = abs(x - startX)
+        val dy = abs(y - startY)
+        if (isRow == null && max(dx, dy) >= viewport.cell / 2f) isRow = dx >= dy
+        return when (isRow) {
+            null -> viewport.cellAt(startX, startY)
+            true -> viewport.cellAt(x, startY)
+            false -> viewport.cellAt(startX, y)
+        }
+    }
+}
 
 /**
  * Pixel layout of the game board for one window size and [BoardZoom], shared by the Compose and SwiftUI

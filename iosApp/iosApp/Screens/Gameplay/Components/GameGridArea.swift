@@ -54,6 +54,8 @@ struct GameGridArea: View {
 
     @State private var zoom = BoardZoom.companion.DEFAULT
     @State private var lastTouched: (Int, Int)?
+    /// Keeps the drag on the row or column it started along.
+    @State private var strokeLine: StrokeLine?
     /// A finger's first cell on a zoomable board, painted after `paintDelay` unless a pinch starts.
     @State private var pending: (Int, Int)?
     @State private var pendingTask: Task<Void, Never>?
@@ -145,7 +147,9 @@ struct GameGridArea: View {
             .updating($isDragging) { _, state, _ in state = true }
             .onChanged { value in
                 guard !isTransforming else { return }
-                let cell = viewport(available, zoom).cellAt(x: Float(value.location.x), y: Float(value.location.y)).map { (Int($0.row), Int($0.col)) }
+                let line = strokeLine ?? StrokeLine(startX: Float(value.startLocation.x), startY: Float(value.startLocation.y))
+                strokeLine = line
+                let cell = line.cellAt(viewport: viewport(available, zoom), x: Float(value.location.x), y: Float(value.location.y)).map { (Int($0.row), Int($0.col)) }
                 if value.translation == .zero, lastTouched == nil, pending == nil, pendingTask == nil {
                     // First touch of the stroke.
                     onStrokeStart()
@@ -204,6 +208,7 @@ struct GameGridArea: View {
         pendingTask?.cancel()
         pendingTask = nil
         lastTouched = nil
+        strokeLine = nil
         isTransforming = false
     }
 

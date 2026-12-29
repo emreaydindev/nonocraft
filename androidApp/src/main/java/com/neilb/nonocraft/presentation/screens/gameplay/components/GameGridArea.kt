@@ -44,6 +44,7 @@ import android.view.accessibility.AccessibilityManager
 import com.neilb.nonocraft.presentation.screens.gameplay.BoardCell
 import com.neilb.nonocraft.presentation.screens.gameplay.BoardViewport
 import com.neilb.nonocraft.presentation.screens.gameplay.BoardZoom
+import com.neilb.nonocraft.presentation.screens.gameplay.StrokeLine
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -220,6 +221,8 @@ fun GameGridArea(
                             return@awaitEachGesture
                         }
                         currentStrokeStart()
+                        // Fills and crosses stay on the row or column the drag started along.
+                        val line = StrokeLine(down.position.x, down.position.y)
                         val zoomable = BoardViewport.isZoomable(puzzle.size)
                         // A mouse or pen can't pinch, so it paints at once; a finger on a zoomable board waits.
                         var pending: BoardCell? = viewportFor(zoom).cellAt(down.position.x, down.position.y)
@@ -234,7 +237,7 @@ fun GameGridArea(
                                     if (event.changes.count { it.pressed } > 1) return@withTimeoutOrNull event
                                     val change = event.changes.firstOrNull { it.id == down.id }
                                     if (change == null || !change.pressed) return@withTimeoutOrNull null
-                                    if (viewportFor(zoom).cellAt(change.position.x, change.position.y) != pending) return@withTimeoutOrNull null
+                                    if (line.cellAt(viewportFor(zoom), change.position.x, change.position.y) != pending) return@withTimeoutOrNull null
                                 }
                                 @Suppress("UNREACHABLE_CODE") null
                             }
@@ -248,7 +251,7 @@ fun GameGridArea(
                             pending = null
                             val change = currentEvent.changes.firstOrNull { it.id == down.id }
                             if (change == null || !change.pressed) return@awaitEachGesture
-                            report(viewportFor(zoom).cellAt(change.position.x, change.position.y))
+                            report(line.cellAt(viewportFor(zoom), change.position.x, change.position.y))
                         }
                         while (true) {
                             val event = awaitPointerEvent()
@@ -256,7 +259,7 @@ fun GameGridArea(
                             if (event.changes.count { it.pressed } > 1) break
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) break
-                            report(viewportFor(zoom).cellAt(change.position.x, change.position.y))
+                            report(line.cellAt(viewportFor(zoom), change.position.x, change.position.y))
                         }
                     }
                 }
