@@ -91,7 +91,7 @@ fun AvatarPickerSheet(onDismiss: () -> Unit, onDraw: () -> Unit, viewModel: Avat
             Text(stringResource(R.string.avatar_picker_body), color = TextMuted, fontSize = 14.sp, fontFamily = AppFont, modifier = Modifier.padding(top = 4.dp))
             Box(Modifier.fillMaxWidth().height(380.dp).padding(top = 12.dp), contentAlignment = Alignment.Center) {
                 when {
-                    state.isLoading -> CircularProgressIndicator(color = NeonCyan)
+                    state.showsLoading -> CircularProgressIndicator(color = NeonCyan)
                     state.error != null -> ErrorState(state.error!!, compact = true, onRetry = viewModel::load)
                     state.isEmpty -> EmptyState(
                         Icons.Rounded.Portrait, stringResource(R.string.avatar_picker_empty), body = stringResource(R.string.avatar_picker_empty_body),

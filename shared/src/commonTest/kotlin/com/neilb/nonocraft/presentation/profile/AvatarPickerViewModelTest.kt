@@ -50,6 +50,8 @@ class AvatarPickerViewModelTest {
     fun aDraftIsUsedWithoutPublishingAndNewOnesShowUpOnTheNextOpening() = runTest(dispatcher) {
         drafts.save(draft("d1", 1)); drafts.save(draft("empty", 0))
         val vm = AvatarPickerViewModel(GetLibraryPage(library), SetAvatar(FakeAvatarUsers), SetAvatarDrawing(FakeAvatarUsers), drafts, testSession(true))
+        assertEquals(listOf("d1"), vm.uiState.value.puzzles.map { it.id })
+        assertEquals(false, vm.uiState.value.showsLoading)
         advanceUntilIdle()
         assertEquals(listOf("d1", "mine", "s1"), vm.uiState.value.puzzles.map { it.id })
         drafts.save(draft("d2", 1))

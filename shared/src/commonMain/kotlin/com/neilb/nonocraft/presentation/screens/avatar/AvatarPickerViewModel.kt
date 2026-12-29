@@ -32,6 +32,9 @@ data class AvatarPickerUiState(
     val isDone: Boolean = false,
 ) {
     val isEmpty: Boolean get() = !isLoading && error == null && puzzles.isEmpty()
+
+    /** Nothing to show yet; with drafts on screen the rest loads quietly. */
+    val showsLoading: Boolean get() = isLoading && puzzles.isEmpty()
 }
 
 /** Picks the profile picture from the pictures the player may use: their drafts, their own puzzles and solved ones. */
@@ -66,7 +69,8 @@ class AvatarPickerViewModel(
             _uiState.update { it.copy(isLoading = false, error = ErrorCode.UNAUTHORIZED) }
             return
         }
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        // Drafts are on the phone, so they show at once; the server's pictures follow under them.
+        _uiState.update { it.copy(isLoading = true, error = null, puzzles = draftItems() + it.puzzles.filterNot { p -> p.isDraft }) }
         viewModelScope.launch {
             val own = async { getLibraryPage(LibraryList.SHARED, me, 0) }
             val solved = async { getLibraryPage(LibraryList.SOLVED, me, 0) }

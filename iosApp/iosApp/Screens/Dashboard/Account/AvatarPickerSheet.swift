@@ -31,7 +31,7 @@ struct AvatarPickerSheet: View {
     }
 
     @ViewBuilder private var content: some View {
-        if state.isLoading {
+        if state.showsLoading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let error = state.error {
             ErrorState(code: error, isCompact: true, onRetry: { model.viewModel.load() })
