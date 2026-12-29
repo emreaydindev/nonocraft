@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.dashboard.account
 
+import com.neilb.nonocraft.presentation.components.FramedPicture
 import com.neilb.nonocraft.presentation.components.ErrorState
 import android.widget.Toast
 import androidx.compose.foundation.border
@@ -46,17 +47,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.presentation.components.EmptyState
-import com.neilb.nonocraft.presentation.components.PostPatternThumbnail
 import com.neilb.nonocraft.presentation.model.PostItem
 import com.neilb.nonocraft.presentation.screens.avatar.AvatarPickerViewModel
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
 import com.neilb.nonocraft.presentation.theme.AppFont
-import com.neilb.nonocraft.presentation.theme.AppPalette
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.theme.TextPrimary
-import androidx.compose.ui.graphics.Color
 import org.koin.androidx.compose.koinViewModel
 
 /** The profile picture: one of the player's own puzzles or one they solved, or a new drawing. */
@@ -122,8 +120,6 @@ fun AvatarPickerSheet(onDismiss: () -> Unit, onDraw: () -> Unit, viewModel: Avat
 
 @Composable
 private fun Picture(post: PostItem, isCurrent: Boolean, isSaving: Boolean, onClick: () -> Unit) {
-    val palette = AppPalette.current
-    val inks = remember(post, palette) { post.shownInks(palette) }
     val shape = RoundedCornerShape(14.dp)
     val untitled = stringResource(R.string.crafting_untitled)
     Box(
@@ -135,11 +131,7 @@ private fun Picture(post: PostItem, isCurrent: Boolean, isSaving: Boolean, onCli
             .semantics { contentDescription = post.title.ifBlank { untitled }; selected = isCurrent },
         contentAlignment = Alignment.Center,
     ) {
-        PostPatternThumbnail(
-            pattern = post.pattern,
-            inkOf = { cell -> post.inkOf(cell, inks)?.let { Color(it) } },
-            modifier = Modifier.fillMaxSize(),
-        )
+        FramedPicture(remember(post) { post.art }, Modifier.fillMaxSize(), shape)
         if (isSaving) CircularProgressIndicator(color = NeonCyan, modifier = Modifier.size(28.dp))
     }
 }

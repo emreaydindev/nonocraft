@@ -1,5 +1,9 @@
 package com.neilb.nonocraft.presentation.screens.gameplay.components
 
+import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
+import com.neilb.nonocraft.presentation.components.PICTURE_MARGIN
+import com.neilb.nonocraft.presentation.components.FramedPicture
+import com.neilb.nonocraft.domain.model.Avatar
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -45,7 +49,6 @@ import com.neilb.nonocraft.R
 import com.neilb.nonocraft.domain.model.SoundEffect
 import com.neilb.nonocraft.presentation.audio.LocalAppAudio
 import com.neilb.nonocraft.presentation.screens.gameplay.WinCelebration
-import com.neilb.nonocraft.presentation.theme.BackgroundDark
 import com.neilb.nonocraft.presentation.theme.GameGold
 import com.neilb.nonocraft.presentation.theme.LocalAppPreferences
 import com.neilb.nonocraft.presentation.theme.NeonCyan
@@ -61,6 +64,11 @@ fun WinPictureReveal(grid: List<List<Int>>, paletteHex: List<String>, background
     LaunchedEffect(Unit) {
         if (animate) progress.animateTo(1f, tween(WinCelebration.REVEAL_MILLIS, easing = LinearEasing))
     }
+    if (progress.value >= 1f) {
+        val art = remember(grid, paletteHex, backgroundHex) { Avatar(grid, paletteHex.map { it.toArgbOrGray() }, backgroundHex?.toArgbOrGray()) }
+        FramedPicture(art, Modifier.size(side).border(1.dp, NeonCyan.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).clearAndSetSemantics { })
+        return
+    }
     val colors = remember(paletteHex, backgroundHex) { if (backgroundHex != null) paletteHex.map { Color(it.toArgbOrGray()) } else paletteHex.toPictureColors() }
     val paper = backgroundHex?.let { Color(it.toArgbOrGray()) }
     val shape = RoundedCornerShape(12.dp)
@@ -68,14 +76,13 @@ fun WinPictureReveal(grid: List<List<Int>>, paletteHex: List<String>, background
         modifier = Modifier
             .size(side)
             .clip(shape)
-            .background(paper ?: BackgroundDark)
+            .background(paper ?: SurfaceVariantDark)
             .border(1.dp, NeonCyan.copy(alpha = 0.6f), shape)
-            .padding(8.dp)
+            .padding(side * PICTURE_MARGIN)
             .clearAndSetSemantics { },
     ) {
         val n = grid.size.coerceAtLeast(1)
         val cell = size.minDimension / n
-        val gap = if (n <= 15) cell * 0.08f else 0f
         for (r in grid.indices) for (c in grid[r].indices) {
             val value = grid[r][c]
             if (value <= 0) continue
@@ -83,14 +90,13 @@ fun WinPictureReveal(grid: List<List<Int>>, paletteHex: List<String>, background
             if (p <= 0f) continue
             // Ease out: cells pop to full size quickly, then settle.
             val eased = 1f - (1f - p) * (1f - p)
-            val full = cell - gap
-            val drawn = full * (0.4f + 0.6f * eased)
+            val drawn = cell * (0.4f + 0.6f * eased)
             val inset = (cell - drawn) / 2f
             drawRoundRect(
                 color = (colors.getOrNull(value - 1) ?: NeonCyan).copy(alpha = eased),
                 topLeft = Offset(c * cell + inset, r * cell + inset),
                 size = Size(drawn, drawn),
-                cornerRadius = CornerRadius(drawn * 0.15f),
+                cornerRadius = CornerRadius(drawn * 0.15f * (1f - eased)),
             )
         }
     }

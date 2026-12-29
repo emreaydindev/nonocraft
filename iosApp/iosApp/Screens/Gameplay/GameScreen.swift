@@ -312,10 +312,9 @@ struct GameScreen: View {
                 .accessibilityAddTraits(.isHeader)
             if let puzzle = state.puzzle {
                 WinPictureReveal(
-                    grid: puzzle.grid.map { $0.map(\.intValue) },
+                    art: Avatar(cells: puzzle.grid, colors: paletteHex.map { KotlinLong(value: $0.puzzleArgb.int64Value) }, background: puzzle.backgroundHex.map { KotlinLong(value: $0.puzzleArgb.int64Value) }),
                     // On its own background the drawing keeps its colours in every theme.
                     palette: puzzle.backgroundHex == nil ? .pictureInks(paletteHex.map(\.puzzleArgb)) : paletteHex.map { Color(argb: $0.puzzleArgb.int64Value) },
-                    paper: puzzle.backgroundHex.map { Color(argb: $0.puzzleArgb.int64Value) } ?? .backgroundDark,
                     animate: !reduceMotion, side: 176
                 )
                     .padding(.top, 18)

@@ -175,42 +175,11 @@ fun PostCard(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(BackgroundDark)
-                    .border(1.dp, BorderDark, RoundedCornerShape(12.dp))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (showsPicture) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        val palette = AppPalette.current
-                        val inks = remember(post, palette) { post.shownInks(palette) }
-                        post.pattern.forEach { row ->
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                row.forEach { cell ->
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .aspectRatio(1f)
-                                            .clip(RoundedCornerShape(2.dp))
-                                            .background(post.inkOf(cell, inks)?.let { Color(it) } ?: SurfaceVariantDark)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    HiddenPicture(post)
-                }
+            val frame = RoundedCornerShape(12.dp)
+            if (showsPicture) {
+                FramedPicture(remember(post) { post.art }, Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp, BorderDark, frame), frame)
+            } else {
+                Box(Modifier.fillMaxWidth().clip(frame).background(BackgroundDark).border(1.dp, BorderDark, frame).padding(16.dp)) { HiddenPicture(post) }
             }
 
             post.madeWith()?.let { MadeWithLabel(it, Modifier.fillMaxWidth()) }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,7 +43,7 @@ fun PuzzleDeck(covers: List<PlaylistCover>, tint: Color, modifier: Modifier = Mo
                 contentAlignment = Alignment.Center,
             ) {
                 val art = covers[index].art
-                if (art != null) PixelArt(art, Modifier.fillMaxSize().padding(side * 0.07f))
+                if (art != null) FramedPicture(art, Modifier.fillMaxSize(), shape)
                 else Icon(Icons.Rounded.Extension, contentDescription = null, tint = tint, modifier = Modifier.size(side * 0.4f))
             }
         }

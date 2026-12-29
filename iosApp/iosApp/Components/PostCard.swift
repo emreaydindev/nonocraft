@@ -111,25 +111,10 @@ struct PostCard: View {
     }
 
     private var picture: some View {
-        let rows = post.pattern.map { $0.map(\.intValue) }
-        let inks = post.inkColors
-        return VStack(spacing: 3) {
-            ForEach(rows.indices, id: \.self) { row in
-                HStack(spacing: 3) {
-                    ForEach(rows[row].indices, id: \.self) { col in
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(rows[row][col] > 0 ? inks[safe: rows[row][col] - 1] ?? accent : post.emptyColor)
-                            .aspectRatio(1, contentMode: .fit)
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .background(Color.backgroundDark)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.borderDark, lineWidth: 1))
-        .accessibilityHidden(true)
+        FramedPicture(art: post.art)
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.borderDark, lineWidth: 1))
     }
 
     private var stats: some View {

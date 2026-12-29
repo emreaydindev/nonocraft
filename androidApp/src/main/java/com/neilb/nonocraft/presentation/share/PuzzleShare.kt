@@ -100,12 +100,12 @@ object PuzzleShare {
         val cell = inner / maxOf(cols, rows)
         val left = panel.left + (panel.width() - cell * cols) / 2f
         val top = panel.top + (panel.height() - cell * rows) / 2f
-        val gap = if (cell >= 12f) 1.5f else 0f
+        fill.isAntiAlias = false
         content.cells.forEachIndexed { y, line ->
             line.forEachIndexed { x, v ->
                 if (v != 0) {
                     fill.color = content.colorAt(v).toInt()
-                    canvas.drawRect(left + x * cell + gap / 2, top + y * cell + gap / 2, left + (x + 1) * cell - gap / 2, top + (y + 1) * cell - gap / 2, fill)
+                    canvas.drawRect(left + x * cell, top + y * cell, left + (x + 1) * cell, top + (y + 1) * cell, fill)
                 }
             }
         }

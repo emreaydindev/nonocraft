@@ -4,44 +4,56 @@ import SwiftUI
 /// The solved picture, appearing cell by cell in a diagonal wave (shared `WinCelebration` timing).
 /// Decorative: the overlay's title and rating carry the meaning for VoiceOver.
 struct WinPictureReveal: View {
-    let grid: [[Int]]
+    let art: Avatar
     let palette: [Color]
-    var paper: Color = .backgroundDark
     let animate: Bool
     var side: CGFloat = 144
 
     @State private var start = Date()
+    @State private var isDone = false
 
+    private var grid: [[Int]] { art.cells.map { $0.map(\.intValue) } }
+    private var paper: Color { art.background.map { Color(argb: $0.int64Value) } ?? .surfaceVariantDark }
     private var duration: Double { Double(WinCelebration.shared.REVEAL_MILLIS) / 1000 }
 
     var body: some View {
-        TimelineView(.animation(paused: !animate)) { timeline in
-            let progress = animate ? min(1, timeline.date.timeIntervalSince(start) / duration) : 1
+        Group {
+            if isDone || !animate { FramedPicture(art: art) } else { reveal }
+        }
+        .frame(width: side, height: side)
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.neonCyan.opacity(0.6), lineWidth: 1))
+        .accessibilityHidden(true)
+        .task {
+            start = Date()
+            try? await Task.sleep(for: .seconds(duration))
+            isDone = true
+        }
+    }
+
+    private var reveal: some View {
+        let grid = grid
+        return TimelineView(.animation) { timeline in
+            let progress = min(1, timeline.date.timeIntervalSince(start) / duration)
             Canvas { context, size in
                 let n = max(grid.count, 1)
                 let cell = min(size.width, size.height) / CGFloat(n)
-                let gap: CGFloat = n <= 15 ? cell * 0.08 : 0
                 for (row, line) in grid.enumerated() {
                     for (col, value) in line.enumerated() where value > 0 {
                         let p = CGFloat(WinCelebration.shared.cellProgress(row: Int32(row), col: Int32(col), size: Int32(n), progress: Float(progress)))
                         guard p > 0 else { continue }
                         // Ease out: cells pop to full size quickly, then settle.
                         let eased = 1 - (1 - p) * (1 - p)
-                        let drawn = (cell - gap) * (0.4 + 0.6 * eased)
+                        let drawn = cell * (0.4 + 0.6 * eased)
                         let inset = (cell - drawn) / 2
                         let rect = CGRect(x: CGFloat(col) * cell + inset, y: CGFloat(row) * cell + inset, width: drawn, height: drawn)
                         let color = palette[safe: value - 1] ?? .neonCyan
-                        context.fill(Path(roundedRect: rect, cornerRadius: drawn * 0.15), with: .color(color.opacity(eased)))
+                        context.fill(Path(roundedRect: rect, cornerRadius: drawn * 0.15 * (1 - eased)), with: .color(color.opacity(eased)))
                     }
                 }
             }
         }
-        .padding(8)
-        .frame(width: side, height: side)
-        .background(paper, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.neonCyan.opacity(0.6), lineWidth: 1))
-        .accessibilityHidden(true)
-        .onAppear { start = Date() }
+        .padding(side * FramedPicture.margin)
+        .background(paper, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 

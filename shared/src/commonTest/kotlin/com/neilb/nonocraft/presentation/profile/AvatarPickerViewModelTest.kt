@@ -81,6 +81,17 @@ class AvatarPickerViewModelTest {
     }
 
     @Test
+    fun aFrameHasThePicturesOwnColour() {
+        val sky = 0xFFAACCFF
+        val full = Avatar(cells = List(4) { r -> List(4) { if (r == 3) 2 else 1 } }, colors = listOf(sky, 0xFFCC8800))
+        assertEquals(sky, full.frameColor(full.colors))
+        val subject = Avatar(cells = List(4) { r -> List(4) { c -> if (r in 1..2 && c in 1..2) 1 else 0 } }, colors = listOf(0xFF111111))
+        assertEquals(listOf(null, sky), listOf(subject, subject.copy(background = sky)).map { it.frameColor(it.colors) })
+        // A white board is a plain one: the screen's own colour goes around it.
+        assertEquals(listOf(null, sky), listOf(0xFFFFFFFF, sky).map { Avatar.ofDrawing(subject.cells, listOf(it, 0xFF111111)).background })
+    }
+
+    @Test
     fun ownPuzzlesComeFirstAndPickingClosesThePicker() = runTest(dispatcher) {
         val vm = AvatarPickerViewModel(GetLibraryPage(library), SetAvatar(FakeAvatarUsers), SetAvatarDrawing(FakeAvatarUsers), drafts, testSession(true))
         advanceUntilIdle()

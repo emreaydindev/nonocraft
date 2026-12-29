@@ -1,8 +1,7 @@
 package com.neilb.nonocraft.presentation.model
 
+import com.neilb.nonocraft.domain.model.Avatar
 import com.neilb.nonocraft.domain.model.PuzzleOrigin
-import com.neilb.nonocraft.domain.model.ThemePalette
-import com.neilb.nonocraft.domain.model.ThemePalettes
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -49,14 +48,8 @@ data class PostItem(
     /** ARGB of the empty cells; null for a plain board. */
     val background: Long? = null,
 ) {
-    /** The drawing's colours in [theme], colour 1 first; never empty. */
-    fun shownInks(theme: ThemePalette): List<Long> = palette.ifEmpty { listOf(accentColor) }.let { inks ->
-        // On its own background the drawing keeps its colours in every theme.
-        if (background != null) inks else ThemePalettes.pictureInks(inks, theme)
-    }
-
-    /** The colour of a [pattern] cell out of [shownInks]; an empty one has the [background]'s, if any. */
-    fun inkOf(cell: Int, inks: List<Long>): Long? = if (cell <= 0) background else inks.getOrElse(cell - 1) { inks.first() }
+    /** The finished picture. */
+    val art: Avatar get() = Avatar(pattern, palette.ifEmpty { listOf(accentColor) }, background)
 }
 
 /**

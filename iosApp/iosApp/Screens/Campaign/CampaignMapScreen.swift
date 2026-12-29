@@ -339,9 +339,7 @@ private struct LevelNodeView: View {
     /// A solved level: its picture in a small frame, with the level's number on the corner.
     private func solvedPicture(_ art: Avatar) -> some View {
         let frame = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        return PixelArt(art: art)
-            .padding(8)
-            .background(Color.surfaceDark, in: frame)
+        return FramedPicture(art: art, cornerRadius: 14)
             .overlay(frame.stroke(border, lineWidth: 2))
             .overlay(alignment: .topLeading) {
                 Text("\(node.level)")

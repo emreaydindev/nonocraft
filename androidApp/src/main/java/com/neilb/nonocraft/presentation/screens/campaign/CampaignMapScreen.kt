@@ -1,9 +1,9 @@
 package com.neilb.nonocraft.presentation.screens.campaign
 
+import com.neilb.nonocraft.presentation.components.FramedPicture
 import com.neilb.nonocraft.presentation.components.PullToReload
 import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.domain.model.Avatar
-import com.neilb.nonocraft.presentation.components.PixelArt
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Settings
@@ -464,11 +464,7 @@ private fun LevelNodeView(node: LevelNode, art: Avatar?, accent: Color, onTap: (
 private fun SolvedPicture(level: Int, art: Avatar, accent: Color, onTap: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Box(Modifier.size(NodeSize)) {
-        PixelArt(
-            art,
-            Modifier.fillMaxSize().clip(shape).background(SurfaceDark).border(2.dp, accent.copy(alpha = 0.7f), shape)
-                .rippleClickable(onTap).padding(8.dp),
-        )
+        FramedPicture(art, Modifier.fillMaxSize().clip(shape).border(2.dp, accent.copy(alpha = 0.7f), shape).rippleClickable(onTap), shape)
         Text(
             level.toString(), color = BackgroundDark, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp,
             modifier = Modifier.offset(x = (-6).dp, y = (-6).dp).background(accent, RoundedCornerShape(7.dp)).padding(horizontal = 6.dp, vertical = 1.dp),

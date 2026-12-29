@@ -661,7 +661,7 @@ private struct DraftsSheet: View {
                         ForEach(state.drafts, id: \.id) { d in
                             Button { onOpen(d.id) } label: {
                                 HStack(spacing: 12) {
-                                    DraftPreview(draft: d).frame(width: 48, height: 48)
+                                    FramedPicture(art: Avatar.companion.ofDrawing(cells: d.cells, argbs: d.paletteArgb), cornerRadius: 8).frame(width: 48, height: 48)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(d.title.isEmpty ? L10n.string("crafting_untitled") : d.title)
                                             .font(.app(15, .semibold)).foregroundStyle(Color.textPrimary).lineLimit(1)
@@ -701,28 +701,6 @@ private struct DraftsSheet: View {
     }
 }
 
-private struct DraftPreview: View {
-    let draft: CraftDraftItem
-
-    var body: some View {
-        let size = Int(draft.size)
-        let cells = draft.cells.map { $0.map(\.intValue) }
-        let palette = draft.paletteArgb.map { Color(argb: $0.int64Value) }
-        Canvas { ctx, canvasSize in
-            let cell = canvasSize.width / CGFloat(size)
-            ctx.fill(Path(CGRect(origin: .zero, size: canvasSize)), with: .color(palette.first ?? .white))
-            for r in 0..<size {
-                for c in 0..<size where cells[r][c] > 0 {
-                    let v = cells[r][c]
-                    ctx.fill(Path(CGRect(x: CGFloat(c) * cell, y: CGFloat(r) * cell, width: cell, height: cell)), with: .color(v < palette.count ? palette[v] : .black))
-                }
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .accessibilityHidden(true)
-    }
-}
-
 /// Title and description, then `POST /puzzles`; shows the sign-in prompt for guests and the result.
 private struct PublishSheetView: View {
     let state: CraftingUiState
@@ -748,7 +726,7 @@ private struct PublishSheetView: View {
                         primary(L10n.string("crafting_publish_sign_in_button"), action: onSignIn)
                     } else {
                         HStack(spacing: 12) {
-                            BoardThumb(state: state).frame(width: 72, height: 72)
+                            FramedPicture(art: Avatar.companion.ofDrawing(cells: state.cells, argbs: state.paletteArgb)).frame(width: 72, height: 72)
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(L10n.string("crafting_publish_hint")).font(.footnote).foregroundStyle(Color.textSecondary)
                                 if let made = state.madeWith { MadeWithLabel(made: made) }
@@ -803,28 +781,6 @@ extension View {
             .tint(.neonCyan)
             .foregroundStyle(isEnabled ? Color.onNeon : Color.textSecondary)
             .disabled(!isEnabled)
-    }
-}
-
-private struct BoardThumb: View {
-    let state: CraftingUiState
-
-    var body: some View {
-        let size = Int(state.size)
-        let cells = state.cells.map { $0.map(\.intValue) }
-        let palette = state.paletteArgb.map { Color(argb: $0.int64Value) }
-        Canvas { ctx, canvasSize in
-            let cell = canvasSize.width / CGFloat(size)
-            ctx.fill(Path(CGRect(origin: .zero, size: canvasSize)), with: .color(.white))
-            for r in 0..<size {
-                for c in 0..<size where cells[r][c] > 0 {
-                    let v = cells[r][c]
-                    ctx.fill(Path(CGRect(x: CGFloat(c) * cell, y: CGFloat(r) * cell, width: cell, height: cell)), with: .color(v < palette.count ? palette[v] : .black))
-                }
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityHidden(true)
     }
 }
 

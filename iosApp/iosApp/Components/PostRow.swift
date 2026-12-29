@@ -15,7 +15,7 @@ struct PostRow: View {
             HStack(spacing: 12) {
                 Group {
                     if post.showsPicture() {
-                        PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: accent, empty: post.emptyColor)
+                        FramedPicture(art: post.art, cornerRadius: 10)
                     } else {
                         CoverArt(cells: post.coverCells(rows: 6, cols: 6), opacity: 0.55)
                             .padding(6)
@@ -51,47 +51,5 @@ struct PostRow: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-extension PostItem {
-    /// The pattern's colours as the current theme shows them, colour 1 first.
-    var inkColors: [Color] {
-        // On its own background the drawing keeps its colours in every theme.
-        background == nil ? .pictureInks(palette) : palette.map { Color(argb: $0.int64Value) }
-    }
-
-    /// The colour of the empty cells.
-    var emptyColor: Color { background.map { Color(argb: $0.int64Value) } ?? .surfaceVariantDark }
-}
-
-/// The post's pixel pattern drawn small, for thumbnails.
-struct PostPatternThumbnail: View {
-    let pattern: [[Int]]
-    /// Colour 1 first; [accent] fills in when a colour is unknown.
-    let inks: [Color]
-    let accent: Color
-    var empty: Color = .surfaceVariantDark
-
-    var body: some View {
-        Canvas { context, size in
-            let rows = pattern.count
-            let cols = pattern.map(\.count).max() ?? 0
-            guard rows > 0, cols > 0 else { return }
-            let cell = min(size.width / CGFloat(cols), size.height / CGFloat(rows))
-            let origin = CGPoint(x: (size.width - cell * CGFloat(cols)) / 2, y: (size.height - cell * CGFloat(rows)) / 2)
-            for (row, values) in pattern.enumerated() {
-                for (col, value) in values.enumerated() {
-                    let rect = CGRect(
-                        x: origin.x + CGFloat(col) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell
-                    ).insetBy(dx: cell * 0.06, dy: cell * 0.06)
-                    context.fill(Path(rect), with: .color(value > 0 ? inks[safe: value - 1] ?? accent : empty))
-                }
-            }
-        }
-        .padding(6)
-        .background(Color.backgroundDark)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .accessibilityHidden(true)
     }
 }

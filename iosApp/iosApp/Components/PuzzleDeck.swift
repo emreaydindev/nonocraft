@@ -14,7 +14,7 @@ struct PuzzleDeck: View {
                 ForEach(covers.indices, id: \.self) { index in
                     ZStack {
                         if let art = covers[index].art {
-                            PixelArt(art: art).padding(side * 0.07)
+                            FramedPicture(art: art, cornerRadius: 10)
                         } else {
                             Image(systemName: "puzzlepiece.fill").font(.system(size: side * 0.34)).foregroundStyle(tint)
                         }

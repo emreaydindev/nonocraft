@@ -47,7 +47,6 @@ struct ShareCardView: View {
         let cols = max(Int(content.width), 1)
         let rows = max(Int(content.height), 1)
         let cell = 824.0 / CGFloat(max(cols, rows))
-        let gap: CGFloat = cell >= 12 ? 1.5 : 0
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 24) {
                 Image("Logo").resizable().interpolation(.high).frame(width: 96, height: 96)
@@ -66,10 +65,9 @@ struct ShareCardView: View {
                     let top = (920 - cell * CGFloat(rows)) / 2
                     for (y, line) in cells.enumerated() {
                         for (x, value) in line.enumerated() where value != 0 {
-                            let rect = CGRect(
-                                x: left + CGFloat(x) * cell + gap / 2, y: top + CGFloat(y) * cell + gap / 2,
-                                width: cell - gap, height: cell - gap
-                            )
+                            // Whole pixels, so there is never a line between cells.
+                            let x0 = (left + CGFloat(x) * cell).rounded(), y0 = (top + CGFloat(y) * cell).rounded()
+                            let rect = CGRect(x: x0, y: y0, width: (left + CGFloat(x + 1) * cell).rounded() - x0, height: (top + CGFloat(y + 1) * cell).rounded() - y0)
                             context.fill(Path(rect), with: .color(Color(argb: content.colorAt(value: Int32(value)))))
                         }
                     }

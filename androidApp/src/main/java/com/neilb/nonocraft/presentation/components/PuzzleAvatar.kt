@@ -1,5 +1,20 @@
 package com.neilb.nonocraft.presentation.components
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.shape.RoundedCornerShape
+import android.graphics.Bitmap
 import com.neilb.nonocraft.domain.model.ThemePalettes
 import com.neilb.nonocraft.presentation.theme.AppPalette
 import androidx.compose.foundation.Canvas
@@ -66,30 +81,63 @@ fun PuzzleAvatar(
     }
 }
 
+/** The picture's colours in the current theme; on its own background it keeps them in every theme. */
+@Composable
+private fun shownInks(art: Avatar): List<Long> {
+    val palette = AppPalette.current
+    return remember(art, palette) { if (art.background != null) art.colors else ThemePalettes.pictureInks(art.colors, palette) }
+}
+
+/** One pixel per cell: scaled up without smoothing, so there is never a line between cells. */
+private fun Avatar.toImage(inks: List<Long>): ImageBitmap {
+    val rows = cells.size
+    val cols = cells.maxOf { it.size }.coerceAtLeast(1)
+    val pixels = IntArray(rows * cols)
+    cells.forEachIndexed { r, row ->
+        row.forEachIndexed { c, value ->
+            val argb = if (value > 0) inks.getOrElse(value - 1) { inks.first() } else background
+            if (argb != null) pixels[r * cols + c] = argb.toInt()
+        }
+    }
+    return Bitmap.createBitmap(pixels, cols, rows, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
+private fun DrawScope.drawPicture(image: ImageBitmap, inset: Float) {
+    val cell = minOf((size.width - 2 * inset) / image.width, (size.height - 2 * inset) / image.height)
+    val drawn = IntSize((cell * image.width).roundToInt(), (cell * image.height).roundToInt())
+    val origin = IntOffset(((size.width - drawn.width) / 2).roundToInt(), ((size.height - drawn.height) / 2).roundToInt())
+    drawImage(image, dstOffset = origin, dstSize = drawn, filterQuality = FilterQuality.None)
+}
+
 /** A solved picture drawn as pixels, centred in the space it gets. */
 @Composable
 fun PixelArt(art: Avatar, modifier: Modifier = Modifier) {
-    val palette = AppPalette.current
-    val inks = remember(art, palette) { if (art.background != null) art.colors else ThemePalettes.pictureInks(art.colors, palette) }
-    Canvas(modifier) {
-        val rows = art.cells.size
-        val cols = art.cells.maxOf { it.size }.coerceAtLeast(1)
-        val cell = minOf(this.size.width / cols, this.size.height / rows)
-        val left = (this.size.width - cell * cols) / 2
-        val top = (this.size.height - cell * rows) / 2
-        art.background?.let { drawRect(Color(it), Offset(left, top), Size(cell * cols, cell * rows)) }
-        art.cells.forEachIndexed { r, row ->
-            row.forEachIndexed { c, value ->
-                if (value > 0) {
-                    val argb = inks.getOrElse(value - 1) { inks.first() }
-                    drawRect(
-                        color = Color(argb),
-                        topLeft = Offset(left + c * cell, top + r * cell),
-                        // A hair wider so neighbouring cells don't show seams.
-                        size = Size(cell + 0.5f, cell + 0.5f),
-                    )
-                }
-            }
+    val inks = shownInks(art)
+    val image = remember(art, inks) { art.toImage(inks) }
+    Canvas(modifier) { drawPicture(image, inset = 0f) }
+}
+
+/** A finished picture as a card: smooth, with a margin in its background's colour; one that fills its board gets soft corners. */
+@Composable
+fun FramedPicture(art: Avatar, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp)) {
+    val inks = shownInks(art)
+    val image = remember(art, inks) { art.toImage(inks) }
+    val plain = SurfaceVariantDark
+    val frame = remember(art, inks) { art.frameColor(inks) }?.let { Color(it) } ?: plain
+    Canvas(modifier.clip(shape).background(frame)) {
+        val inset = size.minDimension * PICTURE_MARGIN
+        val side = size.minDimension - 2 * inset
+        val inner = Rect(Offset((size.width - side) / 2, (size.height - side) / 2), Size(side, side))
+        // A lone subject keeps its shape: only a full picture has corners to soften.
+        val corner = if (art.background == null && art.coversCircle) side * PICTURE_CORNER else 0f
+        clipPath(Path().apply { addRoundRect(RoundRect(inner, CornerRadius(corner))) }) {
+            // Holes in a picture that fills its board keep the plain colour, not the frame's.
+            drawRect(if (art.background != null) frame else plain, inner.topLeft, inner.size)
+            drawPicture(image, inset)
         }
     }
 }
+
+/** Margin around a framed picture and the roundness of its own corners, as shares of its side. */
+const val PICTURE_MARGIN = 0.1f
+private const val PICTURE_CORNER = 0.05f

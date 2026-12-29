@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.presentation.screens.daily
 
+import com.neilb.nonocraft.presentation.components.FramedPicture
 import com.neilb.nonocraft.presentation.components.PullToReload
 import com.neilb.nonocraft.presentation.components.ErrorState
 import android.text.format.DateFormat
@@ -66,7 +67,6 @@ import com.neilb.nonocraft.R
 import com.neilb.nonocraft.common.LocalDates
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.presentation.components.OfflineSaveButton
-import com.neilb.nonocraft.presentation.components.PixelArt
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
 import com.neilb.nonocraft.presentation.text.text
@@ -292,7 +292,7 @@ private fun DayCell(state: DailyCalendarUiState, date: String, fullDate: String,
             .clip(shape)
             .then(
                 when {
-                    art != null -> Modifier.background(SurfaceVariantDark).border(1.5.dp, NeonCyan.copy(alpha = if (isToday) 1f else 0.6f), shape)
+                    art != null -> Modifier.border(1.5.dp, NeonCyan.copy(alpha = if (isToday) 1f else 0.6f), shape)
                     isToday -> Modifier.background(NeonCyan)
                     action == DailyDayAction.NONE -> Modifier
                     else -> Modifier.background(SurfaceVariantDark)
@@ -306,7 +306,7 @@ private fun DayCell(state: DailyCalendarUiState, date: String, fullDate: String,
         contentAlignment = Alignment.Center,
     ) {
         if (art != null) {
-            PixelArt(art, Modifier.fillMaxSize().padding(6.dp))
+            FramedPicture(art, Modifier.fillMaxSize(), shape)
             Text(
                 number, color = OnNeon, fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 9.sp, lineHeight = 11.sp,
                 modifier = Modifier.align(Alignment.TopStart).background(NeonCyan, RoundedCornerShape(bottomEnd = 6.dp)).padding(horizontal = 4.dp),
@@ -343,7 +343,7 @@ private fun SolvedDayDialog(state: DailyCalendarUiState, date: String, onDismiss
         },
         text = {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PixelArt(art, Modifier.size(200.dp).clip(RoundedCornerShape(14.dp)).background(SurfaceVariantDark).padding(14.dp))
+                FramedPicture(art, Modifier.size(200.dp), RoundedCornerShape(16.dp))
             }
         },
         confirmButton = {

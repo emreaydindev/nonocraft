@@ -78,4 +78,19 @@ data class Avatar(
             if (background != null && sides.any { side -> side.all { it > 0 } }) return true
             return sides.sumOf { side -> side.count { it > 0 } } >= sides.sumOf { it.size } * 0.7f
         }
+
+    /**
+     * What goes around the picture in a frame, out of [inks] (the colours as shown): its own background, or for
+     * a picture that fills its board the colour most of its edge has. Null when the screen's own colour fits.
+     */
+    fun frameColor(inks: List<Long>): Long? = background ?: if (!coversCircle) null else {
+        val edge = cells.first() + cells.last() + cells.mapNotNull { it.firstOrNull() } + cells.mapNotNull { it.lastOrNull() }
+        edge.filter { it > 0 }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.let { inks.getOrNull(it.key - 1) }
+    }
+
+    companion object {
+        /** A drawing whose [argbs] start with the board's colour; a white board is a plain one. */
+        fun ofDrawing(cells: List<List<Int>>, argbs: List<Long>) =
+            Avatar(cells, argbs.drop(1).ifEmpty { listOf(0xFF000000) }, argbs.firstOrNull()?.takeIf { it != 0xFFFFFFFF })
+    }
 }

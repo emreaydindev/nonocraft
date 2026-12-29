@@ -228,9 +228,7 @@ private struct DayCell: View {
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     if let art = state.artOf(date: date) {
-                        PixelArt(art: art)
-                            .padding(6)
-                            .background(Color.surfaceVariantDark)
+                        FramedPicture(art: art, cornerRadius: 10)
                             .overlay(alignment: .topLeading) {
                                 Text(number)
                                     .font(.system(size: 9, weight: .bold))
@@ -280,11 +278,7 @@ private struct SolvedDaySheet: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             if let art = state.artOf(date: date) {
-                PixelArt(art: art)
-                    .padding(16)
-                    .frame(width: 220, height: 220)
-                    .background(Color.surfaceVariantDark, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .accessibilityHidden(true)
+                FramedPicture(art: art, cornerRadius: 16).frame(width: 220, height: 220)
             }
             HStack(spacing: 28) {
                 if state.canPlay(date: date) {

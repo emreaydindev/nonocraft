@@ -6,13 +6,11 @@ import com.neilb.nonocraft.presentation.model.showsPicture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import com.neilb.nonocraft.presentation.text.authorHandle
-import com.neilb.nonocraft.presentation.theme.AppPalette
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.pluralStringResource
 import com.neilb.nonocraft.R
 import com.neilb.nonocraft.presentation.text.authorName
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,9 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,7 +47,6 @@ import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
 import com.neilb.nonocraft.presentation.theme.TextMuted
 import com.neilb.nonocraft.presentation.theme.TextPrimary
 import com.neilb.nonocraft.presentation.theme.TextSecondary
-import kotlin.math.min
 
 /**
  * Compact post row for the list pane of a two-pane layout: pattern thumbnail, title, author and likes.
@@ -125,49 +119,11 @@ fun PostRow(
 /** The picture, or the cover pattern for a level the player hasn't solved. */
 @Composable
 fun PostThumbnail(post: PostItem, modifier: Modifier = Modifier) {
-    val palette = AppPalette.current
-    val inks = remember(post, palette) { post.shownInks(palette) }
     if (post.showsPicture()) {
-        PostPatternThumbnail(
-            pattern = post.pattern,
-            inkOf = { cell -> post.inkOf(cell, inks)?.let { Color(it) } },
-            modifier = modifier,
-        )
+        FramedPicture(remember(post) { post.art }, modifier, RoundedCornerShape(10.dp))
     } else {
         Box(modifier.clip(RoundedCornerShape(10.dp)).background(BackgroundDark).padding(6.dp)) {
             CoverArt(post.cover(rows = 6, cols = 6), Modifier.fillMaxSize(), alpha = 0.55f)
-        }
-    }
-}
-
-/** The post's pixel pattern drawn small, for thumbnails. */
-@Composable
-fun PostPatternThumbnail(
-    pattern: List<List<Int>>,
-    inkOf: (Int) -> Color?,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(BackgroundDark)
-            .padding(6.dp)
-    ) {
-        val rows = pattern.size
-        val cols = pattern.maxOfOrNull { it.size } ?: 0
-        if (rows == 0 || cols == 0) return@Canvas
-        val cell = min(size.width / cols, size.height / rows)
-        val originX = (size.width - cell * cols) / 2f
-        val originY = (size.height - cell * rows) / 2f
-        val inset = cell * 0.06f
-        pattern.forEachIndexed { row, values ->
-            values.forEachIndexed { col, value ->
-                drawRect(
-                    color = inkOf(value) ?: SurfaceVariantDark,
-                    topLeft = Offset(originX + col * cell + inset, originY + row * cell + inset),
-                    size = Size(cell - 2 * inset, cell - 2 * inset),
-                )
-            }
         }
     }
 }

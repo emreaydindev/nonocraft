@@ -54,10 +54,10 @@ struct AvatarPickerSheet: View {
     private func picture(_ post: PostItem) -> some View {
         let isCurrent = post.id == state.currentPuzzleId
         return Button { model.viewModel.pick(puzzleId: post.id) } label: {
-            PostPatternThumbnail(pattern: post.pattern.map { $0.map(\.intValue) }, inks: post.inkColors, accent: Color(boardInkArgb: post.accentColor), empty: post.emptyColor)
+            FramedPicture(art: post.art)
                 .aspectRatio(1, contentMode: .fit)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(isCurrent ? Color.neonCyan : Color.borderDark, lineWidth: isCurrent ? 3 : 1)
                 )
                 .overlay { if post.id == state.savingId { ProgressView() } }

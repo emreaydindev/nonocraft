@@ -1,5 +1,7 @@
 package com.neilb.nonocraft.presentation.screens.crafting
 
+import com.neilb.nonocraft.presentation.components.FramedPicture
+import com.neilb.nonocraft.domain.model.Avatar
 import androidx.compose.material3.TooltipState
 import androidx.compose.foundation.text.TextAutoSize
 import com.neilb.nonocraft.presentation.components.MadeWithLabel
@@ -738,7 +740,7 @@ private fun DraftsList(state: CraftingUiState, onOpen: (String) -> Unit, onNew: 
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        DraftPreview(d, 48.dp)
+                        FramedPicture(remember(d) { Avatar.ofDrawing(d.cells, d.paletteArgb) }, Modifier.size(48.dp), RoundedCornerShape(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(d.title.ifBlank { stringResource(R.string.crafting_untitled) }, color = TextPrimary, fontFamily = AppFont, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
@@ -754,17 +756,6 @@ private fun DraftsList(state: CraftingUiState, onOpen: (String) -> Unit, onNew: 
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun DraftPreview(d: CraftDraftItem, side: Dp) {
-    Canvas(Modifier.size(side).clip(RoundedCornerShape(6.dp)).background(Color(d.paletteArgb.firstOrNull() ?: 0xFFFFFFFF))) {
-        val cell = size.width / d.size
-        for (r in 0 until d.size) for (c in 0 until d.size) {
-            val v = d.cells[r][c]
-            if (v > 0) drawRect(Color(d.paletteArgb.getOrElse(v) { 0xFFFFFFFF }), Offset(c * cell, r * cell), Size(cell, cell))
         }
     }
 }
@@ -797,16 +788,7 @@ private fun PublishSheetContent(state: CraftingUiState, sheet: PublishSheet, onE
             }
             else -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(Color.White)) {
-                        Canvas(Modifier.fillMaxSize()) {
-                            val cell = size.width / state.size
-                            state.cells.forEachIndexed { r, row ->
-                                row.forEachIndexed { c, v ->
-                                    if (v > 0) drawRect(Color(state.paletteArgb.getOrElse(v) { 0xFF000000 }), Offset(c * cell, r * cell), Size(cell, cell))
-                                }
-                            }
-                        }
-                    }
+                    FramedPicture(remember(state.cells, state.paletteArgb) { Avatar.ofDrawing(state.cells, state.paletteArgb) }, Modifier.size(72.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.crafting_publish_hint), color = TextSecondary, fontFamily = AppFont, fontSize = 13.sp)
                         state.madeWith?.let { MadeWithLabel(it) }
