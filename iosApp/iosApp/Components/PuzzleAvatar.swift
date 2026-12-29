@@ -32,10 +32,12 @@ struct PuzzleAvatar: View {
 /// A solved picture drawn as pixels, centred in the space it gets.
 struct PixelArt: View {
     let art: Avatar
+    /// Colour of the empty cells; see-through without one.
+    var empty: Int64?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if let image = art.image(inks: art.shownInks(colorScheme)) {
+        if let image = art.image(inks: art.shownInks(colorScheme), empty: empty) {
             Image(decorative: image, scale: 1).resizable().interpolation(.none).antialiased(false).aspectRatio(contentMode: .fit)
         }
     }
@@ -54,10 +56,10 @@ struct FramedPicture: View {
         let frame = art.frameColor(inks: art.shownInks(colorScheme)).map { Color(argb: $0.int64Value) } ?? Color.surfaceVariantDark
         return GeometryReader { space in
             let side = min(space.size.width, space.size.height) * (1 - 2 * Self.margin)
-            PixelArt(art: art)
+            // Holes in a picture that fills its board keep the plain colour, not the frame's. They are part of the image:
+            // a layer under it would show as a thin line along the soft corners.
+            PixelArt(art: art, empty: Avatar.palette(colorScheme).surfaceVariant)
                 .frame(width: side, height: side)
-                // Holes in a picture that fills its board keep the plain colour, not the frame's.
-                .background(art.background == nil ? Color.surfaceVariantDark : frame)
                 // A lone subject keeps its shape: only a full picture has corners to soften.
                 .clipShape(RoundedRectangle(cornerRadius: art.background == nil && art.coversCircle ? side * 0.05 : 0))
                 .frame(width: space.size.width, height: space.size.height)
@@ -72,12 +74,15 @@ private extension Avatar {
     /// The colours in the current theme; on its own background the picture keeps them in every theme.
     func shownInks(_ scheme: ColorScheme) -> [KotlinLong] {
         guard background == nil else { return colors }
-        let palette = ThemePalettes.shared.of(theme: ThemeStore.shared.theme, systemIsDark: scheme != .light)
-        return ThemePalettes.shared.pictureInks(argbs: colors, palette: palette)
+        return ThemePalettes.shared.pictureInks(argbs: colors, palette: Self.palette(scheme))
+    }
+
+    static func palette(_ scheme: ColorScheme) -> ThemePalette {
+        ThemePalettes.shared.of(theme: ThemeStore.shared.theme, systemIsDark: scheme != .light)
     }
 
     /// One pixel per cell: scaled up without smoothing, so there is never a line between cells.
-    func image(inks: [KotlinLong]) -> CGImage? {
+    func image(inks: [KotlinLong], empty: Int64? = nil) -> CGImage? {
         let height = cells.count
         let width = cells.map(\.count).max() ?? 0
         guard width > 0, let first = inks.first else { return nil }
@@ -85,8 +90,8 @@ private extension Avatar {
         for (r, row) in cells.enumerated() {
             for (c, cell) in row.enumerated() {
                 let value = cell.intValue
-                guard let argb = value > 0 ? (inks[safe: value - 1] ?? first) : background else { continue }
-                let color = argb.int64Value, at = (r * width + c) * 4
+                guard let argb = value > 0 ? (inks[safe: value - 1] ?? first).int64Value : background?.int64Value ?? empty else { continue }
+                let color = argb, at = (r * width + c) * 4
                 pixels[at] = UInt8(truncatingIfNeeded: color >> 16)
                 pixels[at + 1] = UInt8(truncatingIfNeeded: color >> 8)
                 pixels[at + 2] = UInt8(truncatingIfNeeded: color)

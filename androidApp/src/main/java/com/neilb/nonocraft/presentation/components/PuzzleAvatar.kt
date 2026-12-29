@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ImageBitmap
@@ -88,15 +89,15 @@ private fun shownInks(art: Avatar): List<Long> {
     return remember(art, palette) { if (art.background != null) art.colors else ThemePalettes.pictureInks(art.colors, palette) }
 }
 
-/** One pixel per cell: scaled up without smoothing, so there is never a line between cells. */
-private fun Avatar.toImage(inks: List<Long>): ImageBitmap {
+/** One pixel per cell: scaled up without smoothing, so there is never a line between cells. Empty cells are [empty] or see-through. */
+private fun Avatar.toImage(inks: List<Long>, empty: Int = 0): ImageBitmap {
     val rows = cells.size
     val cols = cells.maxOf { it.size }.coerceAtLeast(1)
     val pixels = IntArray(rows * cols)
     cells.forEachIndexed { r, row ->
         row.forEachIndexed { c, value ->
             val argb = if (value > 0) inks.getOrElse(value - 1) { inks.first() } else background
-            if (argb != null) pixels[r * cols + c] = argb.toInt()
+            pixels[r * cols + c] = argb?.toInt() ?: empty
         }
     }
     return Bitmap.createBitmap(pixels, cols, rows, Bitmap.Config.ARGB_8888).asImageBitmap()
@@ -121,9 +122,11 @@ fun PixelArt(art: Avatar, modifier: Modifier = Modifier) {
 @Composable
 fun FramedPicture(art: Avatar, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp)) {
     val inks = shownInks(art)
-    val image = remember(art, inks) { art.toImage(inks) }
     val plain = SurfaceVariantDark
     val frame = remember(art, inks) { art.frameColor(inks) }?.let { Color(it) } ?: plain
+    // Holes in a picture that fills its board keep the plain colour, not the frame's. They are part of the image:
+    // a layer under it would show as a thin line along the soft corners.
+    val image = remember(art, inks, plain) { art.toImage(inks, empty = plain.toArgb()) }
     Canvas(modifier.clip(shape).background(frame)) {
         val inset = size.minDimension * PICTURE_MARGIN
         val side = size.minDimension - 2 * inset
@@ -131,8 +134,6 @@ fun FramedPicture(art: Avatar, modifier: Modifier = Modifier, shape: Shape = Rou
         // A lone subject keeps its shape: only a full picture has corners to soften.
         val corner = if (art.background == null && art.coversCircle) side * PICTURE_CORNER else 0f
         clipPath(Path().apply { addRoundRect(RoundRect(inner, CornerRadius(corner))) }) {
-            // Holes in a picture that fills its board keep the plain colour, not the frame's.
-            drawRect(if (art.background != null) frame else plain, inner.topLeft, inner.size)
             drawPicture(image, inset)
         }
     }
