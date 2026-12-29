@@ -6,8 +6,10 @@ import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
 import com.neilb.nonocraft.domain.model.LibraryList
+import com.neilb.nonocraft.domain.repository.CraftDraftRepository
 import com.neilb.nonocraft.domain.use_case.library.GetLibraryPage
 import com.neilb.nonocraft.domain.use_case.user.SetAvatar
+import com.neilb.nonocraft.domain.use_case.user.SetAvatarDrawing
 import com.neilb.nonocraft.presentation.mapper.toPostItem
 import com.neilb.nonocraft.presentation.model.PostItem
 import kotlinx.coroutines.async
@@ -20,7 +22,7 @@ import kotlinx.coroutines.launch
 data class AvatarPickerUiState(
     val isLoading: Boolean = true,
     val error: ErrorCode? = null,
-    /** The player's own puzzles first, then the ones they solved. */
+    /** Drafts on this device first, then the player's own puzzles, then the ones they solved. */
     val puzzles: List<PostItem> = emptyList(),
     val currentPuzzleId: String? = null,
     /** The picture being saved. */
@@ -32,10 +34,12 @@ data class AvatarPickerUiState(
     val isEmpty: Boolean get() = !isLoading && error == null && puzzles.isEmpty()
 }
 
-/** Picks the profile picture from the pictures the player may use: their own puzzles and solved ones. */
+/** Picks the profile picture from the pictures the player may use: their drafts, their own puzzles and solved ones. */
 class AvatarPickerViewModel(
     private val getLibraryPage: GetLibraryPage,
     private val setAvatar: SetAvatar,
+    private val setAvatarDrawing: SetAvatarDrawing,
+    private val drafts: CraftDraftRepository,
     private val sessionManager: SessionManager,
 ) : ViewModel() {
 
@@ -46,12 +50,15 @@ class AvatarPickerViewModel(
         load()
     }
 
-    /** Android keeps one picker per Profile tab: a second opening starts fresh. */
+    /** Android keeps one picker per Profile tab: every opening looks again for new drawings and solved puzzles. */
     fun open() {
-        if (!_uiState.value.isDone) return
-        _uiState.update { it.copy(isDone = false) }
-        load()
+        if (!_uiState.value.isLoading) load()
     }
+
+    /** The picker closed after a pick; without this the next opening would close at once. */
+    fun closed() = _uiState.update { it.copy(isDone = false) }
+
+    private fun draftItems(): List<PostItem> = drafts.drafts.value.filter { it.filledCount > 0 }.map { it.toPostItem(author = null) }
 
     fun load() {
         val me = sessionManager.userProfile.value?.id
@@ -64,7 +71,7 @@ class AvatarPickerViewModel(
             val own = async { getLibraryPage(LibraryList.SHARED, me, 0) }
             val solved = async { getLibraryPage(LibraryList.SOLVED, me, 0) }
             val results = listOf(own.await(), solved.await())
-            val puzzles = results.flatMap { it.data?.puzzles.orEmpty() }.distinctBy { it.id }.map { it.toPostItem() }
+            val puzzles = draftItems() + results.flatMap { it.data?.puzzles.orEmpty() }.distinctBy { it.id }.map { it.toPostItem() }
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -79,10 +86,11 @@ class AvatarPickerViewModel(
         if (_uiState.value.savingId != null) return
         _uiState.update { it.copy(savingId = puzzleId, saveFailed = false) }
         viewModelScope.launch {
-            val saved = setAvatar(puzzleId) is Resource.Success
-            if (saved) sessionManager.refreshProfile()
+            val draft = drafts.get(puzzleId)
+            val savedId = if (draft != null) setAvatarDrawing(draft).data else puzzleId.takeIf { setAvatar(it) is Resource.Success }
+            if (savedId != null) sessionManager.refreshProfile()
             _uiState.update {
-                if (saved) it.copy(savingId = null, currentPuzzleId = puzzleId, isDone = true)
+                if (savedId != null) it.copy(savingId = null, currentPuzzleId = savedId, isDone = true)
                 else it.copy(savingId = null, saveFailed = true)
             }
         }

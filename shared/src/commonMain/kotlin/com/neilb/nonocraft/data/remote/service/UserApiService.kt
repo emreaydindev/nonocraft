@@ -23,6 +23,10 @@ class UserApiService(private val client: HttpClient) {
     suspend fun updateAvatar(puzzleId: String): ApiResponse<Unit> =
         client.put("users/me/avatar") { setBody(mapOf("puzzleId" to puzzleId)) }.unitBody()
 
+    /** A drawing that isn't a puzzle on the server: it is stored for the avatar only, never published. */
+    suspend fun updateAvatarDrawing(request: AvatarDrawingRequest): ApiResponse<AvatarResponse> =
+        client.put("users/me/avatar") { setBody(request) }.body()
+
     /** The account's data as one JSON document (not wrapped like the other answers). */
     suspend fun exportData(): String = client.get("users/me/export").bodyAsText()
 

@@ -825,7 +825,7 @@
     <string name="library_empty_playlist_body">Open the ••• menu on any puzzle and choose Add to playlist.</string>
     <string name="library_empty_guest">Sign in to see this</string>
     <string name="avatar_picker_title">Pick your picture</string>
-    <string name="avatar_picker_body">Use one of your own puzzles or one you solved.</string>
+    <string name="avatar_picker_body">Use one of your drawings or a puzzle you solved. Drafts stay unpublished.</string>
     <string name="avatar_picker_empty">No pictures to choose from yet</string>
     <string name="avatar_picker_empty_body">Solve a puzzle or draw your own, then come back.</string>
     <string name="avatar_picker_draw">Draw a new one</string>

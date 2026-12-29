@@ -1,11 +1,14 @@
 package com.neilb.nonocraft.presentation.mapper
 
+import com.neilb.nonocraft.data.mapper.backgroundColour
+import com.neilb.nonocraft.domain.model.CraftDraft
 import com.neilb.nonocraft.domain.model.Puzzle
 import com.neilb.nonocraft.presentation.model.Difficulty
 import com.neilb.nonocraft.presentation.model.PostItem
 import kotlin.time.Instant
 
 private const val FALLBACK_ACCENT = 0xFF888888
+private const val DRAFT_ACCENT = 0xFF4CAF50
 
 fun Puzzle.toPostItem(): PostItem {
     return PostItem(
@@ -35,6 +38,26 @@ fun Puzzle.toPostItem(): PostItem {
         background = backgroundHex?.hexToArgb(),
     )
 }
+
+/** A drawing kept on this device, as a card. */
+fun CraftDraft.toPostItem(author: String?) = PostItem(
+    id = id,
+    title = title,
+    author = author,
+    createdAtEpochMillis = updatedAt,
+    likes = 0,
+    comments = 0,
+    isLiked = false,
+    isDraft = true,
+    difficulty = null,
+    size = size,
+    // Mono drafts draw in black on the paper editor, which would vanish on the dark card; colour
+    // drafts show their first ink colour (palette[0] is the background).
+    accentColor = if (isColored) palette.getOrNull(1)?.hexToArgb() ?: DRAFT_ACCENT else DRAFT_ACCENT,
+    pattern = cells,
+    palette = if (isColored) palette.drop(1).map { it.hexToArgb() ?: DRAFT_ACCENT } else emptyList(),
+    background = backgroundColour(palette, cells)?.hexToArgb(),
+)
 
 /**
  * The API sends ISO-8601 (`2026-11-17T10:00:00.000Z`) or SQLite's `2026-11-17 10:00:00` (UTC).

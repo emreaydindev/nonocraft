@@ -84,6 +84,7 @@ import com.neilb.nonocraft.domain.use_case.user.DeleteAccount
 import com.neilb.nonocraft.domain.use_case.user.ExportMyData
 import com.neilb.nonocraft.domain.use_case.puzzle.DeletePuzzle
 import com.neilb.nonocraft.domain.use_case.user.SetAvatar
+import com.neilb.nonocraft.domain.use_case.user.SetAvatarDrawing
 import com.neilb.nonocraft.domain.use_case.user.GetMyProfile
 import com.neilb.nonocraft.domain.use_case.user.UpdateProfile
 import com.neilb.nonocraft.domain.use_case.daily.GetDailyDays
@@ -178,6 +179,7 @@ val useCaseModule = module {
     factoryOf(::ChangePassword)
     factory { DeleteAccount(get(), get()) }
     factoryOf(::SetAvatar)
+    factoryOf(::SetAvatarDrawing)
     factoryOf(::DeletePuzzle)
     factoryOf(::ExportMyData)
 

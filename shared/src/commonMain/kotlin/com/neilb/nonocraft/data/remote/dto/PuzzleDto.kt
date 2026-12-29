@@ -66,6 +66,16 @@ data class CreatePuzzleGrid(
     val cells: List<List<Int>>,
 )
 
+/** `PUT /users/me/avatar` with a picture of its own instead of a puzzle id. */
+@Serializable
+data class AvatarDrawingRequest(val drawing: AvatarDrawing)
+
+@Serializable
+data class AvatarDrawing(val size: Int, val grid: CreatePuzzleGrid)
+
+@Serializable
+data class AvatarResponse(val avatarPuzzleId: String? = null)
+
 @Serializable
 data class CreatePuzzleResponse(
     val id: String,

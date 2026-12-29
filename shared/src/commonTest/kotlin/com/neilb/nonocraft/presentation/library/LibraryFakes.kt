@@ -96,6 +96,7 @@ class FakePuzzleRepository(var likeAnswer: (String) -> Resource<LikeResult>) : P
 /** Accepts any avatar; nothing else is used. */
 object FakeAvatarUsers : UserRepository {
     override suspend fun setAvatar(puzzleId: String): Resource<Unit> = Resource.Success(Unit)
+    override suspend fun setAvatarDrawing(draft: com.neilb.nonocraft.domain.model.CraftDraft): Resource<String> = Resource.Success("drawn-${draft.id}")
     override suspend fun exportData(): Resource<String> = error("unused")
     override suspend fun getMyProfile(): Resource<User> = error("unused")
     override suspend fun updateProfile(username: String?, bio: String?): Resource<Unit> = error("unused")

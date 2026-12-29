@@ -65,4 +65,17 @@ data class Avatar(
     val colors: List<Long>,
     /** ARGB of the empty cells; null lets the screen's own colour through. */
     val background: Long? = null,
-)
+) {
+    /**
+     * Whether the picture reaches its edges (a photo, a scene) and should cover a round avatar, corners cut.
+     * A lone subject keeps a margin instead, so nothing of it is lost.
+     */
+    val coversCircle: Boolean
+        get() {
+            if (cells.isEmpty()) return false
+            val sides = listOf(cells.first(), cells.last(), cells.map { it.firstOrNull() ?: 0 }, cells.map { it.lastOrNull() ?: 0 })
+            // On its own background one full side is enough: ground under a sky would show as a cut-off square.
+            if (background != null && sides.any { side -> side.all { it > 0 } }) return true
+            return sides.sumOf { side -> side.count { it > 0 } } >= sides.sumOf { it.size } * 0.7f
+        }
+}

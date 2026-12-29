@@ -11,11 +11,11 @@ struct PuzzleAvatar: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color.surfaceVariantDark)
+            Circle().fill(avatar?.background.map { Color(argb: $0.int64Value) } ?? Color.surfaceVariantDark)
             if let avatar, !avatar.cells.isEmpty {
                 PixelArt(art: avatar)
-                    // Inset so the corners of the square board stay inside the circle.
-                    .padding(size * 0.15)
+                    // A full picture fills the circle; a lone subject is inset so its corners stay inside.
+                    .padding(avatar.coversCircle ? 0 : size * 0.15)
             } else {
                 Text(name.prefix(1).uppercased(with: .current))
                     .font(.app(size * 0.4, .bold))

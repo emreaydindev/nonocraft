@@ -824,7 +824,7 @@
     <string name="library_empty_playlist_body">Herhangi bir bulmacada ••• menüsünü aç ve Listeye ekle\'yi seç.</string>
     <string name="library_empty_guest">Bunu görmek için giriş yap</string>
     <string name="avatar_picker_title">Resmini seç</string>
-    <string name="avatar_picker_body">Kendi bulmacalarından ya da çözdüklerinden birini kullan.</string>
+    <string name="avatar_picker_body">Kendi çizimlerinden ya da çözdüğün bulmacalardan birini kullan. Taslakların yayınlanmaz.</string>
     <string name="avatar_picker_empty">Seçecek resim yok</string>
     <string name="avatar_picker_empty_body">Bir bulmaca çöz ya da kendin çiz, sonra geri gel.</string>
     <string name="avatar_picker_draw">Yeni bir tane çiz</string>

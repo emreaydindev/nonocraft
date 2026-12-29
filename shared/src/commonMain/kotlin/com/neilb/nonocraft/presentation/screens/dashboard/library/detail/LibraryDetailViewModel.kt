@@ -12,7 +12,6 @@ import androidx.lifecycle.viewModelScope
 import com.neilb.nonocraft.common.ErrorCode
 import com.neilb.nonocraft.common.Resource
 import com.neilb.nonocraft.data.session.SessionManager
-import com.neilb.nonocraft.domain.model.CraftDraft
 import com.neilb.nonocraft.domain.model.LibraryList
 import com.neilb.nonocraft.domain.model.LibraryPage
 import com.neilb.nonocraft.domain.repository.CraftDraftRepository
@@ -27,8 +26,6 @@ import com.neilb.nonocraft.domain.use_case.playlist.RenamePlaylist
 import com.neilb.nonocraft.domain.use_case.playlist.SetPuzzleInPlaylist
 import com.neilb.nonocraft.domain.use_case.puzzle.ToggleLike
 import com.neilb.nonocraft.presentation.components.PostAction
-import com.neilb.nonocraft.data.mapper.backgroundColour
-import com.neilb.nonocraft.presentation.mapper.hexToArgb
 import com.neilb.nonocraft.presentation.mapper.toPostItem
 import com.neilb.nonocraft.presentation.model.PostItem
 import kotlinx.coroutines.Job
@@ -279,25 +276,6 @@ class LibraryDetailViewModel(
         }
     }
 
-    private fun CraftDraft.toPostItem(author: String?) = PostItem(
-        id = id,
-        title = title,
-        author = author,
-        createdAtEpochMillis = updatedAt,
-        likes = 0,
-        comments = 0,
-        isLiked = false,
-        isDraft = true,
-        difficulty = null,
-        size = size,
-        // Mono drafts draw in black on the paper editor, which would vanish on the dark card; colour
-        // drafts show their first ink colour (palette[0] is the background).
-        accentColor = if (isColored) palette.getOrNull(1)?.hexToArgb() ?: DRAFT_ACCENT else DRAFT_ACCENT,
-        pattern = cells,
-        palette = if (isColored) palette.drop(1).map { it.hexToArgb() ?: DRAFT_ACCENT } else emptyList(),
-        background = backgroundColour(palette, cells)?.hexToArgb(),
-    )
-
     // endregion
 
     // region Playlist: categoryId is the playlist id.
@@ -370,7 +348,6 @@ class LibraryDetailViewModel(
     // endregion
 
     private companion object {
-        const val DRAFT_ACCENT = 0xFF4CAF50
     }
 
     fun handlePostAction(action: PostAction) {

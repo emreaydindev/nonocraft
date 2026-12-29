@@ -63,7 +63,7 @@ struct AvatarPickerSheet: View {
                 .overlay { if post.id == state.savingId { ProgressView() } }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(post.title)
+        .accessibilityLabel(post.title.isEmpty ? L10n.string("crafting_untitled") : post.title)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }

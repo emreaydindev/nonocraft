@@ -47,13 +47,13 @@ fun PuzzleAvatar(
             .size(size)
             .clearAndSetSemantics { }
             .clip(CircleShape)
-            .background(SurfaceVariantDark)
+            .background(avatar?.background?.let { Color(it) } ?: SurfaceVariantDark)
             .border((size.value / 40f).coerceAtLeast(1f).dp, accent.copy(alpha = 0.5f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (avatar != null && avatar.cells.isNotEmpty()) {
-            // Inset so the corners of the square board stay inside the circle.
-            PixelArt(avatar, Modifier.fillMaxSize().padding(size * 0.15f))
+            // A full picture fills the circle; a lone subject is inset so its corners stay inside.
+            PixelArt(avatar, Modifier.fillMaxSize().padding(if (avatar.coversCircle) 0.dp else size * 0.15f))
         } else {
             Text(
                 text = name.take(1).uppercaseForDisplay(),

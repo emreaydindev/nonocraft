@@ -91,6 +91,7 @@ private class FakeUsers : UserRepository {
     override suspend fun changePassword(currentPassword: String, newPassword: String): Resource<Unit> = error("unused")
     override suspend fun changeEmail(newEmail: String): Resource<Unit> = error("unused")
     override suspend fun setAvatar(puzzleId: String): Resource<Unit> { requests += "avatar $puzzleId"; return Resource.Success(Unit) }
+    override suspend fun setAvatarDrawing(draft: com.neilb.nonocraft.domain.model.CraftDraft): Resource<String> = error("unused")
     override suspend fun exportData(): Resource<String> = error("unused")
     override suspend fun deleteAccount(): Resource<Unit> = error("unused")
 }

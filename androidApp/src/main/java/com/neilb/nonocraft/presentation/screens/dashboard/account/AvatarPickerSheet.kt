@@ -66,7 +66,12 @@ fun AvatarPickerSheet(onDismiss: () -> Unit, onDraw: () -> Unit, viewModel: Avat
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(viewModel) { viewModel.open() }
-    LaunchedEffect(state.isDone) { if (state.isDone) onDismiss() }
+    LaunchedEffect(state.isDone) {
+        if (state.isDone) {
+            viewModel.closed()
+            onDismiss()
+        }
+    }
     LaunchedEffect(state.saveFailed) {
         if (state.saveFailed) {
             Toast.makeText(context, R.string.action_failed, Toast.LENGTH_SHORT).show()
@@ -120,13 +125,14 @@ private fun Picture(post: PostItem, isCurrent: Boolean, isSaving: Boolean, onCli
     val palette = AppPalette.current
     val inks = remember(post, palette) { post.shownInks(palette) }
     val shape = RoundedCornerShape(14.dp)
+    val untitled = stringResource(R.string.crafting_untitled)
     Box(
         modifier = Modifier
             .aspectRatio(1f)
             .clip(shape)
             .border(if (isCurrent) 3.dp else 1.dp, if (isCurrent) NeonCyan else TextMuted.copy(alpha = 0.4f), shape)
             .rippleClickable(onClick)
-            .semantics { contentDescription = post.title; selected = isCurrent },
+            .semantics { contentDescription = post.title.ifBlank { untitled }; selected = isCurrent },
         contentAlignment = Alignment.Center,
     ) {
         PostPatternThumbnail(

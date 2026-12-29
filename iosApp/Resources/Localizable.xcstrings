@@ -13071,13 +13071,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use one of your own puzzles or one you solved."
+            "value" : "Use one of your drawings or a puzzle you solved. Drafts stay unpublished."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kendi bulmacalarından ya da çözdüklerinden birini kullan."
+            "value" : "Kendi çizimlerinden ya da çözdüğün bulmacalardan birini kullan. Taslakların yayınlanmaz."
           }
         }
       }
