@@ -741,10 +741,15 @@ class GameViewModel(
         handleCellInteraction(row, col, touchStroke)
     }
 
+    /**
+     * Past an edge the cursor comes back in on the other side. While the place button is held it stops there
+     * instead: a run of fills must not jump across the board and cost a heart.
+     */
     fun moveCursor(dRow: Int, dCol: Int) {
         val cs = _state.value; val size = cs.puzzle?.size ?: return
-        val nr = (cs.cursorRow + dRow).coerceIn(0, size - 1)
-        val nc = (cs.cursorCol + dCol).coerceIn(0, size - 1)
+        fun moved(from: Int, by: Int) = if (placeStroke == null) (from + by).mod(size) else (from + by).coerceIn(0, size - 1)
+        val nr = moved(cs.cursorRow, dRow)
+        val nc = moved(cs.cursorCol, dCol)
         if (nr != cs.cursorRow || nc != cs.cursorCol) {
             _state.update { it.copy(cursorRow = nr, cursorCol = nc) }
             emit(GameEvent.TriggerTickHaptic)

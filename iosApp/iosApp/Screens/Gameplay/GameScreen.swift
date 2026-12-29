@@ -578,14 +578,12 @@ struct GameScreen: View {
 
     /// Moves the cursor for VoiceOver and says where it landed (custom actions do not re-read the value).
     private func accessibilityMove(dRow: Int, dCol: Int) {
-        let size = Int(state.puzzle?.size ?? 0)
-        guard size > 0 else { return }
-        let row = min(max(Int(state.cursorRow) + dRow, 0), size - 1)
-        let col = min(max(Int(state.cursorCol) + dCol, 0), size - 1)
+        guard state.puzzle != nil else { return }
         viewModel.setAnalogFocus(isFocused: true)
         viewModel.moveCursor(dRow: Int32(dRow), dCol: Int32(dCol))
         viewModel.setAnalogFocus(isFocused: false)
-        announce(cursorDescription(row: row, col: col))
+        let moved = viewModel.state.value
+        announce(cursorDescription(row: Int(moved.cursorRow), col: Int(moved.cursorCol)))
     }
 
     /// Next or previous cell in reading order, wrapping to the next or previous row.

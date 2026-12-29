@@ -731,6 +731,24 @@ class GameViewModelEconomyTest {
     }
 
     @Test
+    fun theCursorComesBackInOnTheOtherSideButStopsAtTheEdgeWhilePlacing() = test {
+        val vm = vm("p1", grid = listOf(listOf(1, 1, 1), listOf(0, 0, 0), listOf(0, 0, 0)))
+        fun at() = vm.state.value.cursorRow to vm.state.value.cursorCol
+        val (row, col) = at()
+        vm.moveCursor(-row, -col)
+        vm.moveCursor(0, -1)
+        assertEquals(0 to 2, at())
+        vm.moveCursor(-1, 1)
+        assertEquals(2 to 0, at())
+        vm.moveCursor(1, 0)
+        assertEquals(0 to 0, at())
+        vm.setPlacePressed(true)
+        repeat(4) { vm.moveCursor(0, 1) }
+        assertEquals(0 to 2, at())
+        assertEquals(0, vm.state.value.mistakes)
+    }
+
+    @Test
     fun onlineHeartsComeFromTheSession() = test {
         economy.hearts = 5
         val vm = vm("p1")
