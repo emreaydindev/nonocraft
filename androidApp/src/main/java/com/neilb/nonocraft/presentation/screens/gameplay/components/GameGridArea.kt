@@ -685,8 +685,12 @@ private fun DrawScope.drawCursor(cursorRow: Int, cursorCol: Int, cellSize: Float
     val x = startX + (cursorCol * cellSize)
     val y = startY + (cursorRow * cellSize)
 
-    drawRect(color = NeonCyan, topLeft = Offset(x, y), size = Size(cellSize, cellSize), style = Stroke(width = 3.dp.toPx()))
-    drawRect(color = NeonCyan.copy(alpha = 0.2f), topLeft = Offset(x, y), size = Size(cellSize, cellSize))
+    // Never an ink's colour: a ring in the text colour with a line of the board's own colour inside, so it shows on
+    // every filled cell and on an empty one.
+    val ring = min(3.dp.toPx(), cellSize * 0.16f)
+    drawRect(color = TextPrimary.copy(alpha = 0.16f), topLeft = Offset(x, y), size = Size(cellSize, cellSize))
+    drawRect(color = SurfaceDark, topLeft = Offset(x + ring, y + ring), size = Size(cellSize - 2 * ring, cellSize - 2 * ring), style = Stroke(width = ring))
+    drawRect(color = TextPrimary, topLeft = Offset(x, y), size = Size(cellSize, cellSize), style = Stroke(width = ring))
 }
 
 private fun getSubGridSize(size: Int): Int = when (size) {

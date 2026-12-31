@@ -399,8 +399,12 @@ struct GameGridArea: View {
         // Stick cursor
         if let cursor {
             let rect = cellRect(cursor.row, cursor.col)
-            grid.fill(Path(rect), with: .color(.neonCyan.opacity(0.2)))
-            grid.stroke(Path(rect), with: .color(.neonCyan), lineWidth: 3)
+            // Never an ink's colour: a ring in the text colour with a line of the board's own colour inside, so it
+            // shows on every filled cell and on an empty one.
+            let ring = min(3, rect.width * 0.16)
+            grid.fill(Path(rect), with: .color(.textPrimary.opacity(0.16)))
+            grid.stroke(Path(rect.insetBy(dx: ring, dy: ring)), with: .color(.surfaceDark), lineWidth: ring)
+            grid.stroke(Path(rect), with: .color(.textPrimary), lineWidth: ring)
         }
 
         // Clue strips, pinned to the edges when the grid scrolls. A slot is a cell along its line and may be
