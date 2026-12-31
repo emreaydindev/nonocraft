@@ -47,7 +47,9 @@ private struct CraftingContent: View {
                                 .aspectRatio(1, contentMode: .fit)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
-                        ScrollView { controls.padding(.bottom, 24) }
+                        // The tools start beside the board, below the message's height: that leaves room for the
+                        // name bubble above them, which the scroll view would cut off.
+                        ScrollView { controls.padding(.top, 58).padding(.bottom, 24) }
                             .frame(width: 380)
                     }
                     .padding(20)
