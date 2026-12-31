@@ -162,6 +162,19 @@ class AppearanceTest {
     }
 
     @Test
+    fun aPuzzleInOneGreyIsPlayedInTheThemesColour() {
+        for (theme in listOf(ThemePalettes.dark, ThemePalettes.light, ThemePalettes.amoled, ThemePalettes.cyberpunk, ThemePalettes.retroWave, ThemePalettes.gold)) {
+            for (ink in listOf(0xFF475569, 0xFF000000, 0xFFFFFFFF)) {
+                assertEquals(listOf(theme.primary), ThemePalettes.gameInks(listOf(ink), theme))
+                assertTrue(ThemePalettes.contrast(theme.primary, theme.surface) >= ThemePalettes.MIN_INK_CONTRAST_DARK)
+            }
+        }
+        // A lone real colour stays, and so does the finished picture.
+        assertEquals(listOf(0xFFE11D48), ThemePalettes.gameInks(listOf(0xFFE11D48), ThemePalettes.dark))
+        assertTrue(ThemePalettes.pictureInks(listOf(0xFF475569), ThemePalettes.light) == listOf(0xFF475569))
+    }
+
+    @Test
     fun chapterColoursAreReadable() {
         assertEquals(CampaignProgress.chapterOf(CampaignProgress.DEFAULT_TOTAL_LEVELS), ChapterTheme.entries.size)
         assertEquals(100, ChapterTheme.entries.map { it.id }.toSet().size)

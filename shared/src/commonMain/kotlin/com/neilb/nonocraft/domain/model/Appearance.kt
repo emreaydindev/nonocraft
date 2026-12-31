@@ -183,8 +183,17 @@ object ThemePalettes {
     /** The colours of a finished picture (cards, thumbnails, avatars), colour 1 first. See [drawingInks]. */
     fun pictureInks(argbs: List<Long>, palette: ThemePalette): List<Long> = drawingInks(argbs, palette, MIN_INK_CONTRAST)
 
-    /** The colours of a board being played; darker on Light than in a picture, the clue numbers use them too. */
-    fun gameInks(argbs: List<Long>, palette: ThemePalette): List<Long> = drawingInks(argbs, palette, MIN_CLUE_CONTRAST_LIGHT)
+    /**
+     * The colours of a board being played; darker on Light than in a picture, the clue numbers use them too.
+     * A puzzle in one black, white or grey ink is played in the theme's own colour: the ink belongs to the finished
+     * picture (dark slate on a pale background) and would only be a dull grey on the board.
+     */
+    fun gameInks(argbs: List<Long>, palette: ThemePalette): List<Long> {
+        val lone = argbs.distinct().singleOrNull()
+        return if (lone != null && isNeutral(lone)) argbs.map { palette.primary } else drawingInks(argbs, palette, MIN_CLUE_CONTRAST_LIGHT)
+    }
+
+    private fun isNeutral(argb: Long): Boolean = listOf(16, 8, 0).map { (argb shr it) and 0xFF }.let { it.max() - it.min() <= 40 }
 
     /**
      * [boardInk] for a whole drawing. With several colours on a light theme a pale one keeps its hue and is
