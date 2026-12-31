@@ -1,5 +1,8 @@
 package com.neilb.nonocraft.presentation.screens.gameplay.components
 
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.animateFloatAsState
 import com.neilb.nonocraft.domain.model.ThemePalettes
 import com.neilb.nonocraft.presentation.theme.AppPalette
 import com.neilb.nonocraft.R
@@ -74,6 +77,7 @@ import com.neilb.nonocraft.presentation.theme.NeonCyan
 import com.neilb.nonocraft.presentation.theme.SurfaceDark
 import com.neilb.nonocraft.presentation.theme.SurfaceVariantDark
 import com.neilb.nonocraft.presentation.theme.TextPrimary
+import com.neilb.nonocraft.presentation.theme.TextSecondary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.roundToInt
@@ -261,6 +265,8 @@ fun ToolPaletteBar(
     paletteColors: List<Color>,
     /** 1-based palette colours this puzzle really uses; the others get no button. */
     usedColors: List<Int>,
+    /** Colours with no cell left to fill: crossed out and no longer selectable. */
+    finishedColors: List<Int>,
     colorLabels: List<String>,
     selectedColorIndex: Int,
     isCrossMode: Boolean,
@@ -295,6 +301,7 @@ fun ToolPaletteBar(
                 isCross = false,
                 isSelected = !isCrossMode && selectedColorIndex == actualColorIndex,
                 onClick = { onColorSelected(actualColorIndex) },
+                isFinished = actualColorIndex in finishedColors,
                 glyphIndex = actualColorIndex.takeIf { showColorPatterns && usedColors.size > 1 }
             )
         }
@@ -309,19 +316,24 @@ private fun ToolItem(
     isSelected: Boolean,
     onClick: () -> Unit,
     glyphIndex: Int? = null,
+    isFinished: Boolean = false,
 ) {
+    val finishedLabel = stringResource(R.string.game_color_finished)
+    val swatchAlpha by animateFloatAsState(if (isFinished) 0.35f else 1f, label = "swatch")
+    val crossed by animateFloatAsState(if (isFinished) 1f else 0f, label = "crossed")
+    val strike = TextSecondary
     Box(
         modifier = Modifier
             .size(54.dp)
             .clip(CircleShape)
             .background(if (isSelected) (if (isCross) DangerRed.copy(alpha = 0.2f) else color.copy(alpha = 0.2f)) else Color.Transparent)
             .border(2.dp, if (isSelected) (if (isCross) DangerRed else color) else BorderDark, CircleShape)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = isSelected, enabled = !isFinished, role = Role.RadioButton, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = label
                 selected = isSelected
                 role = Role.RadioButton
-                onClick { onClick(); true }
+                if (isFinished) { stateDescription = finishedLabel; disabled() } else onClick { onClick(); true }
             },
         contentAlignment = Alignment.Center
     ) {
@@ -333,6 +345,7 @@ private fun ToolItem(
             Canvas(
                 Modifier
                     .size(28.dp)
+                    .alpha(swatchAlpha)
                     .clip(RoundedCornerShape(4.dp))
                     .background(color)
                     // Dark swatches (e.g. black) vanish on the dark bar without an outline, as on iOS.
@@ -346,6 +359,12 @@ private fun ToolItem(
                         PaletteGlyph.contrastOn(color), textMeasurer, Density(density.density, 1f)
                     )
                 }
+            }
+            if (crossed > 0f) Canvas(Modifier.size(34.dp)) {
+                val end = size.width * crossed
+                val width = 3.dp.toPx()
+                drawLine(strike, Offset.Zero, Offset(end, end), width, StrokeCap.Round)
+                drawLine(strike, Offset(size.width, 0f), Offset(size.width - end, end), width, StrokeCap.Round)
             }
         }
     }

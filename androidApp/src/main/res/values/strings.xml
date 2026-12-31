@@ -397,6 +397,7 @@
     <string name="game_place_fill">Fill the square under the cursor</string>
     <string name="game_place_cross">Cross the square under the cursor</string>
     <string name="game_cross_tool">Cross</string>
+    <string name="game_color_finished">Finished</string>
     <string name="game_color_n">Colour %1$d</string>
     <string name="tutorial_row_clue">Row clue: %1$s</string>
     <string name="tutorial_square">Square %1$d</string>

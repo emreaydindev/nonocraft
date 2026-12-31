@@ -695,13 +695,14 @@ private fun GameControlsPanel(
         ToolPaletteBar(
             paletteColors = palette.toBoardColors(),
             usedColors = state.usedColors,
+            finishedColors = state.finishedColors,
             showColorPatterns = showColorPatterns,
             colorLabels = palette.indices.map { index ->
                 if (palette.size > 1) boardSpeech.colorLabel(index + 1, palette).replaceFirstChar { it.titlecase(locale) } else stringResource(R.string.game_fill)
             },
             selectedColorIndex = state.selectedColorIndex,
             isCrossMode = state.isCrossMode,
-            onColorSelected = { viewModel.selectColor(it) },
+            onColorSelected = { viewModel.pickColor(it) },
             onCrossSelected = { viewModel.toggleCrossMode(true) }
         )
     }
@@ -748,7 +749,7 @@ private fun handleGameKey(event: KeyEvent, state: GameUiState, viewModel: GameVi
             val digit = event.nativeKeyEvent.unicodeChar.toChar().digitToIntOrNull()
             val paletteSize = state.puzzle?.paletteHex?.size ?: 0
             if (digit != null && digit in 1..paletteSize) {
-                if (isDown) viewModel.selectColor(digit)
+                if (isDown) viewModel.pickColor(digit)
                 true
             } else {
                 false

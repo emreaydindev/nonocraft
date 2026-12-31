@@ -396,6 +396,7 @@
     <string name="game_place_fill">İmleçteki kareyi doldur</string>
     <string name="game_place_cross">İmleçteki kareye çarpı koy</string>
     <string name="game_cross_tool">Çarpı</string>
+    <string name="game_color_finished">Bitti</string>
     <string name="game_color_n">Renk %1$d</string>
     <string name="tutorial_row_clue">Satır ipucu: %1$s</string>
     <string name="tutorial_square">Kare %1$d</string>

@@ -35,6 +35,19 @@ object BoardLines {
         return proven.indices.map { proven[it] && sure[it] }
     }
 
+    /** The colours with every cell in place, in palette order; none once the whole picture is done (the win takes over). */
+    fun finishedColors(board: List<List<Int>>, solution: List<List<Int>>): List<Int> {
+        val open = mutableSetOf<Int>()
+        val used = mutableSetOf<Int>()
+        for (r in solution.indices) for (c in solution[r].indices) {
+            val ink = solution[r][c]
+            if (ink <= 0) continue
+            used += ink
+            if (board[r][c] != ink) open += ink
+        }
+        return if (open.isEmpty()) emptyList() else (used - open).sorted()
+    }
+
     /**
      * The cells left in the finished lines among [rows] and [cols]: nothing goes there any more, so the
      * game crosses them by itself. Lines without any filled cell are left to the player (their clue is 0).

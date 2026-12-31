@@ -104,6 +104,8 @@ struct GameControlBar: View {
     let palette: [Color]
     /// 1-based palette colours this puzzle really uses; the others get no button.
     let usedColors: [Int]
+    /// Colours with no cell left to fill: crossed out and no longer selectable.
+    let finishedColors: [Int]
     let colorLabels: [String]
     var showColorPatterns = false
     let selectedColorIndex: Int
@@ -128,6 +130,7 @@ struct GameControlBar: View {
                 ToolPaletteBar(
                     palette: palette,
                     usedColors: usedColors,
+                    finishedColors: finishedColors,
                     colorLabels: colorLabels,
                     showColorPatterns: showColorPatterns,
                     selectedColorIndex: selectedColorIndex,
@@ -227,6 +230,8 @@ struct GameActionButtons: View {
 struct ToolPaletteBar: View {
     let palette: [Color]
     let usedColors: [Int]
+    /// Colours with no cell left to fill: crossed out and no longer selectable.
+    let finishedColors: [Int]
     let colorLabels: [String]
     var showColorPatterns = false
     let selectedColorIndex: Int
@@ -239,7 +244,13 @@ struct ToolPaletteBar: View {
         ViewThatFits(in: .horizontal) {
             items(spacing: 12)
             items(spacing: 6)
-            ScrollView(.horizontal, showsIndicators: false) { items(spacing: 12) }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) { items(spacing: 12) }
+                    // The next colour is picked by itself when one is finished: keep it in view.
+                    .onChange(of: selectedColorIndex) { _, index in
+                        withAnimation { proxy.scrollTo(index, anchor: .center) }
+                    }
+            }
         }
     }
 
@@ -253,6 +264,7 @@ struct ToolPaletteBar: View {
             ForEach(usedColors, id: \.self) { colorIndex in
                 let index = colorIndex - 1
                 let color = palette[safe: index] ?? .neonCyan
+                let isFinished = finishedColors.contains(colorIndex)
                 ToolItem(
                     tint: color, isSelected: !isCrossMode && selectedColorIndex == colorIndex,
                     label: colorLabels[safe: index] ?? L10n.format("game_color_n", colorIndex), action: { onColorSelected(colorIndex) }
@@ -277,11 +289,34 @@ struct ToolPaletteBar: View {
                             }
                         }
                         .frame(width: 28, height: 28)
+                        .opacity(isFinished ? 0.35 : 1)
+                        .overlay {
+                            CrossedOut()
+                                .trim(to: isFinished ? 1 : 0)
+                                .stroke(Color.textPrimary, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                                .opacity(isFinished ? 1 : 0)
+                                .frame(width: 34, height: 34)
+                        }
+                        .animation(.easeOut(duration: 0.3), value: isFinished)
                 }
+                .disabled(isFinished)
+                .accessibilityValue(isFinished ? L10n.string("game_color_finished") : "")
             }
         }
         // Room for the ring, which a scroll view would cut off.
         .padding(2)
+    }
+}
+
+/// Two strokes through a colour that is finished.
+private struct CrossedOut: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        }
     }
 }
 

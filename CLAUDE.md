@@ -39,6 +39,7 @@ The Android screens are the feature reference. **iOS no longer copies the Androi
 
 ### Playing
 - Every board opens whole (`BoardViewport`), pinching out returns to it; there is no reset button. The stick moves in 8 directions.
+- A colour with no cell left is in `GameUiState.finishedColors`: its button is crossed out and off, and the next open colour is picked by itself. The last colour is never crossed out (the win dialog opens), and a drag that finishes a colour stops there, so it can't cost a heart. Buttons and number keys go through `pickColor`.
 - `EconomyRules.modesFor(...)` decides which modes a puzzle offers: Colored + Hardcore with 2 or more colours, Classic + Hardcore with one. Every mode dialog uses it.
 - `GameViewModel` pauses its clock through `setScreenActive(false)`; the server checks the time, so never count while the screen is covered.
 - `Generator.kt` is a line-by-line port of the backend's `procedural.ts` (same seed, same board): change both and their fixtures together.

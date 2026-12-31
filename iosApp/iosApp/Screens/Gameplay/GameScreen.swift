@@ -533,7 +533,7 @@ struct GameScreen: View {
             return .handled
         default:
             if let digit = Int(press.characters), (1...paletteHex.count).contains(digit) {
-                if isDown { viewModel.selectColor(colorIndex: Int32(digit)) }
+                if isDown { viewModel.pickColor(colorIndex: Int32(digit)) }
                 return .handled
             }
             return .ignored
@@ -606,6 +606,7 @@ struct GameScreen: View {
         GameControlBar(
             palette: palette,
             usedColors: state.usedColors.map(\.intValue),
+            finishedColors: state.finishedColors.map(\.intValue),
             colorLabels: paletteHex.indices.map { index in
                 paletteHex.count > 1 ? BoardSpeech.colorLabel(index + 1, paletteHex: paletteHex).capitalizedFirst : L10n.string("game_fill")
             },
@@ -623,7 +624,7 @@ struct GameScreen: View {
             onStickFocusChange: { viewModel.setAnalogFocus(isFocused: $0) },
             onPlacePressed: { viewModel.setPlacePressed(isPressed: $0) },
             onHint: { viewModel.useHint() },
-            onColorSelected: { viewModel.selectColor(colorIndex: Int32($0)) },
+            onColorSelected: { viewModel.pickColor(colorIndex: Int32($0)) },
             onCrossSelected: { viewModel.toggleCrossMode(isCross: true) }
         )
     }

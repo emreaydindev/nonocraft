@@ -5717,6 +5717,23 @@
         }
       }
     },
+    "game_color_finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitti"
+          }
+        }
+      }
+    },
     "game_color_n" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -329,6 +329,44 @@ class GameViewModelEconomyTest {
     }
 
     @Test
+    fun aFinishedColourIsCrossedOutAndTheNextOneIsPicked() = test {
+        val vm = vm("g", grid = listOf(listOf(1, 2, 3), listOf(0, 2, 0), listOf(0, 0, 3)))
+        vm.pickColor(2)
+        vm.onCellClicked(0, 1)
+        assertEquals(emptyList(), vm.state.value.finishedColors)
+        vm.onCellClicked(1, 1)
+        assertEquals(listOf(2), vm.state.value.finishedColors)
+        assertEquals(3, vm.state.value.selectedColorIndex)
+        // It can't be picked again; after the last button the search starts over at the first.
+        vm.pickColor(2)
+        assertEquals(3, vm.state.value.selectedColorIndex)
+        vm.onCellClicked(0, 2)
+        vm.onCellClicked(2, 2)
+        assertEquals(listOf(2, 3), vm.state.value.finishedColors)
+        assertEquals(1, vm.state.value.selectedColorIndex)
+        // The last colour is the win: nothing in the tool bar changes any more.
+        vm.onCellClicked(0, 0)
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+        assertEquals(listOf(2, 3), vm.state.value.finishedColors)
+        assertEquals(1, vm.state.value.selectedColorIndex)
+        assertEquals(0, vm.state.value.mistakes)
+    }
+
+    @Test
+    fun aDragThatFinishesAColourDoesNotGoOnWithTheNext() = test {
+        val vm = vm("g", grid = listOf(listOf(1, 1, 0), listOf(0, 0, 0), listOf(2, 0, 0)))
+        vm.onStrokeStart()
+        vm.onCellClicked(0, 0)
+        vm.onCellClicked(0, 1)
+        vm.onCellClicked(1, 1)
+        assertEquals(2, vm.state.value.selectedColorIndex)
+        assertEquals(0, vm.state.value.mistakes)
+        vm.onStrokeEnd()
+        vm.onCellClicked(2, 0)
+        assertEquals(GamePhase.WON, vm.state.value.phase)
+    }
+
+    @Test
     fun todaysDailyResolvesThroughTheDailyApiAndStartsASessionOnItsRealId() = test {
         val vm = vm("daily-today")
         assertEquals(listOf("today"), daily.requested)

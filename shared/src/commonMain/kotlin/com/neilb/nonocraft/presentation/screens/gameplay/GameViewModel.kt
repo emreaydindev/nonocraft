@@ -182,6 +182,8 @@ data class GameUiState(
     val actionError: ErrorCode? = null,
     val timeElapsed: Long = 0L,
     val selectedColorIndex: Int = 1,
+    /** Colours with no cell left to fill: crossed out in the tool bar. The last one never joins them, that is the win. */
+    val finishedColors: List<Int> = emptyList(),
     val isCrossMode: Boolean = false,
     val cursorRow: Int = 0,
     val cursorCol: Int = 0,
@@ -588,6 +590,7 @@ class GameViewModel(
             campaignLevel = gameId?.let(CampaignProgress::levelOf),
             nextLevelId = null,
             selectedColorIndex = puzzle.grid.flatten().filter { it > 0 }.minOrNull() ?: 1,
+            finishedColors = emptyList(),
             showsZoomHint = BoardViewport.isZoomable(puzzle.size) && !observePreferences().value.zoomHintSeen,
         )
         val board = (draft?.userGrid ?: List(puzzle.size) { List(puzzle.size) { 0 } }).map { it.toMutableList() }
@@ -623,10 +626,17 @@ class GameViewModel(
         }
     }
 
+    /** Also moves on from the picked colour once it is finished, to the next one in the tool bar with cells left. */
     private fun setBoard(board: List<List<Int>>, solution: List<List<Int>>) {
+        val finished = BoardLines.finishedColors(board, solution)
         _state.update { cs ->
+            val picked = cs.selectedColorIndex
+            val open = cs.usedColors - finished.toSet()
             cs.copy(
                 userGrid = board,
+                // Empty on the winning move too: the tool bar stays as it was behind the win dialog.
+                finishedColors = finished.ifEmpty { cs.finishedColors },
+                selectedColorIndex = if (picked in finished) open.firstOrNull { it > picked } ?: open.firstOrNull() ?: picked else picked,
                 // The same list while nothing changed, so the clues aren't drawn again for every cell.
                 rowCluesDone = cs.rowClues.mapIndexed { r, clues -> BoardLines.rowCluesDone(board, solution, r, clues) }
                     .let { if (it == cs.rowCluesDone) cs.rowCluesDone else it },
@@ -734,6 +744,12 @@ class GameViewModel(
         if (cs.selectedColorIndex != colorIndex || cs.isCrossMode) emit(GameEvent.PlaySound(SoundEffect.TAP))
         _state.update { it.copy(selectedColorIndex = colorIndex, isCrossMode = false) }
     }
+
+    /** A colour button or its number key; a finished colour can't be picked any more. */
+    fun pickColor(colorIndex: Int) {
+        if (colorIndex !in _state.value.finishedColors) selectColor(colorIndex)
+    }
+
     fun onActionPressed() { handleCellInteraction(_state.value.cursorRow, _state.value.cursorCol, placeStroke) }
 
     fun onCellClicked(row: Int, col: Int) {
@@ -782,6 +798,8 @@ class GameViewModel(
             currentGrid[row][col] = selectedColor
             crossLeftovers(currentGrid, puzzle.grid, listOf(row), listOf(col))
             setBoard(currentGrid, puzzle.grid)
+            // The colour just changed by itself: the rest of this drag was meant for the old one.
+            if (_state.value.selectedColorIndex != selectedColor) stroke?.isBlocked = true
             emit(GameEvent.TriggerTickHaptic)
             // The win has its own sound; otherwise a finished row or column sounds different from a plain fill.
             if (!checkVictory(currentGrid, puzzle.grid)) {
