@@ -361,7 +361,7 @@ struct PremiumScreen: View {
 
         private var statusText: String {
             let date = entitlement.expiresAtMillis.map {
-                Date(timeIntervalSince1970: TimeInterval($0.int64Value) / 1000).formatted(date: .long, time: .omitted)
+                Date(timeIntervalSince1970: TimeInterval($0.int64Value) / 1000).formatted(Date.FormatStyle(date: .long, time: .omitted, locale: L10n.locale))
             }
             if entitlement.isLifetime || date == nil { return L10n.string("premium_active_lifetime") }
             guard let date else { return L10n.string("premium_welcome_body") }

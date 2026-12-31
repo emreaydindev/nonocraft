@@ -130,7 +130,7 @@ struct DailyCalendarContent: View {
             .disabled(!state.canGoBack)
             .accessibilityLabel(L10n.string("calendar_previous_month"))
             VStack(spacing: 2) {
-                Text(CalendarDays.date(LocalDates.shared.of(year: state.year, month: state.month, day: 1)).formatted(.dateTime.month(.wide).year()))
+                Text(CalendarDays.date(LocalDates.shared.of(year: state.year, month: state.month, day: 1)).formatted(.dateTime.month(.wide).year().locale(L10n.locale)))
                     .font(.app(20, .bold))
                     .foregroundStyle(Color.textPrimary)
                 Text(state.isLoading ? " " : L10n.format("calendar_solved", Int(state.solvedCount), Int(state.dayCount)))
@@ -161,15 +161,24 @@ private enum CalendarDays {
     }()
 }
 
+private extension Calendar {
+    func shortWeekdayNames(in locale: Locale) -> [String] {
+        var calendar = self
+        calendar.locale = locale
+        return calendar.shortStandaloneWeekdaySymbols
+    }
+}
+
 private struct MonthGrid: View {
     let state: DailyCalendarUiState
     let onTap: (String) -> Void
 
     var body: some View {
+        // The week starts where the phone starts it; the names are in the app's language.
         let calendar = Calendar.current
         // Foundation: 1 = Sunday; shared code: 1 = Monday.
         let weeks = state.weeks(firstDayOfWeek: Int32((calendar.firstWeekday + 5) % 7 + 1)).map { $0.map { $0 as? String } }
-        let names = calendar.shortStandaloneWeekdaySymbols
+        let names = calendar.shortWeekdayNames(in: L10n.locale)
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(0..<7, id: \.self) { index in
@@ -210,7 +219,7 @@ private struct DayCell: View {
     private var number: String { String(Int(date.suffix(2)) ?? 0) }
 
     private var label: String {
-        let full = CalendarDays.date(date).formatted(.dateTime.weekday(.wide).day().month(.wide))
+        let full = CalendarDays.date(date).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(L10n.locale))
         if state.statusOf(date: date) == .solved { return L10n.format("playground_day_solved_a11y", full) }
         if isToday { return L10n.string("playground_today_puzzle_a11y") }
         switch tapAction {

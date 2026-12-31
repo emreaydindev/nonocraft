@@ -9,6 +9,7 @@ import com.neilb.nonocraft.presentation.model.isGuestName
 import java.util.Locale
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
+import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
@@ -144,9 +145,12 @@ fun Difficulty.label(): String = when (this) {
 /** "5×5"; the multiplication sign reads the same in both languages. */
 fun boardSizeText(size: Int): String = "$size×$size"
 
-/** The app language's locale, for case changes on display text (Turkish dotted İ: "ÖZELLEŞTİRME"). */
+/** The locale of the texts on screen, for their dates and case changes (Turkish dotted İ: "ÖZELLEŞTİRME"). */
 @Composable
-fun appLocale(): Locale = LocalConfiguration.current.locales[0]
+fun appLocale(): Locale = LocalConfiguration.current.textLocale()
+
+/** A phone in a third language shows the English texts, so its dates are English too. */
+fun Configuration.textLocale(): Locale = locales[0].takeIf { it.language == "en" || it.language == "tr" } ?: Locale.ENGLISH
 
 /** Display text in capitals by the app language's rules. Not for identifiers such as usernames. */
 @Composable
@@ -186,11 +190,11 @@ fun OfficialTitle.text(context: Context): String {
     val level = level
     val base = when {
         level != null -> context.getString(R.string.puzzle_level_title, level)
-        day != null -> context.getString(R.string.game_title_daily, shortDay(day, context.resources.configuration.locales[0]))
+        day != null -> context.getString(R.string.game_title_daily, shortDay(day, context.resources.configuration.textLocale()))
         else -> context.getString(R.string.game_title_daily_plain)
     }
     val name = name ?: return base
-    return context.getString(R.string.title_with_name, base, name.label(context.resources.configuration.locales[0].language))
+    return context.getString(R.string.title_with_name, base, name.label(context.resources.configuration.textLocale().language))
 }
 
 /** A post's title. Levels and dailies don't say what they show until they are solved (D§8). */
@@ -199,7 +203,7 @@ fun postTitle(post: PostItem): String = post.officialTitle?.text() ?: post.title
 
 /** The language the texts are shown in, for names the shared code translates. */
 @Composable
-fun appLanguage(): String = LocalConfiguration.current.locales[0].language
+fun appLanguage(): String = appLocale().language
 
 /** "2026-12-22" → "22 Dec" / "22 Ara" in the app's language. */
 private fun shortDay(isoDay: String, locale: Locale): String = runCatching {

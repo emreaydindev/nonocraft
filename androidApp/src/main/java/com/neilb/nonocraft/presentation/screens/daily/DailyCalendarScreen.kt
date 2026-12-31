@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,6 +68,7 @@ import com.neilb.nonocraft.domain.model.DailyDayStatus
 import com.neilb.nonocraft.presentation.components.OfflineSaveButton
 import com.neilb.nonocraft.presentation.screens.dashboard.components.DashboardCard
 import com.neilb.nonocraft.presentation.screens.dashboard.components.rippleClickable
+import com.neilb.nonocraft.presentation.text.appLocale
 import com.neilb.nonocraft.presentation.text.text
 import com.neilb.nonocraft.presentation.theme.AppFont
 import com.neilb.nonocraft.presentation.theme.BackgroundDark
@@ -211,7 +211,7 @@ private fun YearChips(state: DailyCalendarUiState, onEvent: (DailyCalendarUiEven
 
 @Composable
 private fun MonthHeader(state: DailyCalendarUiState, onEvent: (DailyCalendarUiEvent) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     val title = remember(locale, state.year, state.month) {
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "yyyyLLLL"), locale).format(dateOf(LocalDates.of(state.year, state.month, 1)))
     }
@@ -244,7 +244,7 @@ private fun MonthArrow(back: Boolean, enabled: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun MonthGrid(state: DailyCalendarUiState, onTap: (String) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     // java.util: 1 = Sunday; shared code: 1 = Monday.
     val firstDay = remember(locale) { (Calendar.getInstance(locale).firstDayOfWeek + 5) % 7 + 1 }
     val weekdays = remember(locale) { DateFormatSymbols(locale).shortWeekdays.let { names -> (0..6).map { names[(firstDay + it) % 7 + 1] } } }

@@ -11,6 +11,7 @@ import com.neilb.nonocraft.common.openInCustomTab
 import com.neilb.nonocraft.domain.model.Entitlement
 import com.neilb.nonocraft.domain.model.ProductKind
 import com.neilb.nonocraft.domain.model.StoreProduct
+import com.neilb.nonocraft.presentation.text.appLocale
 import com.neilb.nonocraft.presentation.text.toMessage
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,7 +20,6 @@ import androidx.compose.ui.res.pluralStringResource
 import org.koin.androidx.compose.koinViewModel
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -716,7 +716,7 @@ private fun LinkButton(text: String, enabled: Boolean = true, onClick: () -> Uni
 @Composable
 private fun ProStatusCard(entitlement: Entitlement, onManage: () -> Unit) {
     val date = entitlement.expiresAtMillis?.let {
-        DateFormat.getDateInstance(DateFormat.LONG, Locale.getDefault()).format(Date(it))
+        DateFormat.getDateInstance(DateFormat.LONG, appLocale()).format(Date(it))
     }
     Column(
         modifier = Modifier

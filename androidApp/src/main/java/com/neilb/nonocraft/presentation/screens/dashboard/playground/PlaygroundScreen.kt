@@ -9,9 +9,9 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import com.neilb.nonocraft.domain.model.DailyDayStatus
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.platform.LocalConfiguration
 import android.text.format.DateFormat
 import androidx.compose.ui.res.stringResource
+import com.neilb.nonocraft.presentation.text.appLocale
 import com.neilb.nonocraft.presentation.text.boardSizeText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -580,7 +580,7 @@ private fun DailyChallengeCard(
     onPlayPast: (String) -> Unit,
 ) {
     // Dates follow the app language (per-app locale), not a fixed Turkish format.
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     val todayLabel = stringResource(R.string.playground_today)
     val todayPuzzleLabel = stringResource(R.string.playground_today_puzzle_a11y)
     val dayPuzzleFormat = stringResource(R.string.playground_day_puzzle_a11y)

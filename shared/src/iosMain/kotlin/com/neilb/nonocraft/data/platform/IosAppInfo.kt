@@ -1,5 +1,6 @@
 package com.neilb.nonocraft.data.platform
 
+import com.neilb.nonocraft.common.appLanguageTag
 import com.neilb.nonocraft.domain.platform.AppInfo
 import com.neilb.nonocraft.domain.platform.AppPlatform
 import platform.Foundation.NSBundle
@@ -11,7 +12,5 @@ class IosAppInfo : AppInfo {
         NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "0.0.0"
     }
 
-    /** The localisation the bundle actually runs in (follows the per-app language in Settings). */
-    override val languageCode: String
-        get() = (NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String)?.take(2) ?: "en"
+    override val languageCode: String get() = appLanguageTag().take(2)
 }

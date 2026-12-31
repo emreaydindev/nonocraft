@@ -131,6 +131,7 @@ enum DisplayText {
         // Also a server clock slightly ahead of the phone's.
         guard now.timeIntervalSince(date) >= 60 else { return L10n.string("time_just_now") }
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = L10n.locale
         formatter.unitsStyle = .abbreviated
         return formatter.localizedString(for: date, relativeTo: now)
     }

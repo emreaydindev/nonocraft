@@ -293,9 +293,9 @@ private struct DailyCard: View {
             Calendar.current.date(byAdding: .day, value: -daysAgo, to: today).map {
                 Day(
                     id: Self.keyFormatter.string(from: $0),
-                    weekday: daysAgo == 0 ? L10n.string("playground_today") : $0.formatted(.dateTime.weekday(.abbreviated)),
-                    number: $0.formatted(.dateTime.day()),
-                    fullDate: $0.formatted(.dateTime.weekday(.wide).day().month(.wide)),
+                    weekday: daysAgo == 0 ? L10n.string("playground_today") : $0.formatted(.dateTime.weekday(.abbreviated).locale(L10n.locale)),
+                    number: $0.formatted(.dateTime.day().locale(L10n.locale)),
+                    fullDate: $0.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(L10n.locale)),
                     isToday: daysAgo == 0
                 )
             }
@@ -330,7 +330,7 @@ private struct DailyCard: View {
                             .kerning(1)
                             .foregroundStyle(isSolved ? Color.textMuted : Color.neonCyan)
                         HStack(spacing: 6) {
-                            Text(today.formatted(.dateTime.day().month(.wide)))
+                            Text(today.formatted(.dateTime.day().month(.wide).locale(L10n.locale)))
                                 .font(.app(22, .bold))
                                 .foregroundStyle(Color.textPrimary)
                             Image(systemName: "chevron.right")

@@ -26,8 +26,11 @@ enum L10n {
     static var chosen: String? { store.chosen }
     static var bundle: Bundle { store.bundle }
 
-    /// Dates and numbers in the same language as the texts.
-    static var locale: Locale { chosen.map(Locale.init(identifier:)) ?? .current }
+    /// Dates and numbers in the same language as the texts, with the phone's own formats when it speaks that
+    /// language too. Give it to every date: `.formatted()` alone follows the phone, not the app.
+    static var locale: Locale {
+        Locale.current.language.languageCode?.identifier == languageCode ? .current : Locale(identifier: languageCode)
+    }
     /// "en" or "tr": the language the texts are in, for names the shared code translates.
     static var languageCode: String { chosen ?? Bundle.main.preferredLocalizations.first ?? "en" }
 

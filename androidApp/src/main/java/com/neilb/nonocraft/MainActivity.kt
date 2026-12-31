@@ -2,6 +2,8 @@ package com.neilb.nonocraft
 
 import com.neilb.nonocraft.domain.model.AppIconStyle
 import com.neilb.nonocraft.common.appLanguageOverride
+import com.neilb.nonocraft.presentation.text.textLocale
+import java.util.Locale
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.content.Intent
@@ -61,8 +63,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Requests carry the app's language (Accept-Language); a change recreates the activity.
-        appLanguageOverride = resources.configuration.locales[0]?.toLanguageTag()
+        // Requests carry the app's language (Accept-Language), and Android's own date helpers ("3 days ago") read
+        // the default locale, which AppCompat leaves alone before Android 13. A change recreates the activity.
+        val locale = resources.configuration.textLocale()
+        appLanguageOverride = locale.toLanguageTag()
+        Locale.setDefault(locale)
         // A share link (App Link or nonocraft://) waits in shared state until the player is in the app.
         if (savedInstanceState == null) {
             intent?.dataString?.let(appViewModel::openLink)

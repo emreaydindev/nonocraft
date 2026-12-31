@@ -13,6 +13,7 @@ struct SocialSignInButtons: View {
     let googleLabel: String
 
     @EnvironmentObject private var auth: AuthModel
+    @Environment(\.authorizationController) private var authorization
     @State private var provider: Provider?
     @State private var showGoogleUnavailable = false
     @State private var google = GoogleOAuth()
@@ -21,17 +22,8 @@ struct SocialSignInButtons: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            SignInWithAppleButton(.continue) { request in
-                request.requestedScopes = [.fullName, .email]
-            } onCompletion: { result in
-                clearError()
-                provider = .apple
-                handleApple(result)
-            }
-            .signInWithAppleButtonStyle(.white)
-            .frame(height: 50)
-            .clipShape(Capsule())
-            .disabled(auth.state.isLoading)
+            AppleSignInButton(action: startApple)
+                .disabled(auth.state.isLoading)
 
             GoogleSignInButton(label: googleLabel, isLoading: auth.state.isLoading && provider == .google) {
                 provider = .google
@@ -67,10 +59,24 @@ struct SocialSignInButtons: View {
         return error.message(.login)
     }
 
-    private func handleApple(_ result: Result<ASAuthorization, Error>) {
+    private func startApple() {
+        clearError()
+        provider = .apple
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        Task {
+            do {
+                handleApple(.success(try await authorization.performRequest(request)))
+            } catch {
+                handleApple(.failure(error))
+            }
+        }
+    }
+
+    private func handleApple(_ result: Result<ASAuthorizationResult, Error>) {
         switch result {
         case .success(let authorization):
-            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+            guard case .appleID(let credential) = authorization,
                   let data = credential.identityToken,
                   let token = String(data: data, encoding: .utf8)
             else {
@@ -103,6 +109,29 @@ struct SocialSignInButtons: View {
                 auth.viewModel.changeLoadingState(loading: false, error: .googleSignInFailed)
             }
         }
+    }
+}
+
+/// Apple's own button follows the phone's language, not the one chosen in Settings, so this is a custom one with
+/// the title, logo and colours Apple's design rules allow.
+private struct AppleSignInButton: View {
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "apple.logo")
+                Text(L10n.string("auth_continue_with_apple"))
+            }
+            .font(.system(size: 19, weight: .medium))
+            .foregroundStyle(.black)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(.white, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.5)
     }
 }
 
