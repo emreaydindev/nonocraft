@@ -3,6 +3,7 @@ package com.neilb.nonocraft.presentation.screens.gameplay
 import com.neilb.nonocraft.presentation.components.ErrorPage
 import com.neilb.nonocraft.domain.model.PictureNames
 import com.neilb.nonocraft.presentation.model.unnamedTitle
+import com.neilb.nonocraft.presentation.text.appLocale
 import com.neilb.nonocraft.presentation.text.appLanguage
 import com.neilb.nonocraft.presentation.text.text
 import androidx.compose.material3.TextButton
@@ -21,7 +22,6 @@ import com.neilb.nonocraft.presentation.screens.gameplay.components.SecondaryBut
 import com.neilb.nonocraft.presentation.screens.gameplay.components.PrimaryButton
 import com.neilb.nonocraft.presentation.screens.gameplay.components.DialogTitle
 import com.neilb.nonocraft.presentation.screens.gameplay.components.GameDialogCard
-import androidx.compose.ui.platform.LocalConfiguration
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberBoardSpeech
 import com.neilb.nonocraft.presentation.screens.gameplay.components.rememberColorPatternSetting
 import androidx.compose.ui.res.pluralStringResource
@@ -178,10 +178,10 @@ fun GameScreen(
     val music = LocalAppAudio.current
     LifecycleResumeEffect(viewModel) {
         viewModel.setScreenActive(true)
-        music?.setInPuzzle(true)
+        music?.setInPuzzle(true, viewModel)
         onPauseOrDispose {
             viewModel.setScreenActive(false)
-            music?.setInPuzzle(false)
+            music?.setInPuzzle(false, viewModel)
         }
     }
     // The out-of-hints sheet stays open while its ad or a hint pack runs (their errors show inside it).
@@ -651,7 +651,7 @@ private fun GameControlsPanel(
 ) {
     val activeColor = state.puzzle?.paletteHex?.toBoardColors()?.getOrNull(state.selectedColorIndex - 1) ?: NeonCyan
     val boardSpeech = rememberBoardSpeech()
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,

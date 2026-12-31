@@ -63,6 +63,8 @@ struct GameScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The game is the visible page (not covered by a pushed page or popped).
     @State private var isOnScreen = false
+    /// This game to the music: the next level appears before this one is gone.
+    @State private var musicOwner = UUID()
     @Environment(\.appPreferences) private var preferences
     /// Wrong-move warning: the cell that flashes red and how much of the flash is left.
     @State private var flashCell: (row: Int, col: Int)?
@@ -422,7 +424,7 @@ struct GameScreen: View {
 
     private func updateScreenActive() {
         viewModel.setScreenActive(isActive: isOnScreen && scenePhase == .active)
-        AppAudio.shared.setInPuzzle(isOnScreen)
+        AppAudio.shared.setInPuzzle(isOnScreen, owner: musicOwner)
     }
 
     private func winNote(_ result: GameResult) -> String? {
@@ -634,7 +636,7 @@ extension GridClue {
 }
 
 private extension String {
-    var capitalizedFirst: String { prefix(1).uppercased(with: .current) + dropFirst() }
+    var capitalizedFirst: String { prefix(1).uppercased(with: L10n.locale) + dropFirst() }
 }
 
 /// "2026-12-22" → "Dec 22" / "22 Ara" in the app's language.

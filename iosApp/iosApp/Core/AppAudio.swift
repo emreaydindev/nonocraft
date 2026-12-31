@@ -14,7 +14,8 @@ final class AppAudio {
     private var effectsOn = true
     private var musicOn = false
     private var isActive = false
-    private var isInPuzzle = false
+    /// The games on screen. While one level follows another there are two for a moment.
+    private var puzzles: Set<UUID> = []
     private var isConfigured = false
 
     private init() {}
@@ -42,8 +43,8 @@ final class AppAudio {
     }
 
     /// The loop belongs to solving: menus, Explore and Settings are quiet (D§17).
-    func setInPuzzle(_ inPuzzle: Bool) {
-        isInPuzzle = inPuzzle
+    func setInPuzzle(_ inPuzzle: Bool, owner: UUID) {
+        if inPuzzle { puzzles.insert(owner) } else { puzzles.remove(owner) }
         updateMusic()
     }
 
@@ -75,7 +76,7 @@ final class AppAudio {
     }
 
     private func updateMusic() {
-        guard musicOn, isActive, isInPuzzle else {
+        guard musicOn, isActive, !puzzles.isEmpty else {
             music?.pause()
             if !musicOn { music = nil }
             return

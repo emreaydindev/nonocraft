@@ -35,7 +35,8 @@ class AppAudio(context: Context) {
     private var effectsOn = true
     private var musicOn = false
     private var foreground = false
-    private var inPuzzle = false
+    /** The games on screen. While one level follows another there are two for a moment. */
+    private val puzzles = mutableSetOf<Any>()
     private var hasFocus = false
     private var music: MediaPlayer? = null
     private var focusRequest: AudioFocusRequest? = null
@@ -81,13 +82,13 @@ class AppAudio(context: Context) {
     }
 
     /** The loop belongs to solving: menus, Explore and Settings are quiet (D§17). */
-    fun setInPuzzle(isInPuzzle: Boolean) {
-        inPuzzle = isInPuzzle
+    fun setInPuzzle(isInPuzzle: Boolean, owner: Any) {
+        if (isInPuzzle) puzzles += owner else puzzles -= owner
         updateMusic()
     }
 
     private fun updateMusic() {
-        if (musicOn && foreground && inPuzzle) startMusic() else stopMusic()
+        if (musicOn && foreground && puzzles.isNotEmpty()) startMusic() else stopMusic()
     }
 
     private fun startMusic() {
