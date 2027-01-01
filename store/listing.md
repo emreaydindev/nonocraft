@@ -22,7 +22,7 @@ Nonocraft: Solve and Design
 Every nonogram hides a picture. Read the numbers, fill the squares, and find out what it is.
 
 1,500+ PUZZLES
-One hundred chapters, from tiny first drawings to big boards. Every puzzle can be solved by logic alone. You never have to guess.
+One hundred chapters, from quick boards to big ones. Every puzzle can be solved by logic alone. You never have to guess.
 
 A NEW PUZZLE EVERY DAY
 Come back daily, keep your streak, and watch the calendar fill with the pictures you solved.
@@ -69,7 +69,7 @@ Nonocraft: Çöz ve Tasarla
 Her nonogram bir resim saklar. Sayıları oku, kareleri doldur ve ne olduğunu bul.
 
 1.500’DEN FAZLA BULMACA
-Küçük ilk çizimlerden büyük tahtalara yüz bölüm başlığı. Her bulmaca yalnızca mantıkla çözülür. Tahmin etmen gerekmez.
+Küçük tahtalardan büyüklerine yüz bölüm. Her bulmaca yalnızca mantıkla çözülür. Tahmin etmen gerekmez.
 
 HER GÜN YENİ BİR BULMACA
 Her gün uğra, serini sürdür ve takvimin çözdüğün resimlerle dolmasını izle.
