@@ -1,6 +1,6 @@
 # nonocraft_mobile
 
-Kotlin Multiplatform app: `shared/` (domain, data, ViewModels, puzzle engine), `androidApp/` (Compose), `iosApp/` (SwiftUI, XcodeGen). Branch `kmp`. How to run, test and release: `README.md`. Architecture rules: `../CLAUDE.md`. Game rules and numbers: `../DECISIONS.md`, quoted here as (D§n); mirror its numbers in `shared/.../common/Constants.kt` (the server stays authoritative). Open work: `../LAUNCH.md`.
+Kotlin Multiplatform app: `shared/` (domain, data, ViewModels, puzzle engine), `androidApp/` (Compose), `iosApp/` (SwiftUI, XcodeGen). Branch `kmp`. How to run, test and release: `README.md`. Architecture rules: `../CLAUDE.md`. Game rules and numbers: `../DECISIONS.md`, quoted here as (D§n); mirror its numbers in `shared/.../common/Constants.kt` (the server stays authoritative). What gets built next: `../TODO.md`. Reviews and release: `../LAUNCH.md`.
 
 This file used to be a diary of finished work; read `git log -p CLAUDE.md` if you need how something was checked.
 

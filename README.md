@@ -1,6 +1,6 @@
 # Nonocraft for Android and iPhone
 
-A nonogram game: 1,500 hand-drawn levels, a new daily puzzle every day, a drawing studio with AI tools, and a community that shares its puzzles.
+A nonogram game: 1,500 levels, a new daily puzzle every day, a drawing studio with AI tools, and a community that shares its puzzles.
 
 <p>
 <img src="store/play/en/1-solve.png" width="180" alt="Solving a puzzle">
